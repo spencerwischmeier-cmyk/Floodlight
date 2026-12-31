@@ -47,7 +47,7 @@ void main(){ vec3 n = normalize(vN);
   vec3 v = normalize(uEye - vW); float sh = moonlit(vW + n * 0.08), nv = max(dot(n, v), 0.0);
   vec3 c = lit(a, n, vW + n * 0.12, sh);
   float sp = pow(max(dot(n, normalize(v + L)), 0.0), 22.0) * sh * (uKind == 16 || uKind == 17 ? 0.04 : 0.32) * (0.25 + g);
-  c += mix(vec3(0.24, 0.34, 0.60), vec3(0.7, 0.58, 0.45), uDay) * sp * vO + vec3(0.030, 0.042, 0.075) * pow(1.0 - nv, 3.0) * vO * (1.0 + uDay);
+  c += moonc() * 0.7 * sp * vO * (1.0 + 1.6 * uWx.x) + vec3(0.030, 0.042, 0.075) * pow(1.0 - nv, 3.0) * vO * (1.0 + uDay);
   if (vH > 0.0) c += (uGlow * (1.0 - t.a) * 2.0 * (0.35 + 0.8 * g + min(l * 2.0, 0.5)) + t.rgb * vG * 7.0) * (1.0 - uDay * 0.985);
   c += vec3(0.9, 0.12, 0.05) * max(vI, 0.0) * 0.16 + c0;
   // Metal glints under the lamps: the light map's slope says where the light stands.

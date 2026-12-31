@@ -6,7 +6,7 @@ function Scenery(C) {
   const PLACE = `layout(location=0) in vec3 aP; layout(location=1) in vec4 aN; layout(location=2) in vec2 aU; layout(location=3) in vec4 aA; layout(location=4) in vec4 iA; layout(location=5) in vec4 iB; uniform int uKind;
 vec3 spin(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(p.x*c - p.z*s, p.y, p.x*s + p.z*c); }
 void place(out vec3 p, out vec3 n, float t){ p = spin(aP * 0.001 * iB.xyx, iA.w); n = spin(aN.xyz, iA.w); p += iA.xyz;
-  if (t >= 0.0 && aN.w > 0.0) { float g = sin(t * 0.9 + p.x * 0.05 + p.z * 0.035) * 0.6 + sin(t * 2.3 + p.x * 0.21 + p.z * 0.17 + iB.z * 6.0) * 0.4, f = sin(t * 5.1 + p.x * 2.3 + p.y * 1.9 + p.z * 2.7); float w = aN.w * (uKind == 1 || uKind == 2 ? 0.16 * smoothstep(0.0, 7.0, p.y) + 0.03 : 0.20 * smoothstep(0.0, 1.2, p.y - iA.y)); p += vec3(g + 0.45, f * 0.25, g * 0.6 + f * 0.2) * w; } }
+  if (t >= 0.0 && aN.w > 0.0) { float g = sin(t * 0.9 + p.x * 0.05 + p.z * 0.035) * 0.6 + sin(t * 2.3 + p.x * 0.21 + p.z * 0.17 + iB.z * 6.0) * 0.4, f = sin(t * 5.1 + p.x * 2.3 + p.y * 1.9 + p.z * 2.7); float w = aN.w * (1.0 + 1.3 * uWx.x) * (uKind == 1 || uKind == 2 ? 0.16 * smoothstep(0.0, 7.0, p.y) + 0.03 : 0.20 * smoothstep(0.0, 1.2, p.y - iA.y)); p += vec3(g + 0.45, f * 0.25, g * 0.6 + f * 0.2) * w; } }
 `;
   const VS = `${PLACE} out vec3 vN, vW, vM; out vec2 vU; out float vG, vO, vC; void main(){ place(vW, vN, uTime); vU = aU; vG = aA.x; vO = aA.y; vC = iB.w; float h = iB.z + aA.z, h2 = fract(h * 57.31); vM = vec3(0.80 + 0.35 * h); if (uKind == 10) vM = vec3(0.34,0.33,0.34) * (0.7 + 0.4 * h);
   if (uKind == 1) vM = mix(vec3(0.84,0.84,0.95), vec3(1.05,0.90,0.75), h2 * h2) * (0.50 + 0.34 * h); 
@@ -18,13 +18,15 @@ void place(out vec3 p, out vec3 n, float t){ p = spin(aP * 0.001 * iB.xyx, iA.w)
   const FS = leaf => `in vec3 vN, vW, vM; in vec2 vU; in float vG, vO, vC; out vec4 o; uniform sampler2D uAtlas; uniform int uKind;
 void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU * 2048.0; float lod = max(0.0, 0.5 * log2(max(dot(dFdx(q), dFdx(q)), dot(dFdy(q), dFdy(q))))); al = clamp((t.a * (1.0 + lod * 0.22) - 0.42) / max(fwidth(t.a), 0.12) + 0.5, 0.0, 1.0); if (uKind == 3 || uKind == 5) al = mix(al, min(t.a * 1.15, 1.0), smoothstep(0.8, 2.6, lod)); if (uKind == 1 || uKind == 2) al *= 1.0 - vC * smoothstep(0.8, 2.6, vW.y); if (al < 0.06) discard;' : ''}
   vec3 n = normalize(vN); float g = texture(uNoise, vW.xz * 0.11 + vW.y * 0.17).r, l = dot(t.rgb, vec3(0.3, 0.59, 0.11)); vec3 a = t.rgb * vM * (0.70 + 0.55 * g);
+  if (uWx.y > 0.02) a = mix(a, vec3(0.34,0.37,0.42), smoothstep(0.35, 0.95, n.y + (g - 0.5) * 0.6) * uWx.y * ${leaf ? '0.62' : '0.0'});
   float sh = moonlit(vW + n * ${leaf ? '0.35' : '0.09'}); vec3 v = normalize(uEye - vW), c;
   ${leaf ? `float up = 0.45 + 0.55 * vO; if (uKind == 3) up *= 0.35 + 0.65 * smoothstep(0.0, 0.55, vW.y); a *= up; if (uKind == 2) a = mix(a, vec3(dot(a, vec3(0.3, 0.59, 0.11))) * vec3(1.06, 1.0, 0.9), 0.30); c = a * (sky(n) + moonc() * (0.30 + 0.70 * max(dot(n, L), 0.0)) * sh + lamp(vW) * (uKind == 1 ? vec3(0.50, 0.40, 0.44) : vec3(0.85)) * (0.6 + 0.4 * n.y)); c += a * moonc() * sh * pow(max(dot(-v, L), 0.0), 3.0) * 0.8;`
   : `float low = 1.0 - smoothstep(0.0, 1.1, vW.y - g * 0.8); if (uKind != 9) a = mix(a, vec3(0.055, 0.047, 0.036) * (0.6 + g), low * 0.5); a *= 1.0 - vC * (0.55 + 0.4 * smoothstep(0.35, 0.6, g)); a *= 0.32 + 0.68 * vO;
   ${lite ? '' : 'vec3 dx = dFdx(vW), dy = dFdy(vW), r1 = cross(dy, n), r2 = cross(n, dx); float det = dot(dx, r1), hx = dFdx(l), hy = dFdy(l), fade = smoothstep(0.10, 0.02, length(dx)); n = normalize(n - sign(det) * (hx * r1 + hy * r2) / max(abs(det), 1e-5) * 0.10 * fade);'}
-  c = lit(a, n, vW + n * 0.12, sh); float nv = max(dot(n, v), 0.0); c += mix(vec3(0.24,0.34,0.60), vec3(0.7,0.58,0.45), uDay) * pow(max(dot(n, normalize(v + L)), 0.0), 24.0) * sh * 0.16 * (0.3 + g) * vO + vec3(0.030,0.042,0.075) * pow(1.0 - nv, 3.0) * vO * 0.8;
+  c = lit(a, n, vW + n * 0.12, sh); float nv = max(dot(n, v), 0.0); c += moonc() * 0.6 * pow(max(dot(n, normalize(v + L)), 0.0), 24.0) * sh * 0.16 * (1.0 + 1.5 * uWx.x) * (0.3 + g) * vO + vec3(0.030,0.042,0.075) * pow(1.0 - nv, 3.0) * vO * 0.8;
   c += t.rgb * vG * 7.0 * (1.0 - uDay * 0.985);`}
-  if (uKind == 7) { c *= 0.6; float e = smoothstep(100.0, 172.0, length(vW.xz - 128.0)); c = mix(c, mix(vec3(0.0055,0.0085,0.0145), vec3(0.27,0.255,0.25), uDay) * 0.72, e * 0.86); } else if (uKind == 9) {} else { float e = smoothstep(100.0, 172.0, length(vW.xz - 128.0)) * mix(1.0, 0.80, smoothstep(0.0, 4.0, vW.y)); c = mix(c, mix(vec3(0.0055,0.0085,0.0145), vec3(0.27,0.255,0.25), uDay), max(smoothstep(120.0, 420.0, distance(vW, uEye)) * 0.9, e)); }
+  // Tall things stand out of the haze past the edge of the map, so the woods end in outlines.
+  if (uKind != 9) { float far = length(vW.xz - 128.0), keep = uKind == 7 ? 0.14 : 0.20 * smoothstep(0.0, 4.0, vW.y) * smoothstep(100.0, 172.0, far); c = mix(fog(c, vW), c * 0.7, keep); }
   o = vec4(c, al); }`;
   P.scen = prog(VS, FS(false)); P.leaf = prog(VS, FS(true));
   P.scenSh = prog(`${PLACE} uniform mat4 uSh; out vec2 vU; void main(){ vec3 p, n; place(p, n, -1.0); vU = aU; gl_Position = uSh * vec4(p, 1.0); }`, `in vec2 vU; uniform sampler2D uAtlas; void main(){ if (texture(uAtlas, vU).a < 0.4) discard; }`, true);
@@ -182,7 +184,7 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
     for (const s of slabs) { up(I.s, new Float32Array([s.x, 0, s.z, 0, 2, 2, 0, 0]), 8); gl.bindVertexArray(s.vao); attach(I.s, [4, 4]); gl.drawElementsInstanced(gl.TRIANGLES, s.n, gl.UNSIGNED_SHORT, 0, 1); }
   }
   function over(F) {
-    let m = marks.length; markBuf.set(marks); const add = (...v) => { if (m + 8 <= markBuf.length) { markBuf.set(v, m); m += 8; } }; for (const w of wreck) { const f = w.life < 0 ? 1 : Math.min(1, w.life / 9), s = w.k === 0 ? 8 : w.k === 8 || w.k === 9 || w.k === 11 ? 2.3 : 4.2; add(w.x, w.z, w.h * 6.28, 0, s, s, .9 * f, w.h); } if (F.jet) { const h = F.jet[1]; add(F.jet[0] + h * .895, F.jet[2] - h * .895, F.jet[3], 3, 9, 7, .5, 0); }
+    let m = marks.length; markBuf.set(marks); const add = (...v) => { if (m + 8 <= markBuf.length) { markBuf.set(v, m); m += 8; } }; for (const w of wreck) { const f = w.life < 0 ? 1 : Math.min(1, w.life / 9), s = w.k === 0 ? 8 : w.k === 8 || w.k === 9 || w.k === 11 ? 2.3 : 4.2; add(w.x, w.z, w.h * 6.28, 0, s, s, .9 * f, w.h); } if (F.jet) { const h = F.jet[1], l = typeof Weather === 'object' ? Weather.now.dir : [-.555, .62, .555], q = h / Math.max(.35, l[1]); add(F.jet[0] - l[0] * q, F.jet[2] - l[2] * q, F.jet[3], 3, 9, 7, .5, 0); }
     if (m) { common(P.mark, F); up(I.m, markBuf, m); gl.bindVertexArray(vMark); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, m / 8); }
     if (nWire + nCable) { const u = common(P.wire, F); gl.uniform2f(u.uPx, gl.drawingBufferWidth * .5, gl.drawingBufferHeight * .5); if (nCable) { gl.bindVertexArray(vCable); gl.drawArrays(gl.TRIANGLES, 0, nCable); } gl.bindVertexArray(vWire); gl.drawArrays(gl.TRIANGLES, 0, nWire); }
   }
