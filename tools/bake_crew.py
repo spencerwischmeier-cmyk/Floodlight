@@ -72,7 +72,7 @@ for i,(n,HT) in enumerate(FOLK):
     L=loop(SRC['z0'],h,CLIPS['walk'],41,33,1.0);speed.setdefault('walk',[]).append(round(stride(L)*sc,2))
     for f,q in enumerate(L):
         a=f/CLIPS['walk']*2*math.pi;s=math.sin(a)
-        if i==0:q.spine(3);put(q,lambda q:hold(q,(ready[0]+.01*s,ready[1],ready[2]+.015*math.cos(2*a)),(.75,-.42,-.40)))
+        if i in ARMED:q.spine(3);put(q,lambda q:hold(q,(ready[0]+.01*s,ready[1],ready[2]+.015*math.cos(2*a)),(.75,-.42,-.40)))
         else:put(q)
     L=loop(SRC['z1'],h,CLIPS['run'],0,13.6,.92);speed.setdefault('run',[]).append(round(stride(L)*sc,2))
     for f,q in enumerate(L):
