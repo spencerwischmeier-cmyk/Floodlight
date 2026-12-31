@@ -10,7 +10,8 @@ try:
     g.goto(f'http://localhost:{port}/',wait_until='commit');g.wait_for_function('window.__game',timeout=60000);g.evaluate('__game.play(1)');g.wait_for_timeout(1500)
     look=lambda:g.evaluate("[__game.gfx,__game.lite,+__game.scale.toFixed(2),document.querySelector('#view').getContext('webgl2').isContextLost(),document.querySelector('#fail').hidden]")
     print('start',look())
-    for i in range(3):
-        g.click('#bMenu');g.wait_for_timeout(200);k=g.locator('#pRow button',has_text='Graphics');k.click();g.wait_for_timeout(2500);print(k.inner_text(),look());g.click('#pRow button:nth-child(1)');g.wait_for_timeout(800)
-    g.click('#bMenu');k=g.locator('#pRow button',has_text='Graphics');k.click();k.click();g.wait_for_timeout(2500);print('two quick taps',look());g.reload(wait_until='commit');g.wait_for_function('window.__game',timeout=60000);g.wait_for_timeout(800);print('after reload',look());b.close()
+    g.click('#bMenu');g.click('#pRow button:nth-child(2)')
+    for q in ['high','low','auto']:
+        g.click(f'#gfx [data-q={q}]');g.wait_for_timeout(2500);print(q,g.inner_text('#gfx .on'),look())
+    g.click('#gfx [data-q=high]');g.click('#gfx [data-q=low]');g.wait_for_timeout(2500);print('two quick taps',look());g.reload(wait_until='commit');g.wait_for_function('window.__game',timeout=60000);g.wait_for_timeout(800);print('after reload',look());b.close()
 finally: srv.terminate()

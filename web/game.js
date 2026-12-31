@@ -13,7 +13,7 @@ const store = { get(k) { try { return JSON.parse(localStorage.getItem('floodligh
 // ── The Blood module ────────────────────────────────────────────────────────
 const CAP = matchMedia('(pointer:coarse)').matches ? 26000 : 40000, SIZE = [CAP * 6, 30000, 42000, 4000, 600, 11200, 3600, 80, 1024, 6000, 12000, 2800, 112, 4096];
 let X, H, ptr, view;
-const fail = t => { $('#fail').hidden = false; $('#fail p').textContent = t; throw new Error(t); };
+const fail = t => { if ($('#fail').hidden) { $('#fail').hidden = false; $('#fail p').textContent = t; } throw new Error(t); };
 let mod; try { mod = new WebAssembly.Module(Uint8Array.from(atob(SIM_WASM), c => c.charCodeAt(0))); } catch (e) { fail('This browser blocked WebAssembly, which runs the simulation. Try a current Safari or Chrome.'); }
 function boot() { X = new WebAssembly.Instance(mod, {}).exports; X.__wasm_call_ctors?.(); H = X.fl_open(CAP); view = X.blood_alloc(68, 16) >>> 0; ptr = SIZE.map(n => X.blood_alloc(n * 4, 16) >>> 0); }
 const mem = (p, n) => new Float32Array(X.memory.buffer, p, n);
@@ -28,7 +28,7 @@ const KIND = (() => { const [, d] = pack(12); return NAMES.map((n, k) => { const
 const GFX = ['auto', 'high', 'low']; let gfx = store.get('graphics'); if (!GFX.includes(gfx)) gfx = 'auto';
 const plain = () => gfx === 'auto' ? undefined : gfx === 'low', dpr = () => devicePixelRatio || 1, most = () => gfx === 'low' ? Math.min(dpr(), 1) : Math.min(dpr(), 2), least = () => gfx === 'low' ? .55 : .7;
 let swap = false; // A chosen change of graphics goes through the same rebuild as a lost context.
-function graphics() { gfx = GFX[(GFX.indexOf(gfx) + 1) % 3]; store.set('graphics', gfx); scale = most(); slow = 0; const x = R.gl.getExtension('WEBGL_lose_context'), was = R.lite, want = plain() ?? (matchMedia('(pointer:coarse)').matches || /[?&]lite\b/.test(location.search)); if (was === want || !x || gone) return; swap = true; x.loseContext(); setTimeout(() => x.restoreContext(), 60); }
+function graphics(to) { gfx = GFX.includes(to) ? to : GFX[(GFX.indexOf(gfx) + 1) % 3]; store.set('graphics', gfx); scale = most(); slow = 0; const x = R.gl.getExtension('WEBGL_lose_context'), was = R.lite, want = plain() ?? (matchMedia('(pointer:coarse)').matches || /[?&]lite\b/.test(location.search)); if (was === want || !x || gone) return; swap = true; x.loseContext(); setTimeout(() => x.restoreContext(), 60); }
 const canvas = $('#view'); let R, gone = false, goneT;
 // The browser may take the graphics context away (memory, a driver reset). Wait for it, then build everything again; if it stays away, reload from the dawn save.
 const again = () => { let n = 9; try { n = +sessionStorage.getItem('fl-gl') || 0; sessionStorage.setItem('fl-gl', n + 1); } catch {} if (n < 2) location.reload(); else { $('#fail').hidden = false; $('#fail p').textContent = 'The graphics stopped and did not come back. Close other tabs or restart the browser. Your last dawn save is safe.'; } };
@@ -57,7 +57,7 @@ function title(msg) {
   window.dispatchEvent(new Event('floodlight:title')); focusFirst('#menu'); if (msg) toast(msg, true);
 }
 function play(mode, data) { Sound.start(); begin(mode, data); playing = true; paused = false; setSpeed(1); $('#title').hidden = true; $('#hud').hidden = false; $('#pause').hidden = true; cam.x = 128; cam.z = 128; cam.d = mode === 1 ? 96 : 66; cam.yaw = 0; if (mode === 1) { const a = S[52]; cam.d = 84; cam.x = 128 + Math.cos(a) * 60; cam.z = 128 + Math.sin(a) * 60; cam.yaw = Math.atan2(-Math.cos(a), -Math.sin(a)); }
-  Sound.dim(false); Sound.scene(mode === 1 ? 'siege' : data ? 'resume' : 'intro');
+  newRun(mode, !!data); Sound.dim(false); Sound.scene(mode === 1 ? 'siege' : data ? 'resume' : 'intro');
   if (mode === 0 && !data) { const a = S[52]; toast(`First attack from the ${SIDES[side(a)].toLowerCase()}. Put guns on that side.`, false, 6); } }
 const side = a => Math.floor((((a / 6.28318 + 1.0625) % 1) + 1) % 1 * 8) % 8;
 function crash(e) { console.error(e); boot(); title('The simulation stopped unexpectedly. Your last dawn save is safe.'); }
@@ -122,6 +122,7 @@ function gamepad(dt) {
   const b = g.buttons.map(q => q.pressed || q.value > .4), hit = i => b[i] && !was[i], ax = i => { const v = g.axes[i] || 0; return Math.abs(v) < .16 ? 0 : (v - Math.sign(v) * .16) / .84; }, lx = ax(0), ly = ax(1), rx = ax(2), ry = ax(3);
   if (b.some(Boolean) || lx || ly || rx || ry) cut();
   if (!pad && (b.some(Boolean) || lx || ly || rx || ry)) { usePad(true); Sound.start(); select($(!playing ? '#menu button' : !$('#lab').hidden ? '#ups button' : '#pRow button')); }
+  if (menuPad(b, hit, lx, ly, dt)) { $('#reticle').hidden = true; was = b; return; } // Every open menu, in menus.js.
   const open = !$('#pause').hidden ? '#pRow' : !$('#lab').hidden ? '#lab' : !playing ? '#menu' : null;
   if (open) { $('#reticle').hidden = true; const list = $$(open + ' button'); let i = Math.max(0, list.indexOf(sel)); stickT -= dt; const st = stickT <= 0 && (Math.abs(lx) > .6 || Math.abs(ly) > .6), step = (hit(13) || (st && ly > .6)) ? (open === '#lab' ? 2 : 1) : (hit(12) || (st && ly < -.6)) ? (open === '#lab' ? -2 : -1) : (hit(15) || (st && lx > .6)) ? 1 : (hit(14) || (st && lx < -.6)) ? -1 : 0; if (st) stickT = .22; if (step || !list.includes(sel)) select(list[clamp(i + step, 0, list.length - 1)]); if (hit(0) && sel) sel.click(); else if (hit(1) || hit(9)) { if (open === '#pRow' && !playing) { $('#pause').hidden = true; focusFirst('#menu'); } else if (open === '#lab') lab(false); else if (open === '#pRow' && !ended) menu(); } hints([['dpad', 'Move'], ['x', 'Choose'], ['o', 'Back']]); was = b; return; }
   $('#reticle').hidden = false; const c = Math.cos(cam.yaw), s = Math.sin(cam.yaw), v = cam.d * 1.05 * dt; cam.x += (lx * c + ly * s) * v; cam.z += (-lx * s + ly * c) * v; cam.yaw -= rx * dt * 1.9; cam.d = clamp(cam.d * Math.exp(ry * dt * 1.4), 22, 175); bound(); look(); const o = R.ground(0, 0) || [128, 128];
@@ -140,13 +141,14 @@ function events() {
   const [n, d] = pack(8), [rx, rz] = right(), kSize = clamp(70 / cam.d, .4, 1);
   for (let i = 0; i < n; i++) {
     const [t, x, z, v] = d.slice(i * 4, i * 4 + 4), dx = x - cam.x, dz = z - cam.z, far = Math.hypot(dx, dz), vol = playing ? clamp(1.25 - far / (cam.d * 1.6 + 30), .04, 1) * kSize : 0, pan = (dx * rx + dz * rz) / (cam.d * .55 + 12); if (t === 16) S = [...pack(7)[1]]; Sound.on(t, v, { vol, pan, S, playing }); R.event(t, x, z, v);
-    if (t === 5) { if (playing) shake = Math.min(1.6, shake + v * .035 * clamp(1.2 - far / 90, 0, 1)); }
+    if (playing) story(t, v, x, z);
+    if (t === 5) { if (playing && opts.shake) shake = Math.min(1.6, shake + v * .035 * clamp(1.2 - far / 90, 0, 1)); }
     else if (!playing) { if (t === 9) setTimeout(() => !playing && begin(1), 4000); }
     else if (t === 3) { if (!S[16] && !(time - attackAt[v] < 25)) toast(`${SIDES[v]} wall under attack`, true); attackAt[v] = time; }
     else if (t === 4) { if (v !== 8 && v !== 9) toast(`${NAMES[v]} destroyed`, true); } else if (t === 9) setTimeout(() => playing && !ended && finish(false), 2200);
     else if (t === 11) { if (v === 2) jet = { x, z, t: 0, dx: aimDir[0], dz: aimDir[1] }; }
-    else if (t === 15) { hushToasts(); toast(`Night ${v}. ${fmt(S[13])} coming.`, true, 4); glance(1); }
-    else if (t === 16) { Sound.hush(); glance(-1); toast(`Dawn. ${fmt(v)} supplies recovered.`, false, 4); if (v >= 1) floatUp('#rSup', `+${fmt(v)}`); S = [...pack(7)[1]]; keep(); } else if (t === 17) finish(true);
+    else if (t === 15) { hushToasts(); nightCard(v); glance(1); }
+    else if (t === 16) { Sound.hush(); glance(-1); S = [...pack(7)[1]]; keep(); hushToasts(); dawnCard(v); if (v >= 1) floatUp('#rSup', `+${fmt(v)}`); } else if (t === 17) finish(true);
   }
 }
 let aimDir = [1, 0];
