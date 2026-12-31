@@ -35,8 +35,8 @@ pub fn open_post(mut s: Sim) {
         raise(mut s, FUEL, 138.0, 130.0)
         raise(mut s, FLAMER, 135.0, 106.0)
         raise(mut s, FLAMER, 121.0, 150.0)
-        raise(mut s, FLAMER, 105.0, 128.0)
-        raise(mut s, FLAMER, 151.0, 128.0)
+        raise(mut s, FLAMER, 105.0, 135.0)
+        raise(mut s, FLAMER, 151.0, 122.0)
         s.sup = 260.0
         // Tankers left standing outside: they take a crowd with them, or a piece of the wall.
         for i: u64 in 0..6 {
