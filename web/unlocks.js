@@ -45,15 +45,16 @@ function payRun(end) {
   if (!playing || !tour) return; S = [...pack(7)[1].subarray(0, 122)]; const w = runWorth(end), more = w - tour.paid; if (!(more > 0)) return;
   tour.paid = w; const was = purse.pts; purse.pts = whole(was + more); keepPurse(); game.open = opened(); return giftBetween(was, purse.pts);
 }
-MORE.begin.push((mode, resumed) => { lure = null; tour = mode ? { id: 'siege', paid: 0 } : resumed && purse.save ? purse.save : { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), paid: 0 }; if (resumed && purse.save !== tour) { purse.save = tour; keepPurse(); } bestWas = { ...reached(S[67], mode) }; });
+MORE.begin.push((mode, resumed) => { lure = null; tour = mode ? { id: 'siege', paid: 0 } : resumed && purse.save ? purse.save : { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), paid: 0 }; if (resumed && purse.save !== tour) { purse.save = tour; keepPurse(); } bestWas = { ...reached(S[67], mode) }; if (resumed) sayPlan(); });
 MORE.event.push((t, x, z, v) => {
   if (t === 19) tour.boss = S[8];
   else if (t === 15) { keepBest(); }
-  else if (t === 16) { purse.save = tour; keepBest(); const l = payRun(); keepPurse(); if (l?.length) whenCalm(`${listed(l.map(g => g.name))} unlocked for your next run`, 4.5); if (S[89]) whenCalm(`Tonight: ${PLANS[S[89]][0].toLowerCase()}. ${PLANS[S[89]][1]}`, 6); }
+  else if (t === 16) { purse.save = tour; keepBest(); const l = payRun(); keepPurse(); if (l?.length) whenCalm(`${listed(l.map(g => g.name))} unlocked for your next run`, 4.5); sayPlan(); }
   else if (t === 31) lure = { x, z, till: S[17] + v };
 });
 // A closed tab loses nothing either.
 addEventListener('visibilitychange', () => { if (document.hidden && playing && !ended) { keepBest(); payRun(); } });
+const sayPlan = () => S[89] && whenCalm(`Tonight: ${PLANS[S[89]][0].toLowerCase()}. ${PLANS[S[89]][1]}`, 6);
 // Said once the dawn card is gone and no sheet covers the field.
 function whenCalm(text, secs) { const id = tour?.id, go = () => { if (!playing || ended || tour?.id !== id) return; paused || topSheet() || !$('#card').hidden ? setTimeout(go, 500) : toast(text, false, secs); }; setTimeout(go, 2300); }
 const PLANS = ['', ['One column', 'All of them come from a single side, fast.'], ['Runners', 'Half the horde is running.'], ['Two waves', 'The second half comes after a pause.'], ['From everywhere', 'Seven sides at once.'], ['Heavy night', 'Many armoured zombies and brutes.']];
