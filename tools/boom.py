@@ -1,4 +1,4 @@
-# Freezes the game at chosen moments after strikes land, to check fire and smoke: python3 tools/boom.py out.jpg (needs a real GPU; PORT as in look.py).
+# Freezes the game at chosen moments after strikes land, to check fire and smoke (Q=?lite for the phone shaders): python3 tools/boom.py out.jpg (needs a real GPU; PORT as in look.py).
 import subprocess,sys,os
 from io import BytesIO
 from PIL import Image
@@ -8,7 +8,7 @@ try:
   with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox','--ignore-gpu-blocklist','--use-angle=vulkan','--enable-features=Vulkan','--disable-vulkan-surface','--enable-gpu'])
     def page(w=1200,h=800,s=1):
-        g=b.new_context(viewport={'width':w,'height':h},device_scale_factor=s,service_workers='block').new_page();g.on('pageerror',lambda e:print(e));g.on('console',lambda m:m.type=='error' and print(m.text[:300]));g.goto(f'http://localhost:{port}/',wait_until='commit');g.wait_for_function('window.__game',timeout=60000);return g
+        g=b.new_context(viewport={'width':w,'height':h},device_scale_factor=s,service_workers='block').new_page();g.on('pageerror',lambda e:print(e));g.on('console',lambda m:m.type=='error' and print(m.text[:300]));g.goto(f'http://localhost:{port}/'+os.environ.get('Q',''),wait_until='commit');g.wait_for_function('window.__game',timeout=60000);return g
     page().close();g=page()
     def snap(size=(900,600)):
         g.evaluate('window.__r=window.requestAnimationFrame;window.requestAnimationFrame=c=>{window.__c=c;return 0}');g.wait_for_timeout(120);pics.append(Image.open(BytesIO(g.screenshot())).convert('RGB').resize(size));g.evaluate('window.requestAnimationFrame=window.__r;__r(__c)')
