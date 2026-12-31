@@ -5,10 +5,10 @@ import numpy as np
 from mathutils import Matrix,Vector,Quaternion
 from mathutils.bvhtree import BVHTree
 raw,out=sys.argv[sys.argv.index('--')+1:][:2]
-WALK,ATK,DEAD=12,10,2;FR=WALK+ATK+DEAD
+WALK,ATK,DEAD=12,10,4;FR=WALK+ATK+DEAD
 AW,AH,CW,CH=1024,1024,512,341
 # name, final height, near tris, far tris, loop start, loop length, texture cell
-T=[('z0',1.75,600,124,41,33),('z4',1.75,600,124,41,33),('z1',1.72,600,124,0,13.6),('z2',3.7,700,140,41,33),('z3',2.0,640,132,41,33)]
+T=[('z0',1.75,600,110,41,33),('z4',1.75,600,110,41,33),('z1',1.72,600,110,0,13.6),('z2',3.7,700,140,41,33),('z3',2.0,640,132,41,33)]
 atlas=np.zeros((AH,AW,3),np.float32);TI=20*math.pi/180
 VU=[];VX=[];IDX=[];AN=[];meta=[];base=0
 UP=Vector((0,0,1));FW=Vector((0,-1,0))
@@ -38,9 +38,13 @@ def claw(arm,i,u):
 def dead(arm,i,j):
     for pb in arm.pose.bones:pb.matrix_basis=Matrix()
     bpy.context.view_layer.update();p=arm.pose.bones
-    L=[((.9,.15,.35),(.8,.1,-.7)),((.35,-.1,1),(1,-.05,.05))][j];
-    for s,(a,b,c),g in(('Left',L[0],1),('Right',L[1],-1)):aim(arm,s+'Arm',s+'ForeArm',(a*g,b,c));aim(arm,s+'ForeArm',s+'Hand',(a*g*.5+(.5*g if j else 0),b,c+.35-j*.5))
-    aim(arm,'LeftUpLeg','LeftLeg',(.45,-.05,-1));aim(arm,'LeftLeg','LeftFoot',(.05-j*.3,.05,-1));aim(arm,'RightUpLeg','RightLeg',(-.3,-.05,-1));aim(arm,'RightLeg','RightFoot',(-.5+j*.6,.05,-1));rot(p['neck'],X(j*22),arm);rot(p['Head'],Y(20-j*45)@X(j*22),arm);spine(arm,0,8-j*18)
+    def limb(a,b,c,d,e):aim(arm,a,b,d);aim(arm,b,c,e)
+    # upper arm, forearm, thigh, shin for left and right; then spine lean/side/twist, head, roll on the ground
+    Q=[[(.9,.2,-.3),(.5,-.2,.9),(-.4,-.1,-.9),(.6,-.6,-.2),(.3,-.6,-.75),(.25,.6,-.9),(-.35,0,-1),(-.25,.1,-1),(0,6,10),Y(28)@Z(30),0],
+       [(.3,-.5,-.8),(-1,-.3,.1),(-.7,.05,.7),(.2,-.1,1),(.75,-.35,-.6),(-.15,.15,-1),(-.12,0,-1),(-.2,.05,-1),(0,-8,-10),Z(55)@X(35),0],
+       [(.1,-1,-.3),(-.2,-.6,.7),(-.3,-.7,-.7),(.2,-1,.3),(.1,-1,-.35),(0,.8,-.75),(-.1,-.65,-.8),(0,.95,-.4),(38,0,8),X(-22),82],
+       [(.6,-.3,-.7),(.9,-.3,.25),(-.9,.2,.3),(-.35,-.2,-1),(.7,-.5,-.6),(-.1,.45,-.9),(.4,-.7,-.7),(.25,.55,-.8),(6,-22,40),Y(-30)@Z(-35),12]][j]
+    spine(arm,*Q[8]);limb('LeftArm','LeftForeArm','LeftHand',Q[0],Q[1]);limb('RightArm','RightForeArm','RightHand',Q[2],Q[3]);limb('LeftUpLeg','LeftLeg','LeftFoot',Q[4],Q[5]);limb('RightUpLeg','RightLeg','RightFoot',Q[6],Q[7]);rot(p['Head'],Q[9],arm);rot(p['Hips'],Z(Q[10]),arm)
 def pull(img,mask):                                    # fills empty texels from coarser levels, so mips do not bleed black
     if min(mask.shape)<2:return img/np.maximum(mask,1e-6)[...,None]
     h,w=mask.shape;H,W=h+h%2,w+w%2;a=np.zeros((H,W,3),np.float32);m=np.zeros((H,W),np.float32);a[:h,:w]=img*mask[...,None];m[:h,:w]=mask
@@ -131,6 +135,8 @@ for i,(name,HT,NT,FT,f0,fl) in enumerate(T):
 # Grade: worn, washed-out cloth. Strong hues (orange armour, blue jeans) lose the most.
 g=atlas@np.array((.3,.59,.11));sat=(atlas.max(2)-atlas.min(2))/np.maximum(atlas.max(2),1e-3);atlas+=(g[...,None]-atlas)*np.clip(.12+.62*sat,0,.62)[...,None]
 b=atlas[CH:2*CH,CW:];b*=np.array((.95,.93,.82))*.92   # brute: greyer, sicklier
+for ci,k in((0,.72),(1,.78),(4,.6)):                     # walkers and bloater take their colour from the tint in the shader
+    y,x=(ci//2)*CH,(ci%2)*CW;c=atlas[y:y+CH,x:x+CW];c+=((c@np.array((.3,.59,.11)))[...,None]-c)*k
 # Meat for gibs in the spare cell.
 rng=np.random.default_rng(4);g=np.zeros((CH,CW),np.float32)
 for f,a in((8,.5),(24,.3),(64,.2)):
