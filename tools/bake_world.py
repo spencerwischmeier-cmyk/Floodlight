@@ -64,7 +64,7 @@ def fill(rgb, mask):  # grow the used texels into the empty ones so mips never f
     for c, m in lev[-2::-1]: u = out.repeat(2, 0).repeat(2, 1); out = np.where((m > 0)[..., None], c/np.maximum(m, 1e-6)[..., None], u)
     return out
 # per model: brightness, saturation, warm shift
-GRADE = {'b0': (1.15, 1.1), 'b1': (1.45, .9), 'b2': (1.02, .68), 'b3': (1.1, .8), 'b4': (1.12, .62), 'b5': (1.0, .9), 'b6': (.9, .72), 'b7': (.78, .7), 'b8': (1.15, 1), 'b9': (.98, .85), 'b10': (1.35, .85), 'b11': (1.0, .7), 'b12': (1.0, .38), 'b13': (1.0, .85), 'b14': (1.05, .95), 'b15': (1.2, 1), 'b18': (.58, 1.25), 'b19': (1.45, 1.1), 'p0': (.95, .12), 'p1': (.85, .75), 'p2': (.95, .85), 'p3': (1.1, .8)}
+GRADE = {'b0': (.95, 1.0), 'b1': (1.45, .9), 'b2': (1.02, .68), 'b3': (1.1, .8), 'b4': (1.12, .62), 'b5': (1.0, .9), 'b6': (.9, .72), 'b7': (.78, .7), 'b8': (1.15, 1), 'b9': (.98, .85), 'b10': (1.35, .85), 'b11': (1.0, .7), 'b12': (1.0, .38), 'b13': (1.0, .85), 'b14': (1.05, .95), 'b15': (1.2, 1), 'b18': (.58, 1.25), 'b19': (1.45, 1.1), 'p0': (.95, .12), 'p1': (.85, .75), 'p2': (.95, .85), 'p3': (1.1, .8)}
 def texture(name, im, UV, P):
     c = np.asarray(im.resize((1024, 1024), Image.LANCZOS)).astype(float)/255; m = Image.new('L', (1024, 1024)); d = ImageDraw.Draw(m)
     for t in UV*1024: d.polygon([tuple(p) for p in t], fill=1, outline=1)
@@ -80,10 +80,14 @@ def texture(name, im, UV, P):
         c = c**.86; q = P.mean(1); w = Image.new('L', (1024, 1024), 1); d = ImageDraw.Draw(w)
         for t in UV[(q[:, 0] > .02) & (q[:, 0] < .17) & (q[:, 1] < -.23) & (q[:, 2] > .3) | (q[:, 1] < -.375)]*1024: d.polygon([tuple(p) for p in t], fill=0, outline=0)
         e = e*np.asarray(w)
+        pane = (b > g*.94) & (b-r > .035) & (mx < .5) & (sat > .3); e = np.maximum(e*.25, pane*np.asarray(w)*(.55+.45*noise(1024, 40)))  # lamps burn behind the glass, not on the frames
+        l = c @ [.3, .59, .11]; z = np.clip((l-.42)*5, 0, 1)[..., None]*(1-pane[..., None]); q1, q2 = noise(1024, 5), noise(1024, 60); plaster = (c*.55+l[..., None]*.45)*np.array([.50, .475, .425])*(.74+.34*q1+.30*q2)[..., None]
+        c = c*(1-z)+plaster*z; bare = np.clip((q2*.5+q1*.5-.68)*22, 0, 1)[..., None]*z; c = c*(1-bare)+np.array([.235, .150, .115])*(.6+.7*q2)[..., None]*bare; gr = np.clip((g-np.maximum(r, b)-.02)*14, 0, 1)[..., None]; c = c*(1-gr*.75)+np.array([.20, .21, .15])*(.5+.9*q1)[..., None]*gr*.75
+    if name == 'b2': pane = (b > r*1.18) & (b > g*1.05) & (b > .13) & (mx < .5); e = np.maximum(e*.4, pane*.9)
     k, s = GRADE[name]; l = (c @ [.3, .59, .11])[..., None]; c = np.clip((l+(c-l)*s)*k, 0, 1)
     c = fill(c, np.asarray(m) > 0); put(name, np.dstack([c, 1-e*.5]))
 # plain painted swatches for the parts built here
-SW = dict(steel=0x59636b, dark=0x2a2e32, rust=0x5e4030, bag=0x8a7c5c, bag2=0x776a4c, wood=0x6f5638, crate=0x86683e, olive=0x4c5540, red=0x7c2e22, yellow=0xa58330, copper=0xb8713c, cyan=0x8fdcff, warm=0xd6a262, lampred=0xff3a20, jet=0x59616a, jetdark=0x3c444c, wire=0x6f777c, conc=0x57564f, tarp=0x40503f, flame=0xffa040, tyre=0x1b1c1e, white=0xe8f0ff, sodium=0xffb33a, frost=0xbfe4ff, mine=0x4a4f3c, blade=0x767f86)
+SW = dict(steel=0x59636b, dark=0x2a2e32, rust=0x5e4030, bag=0x8a7c5c, bag2=0x776a4c, wood=0x6f5638, crate=0x86683e, olive=0x4c5540, red=0x7c2e22, yellow=0xa58330, copper=0xb8713c, cyan=0x8fdcff, warm=0xd6a262, lampred=0xff3a20, jet=0x59616a, jetdark=0x3c444c, wire=0x6f777c, conc=0x57564f, tarp=0x40503f, flame=0xffa040, tyre=0x1b1c1e, white=0xe8f0ff, sodium=0xffb33a, frost=0xbfe4ff, mine=0x4a4f3c, blade=0x767f86, mark=0x8d6a30, bulb=0xffc070)
 KEYS = list(SW); sw = np.ones((256, 256, 4)); nz = noise(256, 16)
 for i, k in enumerate(KEYS): y, x = i//8*32, i % 8*32; sw[y:y+32, x:x+32, :3] = np.array([SW[k]>>16&255, SW[k]>>8&255, SW[k]&255])/255*(.72+.5*nz[y:y+32, x:x+32, None])
 yy, xx = np.mgrid[0:128, 0:128]; gr = np.array([.17, .19, .2])*np.where((xx % 8 < 3) | (yy % 32 < 4), 1.25, .22)[..., None]*(.6+.7*nz[:128, :128, None]); gr[(yy < 7) | (yy > 120)] = [.2, .15, .11]; sw[128:, :128, :3] = gr
@@ -93,9 +97,11 @@ put('sw', sw)
 def suv(k, u, v):
     if k in ('grate', 'plate'): return tuv('sw', np.stack([(128*(k == 'plate')+3+u*122)/256, (131+v*122)/256], -1))
     i = KEYS.index(k); return tuv('sw', (np.array([i % 8, i//8])*32+5+np.stack([u, v], -1)*22)/256)
+def rows_(n): return np.asarray(Image.fromarray(rng.random((n, 10)).astype(np.float32)).resize((n, n), Image.BICUBIC))
 n1, n2 = noise(256, 4), noise(256, 24); yy, xx = np.mgrid[0:256, 0:256]/255; ed = np.minimum(np.minimum(xx, 1-xx), np.minimum(yy, 1-yy))
 pd = np.array([.36, .35, .325])*(.62+.4*n1+.32*n2)[..., None]; dirt = np.clip(1.25-ed*7+(n1-.5)*2.2, 0, 1)[..., None]; pd = pd*(1-dirt*.8)+np.array([.17, .15, .12])*(.7+.6*n2)[..., None]*dirt*.8
 for q in (.5,): pd[np.abs(xx-q) < .006] *= .55; pd[np.abs(yy-q) < .006] *= .55
+oil = np.clip((noise(256, 7)-.60)*7, 0, 1)[..., None]*.75; scr = np.clip((rows_(256)-.80)*6, 0, 1)[..., None]; pd = pd*.74*(1-oil)+np.array([.045, .040, .036])*oil+scr*.035
 put('pad', np.dstack([pd, np.ones((256, 256))]))
 
 # container sides and armour plate, painted here so that they stay sharp up close. Grey is paint for the shader to tint, brown is rust. Upper half: first side, lower half: second side.
@@ -210,20 +216,47 @@ def planks(s, x, z, var): [s.box([x+i*.25-.4, top(s, x+i*.25-.4, z)+.02, z+.06*m
 def roofs(s, a): drape(s, *a, 'tarp', 1); stove(s, .75, -.55, 2); mast(s, -.7, .5, 3); drape(s, -a[1], -a[0], -a[3], -a[2], 'rust' if a[0] < -1 else 'conc', 4, 5, 4); planks(s, .8, .5, 2); return s
 # What a gun gains with each level. `var` is the level a piece belongs to: the shader hides it below that.
 def rim(s, r): P = np.concatenate([p for p, a in zip(s.P, s.A) if a[0, 1] == 0 and a[0, 2] == 0]).reshape(-1, 3); d = np.hypot(P[:, 0], P[:, 2]); return float(np.quantile(P[(d > r-.25) & (d < r+.25), 1], .97))+.03  # top of the sandbags
-def chevrons(s, r, h=.12):  # one mark on each side of the pad for level 1, two for level 2; bright enough to count from the air
+def chevrons(s, r, h=.12):  # one worn painted mark on each side of the pad for level 1, two for level 2; just bright enough to count from the air
     for lv in (1, 2):
         for i in range(4):
             a = i*math.pi/2; c, n = math.cos(a), math.sin(a); q = r-.12-(lv-1)*.30; p = lambda u, v, y: [c*u-n*v, y, n*u+c*v]
-            for sg in (1, -1): A_, B_ = (q, 0), (q-.26, sg*.62); s.quad(*[p(u, v, h+(.10 if u > q-.1 else .05)) for u, v in ((A_, B_, (B_[0]-.20, B_[1]), (A_[0]-.20, 0)) if sg < 0 else ((A_[0]-.20, 0), (B_[0]-.20, B_[1]), B_, A_))], 'sodium', glow=.42, var=lv)
+            for sg in (1, -1): A_, B_ = (q, 0), (q-.26, sg*.62); s.quad(*[p(u, v, h+(.10 if u > q-.1 else .05)) for u, v in ((A_, B_, (B_[0]-.20, B_[1]), (A_[0]-.20, 0)) if sg < 0 else ((A_[0]-.20, 0), (B_[0]-.20, B_[1]), B_, A_))], 'mark', glow=.19, var=lv)
 def shield(s, x, y, w, h, var=1, z=0, k='plate'):  # sloped armour plate in front of the crew, turns with the gun
     s.box([x, y, z], [.10, h, w], k, rz=.22, part=1, var=var); s.box([x-.02, y+h-.04, z], [.14, .07, w+.05], 'steel', rz=.22, part=1, var=var)
+def lantern(s, x, z, h=2.5, lean=.06): s.pipe([[x, 0, z], [x+lean, h, z]], .045, 'wood', 4); s.box([x+lean, h-.22, z], [.15, .20, .15], 'bulb', glow=.7); s.box([x+lean, h, z], [.26, .05, .26], 'dark')
+def bags(s, a, b, rows=3, y=.09):  # a breastwork of sandbags from a to b, laid like bricks
+    a, b = np.array(a, float), np.array(b, float); L = np.hypot(*(b-a)); n = max(1, round(L/.56)); d = (b-a)/L; yaw = -math.atan2(d[1], d[0])
+    if LOD < 1: s.box([(a[0]+b[0])/2, y, (a[1]+b[1])/2], [L, rows*.235, .36], 'bag2', ry=yaw); return
+    for j in range(rows):
+        for i in range(n-(j % 2)-(j == rows-1 and i_drop(j, n))): p = a+d*(L/n)*(i+.5+.5*(j % 2)); s.box([p[0]+.03*math.sin(i*5+j), y+j*.235, p[1]+.03*math.cos(i*3+j*2)], [L/n*.97, .25, .37], ('bag', 'bag2', 'bag2')[(i*2+j) % 3], ry=yaw+.10*math.sin(i*7+j*3))
+def i_drop(j, n): return 1 if n > 3 else 0
+def bulbs(s, a, b, n=7, sag=.45):  # a string of small lamps
+    a, b = np.array(a, float), np.array(b, float); p = [a+(b-a)*i/n-[0, sag*4*(i/n)*(1-i/n), 0] for i in range(n+1)]; s.pipe(p if LOD == 1 else p[::3]+[p[-1]], .018, 'dark', 3, cap=False); [s.box(q-[0, .12, 0], [.09, .11, .09], 'bulb', glow=.7) for q in p[1:-1]]
 def build():
     M = []
     # 0 command post
     s = plain('b0', 4000, [9.8, 9.2, 8.9]); s.box([-1.62, 8.95, -1.38], [.26, .26, .26], 'lampred', glow=1)
     for i in range(6): s.box([-2.7+i*.52, 6.05, 3.0], [.5, .34, .36], 'bag' if i % 2 else 'bag2', ry=(i % 3-1)*.08); s.box([3.0, 6.05, -2.8+i*.52], [.36, .34, .5], 'bag2' if i % 2 else 'bag', ry=(i % 3-1)*.08)
-    s.box([1.6, 6.05, -1.9], [1.5, .5, 1.1], 'tarp', ry=.2); s.box([.95, 2.62, 3.36], [.5, .14, .2], 'warm', glow=.9); M.append(s)
-    M.append(plain('b1', 2400, [4, 5, 4])); M.append(roofs(plain('b2', 2300, [3.95, 5.1, 4.2], 4), (-1.2, .5, .1, 1.5))); M.append(roofs(plain('b3', 2100, [4.2, 4.3, 3.95]), (-.9, .8, .2, 1.6))); M.append(plain('b4', 2500, [4.2, 4.8, 4.0]))
+    s.box([1.6, 6.05, -1.9], [1.5, .5, 1.1], 'tarp', ry=.2); s.box([.95, 2.62, 3.36], [.5, .14, .2], 'warm', glow=.9)
+    # lived in and dug in: breastworks at the door and corners, lamps on poles and strings, an awning with stores, plates over the cracks, a tall mast, wire
+    bags(s, (-4.55, 4.15), (-.45, 4.15)); bags(s, (2.35, 4.15), (4.55, 4.15)); bags(s, (4.6, 4.0), (4.6, 1.2)); bags(s, (-4.6, 4.0), (-4.6, .6)); bags(s, (-4.6, -3.9), (-1.6, -4.1)); bags(s, (1.2, -4.1), (4.6, -4.0)); bags(s, (-.45, 3.95), (-.45, 3.55), 2)
+    for x in (-3.15, 3.15): s.pipe([[x, 5.9, 3.05], [x, 7.7, 3.05]], .05, 'dark', 4)
+    bulbs(s, [-3.15, 7.65, 3.05], [3.15, 7.65, 3.05], 9, .6); bulbs(s, [3.15, 7.65, 3.05], [3.0, 7.4, -3.0], 6, .4); s.pipe([[3.0, 5.9, -3.0], [3.0, 7.45, -3.0]], .05, 'dark', 4)
+    s.pipe([[-3.0, 5.9, -3.0], [-2.95, 11.2, -3.0]], .07, 'steel', 5, r2=.03); s.box([-2.95, 11.15, -3.0], [.2, .2, .2], 'lampred', glow=1); [s.box([-2.97, 8.4+i*.8, -3.0], [1.5-i*.35, .05, .05], 'steel', ry=.6) for i in range(3)]; s.pipe([[-2.95, 10.2, -3.0], [-.4, 6.1, -2.9]], .016, 'dark', 3, cap=False); s.pipe([[-2.95, 10.2, -3.0], [-3.0, 6.1, .4]], .016, 'dark', 3, cap=False)
+    g = [[-4.5+i*.62, 2.55-j*.30-.10*math.sin(i*1.9+j), 3.30+j*.42] for i in range(4) for j in range(3)]
+    for i in range(3):
+        for j in range(2): s.quad(g[i*3+j], g[i*3+j+1], g[i*3+j+4], g[i*3+j+3], 'olive'); s.quad(g[i*3+j+3], g[i*3+j+4], g[i*3+j+1], g[i*3+j], 'olive')
+    for x in (-4.45, -2.68): s.pipe([[x, .09, 4.1], [x, 1.98, 4.1]], .045, 'wood', 4)
+    for x, y, z, w, h, k, a in ((-3.9, .09, 3.75, .8, .5, 'crate', .1), (-3.0, .09, 3.7, .7, .55, 'olive', -.15), (-3.85, .59, 3.72, .6, .38, 'olive', .3), (3.3, .09, 3.7, .75, .5, 'crate', .2), (4.05, .09, 3.65, .55, .7, 'olive', 0)): s.box([x, y, z], [w, h, .55], k, ry=a)
+    for x, z in ((3.55, 3.2), (4.2, .3), (-4.25, -.4)): s.pipe([[x, .09, z], [x, .98, z]], .30, 'rust' if x > 4 else 'olive', 8)
+    s.box([2.55, 3.05, 3.33], [1.15, .95, .07], 'plate', rz=.06); s.box([-.15, 2.95, 3.33], [.8, 1.1, .06], 'rust', rz=-.08); s.box([-2.75, 2.9, 3.33], [.7, .85, .06], 'plate', rz=.05)
+    n = 8 if LOD == 1 else 4  # a torn flag on the mast: part 1 of a post is cloth, the shader waves it
+    for i in range(n):
+        for y0, y1, k in ((10.98, 10.50, 'olive'), (10.50, 10.28, 'mark'), (10.28, 9.84+.10*math.sin(i*2.6), 'olive')):
+            a, b = -2.92+i*2.2/n, -2.92+(i+1)*2.2/n; q = [[a, y1, -3.0], [b, y1, -3.0], [b, y0, -3.0], [a, y0, -3.0]]; s.quad(*q, k, part=1); s.quad(*q[::-1], k, part=1)
+    for sg in (1, -1): s.box([sg*3.62, 3.0, -.8*sg], [.07, 1.1, 1.5], 'plate', rz=0); s.box([sg*3.62, 1.0, 1.3], [.06, 1.3, 1.1], 'rust')
+    M.append(s)
+    s = plain('b1', 2400, [4, 5, 4]); lantern(s, 1.75, 1.7, 2.3); lantern(s, -1.8, -1.75, 2.5); bulbs(s, [1.8, 2.25, 1.7], [-1.74, 2.45, -1.75], 4, .1); M.append(s); s = roofs(plain('b2', 2300, [3.95, 5.1, 4.2], 4), (-1.2, .5, .1, 1.5)); lantern(s, 1.85, 1.85); lantern(s, -1.85, -1.85, 2.2); M.append(s); s = roofs(plain('b3', 2100, [4.2, 4.3, 3.95]), (-.9, .8, .2, 1.6)); lantern(s, -1.85, 1.8); lantern(s, 1.9, -1.8, 2.2); M.append(s); s = plain('b4', 2500, [4.2, 4.8, 4.0]); lantern(s, 1.85, 1.8, 3.0); M.append(s)
     s = plain('b5', 1500, [4.9, 6, 3.75], 4); q = s.P[-1].reshape(-1, 3); s.box([0, 2.3, q[(q[:, 1] > 2.0) & (np.abs(q[:, 0]) < 1)][:, 2].max()], [.5, .14, .14], 'warm', glow=.8); M.append(roofs(s, (-1.4, .3, -1.2, .4)))
     s = plain('b6', 2100, [3.6, 3.7, 5.0], 4, '+z', drop=None); s.pipe([[1.2, .1, 1.5], [1.2, .95, 1.5]], .3, 'red', 8); s.pipe([[.45, .1, 1.55], [.45, .95, 1.55]], .3, 'olive', 8); s.box([-1.2, .1, 1.5], [.8, .55, .6], 'crate', ry=.2); s.pipe([[-1.7, .14, -.6], [-1.8, .13, -1.5], [-.6, .13, -1.75], [.9, .13, -1.6], [1.9, .13, -1.8]], .06, 'dark', 4); s.box([1.55, 1.5, .6], [.07, .2, .3], 'warm', glow=.7); M.append(s)
     s = plain('b7', 2200, [3.85, 5, 5.4], 4); s.pipe([[1.6, .1, -1.6], [1.6, 4.6, -1.6]], .11, 'steel', 6); s.pipe([[1.6, 4.6, -1.6], [1.6, 5.1, -1.6]], .16, 'flame', 6, r2=.03, glow=1); s.pipe([[1.6, .7, -1.6], [-1.6, .7, -1.6], [-1.6, .1, -1.6]], .1, 'rust', 5); M.append(s)
@@ -246,7 +279,9 @@ def build():
             for z in (-.95, .95): bar([x, 0, z], [.12, H+.02, .12])
         for z in (-.955, .955): bar([0, 0, z], [1.8, .13, .11]); bar([0, H-.11, z], [1.8, .12, .11])
     for i in range(4): s.box([-.74+i*.49, 2.42, .68], [.47, .26, .4], 'bag' if i % 2 else 'bag2', ry=(i % 3-1)*.09, var=1)
-    s.coil(2.42, var=2, turns=4); s.box([-.35, 2.4, .2], [.95, .42, 1.0], 'tarp', ry=.25, var=3); M.append(s)
+    s.coil(2.42, var=2, turns=4); s.box([-.42, 2.4, .25], [.85, .24, .9], 'tarp', ry=.25, var=3); s.box([.45, 2.4, -.3], [.5, .3, .4], 'crate', ry=-.3, var=3)
+    for i in range(3): s.box([-.66+i*.66, 2.36, .93-.02*(i % 2)], [.62, .50+.12*(i == 1), .05], ('rust', 'plate', 'rust')[i], rz=.05*(i-1), var=4); s.box([-.66+i*.66, 2.36, -.93], [.62, .46, .05], ('plate', 'rust', 'rust')[i], rz=-.04*(i-1), var=4)
+    M.append(s)
     # 9 steel wall: +z faces out. Riveted plate, ribs and rails on both faces, a grated walkway on top, plate parapets, wire that runs on into the next cell
     s = Soup()
     for sg, q in ((1, 1), (-1, 0)): face(s, [-1.01*sg, 0, .98*sg], [1.01*sg, 0, .98*sg], [1.01*sg, 3.0, .98*sg], [-1.01*sg, 3.0, .98*sg], half('b9', q, .01, .99, .02, .98))
@@ -267,7 +302,7 @@ def build():
     H = R(P[h]-[-.02, .055, -.02], '-z'); a = math.radians(-9); H = np.stack([H[..., 0]*math.cos(a)-H[..., 1]*math.sin(a), H[..., 0]*math.sin(a)+H[..., 1]*math.cos(a), H[..., 2]], -1)*[7.6, 6.6, 7.4]+[0, 1.24, 0]; s.add(H, U[h], part=1); s.pipe([[0, .05, 0], [0, 1.3, 0]], .3, 'dark', 7); s.box([-1.0, .07, .75], [.7, .4, .45], 'olive', ry=.9); s.box([-.95, .07, -.8], [.6, .32, .4], 'crate', ry=-.6)
     chevrons(s, 2.02, rim(s, 1.8)); [shield(s, .62, 1.25, .5, .85, z=z) for z in (-.52, .52)]; s.box([-.55, 1.0, .75], [.9, .62, .42], 'olive', part=1, var=1)
     for z in (-.34, .34): s.pipe([[.5, 1.98, z], [2.55, 1.72, z]], .13, 'dark', 7, part=1, var=2); s.pipe([[2.35, 1.745, z], [2.62, 1.71, z]], .19, 'steel', 7, part=1, var=2); s.pipe([[1.2, 1.89, z], [1.35, 1.87, z]], .19, 'steel', 7, part=1, var=2)
-    s.box([.5, 1.72, 0], [.7, .5, 1.05], 'plate', part=1, var=2); s.box([.5, 2.22, 0], [.72, .05, .3], 'sodium', glow=.5, part=1, var=2); M.append(s)
+    s.box([.5, 1.72, 0], [.7, .5, 1.05], 'plate', part=1, var=2); s.box([.5, 2.22, 0], [.72, .05, .3], 'mark', glow=.2, part=1, var=2); M.append(s)
     # 11 floodlight: every lamp turns with the beam
     s = Soup(); P, U = model('b11', 1150); fixed = Soup()
     for c in comps(P):
@@ -301,7 +336,7 @@ def build():
     s.box([.75, .07, 1.0], [.9, .4, .45], 'crate', ry=.5)
     chevrons(s, 2.02, rim(s, 1.8))
     for z in (-1.0, 1.0): s.box([-.5, .07, z], [1.1, .75, .12], 'plate', var=1)
-    s.pipe([[.62, 1.9, 0], [1.55, 3.15, 0]], .42, 'dark', 9, part=1, var=2); s.pipe([[1.42, 2.98, 0], [1.6, 3.22, 0]], .54, 'steel', 9, part=1, var=2); s.pipe([[.75, 2.08, 0], [.9, 2.28, 0]], .52, 'sodium', 9, glow=.35, part=1, var=2)
+    s.pipe([[.62, 1.9, 0], [1.55, 3.15, 0]], .42, 'dark', 9, part=1, var=2); s.pipe([[1.42, 2.98, 0], [1.6, 3.22, 0]], .54, 'steel', 9, part=1, var=2); s.pipe([[.75, 2.08, 0], [.9, 2.28, 0]], .52, 'mark', 9, glow=.14, part=1, var=2)
     for z in (-.62, .62): s.pipe([[1.35, .3, z], [1.2, 2.5, z*.7]], .1, 'steel', 5, part=1, var=2)
     M.append(s)
     # 14 tesla coil: copper column with a crown and charged rings
