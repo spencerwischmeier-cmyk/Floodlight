@@ -47,7 +47,7 @@ const vec3 CLOTH[12] = vec3[12](vec3(2.6,1.8,1.15), vec3(2.2,2.2,2.2), vec3(3.0,
 vec3 dress(float m, float h, float h2, float h3){ // Shirt and trousers by hash, skin grey and green.
   float low = step(fract(aV.y * 6.0235), 0.47); vec3 c = CLOTH[int(fract(h * 3.7 + low * (0.37 + h2)) * 11.99)] * (0.8 + 0.4 * h3), s = mix(vec3(0.60,0.67,0.54), vec3(0.72,0.67,0.60), h2) * (0.75 + 0.4 * h3);
   if (m > 4.5) return mix(mix(vec3(1.0), c * 0.45, 0.30) * (0.72 + 0.5 * h), mix(vec3(0.90,0.98,0.86), vec3(1.0,0.93,0.86), h2) * (0.72 + 0.4 * h3), aV.z);
-  c = m < 1.5 ? c : m < 2.5 ? mix(vec3(0.6), c * 0.45, 0.75) : m < 3.5 ? vec3(0.92,0.94,0.90) * (0.8 + 0.35 * h) : vec3(0.80,0.85,0.64) * (0.75 + 0.4 * h);
+  c = m < 1.5 ? c : m < 2.5 ? mix(vec3(0.62), c * 0.36, 0.5) : m < 3.5 ? vec3(0.92,0.94,0.90) * (0.8 + 0.35 * h) : vec3(0.80,0.85,0.64) * (0.75 + 0.4 * h);
   return mix(c, m > 3.5 ? vec3(0.78,0.82,0.68) : m > 2.5 ? vec3(0.82,0.88,0.80) : s, aV.z); }
 void pack(vec3 c, vec3 e, vec3 w){ vec3 f = fog(vec3(0), w); float k = fog(vec3(1), w).g - f.g; vL = c * k; vE = e * k + f; }
 void shine(vec3 n, vec3 w, float sh, float wet){ // Wet blood catches the moon and the lamps; eyes throw lamp light back.

@@ -3,6 +3,7 @@
 import sys,os,math
 import numpy as np
 from PIL import Image
+from scipy.ndimage import gaussian_filter as GF
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from rig import *
 npz,out=sys.argv[1:3];look=sys.argv[3] if len(sys.argv)>3 else None
@@ -53,6 +54,7 @@ def grade(i,d,kind,eyes):
         m=c[sd];rgb=m[...,:3].copy();U=np.array((0,math.sin(ti),math.cos(ti))) if sd==0 else np.array((0,-math.sin(ti),math.cos(ti)));at=lambda p:((p[0]+xr)/(2*xr)*W,(p@U-vr[0])/(vr[1]-vr[0])*H)
         yy,xx=np.mgrid[0:H,0:W]+.5;hd=at(d['heads'][5]);hl,hr=at(d['heads'][IX['LeftHand']]),at(d['heads'][IX['RightHand']]);far=lambda p,s:np.clip(1.6-np.hypot(xx-p[0],yy-p[1])/s,0,1)
         l=rgb@LUM;sat=(rgb.max(2)-rgb.min(2))/np.maximum(rgb.max(2),1e-3)
+        bl=np.stack([GF(rgb[...,q],2.2) for q in range(3)],2);wide=np.stack([GF(rgb[...,q],9) for q in range(3)],2);inn=(m[...,3:]>0);rgb=np.clip(rgb+((rgb-bl)*.9+(bl-wide)*.25)*inn,0,1);l=rgb@LUM
         # Skin turns grey-green: hands, forearms and face, where the colour is fleshy.
         flesh=np.clip((rgb[...,0]-rgb[...,2])*9+.2,0,1)*np.clip((.62-sat)*8,0,1);hands=np.maximum(far(hl,26),far(hr,26));face=far((hd[0],hd[1]+12),21)*(sd==0)
         k=np.zeros((H,W));tone=np.array((.88,.92,.80))
@@ -69,10 +71,10 @@ def grade(i,d,kind,eyes):
         if own:rgb=np.minimum(rgb,.66)*dict(doctor=.66,jogger=.74,work=.84,fire=.74,farmer=.8).get(kind,.88);rgb+=((rgb@LUM)[...,None]-rgb)*(.3 if kind=='jogger' else 0)
         if kind=='work':rgb*=(1-.5*(yy>hd[1]+13)*np.clip((sat-.3)*6,0,1))[...,None]*.92;rgb+=((rgb@LUM)[...,None]-rgb)*.15
         # Dirt climbs from the boots and sits in blotches; blood runs from the mouth, over the chest and on the hands.
-        n1=noise(H,W,7,r);n2=noise(H,W,22,r);n3=noise(H,W,60,r);hgt=yy/H;dirt=np.clip((n1*.6+n2*.4-.42)*3.2+np.clip(.38-hgt,0,1)*1.5,0,.8);rgb+=(rgb*np.array((.62,.52,.40))+np.array((.030,.022,.014))-rgb)*(dirt*(.9 if kind!='brute' else .6))[...,None]
-        ex=np.mean([e[0] for e in eyes]);ey=H-np.mean([e[1] for e in eyes]);mouth=(ex,ey-13);f=n2*.55+n3*.45
+        n1=noise(H,W,7,r);n2=noise(H,W,22,r);n3=noise(H,W,60,r);n4=noise(H,W,128,r);hgt=yy/H;dirt=np.clip((n1*.30+n2*.22+n3*.28+n4*.20-.44)*3.0+np.clip(.38-hgt,0,1)*1.5*(.5+n3),0,.75);rgb+=(rgb*np.array((.62,.52,.40))+np.array((.030,.022,.014))-rgb)*(dirt*(.9 if kind!='brute' else .6))[...,None]
+        ex=np.mean([e[0] for e in eyes]);ey=H-np.mean([e[1] for e in eyes]);mouth=(ex,ey-13);f=n2*.35+n3*.40+n4*.25
         drip=np.exp(-((xx-mouth[0])/(5+(mouth[1]-yy).clip(0,90)*.16))**2)*(yy<mouth[1]+3)*np.exp(-np.clip(mouth[1]-yy,0,None)/(16+30*r.random()))*(sd==0)
-        spots=np.clip((n1*.45+n2*.55-(.66+.07*r.random()))*9,0,1)*(hgt>.18);b=np.clip(np.clip(drip*1.9-f*.9,0,1)*1.6+spots*(.85 if sd==0 else .5)+np.maximum(far(hl,15),far(hr,15))*np.clip((f-.42)*7,0,1)*.9,0,1)
+        spots=np.clip((n1*.35+n2*.30+n3*.22+n4*.13-(.61+.06*r.random()))*12,0,1)*(hgt>.18);b=np.clip(np.clip(drip*1.9-f*.9,0,1)*1.6+spots*(.85 if sd==0 else .5)+np.maximum(far(hl,15),far(hr,15))*np.clip((f-.42)*7,0,1)*.9,0,1)
         if kind=='brute':b=np.maximum(b*.6,sum(np.exp(-(((xx-hd[0]-a)*c1+(yy-hd[1]+q)*s1)/1.1)**2-(((yy-hd[1]+q)*c1-(xx-hd[0]-a)*s1)/w)**2) for a,q,c1,s1,w in((-52,28,.8,.6,13),(47,22,.7,-.7,15),(12,-3,.9,.4,8),(60,40,.9,.3,11),(-66,45,.6,.8,10)))*.8)
         rgb+=(np.array((.125,.026,.022))*(.55+.8*n3)[...,None]-rgb)*(b*.92)[...,None]
         a=1-.55*np.clip(b*1.3,0,1)*np.clip(n2*2,0,1)       # alpha: 1 dry, down to .45 wet, below .2 an eye
