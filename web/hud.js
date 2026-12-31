@@ -68,7 +68,7 @@ const roll = (e, v, show) => { const n = e.__n; e.__n = n == null || still || Ma
 function floatUp(q, t) { const e = $(q); if (!e || !playing) return; const f = document.createElement('span'); f.className = 'float'; f.textContent = t; e.append(f); setTimeout(() => f.remove(), 2200); }
 const coolMax = [0, 0, 0, 0], coolWas = [0, 0, 0, 0]; let attackAt = {};
 function hud() {
-  const short = v => v >= 10000 && vw < 900 ? `${(v / 1000).toFixed(v < 1e5 ? 1 : 0)}k` : fmt(v), gauge = (q, u, m) => { const e = $(q), f = m ? u / m : u ? 1 : 0; hTxt(e.children[1], `${fmt(u)}/${fmt(m)}`); hVar(e.children[2], '--f', clamp(f, 0, 1).toFixed(2)); hCls(e, 'bad', u > m); hCls(e, 'tight', u <= m && f > .9); };
+  const short = v => v >= 10000 && vw < 900 ? `${(v / 1000).toFixed(v < 1e5 ? 1 : 0)}k` : fmt(v), gauge = (q, u, m) => { const e = $(q), f = m ? u / m : u ? 1 : 0; hHtml(e.children[1], `${fmt(u)}<s>/${fmt(m)}</s>`); hVar(e.children[2], '--f', clamp(f, 0, 1).toFixed(2)); hCls(e, 'bad', u > m); hCls(e, 'tight', u <= m && f > .9); };
   roll($('#rSup b'), S[0], short); roll($('#rScr b'), S[1], short); hTxt($('#rSup small'), `+${S[6].toFixed(1)}/s`); hTxt($('#rScr small'), `+${S[7].toFixed(1)}/s`); gauge('#rCrew', S[3], S[2]); gauge('#rPow', S[5], S[4]);
   // Day, night or siege.
   const st = $('#state'), siege = !!S[16], night = !!S[9] && !siege, left = S[11] + S[12], dayLen = S[8] === 1 ? 90 : 60, mode = siege ? 'siege' : night ? 'night' : 'day';

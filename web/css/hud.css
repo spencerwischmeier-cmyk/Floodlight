@@ -10,6 +10,8 @@
 #res>div{position:relative;display:grid;grid-template-columns:18px minmax(0,1fr);column-gap:5px;align-content:center;align-items:center}
 #res svg{width:18px;height:18px;grid-row:1/3;color:var(--dim)}
 #res b{font-size:17px;line-height:18px;white-space:nowrap}
+#res s{text-decoration:none;font-size:14px;font-weight:600;color:#c4c7b5}
+#res .bad s{color:inherit}
 #res small{font-size:13px;line-height:14px;color:var(--dim);font-weight:500}
 #res u{height:4px;margin:4px 0 5px;background:#000a;text-decoration:none;overflow:hidden}
 #res u i{display:block;height:100%;background:var(--good);transform-origin:left;transform:scaleX(var(--f,0));transition:transform .2s}
@@ -268,6 +270,12 @@ body.pad #tabs .gl,body.pad #go .gl{display:block}
  #hud{grid-template-columns:minmax(0,1fr) minmax(0,520px) minmax(0,1fr)}
  #res{justify-self:start}
  #util{justify-self:end}
+}
+@media(max-width:480px) and (orientation:portrait){
+ #res{padding:0 8px}
+ #res>div{grid-template-columns:16px minmax(0,1fr);column-gap:4px}
+ #res svg{width:16px;height:16px}
+ #res s{font-size:13px}
 }
 @media(max-width:385px) and (orientation:portrait){
  #res{padding:0 7px}
