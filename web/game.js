@@ -13,7 +13,7 @@ const store = { get(k) { try { return JSON.parse(localStorage.getItem('floodligh
 // ── The Blood module ────────────────────────────────────────────────────────
 const CAP = matchMedia('(pointer:coarse)').matches ? 26000 : 40000, SIZE = [CAP * 6, 30000, 42000, 4000, 600, 11200, 3600, 80, 1024, 6000, 12000, 2800, 112, 4096];
 let X, H, ptr, view;
-const fail = t => { $('#fail').hidden = false; $('#fail p').textContent = t; throw new Error(t); };
+const fail = t => { if ($('#fail').hidden) { $('#fail').hidden = false; $('#fail p').textContent = t; } throw new Error(t); };
 let mod; try { mod = new WebAssembly.Module(Uint8Array.from(atob(SIM_WASM), c => c.charCodeAt(0))); } catch (e) { fail('This browser blocked WebAssembly, which runs the simulation. Try a current Safari or Chrome.'); }
 function boot() { X = new WebAssembly.Instance(mod, {}).exports; X.__wasm_call_ctors?.(); H = X.fl_open(CAP); view = X.blood_alloc(68, 16) >>> 0; ptr = SIZE.map(n => X.blood_alloc(n * 4, 16) >>> 0); }
 const mem = (p, n) => new Float32Array(X.memory.buffer, p, n);
