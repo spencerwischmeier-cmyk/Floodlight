@@ -207,7 +207,7 @@ def drape(s, x0, x1, z0, z1, k, var, n=6, m=5):  # sheet that follows the roof, 
 def stove(s, x, z, var): y = top(s, x, z); s.pipe([[x, y-.15, z], [x, y+.75, z]], .09, 'steel', 6, var=var); s.pipe([[x, y+.8, z], [x, y+.95, z]], .16, 'dark', 6, r2=.03, var=var)
 def mast(s, x, z, var): y = top(s, x, z); s.pipe([[x, y-.1, z], [x+.03, y+2.0, z]], .03, 'dark', 3, var=var); [s.box([x, y+1.25+i*.28, z], [.9-i*.22, .03, .03], 'steel', ry=.5, var=var) for i in range(3)]; s.box([x+.1, y, z+.1], [.35, .25, .3], 'olive', ry=.3, var=var)
 def planks(s, x, z, var): [s.box([x+i*.25-.4, top(s, x+i*.25-.4, z)+.02, z+.06*math.sin(i*4)], [.2, .05, 1.5], 'wood' if i % 2 else 'crate', ry=.05*math.sin(i*3), var=var) for i in range(4)]
-def roofs(s, a): drape(s, *a, 'tarp', 1); stove(s, .75, -.55, 2); mast(s, -.7, .5, 3); drape(s, -a[1], -a[0], -a[3], -a[2], 'red' if a[0] < -1 else 'conc', 4, 5, 4); planks(s, .8, .5, 2); return s
+def roofs(s, a): drape(s, *a, 'tarp', 1); stove(s, .75, -.55, 2); mast(s, -.7, .5, 3); drape(s, -a[1], -a[0], -a[3], -a[2], 'rust' if a[0] < -1 else 'conc', 4, 5, 4); planks(s, .8, .5, 2); return s
 def build():
     M = []
     # 0 command post
