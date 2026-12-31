@@ -221,7 +221,7 @@ def chevrons(s, r, h=.12):  # one worn painted mark on each side of the pad for 
             for sg in (1, -1): A_, B_ = (q, 0), (q-.26, sg*.62); s.quad(*[p(u, v, h+(.10 if u > q-.1 else .05)) for u, v in ((A_, B_, (B_[0]-.20, B_[1]), (A_[0]-.20, 0)) if sg < 0 else ((A_[0]-.20, 0), (B_[0]-.20, B_[1]), B_, A_))], 'mark', glow=.11, var=lv)
 def shield(s, x, y, w, h, var=1, z=0, k='plate'):  # sloped armour plate in front of the crew, turns with the gun
     s.box([x, y, z], [.10, h, w], k, rz=.22, part=1, var=var); s.box([x-.02, y+h-.04, z], [.14, .07, w+.05], 'steel', rz=.22, part=1, var=var)
-def lantern(s, x, z, h=2.5, lean=.06): s.pipe([[x, 0, z], [x+lean, h, z]], .045, 'wood', 4); s.box([x+lean, h-.22, z], [.17, .22, .17], 'bulb', glow=.9); s.box([x+lean, h, z], [.26, .05, .26], 'dark')
+def lantern(s, x, z, h=2.5, lean=.06): s.pipe([[x, 0, z], [x+lean, h, z]], .045, 'wood', 4); s.box([x+lean, h-.22, z], [.15, .20, .15], 'bulb', glow=.7); s.box([x+lean, h, z], [.26, .05, .26], 'dark')
 def bags(s, a, b, rows=3, y=.09):  # a breastwork of sandbags from a to b, laid like bricks
     a, b = np.array(a, float), np.array(b, float); L = np.hypot(*(b-a)); n = max(1, round(L/.56)); d = (b-a)/L; yaw = -math.atan2(d[1], d[0])
     if LOD < 1: s.box([(a[0]+b[0])/2, y, (a[1]+b[1])/2], [L, rows*.235, .36], 'bag2', ry=yaw); return
@@ -229,7 +229,7 @@ def bags(s, a, b, rows=3, y=.09):  # a breastwork of sandbags from a to b, laid 
         for i in range(n-(j % 2)-(j == rows-1 and i_drop(j, n))): p = a+d*(L/n)*(i+.5+.5*(j % 2)); s.box([p[0]+.03*math.sin(i*5+j), y+j*.235, p[1]+.03*math.cos(i*3+j*2)], [L/n*.97, .25, .37], ('bag', 'bag2', 'bag2')[(i*2+j) % 3], ry=yaw+.10*math.sin(i*7+j*3))
 def i_drop(j, n): return 1 if n > 3 else 0
 def bulbs(s, a, b, n=7, sag=.45):  # a string of small lamps
-    a, b = np.array(a, float), np.array(b, float); p = [a+(b-a)*i/n-[0, sag*4*(i/n)*(1-i/n), 0] for i in range(n+1)]; s.pipe(p if LOD == 1 else p[::3]+[p[-1]], .018, 'dark', 3, cap=False); [s.box(q-[0, .12, 0], [.10, .12, .10], 'bulb', glow=1) for q in p[1:-1]]
+    a, b = np.array(a, float), np.array(b, float); p = [a+(b-a)*i/n-[0, sag*4*(i/n)*(1-i/n), 0] for i in range(n+1)]; s.pipe(p if LOD == 1 else p[::3]+[p[-1]], .018, 'dark', 3, cap=False); [s.box(q-[0, .12, 0], [.09, .11, .09], 'bulb', glow=.7) for q in p[1:-1]]
 def build():
     M = []
     # 0 command post
@@ -250,7 +250,7 @@ def build():
     s.box([2.55, 3.05, 3.33], [1.15, .95, .07], 'plate', rz=.06); s.box([-.15, 2.95, 3.33], [.8, 1.1, .06], 'rust', rz=-.08); s.box([-2.75, 2.9, 3.33], [.7, .85, .06], 'plate', rz=.05)
     for sg in (1, -1): s.box([sg*3.62, 3.0, -.8*sg], [.07, 1.1, 1.5], 'plate', rz=0); s.box([sg*3.62, 1.0, 1.3], [.06, 1.3, 1.1], 'rust')
     M.append(s)
-    s = plain('b1', 2400, [4, 5, 4]); lantern(s, 1.75, 1.7, 2.3); lantern(s, -1.8, -1.75, 2.5); bulbs(s, [1.8, 2.25, 1.7], [-1.74, 2.45, -1.75], 7, .1); M.append(s); s = roofs(plain('b2', 2300, [3.95, 5.1, 4.2], 4), (-1.2, .5, .1, 1.5)); lantern(s, 1.85, 1.85); lantern(s, -1.85, -1.85, 2.2); M.append(s); s = roofs(plain('b3', 2100, [4.2, 4.3, 3.95]), (-.9, .8, .2, 1.6)); lantern(s, -1.85, 1.8); lantern(s, 1.9, -1.8, 2.2); M.append(s); s = plain('b4', 2500, [4.2, 4.8, 4.0]); lantern(s, 1.85, 1.8, 3.0); M.append(s)
+    s = plain('b1', 2400, [4, 5, 4]); lantern(s, 1.75, 1.7, 2.3); lantern(s, -1.8, -1.75, 2.5); bulbs(s, [1.8, 2.25, 1.7], [-1.74, 2.45, -1.75], 4, .1); M.append(s); s = roofs(plain('b2', 2300, [3.95, 5.1, 4.2], 4), (-1.2, .5, .1, 1.5)); lantern(s, 1.85, 1.85); lantern(s, -1.85, -1.85, 2.2); M.append(s); s = roofs(plain('b3', 2100, [4.2, 4.3, 3.95]), (-.9, .8, .2, 1.6)); lantern(s, -1.85, 1.8); lantern(s, 1.9, -1.8, 2.2); M.append(s); s = plain('b4', 2500, [4.2, 4.8, 4.0]); lantern(s, 1.85, 1.8, 3.0); M.append(s)
     s = plain('b5', 1500, [4.9, 6, 3.75], 4); q = s.P[-1].reshape(-1, 3); s.box([0, 2.3, q[(q[:, 1] > 2.0) & (np.abs(q[:, 0]) < 1)][:, 2].max()], [.5, .14, .14], 'warm', glow=.8); M.append(roofs(s, (-1.4, .3, -1.2, .4)))
     s = plain('b6', 2100, [3.6, 3.7, 5.0], 4, '+z', drop=None); s.pipe([[1.2, .1, 1.5], [1.2, .95, 1.5]], .3, 'red', 8); s.pipe([[.45, .1, 1.55], [.45, .95, 1.55]], .3, 'olive', 8); s.box([-1.2, .1, 1.5], [.8, .55, .6], 'crate', ry=.2); s.pipe([[-1.7, .14, -.6], [-1.8, .13, -1.5], [-.6, .13, -1.75], [.9, .13, -1.6], [1.9, .13, -1.8]], .06, 'dark', 4); s.box([1.55, 1.5, .6], [.07, .2, .3], 'warm', glow=.7); M.append(s)
     s = plain('b7', 2200, [3.85, 5, 5.4], 4); s.pipe([[1.6, .1, -1.6], [1.6, 4.6, -1.6]], .11, 'steel', 6); s.pipe([[1.6, 4.6, -1.6], [1.6, 5.1, -1.6]], .16, 'flame', 6, r2=.03, glow=1); s.pipe([[1.6, .7, -1.6], [-1.6, .7, -1.6], [-1.6, .1, -1.6]], .1, 'rust', 5); M.append(s)
