@@ -60,10 +60,10 @@ void dress(float m, float h, float h2, float h3, out vec3 tint, out vec3 flat_, 
 // fog() and lit() of render.js, sharing one look at the lamps: haze() gives what the air adds, and in w how much of the colour is left.
 vec4 haze(vec3 p, vec3 l){ float d = distance(p, uEye), far = length(p.xz - 128.0); vec4 q = vec4(0, 0, 0, 1);
   if (uWx.z > ${C.lite ? '0.2' : '0.03'}) { float k = min(uWx.z * exp(-max(p.y - 0.2, 0.0) * 0.85) * smoothstep(14.0, 84.0, far) * mix(0.42, 1.0, smoothstep(22.0, 90.0, d)) * (0.18 + 1.25 * smoothstep(0.26, 0.76, textureLod(uNoise, p.xz * 0.0085 + uTime * vec2(0.0042, 0.0017), 0.0).r)), 0.80); q = vec4((uAir * 1.7 + uTop * 0.35 + uSun * 0.05 + l * 0.055) * k, 1.0 - k); }
-  float k = max(1.0 - exp(-max(d - 30.0, 0.0) * uWx.w), max(smoothstep(120.0, 420.0, d) * 0.8, smoothstep(100.0, 172.0, far))); return vec4(mix(q.rgb, uAir, k), q.a * (1.0 - k)); }
+  float k = thick(d, far); return vec4(mix(q.rgb, airc(p), k), q.a * (1.0 - k)); }
 vec3 shone(vec3 n, vec3 p, float sh, vec3 l){ vec3 g = vec3(0.0); float a = 1.0;
   if (uWx.x > 0.02) { float w = uWx.x * smoothstep(0.35, 0.95, n.y); a = 1.0 - 0.30 * uWx.x; float f = 0.10 + 0.6 * pow(1.0 - max(dot(n, normalize(uEye - p)), 0.0), 4.0); g = w * f * (uTop * 1.6 + l * 0.35 + uSun * sh * 0.25); }
-  return a * (sky(n) + uSun * max(dot(n, L), 0.0) * sh + l * (0.5 + 0.5 * n.y)) + g; }
+  return a * (sky(n) + uSun * max(dot(n, L), 0.0) * sh + l * facing(n, p)) + g; }
 void pack(vec3 c, vec3 f, vec3 e, vec3 w, vec3 l){ vec4 q = haze(w, l); vL = c * q.a; vF = f * q.a; vE = e * q.a + q.rgb; }
 void shine(vec3 n, vec3 w, float sh, float wet, vec3 l){ // Wet blood catches the moon and the lamps; eyes throw lamp light back.
   vec3 v = normalize(uEye - w); float s = max(dot(n, normalize(v + L)), 0.0); s *= s; s *= s; s *= s; float g = 1.0 - max(dot(n, v), 0.0);
@@ -245,7 +245,7 @@ void main(){ vec4 t = texture(uAtlas, vUV, ${lite ? '-0.5' : '-0.8'}); vec3 n = 
 ${lite ? '' : `  { vec2 a = dFdx(vUV), b = dFdy(vUV); float l = dot(t.rgb, vec3(0.4)), hx = dot(texture(uAtlas, vUV + a).rgb, vec3(0.4)) - l, hy = dot(texture(uAtlas, vUV + b).rgb, vec3(0.4)) - l; vec3 dx = dFdx(vW), dy = dFdy(vW), r1 = cross(dy, n), r2 = cross(n, dx); float e = dot(dx, r1); n = normalize(abs(e) * n - sign(e) * (hx * r1 + hy * r2) * 0.05 * (1.0 - y)); }
 `}  float sh = moonlit(vW + n * 0.3), rim = 1.0 - max(dot(n, v), 0.0), dead = uFell.x; rim *= rim; vec3 lm = lamp(vW * vec3(1.0, 0.45, 1.0)); float dim = (1.0 - uDay) / (1.0 + 8.0 * max(lm.g, lm.r * 0.6)); vec3 a = t.rgb * mix(0.30, 1.0, vA) * mix(vec3(1.0), vec3(0.72,0.60,0.56), dead); a *= mix(1.0, 0.16, uMood.z) * uFell.z;
   float ice = uMood.y * (0.35 + 0.65 * smoothstep(-0.2, 0.6, n.y + 0.8 * textureLod(uNoise, vUV * 7.0, 0.0).r - 0.4)); a = mix(a, vec3(0.42,0.56,0.70), ice * 0.7);
-  float wet = uWx.x * smoothstep(0.35, 0.95, n.y); vec3 c = a * (1.0 - 0.3 * uWx.x) * (sky(n) + uSun * max(dot(n, L), 0.0) * sh + lm * (0.5 + 0.5 * n.y)) * (mix(0.66, 1.05, uDay) + 0.75 * dim + (0.40 + 0.35 * dim) * rim) * mix(mix(0.36, 0.62, uDay), 1.22, smoothstep(0.10, 0.80, up1));
+  float wet = uWx.x * smoothstep(0.35, 0.95, n.y); vec3 c = a * (1.0 - 0.3 * uWx.x) * (sky(n) + uSun * max(dot(n, L), 0.0) * sh + lm * facing(n, vW)) * (mix(0.66, 1.05, uDay) + 0.75 * dim + (0.40 + 0.35 * dim) * rim) * mix(mix(0.36, 0.62, uDay), 1.22, smoothstep(0.10, 0.80, up1));
   c += rim * rim * (uSun * 0.60 + uTop * 0.55) * smoothstep(-0.15, 0.75, dot(n, L)) * (0.25 + 0.75 * sh) * (0.35 + 0.65 * dim) * (1.0 - uDay) * (1.0 - 0.6 * dead); // the moon draws its outline
   c += a * lm * max(dot(n, normalize(vec3(0.0, -0.35, 0.0) + v)), 0.0) * 0.16; // lamps stand about its knees and light it from below
   c += rim * (vec3(0.045,0.065,0.11) * (1.0 + 1.0 * dim) * (0.35 + 0.65 * sh) * max(n.y + 0.55, 0.0) * (1.0 - uDay) + ice * vec3(0.05,0.10,0.16)) * (1.0 - 0.5 * dead);
