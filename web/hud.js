@@ -19,7 +19,7 @@ const said = []; let sayNext = [];
 function toast(t, bad, secs = 2.6) {
   const box = $('#toast'), old = said.find(m => m.t === t); if (old) { clearTimeout(old.T); old.T = setTimeout(old.end, secs * 1000); return; } if (sayNext.some(m => m[0] === t)) return;
   const big = secs >= 4; if (said.length > 1) { const small = said.find(m => !m.big); if (small) small.end(); else if (big) { sayNext.push([t, bad, secs]); if (sayNext.length > 3) sayNext.shift(); return; } }
-  const e = document.createElement('div'); e.className = 'panel msg' + (bad ? ' bad' : '') + (big ? ' big' : ''); for (const w of t.split(/([✕○□△]|\b[LR][123]\b)/)) { const k = { '✕': 'x', '○': 'o', '□': 's', '△': 't' }[w] || (/^[LR][123]$/.test(w) && w); if (k) e.insertAdjacentHTML('beforeend', glyph(k)); else e.append(w); } if (big) box.prepend(e); else box.append(e); hCls(box, 'mid', !playing); toastTop();
+  const e = document.createElement('div'); e.className = 'panel msg' + (bad ? ' bad' : '') + (big ? ' big' : ''); for (const w of t.split(/([✕○□△]|\b[LR][123]\b)/)) { const k = { '✕': 'x', '○': 'o', '□': 's', '△': 't' }[w] || (/^[LR][123]$/.test(w) && w); if (k) e.insertAdjacentHTML('beforeend', glyph(k)); else e.append(w); } if (big) box.prepend(e); else box.append(e); hCls(box, 'mid', !playing); toastTop(); hudBox = [];
   const m = { t, big, end() { clearTimeout(m.T); const i = said.indexOf(m); if (i < 0) return; said.splice(i, 1); e.classList.add('out'); setTimeout(() => e.remove(), 180); const n = sayNext.shift(); if (n) setTimeout(() => toast(...n), 200); } }; m.T = setTimeout(m.end, secs * 1000); said.push(m);
 }
 function hushToasts() { sayNext = []; for (const m of [...said]) m.end(); }
@@ -66,7 +66,7 @@ $('#speed').onclick = () => { setSpeed(speed % 3 + 1); Sound.play('tap'); };
 
 // Numbers run to their new value instead of jumping.
 const roll = (e, v, show) => { const n = e.__n; e.__n = n == null || still || Math.abs(v - n) < 1.2 ? v : n + (v - n) * .34; hTxt(e, show(e.__n)); };
-function floatUp(q, t) { const e = $(q); if (!e || !playing) return; const f = document.createElement('span'); f.className = 'float'; f.textContent = t; e.append(f); setTimeout(() => f.remove(), 2200); }
+function floatUp(q, t) { const e = $(q); if (!e || !playing) return; const f = document.createElement('span'); f.className = 'float'; f.textContent = t; e.append(f); e.classList.add('up'); setTimeout(() => { f.remove(); e.classList.remove('up'); }, 2200); }
 const coolMax = [0, 0, 0, 0], coolWas = [0, 0, 0, 0]; let attackAt = {};
 function hud() {
   const short = v => v >= 10000 && vw < 900 ? `${(v / 1000).toFixed(v < 1e5 ? 1 : 0)}k` : fmt(v), gauge = (q, u, m) => { const e = $(q), f = m ? u / m : u ? 1 : 0; hHtml(e.children[1], `${fmt(u)}<s>/${fmt(m)}</s>`); hVar(e.children[2], '--f', clamp(f, 0, 1).toFixed(2)); hCls(e, 'bad', u > m); hCls(e, 'tight', u <= m && f > .9); };
@@ -102,9 +102,9 @@ function drawMarks() {
   // At most three: the worst first, close ones folded into one, all kept clear of the panels.
   const w = vw, h = vh, top = frames % 15 && hudBox.length ? 0 : (hudBox = ['#res', '#util', '#state', '#hq', '#warn', '#info', '#mapBox', '#strikes', '#dock', '.msg', '#card', '#keys'].flatMap(q => $$(q)).filter(e => !e.hidden && e.childNodes.length).map(e => e.getBoundingClientRect())), shown = [];
   const all = Object.keys(want).map(k => { const [a, , , soon] = want[k]; let r = soon ? 84 : 40, at = null; if (!soon) { const [n, d] = bd; let m = 0, x = 0, z = 0; for (let i = 0; i < n; i++) { const o = i * 8; if (d[o+6] > 0 && side(Math.atan2(d[o+1]-128, d[o]-128)) === +k[1]) { x += d[o]; z += d[o+1]; m++; } } if (m) lastAt[k] = [x / m, z / m]; at = lastAt[k]; }
-    at = at || [128 + Math.cos(a) * r, 128 + Math.sin(a) * r]; const [px, py, pw] = R.project(at[0], 3, at[1]); let sx = px, sy = py; if (pw < 0) { sx = -px * 9; sy = -Math.abs(py) * 9 - 1; } sx = clamp((sx * .5 + .5) * w, 58, w - 58); sy = clamp((.5 - sy * .5) * h - 14, 30, h - 44);
-    for (let q = 0; q < 2; q++) for (const b of hudBox) if (sx + 42 > b.left && sx - 42 < b.right && sy + 34 > b.top && sy - 16 < b.bottom) sy = b.top + b.bottom < h ? b.bottom + 18 : b.top - 36; return { k, at, sx, sy, soon, n: 1, rank: (want[k][4] ?? 1) - (marks[k] ? .15 : 0) }; }).sort((p, q) => p.rank - q.rank);
-  for (const m of all) { const near = shown.find(o => Math.abs(o.sx - m.sx) < 120 && Math.abs(o.sy - m.sy) < 90); if (near) near.n++; else if (shown.length < 3) shown.push(m); }
+    at = at || [128 + Math.cos(a) * r, 128 + Math.sin(a) * r]; const [px, py, pw] = R.project(at[0], 3, at[1]); let sx = px, sy = py; if (pw < 0) { sx = -px * 9; sy = -Math.abs(py) * 9 - 1; } sx = clamp((sx * .5 + .5) * w, 66, w - 66); sy = clamp((.5 - sy * .5) * h - 14, 30, h - 44);
+    for (let q = 0; q < 2; q++) for (const b of hudBox) if (sx + 62 > b.left && sx - 62 < b.right && sy + 34 > b.top && sy - 16 < b.bottom) sy = b.top + b.bottom < h ? b.bottom + 18 : b.top - 36; return { k, at, sx, sy, soon, n: 1, rank: (want[k][4] ?? 1) - (marks[k] ? .15 : 0) }; }).sort((p, q) => p.rank - q.rank);
+  for (const m of all) { const near = shown.find(o => Math.abs(o.sx - m.sx) < 134 && Math.abs(o.sy - m.sy) < 90); if (near) near.n++; else if (shown.length < 3) shown.push(m); }
   for (const k in marks) if (!shown.some(m => m.k === k)) { marks[k].remove(); delete marks[k]; }
   for (const m of shown) { const [, t, g, soon] = want[m.k]; let e = marks[m.k]; if (!e) { e = marks[m.k] = document.createElement('button'); e.className = 'mark' + (soon ? ' soon' : ''); e.innerHTML = `<i>${g}</i><span></span>`; e.onclick = () => { cam.x = e.at[0]; cam.z = e.at[1]; Sound.play('tap'); }; $('#marks').append(e); }
     const l = m.n > 1 ? (soon ? `Horde, ${m.n} sides` : `${m.n} walls hit`) : t; if (e.lastElementChild.textContent !== l) e.lastElementChild.textContent = l; e.at = m.at; e.style.transform = `translate(${m.sx}px,${m.sy}px)`; }

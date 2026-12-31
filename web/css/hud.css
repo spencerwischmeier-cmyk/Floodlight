@@ -19,8 +19,10 @@
 #res .tight u i{background:var(--sodium)}
 #res .bad b,#res .bad svg{color:var(--alarm)}
 #res .bad u i{background:var(--alarm)}
-.float{position:absolute;left:23px;top:100%;color:var(--good);font-size:18px;font-weight:700;text-shadow:0 1px 3px #000;white-space:nowrap;animation:rise 2.1s ease-out both}
-@keyframes rise{0%{opacity:0;transform:translateY(26px)}18%{opacity:1}70%{opacity:1}100%{opacity:0;transform:translateY(0)}}
+.float{grid-column:2;grid-row:2;color:var(--good);font-size:15px;line-height:14px;font-weight:700;white-space:nowrap;animation:rise 2.1s ease-out both}
+#res .up small{display:none}
+#res .up b{color:var(--good)}
+@keyframes rise{0%{opacity:0;transform:translateY(8px)}15%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
 #util{grid-area:1/2;display:flex;gap:6px}
 .icon{width:44px;min-height:44px;display:grid;place-items:center}
 .icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -170,7 +172,7 @@ body #card{top:var(--ny,27%)}
 #act .ic{width:13px;height:13px}
 
 /* Marks on the battlefield */
-.mark{position:fixed;left:0;top:0;pointer-events:auto;display:grid;justify-items:center;gap:3px;width:96px;margin:-14px 0 0 -48px;font-size:14px;line-height:15px;text-align:center;text-shadow:0 1px 2px #000,0 0 5px #000,0 0 5px #000}
+.mark{position:fixed;left:0;top:0;pointer-events:auto;display:grid;justify-items:center;gap:3px;width:128px;margin:-14px 0 0 -64px;white-space:nowrap;font-size:14px;line-height:15px;text-align:center;text-shadow:0 1px 2px #000,0 0 5px #000,0 0 5px #000}
 .mark i{width:24px;height:24px;display:grid;place-items:center;transform:rotate(45deg);background:var(--alarm);border-radius:2px;box-shadow:0 0 0 2px #0b0e0cb0;animation:beat .8s infinite alternate}
 .mark svg{width:16px;height:16px;transform:rotate(-45deg);fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .mark.soon i{background:#1f1a0c;box-shadow:0 0 0 1.5px var(--sodium);animation:none}
