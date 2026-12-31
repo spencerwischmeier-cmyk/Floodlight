@@ -50,14 +50,14 @@
 
 /* The button over the battlefield: glows for as long as a pick is waiting. */
 #bLab{position:relative}
-#bLab span{display:none}
 #bLab.due{--panel:#4a370cf2;--lit:var(--sodium);color:var(--sodium)}
 #bLab.due::before{content:"";position:absolute;inset:0;border-radius:3px;box-shadow:0 0 0 2px var(--sodium),0 0 18px 3px #ffb43ca0;animation:due 1.5s ease-in-out infinite alternate;pointer-events:none}
 #bLab.due::after{content:var(--n,"");position:absolute;right:-5px;top:-6px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--sodium);color:#1d1502;font:800 13px/17px "Saira Condensed",sans-serif}
 #bLab.due[style*='""']::after{min-width:11px;width:11px;height:11px;padding:0}
-#bLab.say span{display:block;position:absolute;right:0;top:calc(100% + 7px);padding:5px 10px;border-radius:3px;background:var(--sodium);color:#1d1502;font-size:16px;line-height:18px;font-weight:700;white-space:nowrap;z-index:2;animation:veil .2s ease-out}
-#bLab.say span::before{content:"";position:absolute;right:16px;top:-6px;border:6px solid transparent;border-top:0;border-bottom-color:var(--sodium)}
-.slim #bLab span,.drawing #bLab span{display:none!important}
+#pickNote{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 14px 0 10px;border-radius:3px;background:var(--sodium);color:#1d1502;font-size:16px;font-weight:700;white-space:nowrap;box-shadow:inset 0 1px #ffe2a4,0 0 16px #ffab2e60;animation:veil .2s ease-out}
+#pickNote[hidden],.slim #pickNote,.drawing #pickNote,#notes:has(#due.open) #pickNote,body:has(#card:not([hidden])) #pickNote{display:none}
+#pickNote .ic{width:20px;height:20px;stroke-width:2.2}
+#notes:has(#pickNote:not([hidden])) #tonight{min-height:44px}
 @keyframes due{from{opacity:.35}to{opacity:1}}
 
 @media(max-width:639px){
@@ -68,8 +68,6 @@
  .pickme .art{position:absolute;inset:0 auto 0 0;width:86px;height:auto}
  .pickme .art .ic{width:50px;height:50px}
  .pickme em{padding-bottom:8px}
- #bLab.say span{top:calc(100% + 98px);right:-50px}
- #bLab.say span::before{display:none}
 }
 @media(min-width:640px){
  #lab.offer #ups{grid-template-columns:repeat(3,1fr)}

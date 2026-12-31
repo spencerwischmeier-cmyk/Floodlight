@@ -55,7 +55,7 @@ MORE.event.push((t, x, z, v) => {
 // A closed tab loses nothing either.
 addEventListener('visibilitychange', () => { if (document.hidden && playing && !ended) { keepBest(); payRun(); } });
 // Said once the dawn card is gone and no sheet covers the field.
-function whenCalm(text, secs) { const id = tour?.id, go = () => { if (!playing || ended || tour?.id !== id) return; paused || topSheet() || !$('#card').hidden ? setTimeout(go, 500) : toast(text, false, secs); }; setTimeout(go, 2300); }
+function whenCalm(text, secs) { const id = tour?.id, go = () => { if (!playing || ended || tour?.id !== id) return; paused || topSheet() || dawnPick > 0 || !$('#card').hidden ? setTimeout(go, 500) : toast(text, false, secs); }; setTimeout(go, 2300); }
 const PLANS = ['', ['One column', 'All of them come from a single side, fast.'], ['Runners', 'Half the horde is running.'], ['Two waves', 'The second half comes after a pause.'], ['From everywhere', 'Seven sides at once.'], ['Heavy night', 'Many armoured zombies and brutes.']];
 
 // The ring a decoy draws from, while it burns.

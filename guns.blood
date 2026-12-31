@@ -166,7 +166,7 @@ fn fire_mortar(mut s: Sim, b: u64, cc: u64, tx: f32, tz: f32, dmg: f32) {
     let lz: f32 = if i < s.zn { s.zvz[i] * 1.2 } else { 0.0 }
     let miss = mortar_miss(s)
     shell(mut s, tx + lx + s.jit() * miss, tz + lz + s.jit() * miss, if s.blv[b] > 1 { 7.0 } else { 5.2 }, 62.0 * dmg, 1.3, 0.0)
-    if s.bk[b].to_u64() == MORTAR { twin(mut s, tx + lx, tz + lz, dmg) }
+    if s.bk[b].to_u64() == MORTAR { twin(mut s, tx + lx, tz + lz, if s.blv[b] > 1 { 7.0 } else { 5.2 }, dmg) }
     for p: u64 in 0..5 { puff(mut s, 1, x, 2.0, z, s.jit() * 1.5, 4.0 + s.rnd() * 3.0, s.jit() * 1.5, 0.9 + s.rnd() * 0.6, 0.9 + s.rnd()) }
     flash(mut s, x, z, 11.0, 1.6, 0.12, 1.0)
     s.event(7.0, x, z, 0.0)
@@ -283,7 +283,7 @@ fn fire_rockets(mut s: Sim, b: u64, cc: u64, tx: f32, tz: f32, dmg: f32) {
         // The rockets walk through the crowd instead of all landing on one spot.
         let gx = tx + lx + s.jit() * 5.0
         let gz = tz + lz + s.jit() * 5.0
-        shell(mut s, gx, gz, 4.6, 95.0 * dmg, 1.1 + late, if s.blv[b] > 1 { 5.0 } else { 4.0 })
+        shell(mut s, gx, gz, 4.6, 95.0 * dmg, 1.1 + late, if s.blv[b] > 1 || has(s, P_SCORCH) > 0.0 { 5.0 } else { 4.0 })
         trace(mut s, 4, x + c * 1.6 - n * side, 3.0, z + n * 1.6 + c * side, gx, 0.3, gz, 1.1 + late)
     }
     for p: u64 in 0..9 { puff(mut s, 1, x - c * 2.0, 1.6, z - n * 2.0, -c * (3.0 + s.rnd() * 5.0) + s.jit() * 2.0, 0.6 + s.rnd() * 1.5, -n * (3.0 + s.rnd() * 5.0) + s.jit() * 2.0, 0.9 + s.rnd() * 0.8, 1.1 + s.rnd()) }

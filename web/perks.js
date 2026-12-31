@@ -2,14 +2,14 @@
 // By number, as in perks.blood: name, what it does, and the catch if there is one. 24 and up have to be earned first (unlocks.js).
 const PERK = [
   ['Heavy rounds', 'All guns hit 20% harder.'], ['Faster feeds', 'All guns fire 12% faster.'], ['Long sights', 'All guns reach 10% farther.'], ['Armour plate', 'Walls get 40% tougher, everything else 15%.'], ['Supply lines', '30% more supplies and scrap.'], ['Direct line', 'Strikes hit 20% harder and come back 15% sooner.'],
-  ['Burning ground', 'Flamethrowers set the ground alight. It burns on for 5 seconds.', 'Their flames reach 10% less far.'],
+  ['Burning ground', 'Flamethrowers and rockets leave the ground burning.', 'Flames reach 10% less far.'],
   ['Long arcs', 'Tesla coils jump twice as far and hit almost twice as many.', 'Coils use double the power.'],
   ['Through and through', 'Gun nest rounds fly on through whoever stands behind.', 'Gun nests fire 12% slower.'],
   ['Bursting rail', 'Rail shots set off three blasts along their line.', 'Rail cannons fire 15% slower.'],
   ['Twin shells', 'Mortar pits fire two shells at a time.', 'Shells land twice as wide, and pits fire 15% slower.'],
   ['Spiked walls', 'Walls wound everything that claws at them.', 'Walls have 10% less health.'],
   ['Live wire', 'Razor wire shocks and stops whoever steps in it.', 'Takes 1 power for every 5 pieces.'],
-  ['Night masons', 'At dawn, repair bays put back the walls that fell near them, for free.', 'Repair bays mend 40% slower.'],
+  ['Night masons', 'At dawn, repair bays put back fallen walls near them and mend all razor wire, for free.', 'Repair bays mend 40% slower.'],
   ['Overcharge', 'Generators and fuel plants make 50% more power.', 'They explode far bigger when they fall.'],
   ['Trophy hunters', 'Brutes, armoured dead and bosses leave scrap behind.', 'Every night is 10% bigger.'],
   ['Nothing to lose', 'Guns fire faster the more damaged they are, up to 80%.', 'Guns have 25% less health.'],
@@ -100,7 +100,9 @@ function pickPerk(i) {
 // Keys 1, 2 and 3 pick a card too: see the key handler in menus.js.
 
 // ── In play ─────────────────────────────────────────────────────────────────
-$('#bLab').insertAdjacentHTML('beforeend', '<span>Pick an upgrade</span>');
+// The words stand with the other notes under the strip, so that they never lie over the boss warning or tonight's list.
+const pickNote = document.createElement('button'); pickNote.id = 'pickNote'; pickNote.hidden = true; pickNote.innerHTML = `${svg('<path d="M12 20V6M5.500 12L12 5.500l6.500 6.500M7 20h10"/>')}Pick an upgrade`; pickNote.onclick = () => { Sound.play('tap'); lab(true); }; $('#notes').prepend(pickNote);
+let notesWere = '';
 // At dawn the sheet opens by itself, once, and only while the hands are empty; otherwise the button glows until it is wanted.
 const handsFree = () => build < 0 && strike < 0 && !picked && !drag && !pts.size && !held.size && !padPaint && !was.some(Boolean) && !(dockOpen && !roomy());
 let labelTill = 0;
@@ -112,7 +114,9 @@ MORE.event.push((t, x, z, v) => {
   else if (t === 30) toast(`Repair bays put back ${plural(v, 'wall section')}`, false, 3);
 });
 MORE.hud.push(() => {
-  perkKinds(); const on = S[78] > 0 && !ended, b = $('#bLab'); hCls(b, 'due', on); hCls(b, 'say', on && ((!S[9] && !S[16]) || time < labelTill)); hVar(b, '--n', S[88] ? `"${S[88] + 1}"` : '""');
+  perkKinds(); const on = S[78] > 0 && !ended, b = $('#bLab'); hCls(b, 'due', on); hHide(pickNote, !(on && ((!S[9] && !S[16]) || time < labelTill))); hVar(b, '--n', S[88] ? `"${S[88] + 1}"` : '""');
+  // Whenever a note comes or goes, the card and the messages find their new place below them.
+  let q = ''; for (const e of $('#notes').children) if (!e.hidden) q += e.id + (e.className.includes('open') ? 1 : 0); if (q !== notesWere) { notesWere = q; hudBox = []; toastTop(); }
   if (!dawnPick || paused || ended) return; dawnPick--; if (S[9] || !on) { dawnPick = 0; return; }
   if (dawnPick < 52 && $('#card').hidden && handsFree() && !topSheet()) { guard = performance.now() + 450; lab(true); }
 });
