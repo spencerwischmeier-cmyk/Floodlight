@@ -120,7 +120,7 @@ vec3 lit(vec3 a, vec3 n, vec3 p, float sh){ vec3 l = lamp(p), g = vec3(0.0);
   let bad = 0; const safe = (p, f, F) => { if (bad < 60) try { p[f](F); } catch (e) { if (!bad++) console.error(f, e); gl.bindVertexArray(null); } };
   function frame(F) {
     Weather.tick(F); const d = wx.dir, dot = d[0] * sunAt[0] + d[1] * sunAt[1] + d[2] * sunAt[2]; if (dot < .99996 && (F.time - sunT > (lite ? .6 : .3) || F.time < sunT || dot < .98)) { sunT = F.time; turn(); tell('shadows'); } // A moving sun means a new shadow map, a few times a second at most.
-    fx.lightmap(F); binds();
+    fx.lightmap(F); binds(); safe(horde, 'before', F);
     gl.bindFramebuffer(gl.FRAMEBUFFER, scene.ms); gl.viewport(0, 0, W, H); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.enable(gl.CULL_FACE); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     world.draw(F); safe(scenery, 'draw', F); horde.draw(F); safe(crew, 'draw', F);
     gl.disable(gl.CULL_FACE); fx.ground(F); horde.shade(F); safe(crew, 'shade', F);
