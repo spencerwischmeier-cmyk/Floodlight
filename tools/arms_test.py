@@ -40,6 +40,12 @@ try:
         E('()=>{cam.z=86;cam.x=120;choose(17)}');W(200);P(0);W(200);E("()=>{let i=0;window.__t=setInterval(()=>{cam.x+=1;if(++i>14)clearInterval(__t)},50)}");W(1100);P();W(200);ok(tag+' cross held lays wire',E('S[85]')>=5,E('S[85]'))
         E('done()');W(100);tap(0);ok(tag+' cross picks wire',bool(E('picked&&picked.trap')));n=E('S[85]');tap(2,1000);ok(tag+' square held clears wire',E('S[85]')<n-2,E('S[85]'))
         ok(tag+' no errors',not er,er[:3]);c.close()
+    # Mouse and keyboard
+    c=b.new_context(viewport={'width':1440,'height':900},service_workers='block');g=c.new_page();er=[];E=g.evaluate;W=g.wait_for_timeout;g.on('pageerror',lambda e:er.append(str(e)[:300]))
+    g.goto(f'http://localhost:{port}/',wait_until='commit');g.wait_for_function('window.__game',timeout=120000);E('()=>{__game.scale=.2;'+GIVE+'}');E('()=>{game.open=15;__game.play(0);give(4000,400);cmd(0,10,136,106);cam.x=128;cam.z=112;cam.d=70}');W(1200)
+    x,y=E('scr(128,106)');g.mouse.move(x-3,y);g.mouse.move(x,y);W(200);g.keyboard.press('r');W(300);ok('desk R raises the gun under the pointer',E('lv()')==1);g.keyboard.press('Shift+R');W(300);ok('desk shift R raises all',E('lv()')==3,E('lv()'));g.screenshot(path='/tmp/arms_desk_gun.png')
+    g.keyboard.press('Escape');W(200);ok('desk escape closes the panel',E("document.querySelector('#info').hidden"));g.keyboard.press('5');W(200);g.keyboard.press('h');W(200);ok('desk key H takes the rockets',E('build')==19,E('build'));g.keyboard.press('4');g.keyboard.press('b');W(200);ok('desk key B takes the wire',E('build')==17,E('build'))
+    x,y=E('scr(118,82)');x2,y2=E('scr(138,82)');g.mouse.move(x,y);W(200);g.screenshot(path='/tmp/arms_desk_wire.png');g.mouse.down();[(g.mouse.move(x+(x2-x)*i/8,y),W(50)) for i in range(1,9)];g.mouse.up();W(200);ok('desk wire by mouse',E('S[85]')>=8,E('S[85]'));ok('desk no errors',not er,er[:3]);c.close()
     b.close()
 finally: srv.terminate()
 print('all good' if not bad else f'{len(bad)} failed: {bad}')
