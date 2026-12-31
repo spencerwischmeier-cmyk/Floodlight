@@ -39,11 +39,11 @@ void main(){ float h = fract(iB.x * 3.17 + iA.x * 0.37), h2 = fract(iB.x * 7.31 
   float S = uKind.w / 1.75, mid = uKind.w * 0.5; vec3 p = at(A), n = nrm(A.w); p.y -= mid; p *= 0.92 + 0.18 * h2; p = vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c); n = vec3(n.x, n.y * c - n.z * s, n.y * s + n.z * c);
   p.y *= mix(0.85, 1.0, abs(c)); float c2 = cos(iB.x), s2 = sin(iB.x); vec3 w = vec3(p.x * c2 + p.z * s2, p.y, -p.x * s2 + p.z * c2) + iA + vec3(0, abs(c) * mid + (1.0 - abs(c)) * (k == 2 ? 0.19 : 0.13) * S, 0); w.y = max(w.y, 0.03); n = vec3(n.x * c2 + n.z * s2, n.y, -n.x * s2 + n.z * c2);
   float rim = 1.0 - max(dot(n, normalize(uEye - w)), 0.0); rim *= rim; vec3 tint = dress(uKind.x, h2, h, h3) * mix(vec3(1), vec3(0.60,0.27,0.22), 0.7 * smoothstep(0.45, 0.95, fract(h * 5.0 + aV.y * 9.0 + aV.x * 5.0)));
-  vUV = aV.xy; pack(lit(vec3(1), n, w, moon1(vec3(iA.x, 0.9, iA.z))) * tint * (mix(1.15, 0.64, uDay) + 0.8 * rim) * mix(0.4, 1.0, aV.w), vec3(0), w); gl_Position = uVP * vec4(w, 1.0); }`, FRAG);
+  vUV = aV.xy; pack(lit(vec3(1), n, w, moon1(vec3(iA.x, 0.9, iA.z))) * tint * (mix(1.3, 0.68, uDay) + 0.9 * rim) * mix(0.62, 1.0, aV.w), vec3(0), w); gl_Position = uVP * vec4(w, 1.0); }`, FRAG);
   P.gib = prog(`layout(location=0) in vec3 aP; layout(location=4) in vec3 iA; layout(location=5) in vec3 iB; out vec2 vUV; out vec3 vL, vE;
 void main(){ float h = fract(iB.x * 3.17 + iA.x * 0.37), h2 = fract(iB.x * 9.7); vec3 p = aP * vec3(0.05 + 0.05 * h, 0.04 + 0.03 * h2, 0.07 + 0.10 * h2), n = normalize(aP); float c = cos(iB.y), s = sin(iB.y); p = vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c); n = vec3(n.x, n.y * c - n.z * s, n.y * s + n.z * c);
   float c2 = cos(iB.x), s2 = sin(iB.x); vec3 w = vec3(p.x * c2 + p.z * s2, p.y, -p.x * s2 + p.z * c2) + iA + vec3(0, 0.04, 0); n = vec3(n.x * c2 + n.z * s2, n.y, -n.x * s2 + n.z * c2);
-  vUV = vec2(0.75, 0.17) + aP.xz * 0.09 + (h - 0.5) * 0.12; vec3 f = fog(vec3(0), w); float k = fog(vec3(1), w).g - f.g; vL = lit(vec3(1), n, w, 0.8) * k * vec3(0.34,0.27,0.25); vE = f; gl_Position = uVP * vec4(w, 1.0); }`, FRAG);
+  vUV = vec2(0.75, 0.17) + aP.xz * 0.09 + (h - 0.5) * 0.12; vec3 f = fog(vec3(0), w); float k = fog(vec3(1), w).g - f.g; vL = lit(vec3(1), n, w, 0.8) * k * vec3(0.60,0.42,0.38); vE = f; gl_Position = uVP * vec4(w, 1.0); }`, FRAG);
   // Soft shadow under each body, stretched away from the moon.
   P.blob = prog(`layout(location=0) in vec2 aP; layout(location=4) in vec3 iA; layout(location=5) in vec3 iB; out vec2 vP; out float vS;
 uniform float uDead; void main(){ float k = mod(iB.z, 4.0), s = k > 1.5 && k < 2.5 ? 2.1 : k > 2.5 ? 1.35 : 1.0; if (uDead > 0.5 && iB.z > 7.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }

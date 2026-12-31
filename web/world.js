@@ -17,7 +17,7 @@ out vec3 vN, vW; out vec2 vU; out vec4 vT; out vec3 vM; out float vH, vI, vG, vO
 void main(){ float h; place(vW, vN, h); float h2 = fract(h * 91.7), h3 = fract(h * 317.3); vU = aU; vG = aA.x; vO = aA.y; vH = iB.x; vI = uSwap > 0.5 ? 0.0 : iB.z; vM = vec3(1.0); vT = vec4(0.0);
   if (uKind == 8) { vT = vec4(h < 0.26 ? vec3(0.200,0.062,0.046) : h < 0.46 ? vec3(0.180,0.092,0.048) : h < 0.68 ? vec3(0.058,0.092,0.130) : h < 0.86 ? vec3(0.082,0.112,0.082) : vec3(0.165,0.160,0.142), aA.w); vM = vec3(0.78 + 0.4 * h3); }
   else if (uKind == 9) vM = mix(vec3(0.86,0.93,1.04), vec3(1.16,1.0,0.86), h2) * (0.78 + 0.4 * h3);
-  else if (uKind == 16) vM = mix(vec3(0.50,0.54,0.56), vec3(0.62,0.62,0.58), h2) * (0.75 + 0.35 * h3);
+  else if (uKind == 16) vM = mix(vec3(0.86,0.90,0.94), vec3(1.02,1.0,0.94), h2) * (0.75 + 0.35 * h3);
   else if (uKind == 17) vM = mix(vec3(0.50,0.66,0.46), vec3(0.62,0.62,0.36), h2 * h2) * (0.75 + 0.45 * h3) * (0.6 + 0.4 * smoothstep(0.5, 5.0, aP.y * 0.001));
   else if (uKind == 18) { vT = vec4(h < 0.25 ? vec3(0.22,0.075,0.05) : h < 0.5 ? vec3(0.07,0.11,0.16) : h < 0.75 ? vec3(0.20,0.19,0.16) : vec3(0.10,0.13,0.08), 1.0); vM = vec3(0.62 + 0.3 * h3); }
   else if (uKind == 19) vT = vec4(0.34, 0.055, 0.038, aA.w);

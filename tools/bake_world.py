@@ -24,7 +24,7 @@ def load(f):
 
 # Welds corners by place, thins with Blender's collapse, returns triangle soup again.
 def thin(P, UV, target):
-    target = int(target*LOD)
+    target = int(max(target*(LOD if target != 690 or LOD == 1 else .52), min(target, 110)))
     if len(P) <= target: return P, UV
     q, inv = np.unique(np.round(P.reshape(-1, 3), 4), axis=0, return_inverse=True); F = inv.reshape(-1, 3)
     ok = (F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2]); F = F[ok]; U = UV[ok]
@@ -64,7 +64,7 @@ def fill(rgb, mask):  # grow the used texels into the empty ones so mips never f
     for c, m in lev[-2::-1]: u = out.repeat(2, 0).repeat(2, 1); out = np.where((m > 0)[..., None], c/np.maximum(m, 1e-6)[..., None], u)
     return out
 # per model: brightness, saturation, warm shift
-GRADE = {'b0': (1.15, 1.1), 'b1': (1.45, .9), 'b2': (1.2, .9), 'b3': (1.1, .8), 'b4': (1.12, .62), 'b5': (1.0, .9), 'b6': (.9, .72), 'b7': (.78, .7), 'b8': (1.15, 1), 'b9': (.8, .85), 'b10': (1.35, .85), 'b11': (.6, .8), 'b12': (1.0, .38), 'b13': (1.0, .85), 'b14': (1.05, .95), 'b15': (1.2, 1), 'p0': (.95, .12), 'p1': (.85, .75), 'p2': (.95, .85), 'p3': (1.1, .8)}
+GRADE = {'b0': (1.15, 1.1), 'b1': (1.45, .9), 'b2': (1.2, .9), 'b3': (1.1, .8), 'b4': (1.12, .62), 'b5': (1.0, .9), 'b6': (.9, .72), 'b7': (.78, .7), 'b8': (1.15, 1), 'b9': (.98, .85), 'b10': (1.35, .85), 'b11': (.6, .8), 'b12': (1.0, .38), 'b13': (1.0, .85), 'b14': (1.05, .95), 'b15': (1.2, 1), 'p0': (.95, .12), 'p1': (.85, .75), 'p2': (.95, .85), 'p3': (1.1, .8)}
 def texture(name, im, UV, P):
     c = np.asarray(im.resize((1024, 1024), Image.LANCZOS)).astype(float)/255; m = Image.new('L', (1024, 1024)); d = ImageDraw.Draw(m)
     for t in UV*1024: d.polygon([tuple(p) for p in t], fill=1, outline=1)
@@ -87,7 +87,7 @@ SW = dict(steel=0x59636b, dark=0x2a2e32, rust=0x5e4030, bag=0x8a7c5c, bag2=0x776
 KEYS = list(SW); sw = np.ones((256, 256, 4)); nz = noise(256, 16)
 for i, k in enumerate(KEYS): y, x = i//8*32, i % 8*32; sw[y:y+32, x:x+32, :3] = np.array([SW[k]>>16&255, SW[k]>>8&255, SW[k]&255])/255*(.72+.5*nz[y:y+32, x:x+32, None])
 yy, xx = np.mgrid[0:128, 0:128]; gr = np.array([.17, .19, .2])*np.where((xx % 8 < 3) | (yy % 32 < 4), 1.25, .22)[..., None]*(.6+.7*nz[:128, :128, None]); gr[(yy < 7) | (yy > 120)] = [.2, .15, .11]; sw[128:, :128, :3] = gr
-pl = np.array([.23, .255, .275])*(.55+.8*nz[128:, 128:, None]); pl[(xx % 64 < 2) | (yy % 64 < 2)] *= .35; bolt = ((xx % 16-8)**2+(np.minimum(yy % 64, 63-yy % 64)-8)**2); pl[bolt < 5] *= 1.7; pl[(bolt >= 5) & (bolt < 10)] *= .5
+pl = np.array([.29, .315, .335])*(.55+.8*nz[128:, 128:, None]); pl[(xx % 64 < 2) | (yy % 64 < 2)] *= .35; bolt = ((xx % 16-8)**2+(np.minimum(yy % 64, 63-yy % 64)-8)**2); pl[bolt < 5] *= 1.7; pl[(bolt >= 5) & (bolt < 10)] *= .5
 rs = np.clip((nz[:128, 128:]-.55)*5, 0, 1)[..., None]*.7; sw[128:, 128:, :3] = pl*(1-rs)+np.array([.3, .15, .08])*rs
 put('sw', sw)
 def suv(k, u, v):
