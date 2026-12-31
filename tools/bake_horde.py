@@ -1,6 +1,6 @@
 # Bakes the rigged zombies into light meshes, one atlas and one animation table.
-# blender -b --factory-startup -P tools/bake_horde.py -- rawdir outdir   (writes horde.png, art-horde.js; cwebp makes horde.webp)
-import bpy,sys,math,json,base64,subprocess,os
+# python3 tools/bake_horde.py -- rawdir outdir   (needs bpy, numpy and Pillow; writes horde.webp and art-horde.js)
+import bpy,sys,math,json,base64,os
 import numpy as np
 from mathutils import Matrix,Vector,Quaternion
 from mathutils.bvhtree import BVHTree
@@ -139,4 +139,5 @@ blob=vb.tobytes()+ix.tobytes()+b'\0'*(-len(ix)*2%8)+an.tobytes()
 os.makedirs(out,exist_ok=True)
 open(out+'/art-horde.js','w').write('// Written by tools/bake_horde.py: vertices (u v skin shade), indices, then one row of positions per frame.\nconst HORDE='+json.dumps(dict(v=len(vu),i=len(ix),walk=WALK,atk=ATK,dead=DEAD,m=meta),separators=(',',':'))+';\nconst ART_HORDE="'+base64.b64encode(blob).decode()+'";\n')
 im=bpy.data.images.new('a',AW,AH);f=np.ones((AH,AW,4),np.float32);f[...,:3]=np.clip(atlas,0,1);im.pixels.foreach_set(f.reshape(-1));im.filepath_raw=out+'/horde.png';im.file_format='PNG';im.save()
-subprocess.run(['cwebp','-quiet','-q','82',out+'/horde.png','-o',out+'/horde.webp']);print('done',os.path.getsize(out+'/horde.webp'),os.path.getsize(out+'/art-horde.js'))
+from PIL import Image
+Image.open(out+'/horde.png').convert('RGB').save(out+'/horde.webp',quality=84,method=6);print('done',os.path.getsize(out+'/horde.webp'),os.path.getsize(out+'/art-horde.js'))
