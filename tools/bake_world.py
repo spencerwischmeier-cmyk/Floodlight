@@ -112,14 +112,14 @@ yy, xx = np.mgrid[0:512, 0:512]; v = (yy % 256)/256; n1, n2 = noise(512, 6), noi
 c = np.full((512, 512, 3), .56)*(.84+.16*n1+.08*n2)[..., None]; im = Image.fromarray((np.clip(c, 0, 1)*255).astype(np.uint8)); d = ImageDraw.Draw(im); text(d, (300, 276), 'FLDU 407 113', 27, (186, 186, 180)); text(d, (402, 306), '22G1', 22, (186, 186, 180)); text(d, (36, 306), 'NORTHLINE', 54, (176, 176, 170)); d.rectangle((36, 372, 270, 377), fill=(176, 176, 170)); [text(d, (300, 420+i*13), t, 11, (176, 176, 170)) for i, t in enumerate(('MAX GROSS 30480 KG', 'TARE 2230 KG', 'CU CAP 33.2 M3'))]
 c = np.asarray(im).astype(float)/255*(.94+.08*n2)[..., None]; streak = drips(46, 130); low = np.clip((v-.86)*6+(n1-.5)*1.5, 0, 1)*.8; chip = np.clip((n2-.70)*14, 0, 1)*np.clip((n1-.52)*6, 0, 1); top = np.clip((.07-v)*14+(n2-.5), 0, 1)
 c = rusty(c, np.clip(streak*.8+low*.85+chip*.9+top*.7, 0, 1)); c *= (1-.45*np.clip((v-.7)*2.4, 0, 1)*n1)[..., None]; put('b8', np.dstack([c, np.ones((512, 512))]))
-c = np.array([.40, .425, .445])*(.80+.22*n1+.14*n2)[..., None]; seams = np.zeros((512, 512)); bolts = np.zeros((512, 512)); shade = np.ones((512, 512))
-for y0, x0, x1, y1 in ((0, 0, 250, 118), (0, 250, 512, 150), (118, 0, 190, 256), (150, 190, 400, 256), (118, 190, 250, 150), (150, 400, 512, 256), (256, 0, 330, 380), (256, 330, 512, 340), (380, 0, 150, 512), (380, 150, 330, 512), (340, 330, 512, 512)):
-    k = .84+.30*rng.random(); shade[y0:y1, x0:x1] *= k; seams[y0:y1, x0:x0+3] = seams[y0:y0+3, x0:x1] = 1; seams[y1-1:y1, x0:x1] = .5
-    for bx in range(x0+12, x1-6, 26):
-        for by in (y0+11, y1-11): bolts = np.maximum(bolts, np.clip(4.4-np.hypot(xx-bx, yy-by), 0, 1.5)); shade[max(by, 0):by+34, bx-2:bx+3] *= .84
+c = np.array([.355, .395, .425])*(.88+.18*n1+.06*n2)[..., None]; seams = np.zeros((512, 512)); bolts = np.zeros((512, 512)); shade = np.ones((512, 512))
+for y0, x0, x1, y1 in ((0, 0, 512, 92), (92, 0, 300, 256), (92, 300, 512, 200), (200, 300, 512, 256), (256, 0, 236, 400), (256, 236, 512, 356), (400, 0, 236, 512), (356, 236, 512, 512)):
+    k = .84+.30*rng.random(); shade[y0:y1, x0:x1] *= k; cx, cy, hx, hy = (x0+x1)/2, (y0+y1)/2, (x1-x0)/2-30, (y1-y0)/2-24; q_ = np.maximum(np.abs(xx-cx)/hx, np.abs(yy-cy)/hy); shade *= 1-.30*np.exp(-((q_-1)*min(hx, hy)/2.2)**2)+.16*np.exp(-((q_-1)*min(hx, hy)/2.2-2)**2); seams[y0:y1, x0:x0+3] = seams[y0:y0+3, x0:x1] = 1; seams[y1-1:y1, x0:x1] = .5
+    for bx in range(x0+12, x1-6, 32):
+        for by in (y0+11, y1-11): bolts = np.maximum(bolts, np.clip(5-np.hypot(xx-bx, yy-by), 0, 1.5))
     for by in range(y0+37, y1-24, 26):
         for bx in (x0+11, x1-11): bolts = np.maximum(bolts, np.clip(4.4-np.hypot(xx-bx, yy-by), 0, 1.5))
-c *= shade[..., None]; c *= (1-.72*seams)[..., None]; streak = drips(60, 110, 1.5, 4); c = rusty(c, np.clip(streak*.75+np.clip((v-.84)*4+(n1-.5)*1.4, 0, 1)*.7+np.clip((n2-.72)*12, 0, 1)*np.clip((n1-.5)*6, 0, 1)*.8, 0, 1)); c = c*(1-.55*np.clip(bolts, 0, 1)[..., None])+np.array([.46, .45, .43])*(np.clip(bolts-.5, 0, 1)*.9)[..., None]
+c *= shade[..., None]; c *= (1-.72*seams)[..., None]; streak = drips(20, 90, 2, 5); c = rusty(c, np.clip(streak*.75+np.clip((v-.84)*4+(n1-.5)*1.4, 0, 1)*.7+np.clip((n2-.72)*12, 0, 1)*np.clip((n1-.5)*6, 0, 1)*.8, 0, 1)); c = c*(1-.55*np.clip(bolts, 0, 1)[..., None])+np.array([.46, .45, .43])*(np.clip(bolts-.5, 0, 1)*.9)[..., None]
 for i in range(9): a = rng.integers(60, 440); b = rng.integers(270, 440); [c.__setitem__((slice(b+j, b+j+1), slice(max(0, a+int(j*.22)+q*9), a+int(j*.22)+q*9+2)), np.array([.62, .60, .56])) for j in range(int(rng.integers(20, 60))) for q in range(3)]
 hz = (yy > 470) & (yy < 500); st = ((xx+yy)//17 % 2 == 0); c[hz & st] = c[hz & st]*.35+np.array([.52, .38, .10])*.6; c[hz & ~st] *= .4; put('b9', np.dstack([c, np.ones((512, 512))]))
 

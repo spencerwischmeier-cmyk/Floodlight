@@ -11,7 +11,7 @@ void place(out vec3 p, out vec3 n, float t){ p = spin(aP * 0.001 * iB.xyx, iA.w)
   const VS = `${PLACE} out vec3 vN, vW, vM; out vec2 vU; out float vG, vO, vC; void main(){ place(vW, vN, uTime); vU = aU; vG = aA.x; vO = aA.y; vC = iB.w; float h = iB.z + aA.z, h2 = fract(h * 57.31); vM = vec3(0.80 + 0.35 * h); if (uKind == 10) vM = vec3(0.34,0.33,0.34) * (0.7 + 0.4 * h);
   if (uKind == 1) vM = mix(vec3(0.84,0.84,0.95), vec3(1.05,0.90,0.75), h2 * h2) * (0.58 + 0.4 * h);
   else if (uKind == 2) vM = (h < 0.22 ? vec3(0.44,0.27,0.17) : h < 0.48 ? vec3(0.42,0.35,0.20) : h < 0.78 ? vec3(0.27,0.29,0.18) : vec3(0.31,0.24,0.17)) * (0.62 + 0.4 * h2);
-  else if (uKind == 3) vM = mix(vec3(0.52,0.49,0.43), vec3(0.36,0.40,0.29), h2) * (0.75 + 0.45 * h);
+  else if (uKind == 3) vM = mix(vec3(0.44,0.45,0.46), vec3(0.30,0.36,0.34), h2) * (0.75 + 0.45 * h);
   else if (uKind == 4) vM = mix(vec3(0.58,0.50,0.42), vec3(0.42,0.46,0.34), h2) * (0.65 + 0.4 * h);
   else if (uKind == 5) vM = vec3(0.50,0.47,0.36) * (0.7 + 0.4 * h);
   gl_Position = uVP * vec4(vW, 1.0); }`;
