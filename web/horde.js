@@ -101,6 +101,7 @@ void main(){ ${MOVE}
   vec3 e = fire * vec3(1.0,0.24,0.03) * fl * fl * fl * (0.15 + 0.85 * up1) * (0.10 + 1.15 * rim) + stun * vec3(0.05,0.17,0.40) * step(0.55, fract(uTime * 13.0 + seed * 9.0 + p.y * 0.7)) * (0.08 + 0.8 * rim) + bloat * vec3(0.006,0.009,0.002) * (0.6 + 0.4 * sin(uTime * 2.3 + seed * 30.0)) * smoothstep(0.3, 0.55, up1) * smoothstep(0.85, 0.6, up1);
   vUV = aV.xy; vS = vec3(0.0); vY = 0.0; red = fury; if (uGait.y < 0.5) { shine(n, w, sh, 1.0, lm); vY *= 1.0 + fury; } if (fire > 0.5) { vY = -0.45 - 1.1 * fl; e *= 0.35; }
   e += moon * dim * (0.45 + 0.55 * sh) * crown * (rim * (0.05 + rim * (0.10 + 0.80 * smoothstep(-0.1, 0.8, dot(n, L)))) + 0.022 * up2 * step(0.5, part) * step(part, 3.5)) * (1.0 + 0.6 * uGait.w) * (1.0 - fire);
+  if (uGait.w > 0.5) e += (uKind.x < 12.5 ? vec3(0.10,0.20,0.02) : uKind.x < 13.5 ? vec3(0.03,0.13,0.22) : uKind.x < 14.5 ? vec3(0.22,0.21,0.18) : vec3(0.22,0.085,0.02)) * rim * (0.25 + 0.75 * up1) * mix(1.0, 0.7, uDay) * (1.0 - fire); // each special kind has an edge of its own colour
   e += fury * vec3(0.10,0.008,0.004) * (0.03 + rim) * up1 * (1.0 - 0.6 * uDay);
   if (cold > 0.5) { float ice = 0.42 + 0.58 * smoothstep(-0.2, 0.7, n.y + 0.5 * sin(p.x * 31.0 + p.y * 23.0 + seed * 40.0) * sin(p.z * 29.0 - p.y * 17.0)); vec3 k = c; e += k * vec3(0.34,0.52,0.72) * ice * 0.30 + rim * vec3(0.03,0.08,0.15); c *= vec3(0.50,0.62,0.80); }
   pack(c * dye, c * base, e, w, lm); gl_Position = uVP * vec4(w, 1.0); }`, FRAG);
