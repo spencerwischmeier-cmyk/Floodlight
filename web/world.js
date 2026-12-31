@@ -1,43 +1,62 @@
 // Buildings, walls and props: baked models with one shared atlas, instancing, moon shadows.
 Art.want('world', 'art/world.webp');
 function World(C) {
-  const { gl, P, prog, dyn, up, attach, common, shF, uSh, view } = C;
+  const { gl, lite, P, prog, dyn, up, attach, common, shF, uSh, view } = C;
   // Attributes and the per-instance placement shared by the colour and shadow passes. uKind: 8 container, 9 steel wall, 16 rock, 17 tree, 18 car, 19 tanker.
   const PLACE = `layout(location=0) in vec3 aP; layout(location=1) in vec4 aN; layout(location=2) in vec2 aU; layout(location=3) in vec4 aA; layout(location=4) in vec4 iA; layout(location=5) in vec4 iB; uniform float uSwap; uniform int uKind;
+// How far gone a building is: 0 above half health, 1 near its end. Walls buckle inwards, roofs sag, everything leans.
+float ruin(){ return uSwap > 0.5 || uKind == 0 ? 0.0 : pow(clamp((0.55 - iB.x) * 2.0, 0.0, 1.0), 0.6) * step(0.001, iB.x); }
+void wreck(inout vec3 p, float h, float d){ vec2 a = vec2(cos(h * 40.0), sin(h * 40.0)); float w = float(uKind == 8 || uKind == 9), y = max(p.y, 0.0);
+  p += vec3(sin(p.y * 2.9 + p.z * 2.3 + h * 9.0), 0.8 * sin(p.x * 2.1 + p.z * 1.7 + h * 17.0), sin(p.x * 2.7 + p.y * 1.9 + h * 5.0)) * d * min(y, 1.0) * 0.13; p.z -= w * d * 0.38 * sin(min(y / 2.6, 1.0) * 3.1416) * (0.4 + 0.6 * cos(p.x * 1.4));
+  p.y *= 1.0 - d * (0.16 + 0.14 * sin(dot(p.xz, a) * 0.9 + h * 6.0)); p.xz += a * y * d * (w > 0.5 ? 0.06 : 0.11); }
 float hs(vec2 p){ return fract(sin(dot(floor(p + 0.5), vec2(12.9898, 78.233))) * 43758.5453); }
 vec3 spin(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(p.x*c - p.z*s, p.y, p.x*s + p.z*c); }
 void place(out vec3 p, out vec3 n, out float h){ p = aP * 0.001; n = aN.xyz; h = hs(iA.xz); float h2 = fract(h * 57.31), sc = 1.0, yaw = iA.w; bool turn = aN.w > 0.5;
   if (uSwap > 0.5) { turn = true; sc = iB.w; if (uKind == 17) { float g = 0.82 + 0.4 * h; p *= vec3(g, 0.8 + 0.45 * h2, g); } else if (uKind == 16) p *= vec3(0.85 + 0.35 * h, 0.75 + 0.5 * h2, 1.0); }
   else if (uKind == 8 || uKind == 9) { float v = floor(aA.z * 255.0 + 0.5); if (v > 0.5 && v != floor(h2 * 5.0)) p = vec3(0.0); p.y *= (uKind == 8 ? 0.94 : 0.98) + (uKind == 8 ? 0.12 : 0.04) * h; turn = true; if (uKind == 8 && h2 > 0.5) yaw += 3.1415927; }
   else if (turn) p.x -= clamp(iB.y, 0.0, 0.3) * 1.2 * step(0.2, abs(p.x));
+  else if (uKind > 0 && uKind < 8) { turn = true; float v = floor(aA.z * 255.0 + 0.5); if (v > 0.5 && v != floor(h2 * 5.0)) p = vec3(0.0); }
+  float d = ruin(); if (d > 0.0) wreck(p, h, d);
   if (turn) { p = spin(p, yaw); n = spin(n, yaw); } p = p * sc + iA.xyz; }
 `;
-  P.solid = prog(`${PLACE}
-out vec3 vN, vW; out vec2 vU; out vec4 vT; out vec3 vM; out float vH, vI, vG, vO;
-void main(){ float h; place(vW, vN, h); float h2 = fract(h * 91.7), h3 = fract(h * 317.3); vU = aU; vG = aA.x; vO = aA.y; vH = iB.x; vI = uSwap > 0.5 ? 0.0 : iB.z; vM = vec3(1.0); vT = vec4(0.0);
-  if (uKind == 8) { vT = vec4(h < 0.26 ? vec3(0.200,0.062,0.046) : h < 0.46 ? vec3(0.180,0.092,0.048) : h < 0.68 ? vec3(0.058,0.092,0.130) : h < 0.86 ? vec3(0.082,0.112,0.082) : vec3(0.165,0.160,0.142), aA.w); vM = vec3(0.78 + 0.4 * h3); }
-  else if (uKind == 9) vM = mix(vec3(0.86,0.93,1.04), vec3(1.16,1.0,0.86), h2) * (0.78 + 0.4 * h3);
+  const VS = `${PLACE}
+out vec3 vN, vW; out vec2 vU; out vec4 vT; out vec3 vM; out float vH, vI, vG, vO, vL;
+void main(){ float h; place(vW, vN, h); float h2 = fract(h * 91.7), h3 = fract(h * 317.3); vL = aP.x * 0.001 + aP.z * 0.0013 + h * 7.0; vU = aU; vG = aA.x; vO = aA.y; vH = iB.x; vI = uSwap > 0.5 ? 0.0 : iB.z; vM = vec3(1.0); vT = vec4(0.0);
+  if (uKind == 8) { vT = vec4(h < 0.24 ? vec3(0.205,0.062,0.046) : h < 0.42 ? vec3(0.190,0.094,0.046) : h < 0.62 ? vec3(0.062,0.088,0.115) : h < 0.78 ? vec3(0.084,0.100,0.074) : h < 0.9 ? vec3(0.170,0.165,0.146) : vec3(0.190,0.150,0.060), aA.w); vM = vec3(0.78 + 0.4 * h3); }
+  else if (uKind == 9) vM = mix(vec3(0.84,0.92,1.04), vec3(1.04,1.0,0.95), h2) * (0.74 + 0.36 * h3);
   else if (uKind == 16) vM = mix(vec3(0.86,0.90,0.94), vec3(1.02,1.0,0.94), h2) * (0.75 + 0.35 * h3);
   else if (uKind == 17) vM = mix(vec3(0.50,0.66,0.46), vec3(0.62,0.62,0.36), h2 * h2) * (0.75 + 0.45 * h3) * (0.6 + 0.4 * smoothstep(0.5, 5.0, aP.y * 0.001));
   else if (uKind == 18) { vT = vec4(h < 0.25 ? vec3(0.22,0.075,0.05) : h < 0.5 ? vec3(0.07,0.11,0.16) : h < 0.75 ? vec3(0.20,0.19,0.16) : vec3(0.10,0.13,0.08), 1.0); vM = vec3(0.62 + 0.3 * h3); }
-  else if (uKind == 19) vT = vec4(0.34, 0.055, 0.038, aA.w);
-  gl_Position = uVP * vec4(vW, 1.0); }`,
-`in vec3 vN, vW; in vec2 vU; in vec4 vT; in vec3 vM; in float vH, vI, vG, vO; out vec4 o; uniform vec4 uGhost; uniform sampler2D uAtlas; uniform vec3 uGlow; uniform int uKind;
+  else if (uKind == 19) { vT = vec4(h < 0.35 ? vec3(0.150,0.046,0.034) : h < 0.7 ? vec3(0.19,0.18,0.155) : vec3(0.10,0.12,0.085), 1.0); vM = vec3(0.60 + 0.3 * h3); }
+  else if (uKind == 11) vM = vec3(0.92);
+  else if (uKind > 0 && uKind < 8) { float r = smoothstep(1.4, 2.2, aP.y * 0.001) * step(0.35, aN.y); vec3 a = h2 < 0.36 ? vec3(1.0) : h2 < 0.60 ? vec3(0.62,0.86,1.16) : h2 < 0.82 ? vec3(0.80,0.98,0.72) : vec3(1.12,0.96,0.78); vM = mix(vec3(0.92 + 0.16 * h3), a * (0.80 + 0.30 * h3), r); }
+  gl_Position = uVP * vec4(vW, 1.0); }`;
+  // Badly hurt buildings get holes with burnt rims, so only their draws pay for the discard.
+  const FS = holes => `in vec3 vN, vW; in vec2 vU; in vec4 vT; in vec3 vM; in float vH, vI, vG, vO, vL; out vec4 o; uniform vec4 uGhost; uniform sampler2D uAtlas; uniform vec3 uGlow; uniform int uKind;
 void main(){ vec3 n = normalize(vN);
   if (uGhost.a > 0.0) { float f = (0.45 + 0.35 * n.y) * (0.6 + 1.6 * dot(texture(uAtlas, vU).rgb, vec3(0.4))); o = vec4(uGhost.rgb * f * uGhost.a, uGhost.a * 0.75); return; }
-  vec4 t = texture(uAtlas, vU); float g = texture(uNoise, vW.xz * 0.11 + vW.y * 0.17).r, l = dot(t.rgb, vec3(0.3, 0.59, 0.11)), k = vT.a;
-  if (uKind != 19) k *= smoothstep(0.18, 0.55, (t.r - t.g) / (t.r + 0.004)) * 0.94;
-  vec3 a = mix(t.rgb, vT.rgb * (l * 6.0 + 0.25), k) * vM * (0.66 + 0.6 * g);
-  if (uKind == 8 || uKind == 9) a = mix(a, vec3(0.10, 0.042, 0.020) * (0.4 + l * 3.0), smoothstep(0.52, 0.8, g) * 0.55);
+  vec4 t = texture(uAtlas, vU); float g = texture(uNoise, vW.xz * 0.11 + vW.y * 0.17).r, l = dot(t.rgb, vec3(0.3, 0.59, 0.11)), k = vT.a, rust = smoothstep(0.16, 0.42, (t.r - t.g) / (t.r + 0.004)); vec3 c0 = vec3(0.0); float rim = 0.0;
+  ${holes ? 'float gone = pow(clamp((0.52 - vH) * 1.95, 0.0, 1.0), 0.65), hn = texture(uNoise, vec2(vL, vW.y) * 0.17).r * 0.72 + g * 0.28, edge = hn - mix(0.0, 0.40, gone) * smoothstep(0.25, 1.0, vW.y); if (edge < 0.0) discard; rim = smoothstep(0.13, 0.0, edge); bool back = !gl_FrontFacing; if (back) n = -n;' : ''}
+  if (uKind == 8) k *= 1.0 - rust; else k *= smoothstep(0.18, 0.55, (t.r - t.g) / (t.r + 0.004)) * 0.94;
+  vec3 a = mix(t.rgb, vT.rgb * (uKind == 8 ? l * 3.0 : l * 6.0 + 0.25), k) * vM * (0.66 + 0.6 * g);
+  if (uKind == 8 || uKind == 9) a = mix(a, vec3(0.10, 0.042, 0.020) * (0.4 + l * 3.0), smoothstep(0.52, 0.80, g) * 0.50);
+  ${lite ? '' : 'vec3 dx = dFdx(vW), dy = dFdy(vW), r1 = cross(dy, n), r2 = cross(n, dx); float det = dot(dx, r1), fade = smoothstep(0.09, 0.015, length(dx)); if (uKind != 17) n = normalize(n - sign(det) * (dFdx(l) * r1 + dFdy(l) * r2) / max(abs(det), 1e-6) * (uKind == 8 || uKind == 9 ? 0.05 : 0.035) * fade);'}
+  if (uKind == 16) a = mix(a, vec3(0.040, 0.050, 0.022) * (0.5 + l * 2.5), smoothstep(0.55, 0.95, vN.y + (g - 0.5) * 1.5) * 0.6);
+  ${lite ? '' : `if (uKind == 8) { vec2 q = vec2(vL, vW.y) * 0.10; float d0 = texture(uNoise, q).r; vec3 t1 = vec3(n.z, 0.0, -n.x); n = normalize(n + (t1 * (d0 - texture(uNoise, q + vec2(0.012, 0.0)).r) + vec3(0,1,0) * (d0 - texture(uNoise, q + vec2(0.0, 0.012)).r)) * 2.4); a *= 0.82 + 0.36 * d0; }`}
   float low = 1.0 - smoothstep(0.0, 0.9, vW.y - g * 0.7); a = mix(a, vec3(0.055, 0.045, 0.034) * (0.6 + g), low * (uKind == 16 ? 0.15 : 0.42));
-  float hurt = 1.0 - smoothstep(0.05, 0.95, vH); a *= 1.0 - hurt * (0.45 + 0.5 * smoothstep(0.35, 0.6, g + hurt * 0.25)); a *= 0.4 + 0.6 * vO;
+  float hurt = 1.0 - smoothstep(0.05, 0.95, vH); a *= 1.0 - hurt * (0.22 + 0.62 * smoothstep(0.40, 0.72, g + hurt * 0.22)); a *= 0.4 + 0.6 * vO; ${holes ? 'a = mix(a, vec3(0.010, 0.009, 0.008), max(rim * 0.92, back ? 0.8 : 0.0)); c0 = vec3(1.1, 0.24, 0.035) * smoothstep(0.022, 0.0, edge) * smoothstep(0.62, 0.80, texture(uNoise, vW.xy * 0.4 + uTime * 0.05).r) * gone;' : ''}
   vec3 v = normalize(uEye - vW); float sh = moonlit(vW + n * 0.08), nv = max(dot(n, v), 0.0);
-  vec3 c = lit(a, n, vW + n * 0.12, sh);
+  // Snow and rain lie in patches, thicker in the lee, instead of painting every roof in one flat tone.
+  vec3 nw = n; if (uWx.x + uWx.y > 0.03) { float pt = ${lite ? 'g' : 'texture(uNoise, vW.xz * 0.43 + vW.y * 0.31).r * 0.55 + g * 0.45'}; nw.y *= (uKind == 9 && vW.y > 2.8 ? 0.62 : 0.70) + 0.30 * smoothstep(0.36, 0.60, pt + (l - 0.12) * 0.6); }
+  vec3 c = lit(a, nw, vW + n * 0.12, sh);
   float sp = pow(max(dot(n, normalize(v + L)), 0.0), 22.0) * sh * (uKind == 16 || uKind == 17 ? 0.04 : 0.32) * (0.25 + g);
-  c += mix(vec3(0.24, 0.34, 0.60), vec3(0.7, 0.58, 0.45), uDay) * sp * vO + vec3(0.030, 0.042, 0.075) * pow(1.0 - nv, 3.0) * vO * (1.0 + uDay);
+  c += moonc() * 0.7 * sp * vO * (1.0 + 1.6 * uWx.x) + vec3(0.030, 0.042, 0.075) * pow(1.0 - nv, 3.0) * vO * (1.0 + uDay);
   if (vH > 0.0) c += (uGlow * (1.0 - t.a) * 2.0 * (0.35 + 0.8 * g + min(l * 2.0, 0.5)) + t.rgb * vG * 7.0) * (1.0 - uDay * 0.985);
-  c += vec3(0.9, 0.12, 0.05) * max(vI, 0.0) * 0.16;
-  o = vec4(fog(c, vW), 1.0); }`);
+  c += vec3(0.9, 0.12, 0.05) * max(vI, 0.0) * 0.16 + c0;
+  // Metal glints under the lamps: the light map's slope says where the light stands.
+  ${lite ? '' : 'if (uKind > 5 && uKind < 16) { vec3 lm = lamp(vW); float s0 = dot(lm, vec3(0.33)); if (s0 > 0.02) { vec2 g2 = vec2(dot(lamp(vW + vec3(2.5, 0, 0)), vec3(0.33)), dot(lamp(vW + vec3(0, 0, 2.5)), vec3(0.33))) - s0; g2 /= length(g2) + 0.05 * s0 + 0.004; vec3 hv = normalize(v + normalize(vec3(g2.x, 0.55, g2.y))); c += lm * pow(max(dot(n, hv), 0.0), 26.0) * (uKind == 8 || uKind == 9 ? 0.16 * (1.0 - rust * 0.8) : 0.12) * (0.3 + 1.4 * g) * vO; } }'}
+  o = vec4(fog(c, vW), 1.0); }`;
+  P.solid = prog(VS, FS(false)); P.holed = prog(VS, FS(true));
   P.shadow = prog(`${PLACE}
 uniform mat4 uSh; void main(){ vec3 p, n; float h; place(p, n, h); gl_Position = uSh * vec4(p, 1.0); }`, `void main(){}`, true);
   // One vertex and one index buffer hold every model.
@@ -63,25 +82,28 @@ uniform mat4 uSh; void main(){ vec3 p, n; float h; place(p, n, h); gl_Position =
     for (let i = 0; i < n; i++) { const x = d[i*8], z = d[i*8+1], q = key(x, z); if (!wallYaw.has(q)) continue; const len = (a, b) => { let c = 0; for (const s of [1, -1]) for (let j = 1; j < 7 && wallYaw.has(key(x + a * j * s * 2, z + b * j * s * 2)); j++) c++; return c; }, u = len(1, 0), v = len(0, 1), ox = x - 128, oz = z - 128;
       const alongX = u === v ? Math.abs(oz) >= Math.abs(ox) : u > v; wallYaw.set(q, alongX ? (oz >= 0 ? 0 : Math.PI) : (ox >= 0 ? -Math.PI / 2 : Math.PI / 2)); }
   }
+  // Trees (kind 1) and the jet are drawn by scenery.js.
+  // Homes and works stand turned a little, or by a quarter, so that rows of them do not look stamped. The menu pictures keep the front.
+  const setting = (k, x, z) => { if (k < 1 || k > 7 || x === 128 && z === 128) return 0; const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453, h = s - Math.floor(s); return (k === 5 || k === 7 ? h > .5 ? Math.PI : 0 : Math.floor(h * 4) * Math.PI / 2) + (h * 13 % 1 - .5) * .13; };
   // Groups instances by model so each kind is one draw.
-  function buildings(d, n) { runsOf(d, n); bRuns = []; let o = 0; for (let k = 0; k < 16; k++) { const from = o; for (let i = 0; i < n; i++) if (d[i*8+2] === k) { const a = o * 8, s = i * 8; bInst[a] = d[s]; bInst[a+1] = 0; bInst[a+2] = d[s+1]; bInst[a+3] = k === 8 || k === 9 ? wallYaw.get(key(d[s], d[s+1])) : d[s+3]; bInst[a+4] = d[s+4]; bInst[a+5] = d[s+5]; bInst[a+6] = d[s+6]; bInst[a+7] = d[s+7]; o++; } bRuns.push([from, o - from]); } up(I.b, bInst, o * 8); }
-  function props(d, n) { pRuns = []; let o = 0; for (let k = 0; k < 4; k++) { const from = o; for (let i = 0; i < n; i++) if (d[i*6+2] === k && (d[i*6+5] || k < 1)) { pInst.set([d[i*6], 0, d[i*6+1], d[i*6+3], 1, 0, 0, k > 1 ? 1 : d[i*6+4]], o * 8); o++; } pRuns.push([from, o - from]); } up(I.p, pInst, o * 8); }
+  function buildings(d, n) { runsOf(d, n); bRuns = []; let o = 0; for (let k = 0; k < 16; k++) { const from = o; for (let i = 0; i < n; i++) if (d[i*8+2] === k) { const a = o * 8, s = i * 8; bInst[a] = d[s]; bInst[a+1] = 0; bInst[a+2] = d[s+1]; bInst[a+3] = k === 8 || k === 9 ? wallYaw.get(key(d[s], d[s+1])) : k < 8 ? setting(k, d[s], d[s+1]) : d[s+3]; bInst[a+4] = d[s+4]; bInst[a+5] = d[s+5]; bInst[a+6] = d[s+6]; bInst[a+7] = d[s+7]; o++; } bRuns.push([from, o - from]); } up(I.b, bInst, o * 8); }
+  function props(d, n) { pRuns = []; let o = 0; for (let k = 0; k < 4; k++) { const from = o; for (let i = 0; i < n; i++) if (k !== 1 && d[i*6+2] === k && (d[i*6+5] || k < 1)) { pInst.set([d[i*6], 0, d[i*6+1], d[i*6+3], 1, 0, 0, k > 1 ? 1 : d[i*6+4]], o * 8); o++; } pRuns.push([from, o - from]); } up(I.p, pInst, o * 8); }
   const kind = (u, k) => { gl.uniform1i(u.uKind, k); u.uGlow && gl.uniform3fv(u.uGlow, GLOW[k] || WARM); };
   function run(u, k, m, b, from, n) { if (!n) return; kind(u, k); gl.bindVertexArray(m.vao); attach(b, [4, 4], from * 32); gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, m.i, n); }
   // Keeps only what the camera sees, near models first and the light far versions behind them.
   function sift(list, src, rs, base, o) {
     const { pl, vp, e } = view.cam, ppm = gl.drawingBufferHeight * .5 * Math.hypot(vp[1], vp[5], vp[9]) / 17, q2 = ppm * ppm;
-    rs.forEach(([from, n], j) => { const k = base + j, r = REACH[k]; for (let pass = 0; pass < 2; pass++) { const start = o; for (let i = from; i < from + n; i++) { const a = i * 8, x = src[a], y = src[a+1] + 2.5, z = src[a+2], d = (x-e[0])**2 + (y-e[1])**2 + (z-e[2])**2; if ((d > q2) !== (pass > 0)) continue;
-      let ok = true; for (let c = 0; c < 16 && ok; c += 4) ok = pl[c]*x + pl[c+1]*y + pl[c+2]*z + pl[c+3] > -r; if (!ok) continue; for (let c = 0; c < 8; c++) vis[o*8+c] = src[a+c]; o++; } if (o > start) list.push([k, pass ? far[k] : all[k], start, o - start]); } });
+    rs.forEach(([from, n], j) => { const k = base + j, r = REACH[k]; for (let pass = 0; pass < 2; pass++) { const start = o; let hurt = false; for (let i = from; i < from + n; i++) { const a = i * 8, x = src[a], y = src[a+1] + 2.5, z = src[a+2], d = (x-e[0])**2 + (y-e[1])**2 + (z-e[2])**2; if ((d > q2) !== (pass > 0)) continue;
+      let ok = true; for (let c = 0; c < 16 && ok; c += 4) ok = pl[c]*x + pl[c+1]*y + pl[c+2]*z + pl[c+3] > -r; if (!ok) continue; if (k < 16 && src[a+4] < .55) hurt = true; for (let c = 0; c < 8; c++) vis[o*8+c] = src[a+c]; o++; } if (o > start) list.push([k, pass ? far[k] : all[k], start, o - start, hurt]); } });
     return o; }
   function shadows() { gl.bindFramebuffer(gl.FRAMEBUFFER, shF); gl.viewport(0, 0, 2048, 2048); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT); const u = P.shadow.u; gl.useProgram(P.shadow.p); gl.uniformMatrix4fv(u.uSh, false, uSh); gl.uniform1f(u.uSwap, 0); bRuns.forEach(([f, n], k) => run(u, k, far[k], I.b, f, n)); gl.uniform1f(u.uSwap, 1); pRuns.forEach(([f, n], k) => run(u, k + 16, far[k+16], I.p, f, n)); }
-  function begin(F) { const u = common(P.solid, F); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, atlas); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(u.uAtlas, 4); return u; }
-  function one(k, x, y, z, yaw, hp, F, ghost) { const u = begin(F); gl.uniform1f(u.uSwap, k > 15 ? 1 : 0); gl.uniform4fv(u.uGhost, ghost || [0,0,0,0]); up(I.one, new Float32Array([x, y, z, yaw, hp, 0, 0, 1]), 8); const m = k > 16 ? k - 1 : k > 15 ? 20 : k; run(u, m, all[m], I.one, 0, 1); }
+  function begin(F, holes) { const u = common(holes ? P.holed : P.solid, F); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, atlas); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(u.uAtlas, 4); return u; }
+  function one(k, x, y, z, yaw, hp, F, ghost) { const u = begin(F); gl.uniform1f(u.uSwap, k > 15 ? 1 : 0); gl.uniform4fv(u.uGhost, ghost || [0,0,0,0]); up(I.one, new Float32Array([x, y, z, k < 8 ? setting(k, x, z) : yaw, hp, 0, 0, 1]), 8); const m = k > 16 ? k - 1 : k > 15 ? 20 : k; run(u, m, all[m], I.one, 0, 1); }
   // Everything solid, before the ground.
   function draw(F) {
     const u = begin(F); gl.uniform4f(u.uGhost, 0, 0, 0, 0); const list = [], nb = sift(list, bInst, bRuns, 0, 0), n = sift(list, pInst, pRuns, 16, nb); up(I.v, vis, n * 8);
-    gl.uniform1f(u.uSwap, 0); list.forEach(([k, m, f, c]) => { if (k > 15) gl.uniform1f(u.uSwap, 1); run(u, k, m, I.v, f, c); }); gl.uniform1f(u.uSwap, 1);
-    if (F.jet) one(16, F.jet[0], F.jet[1], F.jet[2], F.jet[3], 1, F);
+    gl.uniform1f(u.uSwap, 0); list.forEach(([k, m, f, c, hurt]) => { if (hurt) return; if (k > 15) gl.uniform1f(u.uSwap, 1); run(u, k, m, I.v, f, c); });
+    if (list.some(l => l[4])) { const w = begin(F, true); gl.uniform4f(w.uGhost, 0, 0, 0, 0); gl.uniform1f(w.uSwap, 0); gl.disable(gl.CULL_FACE); list.forEach(([k, m, f, c, hurt]) => hurt && run(w, k, m, I.v, f, c)); gl.enable(gl.CULL_FACE); }
   }
   return { buildings, props, shadows, one, draw };
 }
