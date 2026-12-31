@@ -89,7 +89,7 @@ $('#new').onclick = e => { const b = e.target.closest('button'); if (!b) return;
 const giftSpan = v => { const n = nextGift(v), from = GIFTS.filter(g => g.at <= v).pop()?.at || 0; return n ? (v - from) / (n.at - from) : 1; }, toNext = v => { const n = nextGift(v); return n ? `Next: ${n.name}, ${fmt(n.at - v)} to go` : 'Everything is unlocked'; };
 function unlocks() {
   const from = purse.seen; $('#unlBody').innerHTML = GIFTS.map(g => `<button class="${g.at <= purse.pts ? 'got' : ''} ${g.at > from && g.at <= purse.pts ? 'new' : ''} ${g === nextGift() ? 'next' : ''}"><span class="art">${svg(g.art)}</span><span class="txt"><i>${g.kind}</i><b>${g.name}</b><small>${g.what}</small></span><em>${g.at <= purse.pts ? svg(ICO.tick) : fmt(g.at)}</em></button>`).join('');
-  show('unl', nextGift() ? '#unlBody .next' : '#unlBody button'); $('#unl').scrollTop = 0; fillBar($('#unl .earn'), from); drawTitle(1);
+  show('unl', '#unlBody button'); $('#unl').scrollTop = 0; fillBar($('#unl .earn'), from); drawTitle(1);
 }
 // The strip with the bar: it runs from what the player had last seen to what they have now, and names each reward as the bar passes it.
 const earnBar = () => '<div class="earn"><p><b></b><span></span></p><div class="bar"><i></i></div><div class="won"></div></div>';
