@@ -87,3 +87,103 @@ test "the siege runs a minute without a trap" {
     for t: u64 in 0..1800 { tick(mut s) }
     assert s.kills > 500
 }
+
+/// A bare field with the starting base, no wave, and one body of a kind at a place.
+fn lone(t: u8, x: f32, z: f32) -> Sim {
+    let s = fresh(0)
+    spawn(mut s, t, x, z)
+    s.zseed[0] = 0.5
+    // More are still to come, so nobody counts as a straggler.
+    s.left = 1000
+    s
+}
+
+test "a spitter stops short of a gun and eats it with acid, never a wall" {
+    let s = lone(SPITTER, 128.0, 74.0)
+    s.zhp[0] = 90000.0
+    s.zwait[0] = 0.0
+    // The guns hold their fire, so that only the acid speaks.
+    s.crew = 0.0
+    let gun = (s.grid[cell_of(128.0, 106.0)] - 1).to_u64()
+    let flew = false
+    let burnt = false
+    for t: u64 in 0..900 {
+        tick(mut s)
+        if s.vn > 0 { flew = true }
+        if s.balive[gun] { assert std.f32.hypot(s.zx[0] - 128.0, s.zz[0] - 106.0) > 15.0 }
+        for g in 0..s.gn { if s.gk[g] == 2 && std.f32.hypot(s.ga[g * 5] - s.bx[gun], s.ga[g * 5 + 1] - s.bz[gun]) < 5.0 { burnt = true } }
+    }
+    assert flew && burnt
+    assert !s.balive[gun] || s.bhp[gun] < 600.0
+}
+
+test "a climber goes over the wall without breaking it and wire stops it" {
+    let s = lone(CLIMBER, 112.0, 94.0)
+    s.zhp[0] = 90000.0
+    let walls: u64 = 0
+    for b in 0..s.bn { if is_wall(s.bk[b].to_u64()) { walls += 1 } }
+    let up = false
+    let inside = false
+    for t: u64 in 0..600 {
+        tick(mut s)
+        if s.zn == 0 { break }
+        if s.zclimb[0] > 0.0 { up = true
+            // Guns find their targets on this grid, so it can be shot up there.
+            sort_crowd(mut s)
+            assert s.coarse[coarse_of(s.zx[0], s.zz[0])] > 0 }
+        if octo(s.zx[0] - MID, s.zz[0] - MID) < 26.0 { inside = true }
+    }
+    assert up && inside
+    let left: u64 = 0
+    for b in 0..s.bn { if s.balive[b] && is_wall(s.bk[b].to_u64()) { left += 1 } }
+    assert left == walls
+    // The same walk with wire all along the foot of the wall.
+    let w = lone(CLIMBER, 112.0, 94.0)
+    w.zhp[0] = 90000.0
+    for i: u64 in 0..24 { lay(mut w, WIRE, 100.0 + i.to_f32() * 2.0, 98.9) }
+    for t: u64 in 0..400 { tick(mut w)
+        for m in 0..w.mn { w.mhp[m] = 260.0 }
+        if w.zz[0] > 96.4 && w.zz[0] < 100.0 && w.zx[0] > 103.0 && w.zx[0] < 145.0 { assert w.zclimb[0] <= 0.0 } }
+}
+
+test "a scream makes the crowd around it furious for a while" {
+    let s = lone(SCREAMER, 128.0, 80.0)
+    s.zhp[0] = 90000.0
+    s.zwait[0] = 0.0
+    for i: u64 in 0..20 { spawn(mut s, WALKER, 120.0 + i.to_f32() * 0.8, 78.0) }
+    spawn(mut s, WALKER, 128.0, 50.0)
+    for i in 1..s.zn { s.zhp[i] = 90000.0 }
+    tick(mut s)
+    assert s.zgoal[0] == 1
+    let mad: u64 = 0
+    for i in 1..s.zn { if s.zrage[i] > 0.0 { mad += 1 } }
+    assert mad == s.zn - 2
+    for t: u64 in 0..45 { tick(mut s) }
+    assert s.zgoal[0] == 0
+}
+
+test "armour shrugs off small shot and not a blast" {
+    let s = lone(ARMORED, 60.0, 60.0)
+    let full = s.zhp[0]
+    hurt(mut s, 0, 40.0, 0.0, 0.0, 1.0)
+    let light = full - s.zhp[0]
+    smash(mut s, 0, 40.0, 0.0, 0.0, 1.0)
+    let heavy = full - light - s.zhp[0]
+    assert light < 12.0
+    assert heavy > 39.0
+}
+
+test "each special kind first comes on its own night, in numbers you notice" {
+    let s = fresh(0)
+    for d: u32 in 3..8 {
+        s.day = d
+        s.mix = mix_of(s)
+        let n: Vec<u64> = Vec.filled(10, 0)
+        for i in 0..wave_size(d) { n[roll_kind(mut s).to_u64()] += 1 }
+        for k: u64 in 4..8 {
+            if k > d.to_u64() { assert n[k] == 0 }
+            if k == d.to_u64() { assert n[k] > 2
+                assert n[k] < 200 }
+        }
+    }
+}

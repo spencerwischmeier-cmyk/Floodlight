@@ -51,7 +51,7 @@ pub fn fl_cmd(h: u64, op: u32, k: u32, x: f32, z: f32, dx: f32, dz: f32) -> i32 
 /// Draw buffers. `what`: 0 horde (6 floats: x z sin cos phase look), 1 corpses, 2 particles,
 /// 3 tracers, 4 lights, 5 buildings, 6 props, 7 stats, 8 events, 9 splats, 10 save, 11 shells,
 /// 12 kinds, 13 minimap, 14 traps (x z kind health), 15 level of every building in the order of 5,
-/// 16 zones (x z radius seconds kind). `view` holds four frustum planes then the frame fraction.
+/// 16 zones (x z radius seconds kind), 17 acid in the air (from x z, to x z, seconds left, seconds in all). `view` holds four frustum planes then the frame fraction.
 @export("fl_pack")
 pub fn fl_pack(h: u64, what: u32, view: [f32], mut out: [f32]) -> u32 {
     let .Some(s) = std.hot.try_box_take<Sim>(h) else { return 0 }
@@ -92,6 +92,8 @@ pub fn fl_pack(h: u64, what: u32, view: [f32], mut out: [f32]) -> u32 {
                 out[i * 5 + 4] = s.gk[i].to_f32()
             }
             s.gn },
+        17 => { for i in 0..s.vn * 6 { out[i] = s.va[i] }
+            s.vn },
         _ => { for i in 0..CC { out[i] = s.coarse[i].to_f32() }
             CC },
     }
@@ -141,8 +143,9 @@ fn pack_horde(s: Sim, v: [f32], mut out: [f32]) -> u64 {
         out[o + 2] = dx / l
         out[o + 3] = dz / l
         out[o + 4] = s.zseed[i]
-        // Look packs into one number: kind 0-15, then 16 chewing, 32 burning, 64 stunned, 128 furious, 256 climbing, 512 cold.
-        out[o + 5] = s.zt[i].to_f32() + (if s.zatk[i] > 0 { 16.0 } else { 0.0 }) + (if s.zburn[i] > 0.0 { 32.0 } else { 0.0 }) + (if s.zstun[i] > 0.0 { 64.0 } else { 0.0 }) + (if s.zrage[i] > 0.0 { 128.0 } else { 0.0 }) + (if s.zclimb[i] > 0.0 { 256.0 } else { 0.0 }) + (if s.zcold[i] > 0.0 { 512.0 } else { 0.0 })
+        // Look packs into one number: kind 0-15, then 16 chewing, 32 burning, 64 stunned, 128 furious, 256 climbing, 512 cold,
+        // 1024 standing at its trick (spitter, screamer), and from 2048 up how far a climb has come, 1 to 63.
+        out[o + 5] = s.zt[i].to_f32() + (if s.zatk[i] > 0 { 16.0 } else { 0.0 }) + (if s.zburn[i] > 0.0 { 32.0 } else { 0.0 }) + (if s.zstun[i] > 0.0 { 64.0 } else { 0.0 }) + (if s.zrage[i] > 0.0 { 128.0 } else { 0.0 }) + (if s.zclimb[i] > 0.0 { 256.0 } else { 0.0 }) + (if s.zcold[i] > 0.0 { 512.0 } else { 0.0 }) + trick_bits(s, i)
         n += 1
     }
     n

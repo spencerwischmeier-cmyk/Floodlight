@@ -223,6 +223,7 @@ pub fn new_game(mut s: Sim, mode: u32, seed: u32) {
     s.mn = 0
     s.mver += 1
     s.gn = 0
+    s.vn = 0
     s.boss = 0
     s.boss_hp = 0.0
     s.boss_next = 0
@@ -313,6 +314,7 @@ pub fn tick(mut s: Sim) {
     run_guns(mut s)
     run_shells(mut s)
     run_traps(mut s)
+    run_spits(mut s)
     run_zones(mut s)
     sweep(mut s)
     run_fx(mut s)
