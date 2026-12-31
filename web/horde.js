@@ -46,7 +46,7 @@ ${rig.GLSL}
 const vec3 CLOTH[12] = vec3[12](vec3(2.6,1.8,1.15), vec3(2.2,2.2,2.2), vec3(3.0,1.15,0.95), vec3(2.9,2.45,1.5), vec3(1.2,1.65,2.4), vec3(1.65,1.9,1.1), vec3(1.0,1.0,1.05), vec3(3.8,3.6,3.2), vec3(1.9,1.35,1.0), vec3(1.3,1.35,1.3), vec3(2.0,1.35,1.45), vec3(2.4,2.1,1.7));
 vec3 dress(float m, float h, float h2, float h3){ // Shirt and trousers by hash, skin grey and green.
   float low = step(fract(aV.y * 6.0235), 0.47); vec3 c = CLOTH[int(fract(h * 3.7 + low * (0.37 + h2)) * 11.99)] * (0.8 + 0.4 * h3), s = mix(vec3(0.60,0.67,0.54), vec3(0.72,0.67,0.60), h2) * (0.75 + 0.4 * h3);
-  if (m > 4.5) return mix(mix(vec3(1.0), c * 0.5, 0.45) * (0.82 + 0.5 * h), mix(vec3(0.90,0.98,0.86), vec3(1.0,0.93,0.86), h2) * (0.72 + 0.4 * h3), aV.z);
+  if (m > 4.5) return mix(mix(vec3(1.0), c * 0.45, 0.30) * (0.72 + 0.5 * h), mix(vec3(0.90,0.98,0.86), vec3(1.0,0.93,0.86), h2) * (0.72 + 0.4 * h3), aV.z);
   c = m < 1.5 ? c : m < 2.5 ? mix(vec3(0.6), c * 0.45, 0.75) : m < 3.5 ? vec3(0.92,0.94,0.90) * (0.8 + 0.35 * h) : vec3(0.80,0.85,0.64) * (0.75 + 0.4 * h);
   return mix(c, m > 3.5 ? vec3(0.78,0.82,0.68) : m > 2.5 ? vec3(0.82,0.88,0.80) : s, aV.z); }
 void pack(vec3 c, vec3 e, vec3 w){ vec3 f = fog(vec3(0), w); float k = fog(vec3(1), w).g - f.g; vL = c * k; vE = e * k + f; }
@@ -70,7 +70,7 @@ void main(){ float look = iB.z, stun = step(16.0, look); look -= stun * 16.0; fl
   float q = (h - 0.5) * 0.5 + sin(uTime * 0.7 + seed * 60.0) * 0.12; vec2 d = vec2(iA.z, iB.x); d = vec2(d.x * cos(q) + d.y * sin(q), d.y * cos(q) - d.x * sin(q));
   vec3 w = vec3(p.x * d.y + p.z * d.x + iA.x, p.y, -p.x * d.x + p.z * d.y + iA.y); n = vec3(n.x * d.y + n.z * d.x, n.y, -n.x * d.x + n.z * d.y);
   float sh = moon1(vec3(iA.x, 0.9, iA.y)), rim = 1.0 - max(dot(n, normalize(uEye - w)), 0.0); rim *= rim;
-  vec3 c = lit(vec3(1), n, w, sh) * (mix(1.7, 0.95, uDay) + mix(2.0, 0.6, uDay) * rim) + rim * vec3(0.20,0.27,0.42) * (0.45 + 0.55 * sh) * max(n.y + 0.45, 0.0) * (1.0 - uDay);
+  vec3 c = lit(vec3(1), n, w, sh) * (mix(1.5, 0.92, uDay) + mix(2.1, 0.6, uDay) * rim) + rim * vec3(0.20,0.27,0.42) * (0.45 + 0.55 * sh) * max(n.y + 0.45, 0.0) * (1.0 - uDay);
   vec3 tint = dress(uKind.x, h, h2, h3);
   c *= tint * mix(0.35, 1.0, aV.w) * (0.62 + 0.38 * smoothstep(0.0, 0.55, up1)) * mix(1.0, 0.22, fire);
   float fl = 0.5 + 0.5 * sin(uTime * 17.0 + seed * 60.0 - p.y * 9.0 + p.x * 15.0) * sin(uTime * 9.0 + p.z * 17.0 - p.y * 5.0 + seed * 20.0);
@@ -87,7 +87,7 @@ void main(){ float seed = iC.x, h = fract(seed * 13.7), h2 = fract(seed * 29.3),
     p.y *= mix(0.85, 1.0, abs(c)); float c2 = cos(iB.x), s2 = sin(iB.x); vec3 q = vec3(p.x * c2 + p.z * s2, p.y, -p.x * s2 + p.z * c2) + vec3(0, abs(c) * mid + (1.0 - abs(c)) * (k == 2 ? 0.19 : 0.13) * S, 0); w = mix(w, q, iC.w); n = mix(n, vec3(m.x * c2 + m.z * s2, m.y, -m.x * s2 + m.z * c2), iC.w); }
   n = normalize(n + vec3(0, 0.001, 0)); w += iA; w.y = max(w.y, 0.03);
   float sh = moon1(vec3(iA.x, 0.9, iA.z)), rim = 1.0 - max(dot(n, normalize(uEye - w)), 0.0); rim *= rim; vec3 tint = dress(uKind.x, h, h2, h3) * mix(vec3(1), vec3(0.50,0.20,0.16), 0.75 * min(g + iC.w, 1.0) * smoothstep(0.45, 0.95, fract(h * 5.0 + aV.y * 9.0 + aV.x * 5.0)));
-  vUV = aV.xy; vS = vec3(0.0); vY = 0.0; if (uGait.y < 0.5) { shine(n, w, sh, 1.3); vY = 0.0; } pack(lit(vec3(1), n, w, sh) * tint * (mix(1.4, 0.78, uDay) + 0.9 * rim) * mix(0.55, 1.0, aV.w), vec3(0), w); gl_Position = uVP * vec4(w, 1.0); }`, FRAG);
+  vUV = aV.xy; vS = vec3(0.0); vY = 0.0; if (uGait.y < 0.5) { shine(n, w, sh, 1.3); vY = 0.0; } pack(lit(vec3(1), n, w, sh) * tint * (mix(1.15, 0.72, uDay) + 0.9 * rim) * mix(0.55, 1.0, aV.w), vec3(0), w); gl_Position = uVP * vec4(w, 1.0); }`, FRAG);
   P.gib = prog(`layout(location=0) in vec3 aP; layout(location=4) in vec3 iA; layout(location=5) in vec3 iB; out vec2 vUV; out vec3 vL, vE, vS; out float vY;
 void main(){ float h = fract(iB.x * 3.17 + iA.x * 0.37), h2 = fract(iB.x * 9.7); vec3 p = aP * vec3(0.05 + 0.05 * h, 0.04 + 0.03 * h2, 0.07 + 0.10 * h2), n = normalize(aP); float c = cos(iB.y), s = sin(iB.y); p = vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c); n = vec3(n.x, n.y * c - n.z * s, n.y * s + n.z * c);
   float c2 = cos(iB.x), s2 = sin(iB.x); vec3 w = vec3(p.x * c2 + p.z * s2, p.y, -p.x * s2 + p.z * c2) + iA + vec3(0, 0.04, 0); n = vec3(n.x * c2 + n.z * s2, n.y, -n.x * s2 + n.z * c2);
