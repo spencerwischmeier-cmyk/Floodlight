@@ -165,6 +165,9 @@ def build():
             for k in range(g): j = (k+1) % g; s.quad(A[j], A[k], B[k], B[j], 'conc')
         for k in range(g): j = (k+1) % g; s.add([[hi[j], hi[k], top]], [suv('conc', np.array([0, 1, .5]), np.array([0, 0, 1]))])
     s.sharp = .95; M['stones'] = s
+    s = S2()  # pebbles and scraps, almost flat
+    for i in range(9): a, d = r_(0, 6.28), r_(0, 1.2); s.box([math.cos(a)*d, 0, math.sin(a)*d], [r_(.08, .2), r_(.03, .08), r_(.08, .16)], 'conc' if i % 3 else 'wood', ry=r_(0, 6))
+    M['bits'] = s
     s = S2()  # fallen branch over leaf litter
     s.pipe([[-1.6, .12, .1], [-.3, .16, -.05], [.9, .1, .15], [1.7, .2, .5]], .11, 'wood', 5, r2=.03); s.pipe([[-.2, .15, 0], [.4, .4, -.7], [.8, .35, -1.2]], .06, 'wood', 4, r2=.015); s.pipe([[.5, .12, .1], [.9, .45, .8], [1.0, .5, 1.3]], .045, 'wood', 4, r2=.012)
     s.card([0, .035, 0], [1.5, 0, 0], [0, 0, -1.5], 'litter', [0, 1, 0], 0); M['branch'] = s

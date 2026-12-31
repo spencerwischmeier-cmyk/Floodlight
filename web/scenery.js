@@ -107,6 +107,8 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
     weld(L); fixed = pack(L);
   }
   // ---- Life around the buildings ----
+  // Low tufts and pebbles inside the walls, only where nothing stands.
+  const sod = []; seed = 5; for (let i = 0; i < (lite ? 420 : 800); i++) { const a = rnd() * 6.283, r = 26 + 56 * Math.sqrt(rnd()), x = MID + Math.cos(a) * r, z = MID + Math.sin(a) * r, l = Math.sin(x * .13 + 2) * Math.cos(z * .11) + rnd() * .8; if (l > .35 && offRoad(x, z) > 4.8) sod.push(x, z, rnd() * 6.283, .55 + rnd() * .5, rnd() < .85 ? 1 : 0); }
   let sig = -1; const occ = new Uint8Array(128 * 128), cell = (x, z) => (z >> 1) * 128 + (x >> 1), size = k => k === 0 ? 4 : k === 8 || k === 9 || k === 11 ? 1 : 2;
   const walls = new Set(), wallAt = (x, z) => walls.has(x * 512 + z);
   const KIT = { 1: ['line', 'crates', 'wood', 'boards'], 2: ['wood', 'line', 'crates', 'boards'], 3: ['crates', 'tarp', 'drums', 'boards'], 4: ['drums', 'crates', 'boards', 'tarp'], 5: ['tarp', 'crates', 'boards', 'drums'], 6: ['drums', 'boards', 'crates', 'drums'], 7: ['drums', 'boards', 'drums', 'crates'] };
@@ -127,6 +129,7 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
       // One or two free sides get something leaning against them.
       let got = 0; const want = h > .35 ? 2 : 1; for (let j = 0; j < 4 && got < want; j++) { const sd = (j + (h * 4 | 0)) % 4, c = [[0, 1], [1, 0], [0, -1], [-1, 0]][sd]; if (!free(x + c[0] * 3 - 1 - Math.abs(c[1]), z + c[1] * 3 - 1 - Math.abs(c[0]), x + c[0] * 3 + 1 + Math.abs(c[1]), z + c[1] * 3 + 1 + Math.abs(c[0]))) continue;
         const kit = KIT[k][((h * 97 | 0) + got * 3 + j) % 4]; put(L, kit, x + c[0] * 1.98, z + c[1] * 1.98, [0, -1.5708, 3.1416, 1.5708][sd], .96, .96, hash(z + j, x)); got++; } }
+    for (let a = 0; a < sod.length; a += 5) if (!occ[cell(sod[a], sod[a+1])]) put(L, sod[a+4] ? 'grass' : 'bits', sod[a], sod[a+1], sod[a+2], sod[a+3], sod[a+3] * .55, sod[a+2] / 6.3);
     // Cables run from each generator to the nearest users.
     for (let i = 0; i < n; i++) { const o = i * 8; if (d[o+2] !== 6 && d[o+2] !== 7) continue; const near = []; for (let j = 0; j < n; j++) { const q = j * 8, k = d[q+2], r = Math.hypot(d[q] - d[o], d[q+1] - d[o+1]); if (j !== i && k !== 8 && k !== 9 && k !== 6 && k !== 7 && r < 17) near.push([r, d[q], d[q+1]]); } near.sort((a, b) => a[0] - b[0]); near.slice(0, 4).forEach((q, j) => strand(cab, [d[o] + (j % 2 ? .8 : -.8), .04, d[o+1] + 1], [q[1], .04, q[2] + .6], 0, .05, 14, .9)); }
     // Strings of bulbs from roof to roof between neighbours.
@@ -163,7 +166,7 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
     if (!o) return; up(I.v, vis, o * 8); let u = common(P.scen, F); bindAtlas(u); for (const [m, f, n] of list) if (!m.leaf) run(u, m, I.v, f, n);
     u = common(P.leaf, F); bindAtlas(u); gl.disable(gl.CULL_FACE); gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); for (const [m, f, n] of list) if (m.leaf) run(u, m, I.v, f, n); gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.enable(gl.CULL_FACE);
   }
-  const markBuf = new Float32Array(1400 * 8), SKIP = { bulb: 1, grass: 1, reed: 1, stones: 1, branch: 1, firs: 1, pineF: 1 };
+  const markBuf = new Float32Array(1400 * 8), SKIP = { bulb: 1, bits: 1, grass: 1, reed: 1, stones: 1, branch: 1, firs: 1, pineF: 1 };
   function shadows() {
     gl.bindFramebuffer(gl.FRAMEBUFFER, shF); gl.viewport(0, 0, 2048, 2048); const u = P.scenSh.u; gl.useProgram(P.scenSh.p); gl.uniformMatrix4fv(u.uSh, false, uSh); gl.uniform1i(u.uKind, 0); bindAtlas(u); gl.disable(gl.CULL_FACE);
     for (const set of [land, base, wreckage(0)]) for (const k in set) if (!SKIP[k]) { const m = M[FAR[k] || k]; up(I.s, set[k], set[k].length); gl.bindVertexArray(m.vao); attach(I.s, [4, 4]); gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, m.i, set[k].length / 8); }
