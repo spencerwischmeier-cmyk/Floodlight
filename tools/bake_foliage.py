@@ -4,7 +4,7 @@ import sys, os, math
 import numpy as np
 import bpy
 OUT = sys.argv[-1]; os.makedirs(OUT, exist_ok=True); rng = np.random.default_rng(11)
-sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = 48; sc.cycles.use_denoising = False; sc.render.film_transparent = True; sc.view_settings.view_transform = 'Standard'; sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGBA'
+sc = bpy.context.scene; [bpy.data.objects.remove(q) for q in list(bpy.data.objects)]; sc.render.engine = 'CYCLES'; sc.cycles.samples = 48; sc.cycles.use_denoising = False; sc.render.film_transparent = True; sc.view_settings.view_transform = 'Standard'; sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGBA'
 try:
     p = bpy.context.preferences.addons['cycles'].preferences; p.compute_device_type = 'OPTIX'; p.get_devices(); [setattr(d, 'use', True) for d in p.devices]; sc.cycles.device = 'GPU'
 except Exception as e: print('cpu', e)
