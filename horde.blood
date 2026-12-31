@@ -9,7 +9,7 @@ pub fn spawn(mut s: Sim, t: u8, x: f32, z: f32) {
     if s.rock[cell_of(s.zx[i], s.zz[i])] != 0 { return }
     s.zvx[i] = 0.0
     s.zvz[i] = 0.0
-    s.zhp[i] = zombie_hp(t) * toughness(s)
+    s.zhp[i] = body_hp(s, t)
     s.zburn[i] = 0.0
     s.zstun[i] = 0.0
     s.zrage[i] = 0.0
