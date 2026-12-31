@@ -247,3 +247,51 @@ test "the Colossus throws at the guns and roars twice on its way down" {
         tick(mut s) }
     assert s.boss_rage == 2
 }
+
+test "a decoy draws the horde off the base and napalm holds the ground" {
+    let s = fresh(0)
+    s.open = 12
+    s.sup = 2000.0
+    for i: u64 in 0..200 { spawn(mut s, WALKER, 160.0 + (i % 20).to_f32() * 0.4, 60.0 + (i / 20).to_f32() * 0.5) }
+    let n = s.zn
+    assert strike(mut s, 5, 186.0, 66.0, 0.0, 0.0) == 0
+    for t: u64 in 0..240 { tick(mut s) }
+    let near: u64 = 0
+    for i in 0..s.zn { if std.f32.hypot(s.zx[i] - 186.0, s.zz[i] - 66.0) < 12.0 { near += 1 } }
+    assert near * 2 > n
+    for t: u64 in 0..120 { tick(mut s) }
+    assert s.kills * 2 > n
+    assert strike(mut s, 4, 186.0, 66.0, 1.0, 0.0) == 0
+    for t: u64 in 0..90 { tick(mut s) }
+    assert s.gn > 5
+    for t: u64 in 0..300 { tick(mut s) }
+    assert s.gn == 0
+    s.open = 0
+    s.cool[4] = 0.0
+    assert strike(mut s, 4, 186.0, 66.0, 1.0, 0.0) == 2
+}
+
+test "every starting post opens standing, manned and powered" {
+    for p: u32 in 0..4 {
+        let s = Sim.new(20000)
+        s.post = p
+        new_game(mut s, 0, 7)
+        assert s.crew >= s.crew_used
+        assert s.power >= s.power_used
+        assert s.sup > 100.0
+        for t: u64 in 0..60 { tick(mut s) }
+        assert s.over == 0
+    }
+}
+
+test "nights past the tenth keep growing and never repeat a plan twice running" {
+    let last: u32 = 0
+    for d: u32 in 11..60 {
+        assert wave_size(d) >= wave_size(d - 1)
+        let p = night_plan(d)
+        assert p <= 5
+        if p != 0 { assert p != last
+            last = p }
+        if d % 5 == 0 { assert p == 0 && boss_for(d) != 0 }
+    }
+}

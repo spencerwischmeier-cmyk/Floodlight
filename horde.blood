@@ -71,6 +71,11 @@ pub fn move_horde(mut s: Sim) {
         let lean = (s.zseed[i] - 0.5) * 0.9
         let dx = s.fx[c] - s.fz[c] * lean
         let dz = s.fz[c] + s.fx[c] * lean
+        if s.flare_t > 0.0 {
+            let (lx, lz) = lured(s, t, x, z, dx, dz)
+            dx = lx
+            dz = lz
+        }
         if t == CLIMBER && s.zgoal[i] != 0 {
             let g = (s.zgoal[i] - 1).to_u64()
             let l = std.f32.hypot(s.bx[g] - x, s.bz[g] - z) + 0.01

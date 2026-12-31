@@ -279,7 +279,7 @@ fn pack_stats(s: Sim, mut out: [f32]) -> u64 {
     for i: u64 in 0..4 {
         out[21 + i] = s.cool[i]
         out[25 + i] = strike_wait(s, i)
-        out[29 + i] = strike_cost(i)
+        out[29 + i] = strike_cost(s, i)
     }
     for i: u64 in 0..6 {
         out[33 + i] = s.up[i].to_f32()
@@ -295,7 +295,7 @@ fn pack_stats(s: Sim, mut out: [f32]) -> u64 {
     for i: u64 in 0..2 {
         out[69 + i] = s.cool[4 + i]
         out[71 + i] = strike_wait(s, 4 + i)
-        out[73 + i] = strike_cost(4 + i)
+        out[73 + i] = strike_cost(s, 4 + i)
     }
     for i: u64 in 0..3 { out[75 + i] = s.offer[i].to_f32() }
     out[78] = if s.offer_open { 1.0 } else { 0.0 }
@@ -308,6 +308,7 @@ fn pack_stats(s: Sim, mut out: [f32]) -> u64 {
     out[85] = s.mn.to_f32()
     out[86] = s.mver.to_f32()
     out[87] = s.open.to_f32()
+    out[89] = if s.mode == 1 { 0.0 } else { night_plan(s.day).to_f32() }
     for i in 0..PERKS { out[90 + i] = s.perk[i].to_f32() }
     122
 }

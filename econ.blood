@@ -22,10 +22,10 @@ pub fn tally(mut s: Sim) {
     let boost = (1.0 + s.up[4].to_f32() * 0.3) * diff_income(s)
     s.crew = crew
     s.crew_used = used
-    s.power = power
+    s.power = power * post_power(s)
     s.power_used = draw
     s.sup_rate = (3.0 + std.f32.pow(depots, 0.8) * 2.0 * hands) * boost
-    s.scrap_rate = (0.12 + std.f32.pow(yards, 0.85) * 0.42 * hands) * boost
+    s.scrap_rate = (0.12 + std.f32.pow(yards, 0.85) * 0.42 * hands) * boost * post_scrap(s)
 }
 
 pub fn run_econ(mut s: Sim) {
@@ -98,7 +98,7 @@ pub fn begin_night(mut s: Sim) {
     s.night = true
     s.clock = 0.0
     s.left = s.wave
-    s.spawn_rate = s.wave.to_f32() / (24.0 + s.day.to_f32() * 1.6)
+    s.spawn_rate = spawn_now(s)
     s.spawn_acc = 0.0
     s.event(15.0, MID, MID, s.day.to_f32())
 }
@@ -108,7 +108,7 @@ pub fn spawn_side(mut s: Sim, a: f32, wide: f32) {
     let n = std.f32.sin(a)
     let w = s.jit() * wide
     let r = 116.0 + s.rnd() * 9.0
-    let t = roll_kind(mut s)
+    let t = night_kind(mut s)
     spawn(mut s, t, MID + c * r - n * w, MID + n * r + c * w)
 }
 
@@ -120,9 +120,9 @@ pub fn run_waves(mut s: Sim) {
     if s.mode == 1 && s.time % 90.0 < DT && s.time > 1.0 && !s.offer_open { offer_perks(mut s) }
     if s.mode == 1 {
         // Siege: the horde never stops, and swells toward the cap.
-        let grow = 9000.0 + s.time * 110.0
+        let grow = (9000.0 + s.time * 110.0) * diff_count(s)
         let want = std.num.min(s.cap, grow.to_u64())
-        s.spawn_acc += (330.0 + s.time * 1.5) * DT
+        s.spawn_acc += (330.0 + s.time * 1.5) * diff_count(s) * DT
         while s.spawn_acc >= 1.0 {
             s.spawn_acc -= 1.0
             if s.zn < want {
@@ -141,10 +141,12 @@ pub fn run_waves(mut s: Sim) {
     if s.left > 0 {
         // A fallen boss buys a few quiet seconds.
         if s.hush > 0.0 { return }
+        s.spawn_rate = spawn_now(s)
         s.spawn_acc += s.spawn_rate * DT
         while s.spawn_acc >= 1.0 && s.left > 0 {
             s.spawn_acc -= 1.0
-            if s.zn >= s.cap { break }
+            if s.zn >= s.cap { s.spawn_acc = 0.0
+                break }
             let i = (s.rnd() * s.sides[0]).to_u64()
             spawn_side(mut s, s.sides[i + 1], 10.0 + std.f32.min(18.0, s.day.to_f32() * 2.5))
             s.left -= 1
@@ -227,6 +229,7 @@ pub fn new_game(mut s: Sim, mode: u32, seed: u32) {
     s.mver += 1
     s.gn = 0
     s.vn = 0
+    s.flare_t = 0.0
     s.boss = 0
     s.boss_hp = 0.0
     s.boss_next = 0
@@ -321,6 +324,7 @@ pub fn tick(mut s: Sim) {
     run_traps(mut s)
     run_spits(mut s)
     run_zones(mut s)
+    run_flare(mut s)
     sweep(mut s)
     run_fx(mut s)
     if s.bver != v {
