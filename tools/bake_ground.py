@@ -33,8 +33,8 @@ def strokes(m,x,y,an,cu,ln,z,val,H,V,n=30,w=2,fade=.65):  # short curves, highes
 def twigs(m,l0,l1,v0,v1):
     H=torch.zeros(N*N,device=D);V=H.clone();strokes(m,rnd(m),rnd(m),rnd(m)*6.283,(rnd(m)-.5)*.9,l0+rnd(m)*(l1-l0),.6+.4*rnd(m),v0+(v1-v0)*rnd(m),H,V,60,3,0.);return H.view(N,N),V.view(N,N)
 # Dirt: crusted clods with drying cracks, scattered stones and twigs
-w=[fbm(4,30,1.6)*.2,fbm(4,30,1.6)*.2];dry=ss(.1,1.1,fbm(2,7,1.));k1,cl=lines(13,w,.075,dry);h=fbm(3,30,1.5)*.16+fbm(14,200,1.)*.07-k1*.22;a,i=stones(15,.16,.34);b,j=stones(40,.26,.46);c,k=stones(110,.35,.5);h0=h;h=h+a*.62+b*.30+c*.10;tw,tv=twigs(130,.03,.09,.25,.75)
-l=.5+fbm(3,16,1.2)*.095+fbm(16,90,1.2)*.045-k1*.26+dry*(cl-.5)*.09+(a>0)*(.10+(i-.4)*.34)+(b>0)*(.05+(j-.45)*.34)+(c>0)*(k-.5)*.16;l=l-cav(h,5)*.20-cav(h,12)*.08;l=torch.where(tw>0,tv,l);h=h+tw*.12;L.append((l,h))
+w=[fbm(4,30,1.6)*.2,fbm(4,30,1.6)*.2];dry=ss(.1,1.1,fbm(2,7,1.));k1,cl=lines(13,w,.055,dry);h=fbm(3,30,1.5)*.16+fbm(14,200,1.)*.07-k1*.13;a,i=stones(15,.16,.34);b,j=stones(40,.26,.46);c,k=stones(110,.35,.5);h0=h;h=h+a*.62+b*.30+c*.10;tw,tv=twigs(130,.03,.09,.25,.75)
+l=.5+fbm(3,16,1.2)*.095+fbm(16,90,1.2)*.045-k1*.13+dry*(cl-.5)*.09+(a>0)*(.10+(i-.4)*.34)+(b>0)*(.05+(j-.45)*.34)+(c>0)*(k-.5)*.16;l=l-cav(h,5)*.20-cav(h,12)*.08;l=torch.where(tw>0,tv,l);h=h+tw*.12;L.append((l,h))
 # Rubble and gravel: from fist to brick, with sand showing between
 a,i=stones(19,.42,.60);b,j=stones(41,.62,.62);c,k=stones(95,.8,.62);sand=fbm(3,18,1.2)*.05;h=torch.maximum(torch.maximum(a*.72,b*.44),c*.2+sand)+fbm(60,500,.6)*.012;top=torch.where(a*.72>=torch.maximum(b*.44,c*.2+sand),i,torch.where(b*.44>c*.2+sand,j,.35+.3*k))
 l=.30+h*.42+(top-.5)*.36+fbm(40,300,.5)*.03-cav(h,4)*.22-cav(h,10)*.10;L.append((l,h))
@@ -44,7 +44,7 @@ strokes(M,tx[q]+torch.cos(an)*r0,ty[q]+torch.sin(an)*r0,an+(rnd(M)-.5)*.8,(rnd(M
 m=9000;strokes(m,rnd(m),rnd(m),rnd(m)*6.283,(rnd(m)-.5)*2,.006+rnd(m)*.014,.1+.3*rnd(m),.30+.35*rnd(m),H,V,24,2)
 H=H.view(N,N);V=V.view(N,N);b,j=stones(44,.12,.42);soil=.27+fbm(6,200,.9)*.06+(b>0)*.22*j;l=torch.where(H>0,V*(.42+.62*H),soil);h=torch.where(H>0,.18+H*.8,b*.2)+fbm(6,60,1.2)*.04;l=l-cav(h,6)*.13;L.append((l,h))
 # Asphalt: aggregate, wear, wide cracks, crazed patches, tar seams and holes down to the gravel
-a,b,c=cells(210,.95);agg=(1-a*1.3).clamp(0,1);w=[fbm(3,40,1.7)*.24,fbm(3,40,1.7)*.24];mask=ss(-.9,.2,fbm(2,8,1.));cr,_=lines(4,w,.050,mask);cr2,cc=lines(9,w,.075,ss(-.1,.7,fbm(2,8,1.)));bad=ss(.35,1.0,fbm(2,7,1.2));cr3,cd=lines(27,w,.16,bad);tar,_=lines(3,[fbm(3,20,1.4)*.10,fbm(3,20,1.4)*.10],.075,ss(.0,.3,fbm(2,5,1.)));crk=torch.maximum(torch.maximum(cr,cr2*.9),cr3*.9);hole=ss(1.45,1.62,fbm(3,14,1.5)+bad*.45)
+a,b,c=cells(210,.95);agg=(1-a*1.3).clamp(0,1);w=[fbm(3,40,1.7)*.24,fbm(3,40,1.7)*.24];mask=ss(-.9,.2,fbm(2,8,1.));cr,_=lines(4,w,.036,mask);cr2,cc=lines(9,w,.060,ss(.4,1.1,fbm(2,8,1.)));bad=ss(.65,1.3,fbm(2,7,1.2));cr3,cd=lines(27,w,.16,bad);tar,_=lines(3,[fbm(3,20,1.4)*.10,fbm(3,20,1.4)*.10],.075,ss(.0,.3,fbm(2,5,1.)));crk=torch.maximum(torch.maximum(cr,cr2*.9),cr3*.9);hole=ss(1.45,1.62,fbm(3,14,1.5)+bad*.45)
 gs,gi=stones(46,.8,.6);l=.50+(c-.5)*.17*agg+fbm(3,24,1.2)*.065+fbm(30,200,.7)*.03+bad*(cd-.5)*.16+ss(.1,.7,fbm(2,6,1.))*.05-tar*.20-crk*.44;l=l*(1-hole)+hole*(.33+gs*.30+(gi-.5)*.22)
 h=.55+agg*.04+fbm(4,50,1.3)*.025+tar*.04-crk*.40+bad*(cd-.5)*.05-hole*.34+hole*gs*.22;l=l-cav(h,5)*.16*hole;L.append((l,h))
 # Trodden mud: wheel tracks with tread, boot prints, hollows that hold water, litter
