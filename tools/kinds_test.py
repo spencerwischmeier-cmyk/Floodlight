@@ -2,7 +2,7 @@
 import subprocess,sys,os
 from playwright.sync_api import sync_playwright
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));out=sys.argv[1];os.makedirs(out,exist_ok=True);want=sys.argv[2:];port=int(os.environ.get('PORT','8162'))
-args=['--no-sandbox','--ignore-gpu-blocklist']+(['--use-angle=vulkan','--enable-features=Vulkan','--disable-vulkan-surface','--enable-gpu'] if os.environ.get('GPU') else ['--use-angle=swiftshader','--enable-unsafe-swiftshader'])
+args=['--no-sandbox','--ignore-gpu-blocklist']+(['--disable-gpu-vsync','--disable-frame-rate-limit'] if 'cost' in want else [])+(['--use-angle=vulkan','--enable-features=Vulkan','--disable-vulkan-surface','--enable-gpu'] if os.environ.get('GPU') else ['--use-angle=swiftshader','--enable-unsafe-swiftshader'])
 WRAP=r"""
 ;{const real=Horde;Horde=C=>{const h=real(C);window.HR=h;let G=null;const fix=F=>{const t=window.T;if(!t)return F;t.t0??=F.time;const [z,c]=t.f(F.time-t.t0,h);return G={...F,S:undefined,nZ:z.length/6,horde:new Float32Array(z),nC:c.length/6,corpses:new Float32Array(c)}};return{...h,before(F){G=null;h.before(fix(F))},draw(F){h.draw(G||fix(F))},shade(F){h.shade(G||F)}}}}
 """
@@ -14,6 +14,7 @@ S={
  'acts':(20,.5,2.4,WALK+"if(!T.said&&t>1.9){T.said=1;[-6,-4,-2].forEach((x,i)=>setTimeout(()=>h.event(23,X+x,Y,0),i*160))}[-6,-4,-2].forEach((x,i)=>put(x,0,.3,W(i),4+1024));[0,2,4].forEach((x,i)=>put(x,0,.3,W(i),6+1024));[6,8].forEach((x,i)=>put(x,0,.3,W(i),7+16));return[Z,C]"),
  'claw':(20,2.4,2.4,WALK+"[4,5,6,7,4,5,6,7].forEach((k,i)=>put((i-3.5)*2,0,0,W(i),k+16));return[Z,C]"),
  'moods':(22,.4,2.4,WALK+"[0,32,64,128,512].forEach((m,j)=>[0,4,5,6,7].forEach((k,i)=>put((j-2)*3.8+(i%3-1)*1.1,(i>2?1.5:0)+(t%5)*(m==64?0:.7),0,W(i+j),k+m)));return[Z,C]"),
+ 'pair':(30,.5,3,WALK+"put(-4,-5+t*2,0,.5,8);put(5,-5+t*1.5,0,.5,9);for(let i=0;i<9;i++)put(-6+i*1.5,3+(i%3)-3+t*1.3,0,W(i),i%8);return[Z,C]"),
  'butcher':(24,.5,3.2,WALK+"put(0,-5+t*2,0,.5,8);for(let i=0;i<9;i++)put(-6+i*1.5,3+(i%3)-3+t*1.3,0,W(i),i%8);return[Z,C]"),
  'butcher2':(24,-2.2,3.2,WALK+"put(0,-5+t*2,0,.5,8);for(let i=0;i<9;i++)put(-6+i*1.5,3+(i%3)-3+t*1.3,0,W(i),i%8);return[Z,C]"),
  'colossus':(34,.5,4,WALK+"put(0,-5+t*1.5,0,.5,9);for(let i=0;i<11;i++)put(-8+i*1.6,4+(i%3)-3+t*1.2,0,W(i),i%8);return[Z,C]"),
@@ -26,6 +27,8 @@ M={
  'slamB':(8,"if(!T.s&&t>.5){T.s=1;h.event(26,X,Y+4,0)}put(0,0,0,.5,8+(t>.5?16:0));put(4,3,3,.2,0);return[Z,C]",[.6,.9,1.2,1.5,1.66,1.74,1.95,2.3],22),
  'slamC':(9,"if(!T.s&&t>.5){T.s=1;h.event(26,X,Y+6,0)}put(0,0,0,.5,9+(t>.5?16:0));put(6,5,3,.2,0);return[Z,C]",[.6,.9,1.2,1.5,1.66,1.74,1.95,2.3],34),
  'hurl':(9,"if(!T.s&&t>.5){T.s=1;h.event(27,X,Y,0)}put(0,0,0,.5,9+(t>.5?16:0));put(6,5,3,.2,0);return[Z,C]",[.6,.85,1.0,1.2,1.35,1.5,1.7,2.0],34),
+ 'walkB':(8,"put(0,-6+t*2,0,.5,8);put(4,3,3,.2,0);return[Z,C]",[1,1.25,1.5,1.75,2,2.25,2.5,2.75],19),
+ 'walkC':(9,"put(0,-6+t*1.5,0,.5,9);put(6,5,3,.2,0);return[Z,C]",[1,1.5,2,2.5,3,3.5,4,4.5],27),
  'roar':(9,"if(!T.s&&t>.5){T.s=1;h.event(28,X,Y,2)}put(0,0,0,.5,9+(t>.5?16:0));put(6,5,3,.2,0);return[Z,C]",[.6,.85,1.0,1.3,1.6,1.9,2.2,2.6],34),
  'rush':(8,"put(0,-8+t*6.6,0,.5,8);put(4,3,3,.2,0);return[Z,C]",[.6,.8,1.0,1.2,1.4,1.6,1.8,2.0],26),
  'dieB':(8,"if(t<.5)put(0,-1+t*2,0,.5,8);else{if(!T.s){T.s=1;h.event(19,X,Y,9)}}put(4,3,3,.2,0);return[Z,C]",[.4,.8,1.2,1.5,1.8,2.0,2.3,4],24),
@@ -38,12 +41,17 @@ srv=subprocess.Popen(['python3','-m','http.server',str(port),'-d',R+'/web'],stdo
 try:
   with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=args);w=b.new_page();w.goto(f'http://localhost:{port}/',wait_until='commit');w.wait_for_timeout(2500);w.close();g=b.new_context(viewport={'width':1280,'height':720},service_workers='block').new_page();g.on('pageerror',lambda e:print('ERR',str(e)[:900]));L=[];g.on('console',lambda m:m.type in('error','warning') and 'ReadPixels' not in m.text and m.text not in L and (L.append(m.text),print(m.text[:900])))
-    g.route('**/horde.js',lambda r:r.fulfill(body=open(R+'/web/horde.js').read()+WRAP,content_type='text/javascript'));g.goto(f'http://localhost:{port}/'+os.environ.get('Q',''),wait_until='commit');g.wait_for_function('window.__game',timeout=90000);g.evaluate(f"__game.play({os.environ.get('NIGHT','1')})");g.wait_for_timeout(1500);g.add_style_tag(content='body>*:not(canvas){visibility:hidden!important}')
+    g.route('**/horde.js',lambda r:r.fulfill(body=open(R+'/web/horde.js').read()+WRAP,content_type='text/javascript'));g.goto(f'http://localhost:{port}/'+os.environ.get('Q',''),wait_until='commit');g.wait_for_function('window.__game',timeout=90000);g.evaluate(f"__game.play({os.environ.get('NIGHT','1')})");g.evaluate("k=>k&&__game.weather(k)",os.environ.get('SKY',''));g.wait_for_timeout(int(os.environ.get('SETTLE','1500')));g.add_style_tag(content='body>*:not(canvas){visibility:hidden!important}')
     ZZ=os.environ.get('Z','204')   # 204 stands in the floodlights, 236 out in the dark
     def scene(js,d,yaw):js=js.replace('ZZ',ZZ);g.evaluate("([js,d,yaw])=>{window.HR.reset();window.T={f:new Function('t','h',js)};const c=__game.cam;c.x=128;c.z="+ZZ+";c.d=d;c.yaw=yaw}",[js,d,yaw])
     for n,(d,yaw,t,js) in S.items():
         if want and n not in want:continue
         scene(js,d,yaw);g.wait_for_timeout(int(t*1000));g.screenshot(path=f'{out}/{n}.png');print(n,g.evaluate('[HR.stats.near,HR.stats.mid,HR.stats.far,HR.stats.tris]'),flush=True)
+    if 'cost' in want:   # frame time of a screen with a crowd, with and without the two bosses in it, three times over
+        crowd=WALK+"for(let i=0;i<4000;i++)put(-60+(i*7.31)%120,-50+(i*3.77)%80+t*1.2,0,(i*.6180339)%1,i%12?0:i/12%8|0);"
+        for k in range(3):
+            for n,extra in(('crowd',''),('and bosses',"put(-7,-5+(t%9)*2,0,.5,8);put(9,-8+(t%9)*1.5,.2,.5,9);")):
+                scene(crowd+extra+'return[Z,C]',70,.5);g.wait_for_timeout(1500);print(n,'%.3f ms'%g.evaluate('new Promise(r=>{let n=0,a=performance.now();const f=()=>{n++;const t=performance.now()-a;t>2500?r(t/n):requestAnimationFrame(f)};f()})'),flush=True)
     from PIL import Image;from io import BytesIO;import base64
     for n,(k,js,times,d) in M.items():
         if want and n not in want:continue
