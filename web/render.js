@@ -23,18 +23,18 @@ function Renderer(canvas) {
   const hdr = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
   gl.getExtension('OES_texture_float_linear');
   const HD = hdr ? [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT] : [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE];
-  const LS = hdr ? 1 : 0.25;
+  const LS = hdr ? 1 : 0.25, lite = matchMedia('(pointer:coarse)').matches || /[?&]lite\b/.test(location.search); // Phones get shaders with fewer texture reads.
 
   const LIT = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2DShadow;
 uniform mat4 uVP, uSh; uniform sampler2DShadow uShadow; uniform sampler2D uLight, uNoise, uDecal; uniform vec3 uEye; uniform float uTime, uDay;
 const vec3 L = vec3(-0.555, 0.62, 0.555);
 float moonlit(vec3 p){ vec4 s = uSh * vec4(p, 1.0); vec3 q = s.xyz * 0.5 + 0.5; q.z -= 0.0016;
-  float t = 1.0 / 2048.0; return 0.25 * (textureLod(uShadow, q + vec3(-t,-t,0), 0.0) + textureLod(uShadow, q + vec3(t,-t,0), 0.0) + textureLod(uShadow, q + vec3(-t,t,0), 0.0) + textureLod(uShadow, q + vec3(t,t,0), 0.0)); }
+  ${lite ? 'return textureLod(uShadow, q, 0.0); }' : `float t = 1.0 / 2048.0; return 0.25 * (textureLod(uShadow, q + vec3(-t,-t,0), 0.0) + textureLod(uShadow, q + vec3(t,-t,0), 0.0) + textureLod(uShadow, q + vec3(-t,t,0), 0.0) + textureLod(uShadow, q + vec3(t,t,0), 0.0)); }`}
 vec3 lamp(vec3 p){ vec3 l = textureLod(uLight, p.xz / 256.0, 0.0).rgb * ${(1 / LS).toFixed(1)} * exp(-max(p.y, 0.0) * 0.07); return l / (1.0 + max(l.r, max(l.g, l.b)) * 0.34); }
 vec3 fog(vec3 c, vec3 p){ float d = distance(p, uEye); float e = smoothstep(100.0, 172.0, length(p.xz - 128.0)); return mix(c, mix(vec3(0.0055,0.0085,0.0145), vec3(0.27,0.255,0.25), uDay), max(smoothstep(120.0, 420.0, d) * 0.9, e)); }
-vec3 sky(vec3 n){ return mix(mix(vec3(0.026,0.030,0.040), vec3(0.040,0.057,0.096), 0.5 + 0.5 * n.y), mix(vec3(0.17,0.14,0.11), vec3(0.25,0.31,0.42), 0.5 + 0.5 * n.y), uDay); }
-vec3 moonc(){ return mix(vec3(0.235,0.325,0.51), vec3(1.62,1.17,0.76), uDay); }
+vec3 sky(vec3 n){ return mix(mix(vec3(0.031,0.036,0.048), vec3(0.048,0.068,0.113), 0.5 + 0.5 * n.y), mix(vec3(0.17,0.14,0.11), vec3(0.25,0.31,0.42), 0.5 + 0.5 * n.y), uDay); }
+vec3 moonc(){ return mix(vec3(0.295,0.405,0.62), vec3(1.62,1.17,0.76), uDay); }
 vec3 lit(vec3 a, vec3 n, vec3 p, float sh){ return a * (sky(n) + moonc() * max(dot(n, L), 0.0) * sh + lamp(p) * (0.5 + 0.5 * n.y)); }
 `;
   function prog(vs, fs, plain) {
@@ -99,7 +99,7 @@ vec3 lit(vec3 a, vec3 n, vec3 p, float sh){ return a * (sky(n) + moonc() * max(d
   function common(p, F) { gl.useProgram(p.p); const u = p.u; u.uVP && gl.uniformMatrix4fv(u.uVP, false, view.cam.vp); u.uSh && gl.uniformMatrix4fv(u.uSh, false, uSh); u.uEye && gl.uniform3fv(u.uEye, view.cam.e); u.uTime && gl.uniform1f(u.uTime, F.time); u.uDay && gl.uniform1f(u.uDay, F.day); u.uShadow && gl.uniform1i(u.uShadow, 0); u.uNoise && gl.uniform1i(u.uNoise, 1); u.uLight && gl.uniform1i(u.uLight, 2); u.uDecal && gl.uniform1i(u.uDecal, 3); return u; }
 
   const binds = () => [[gl.TEXTURE0, shT], [gl.TEXTURE1, noise], [gl.TEXTURE2, light.t], [gl.TEXTURE3, decal.t]].forEach(([u, t]) => { gl.activeTexture(u); gl.bindTexture(gl.TEXTURE_2D, t); });
-  const C = { gl, hdr, LS, P, VERT, prog, buf, mesh, attach, sprite, dyn, up, tex, target, common, noise, light, decal, shT, shF, uSh, view };
+  const C = { gl, hdr, lite, LS, P, VERT, prog, buf, mesh, attach, sprite, dyn, up, tex, target, common, noise, light, decal, shT, shF, uSh, view };
   const keep = typeof ART_WORLD === 'object' && ART_WORLD.d; // World drops its text once it is on the GPU; a restored context needs it again.
   const world = World(C), horde = Horde(C), fx = Effects(C); if (keep) ART_WORLD.d = keep;
 
