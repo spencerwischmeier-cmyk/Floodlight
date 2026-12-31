@@ -21,14 +21,17 @@ MORE.event.push((t, x, z, v) => {
   else if (t === 19) { const b = BOSS[v]; bossHand = null; if (b) card(`${b.n} is down`, [tag('sup', '400 supplies'), `<span class="chip">${hSvg(IC.scr)}60 scrap</span>`, S[11] + S[12] > 20 ? '<span class="chip">The horde falters</span>' : ''], 'bossdown'); jolt(.5); }
   else if (t === 26 && v) jolt(v > 1 ? 1.3 : .8); else if (t === 27) { if (v === 1) bossHand = [x, z]; else if (v === 2) jolt(1); } else if (t === 28) jolt(v > 1 ? .7 : .3);
 });
+// Its footfalls carry: heard and felt. The drawn body says when a foot lands (MORE.step); without that they go by the distance walked.
+let bossTrod = -9;
+function bossStep(x, z, k) { const [rx, rz] = right(), dx = x - cam.x, dz = z - cam.z, far = Math.hypot(dx, dz), v = clamp(1.3 - far / (cam.d * 1.7 + 45), .12, 1); Sound.play('step', v * (k > 9 ? 1 : .8), (dx * rx + dz * rz) / (cam.d * .55 + 12), k > 9 ? .86 : 1.05); if (opts.shake && !still) shake = Math.min(1.6, shake + .16 * v * v); }
+(MORE.step ||= []).push((x, z, kind, what) => { if (what || !playing || paused) return; bossTrod = time; bossStep(x, z, kind + 1); });
 MORE.hud.push(() => {
   const k = S[79], b = BOSS[k], due = !S[9] && !S[16] && BOSS[S[83]];
   if (!!b === bossBar.hidden) { hHide(bossBar, !b); hudBox = []; toastTop(); }
   if (b) { const hp = clamp(S[80], 0, 1), e = bossBar.children; hTxt(e[1], b.n); bossShown = Math.max(hp, bossShown - (bossShown - hp > .002 ? Math.max(.004, (bossShown - hp) * .12) : 1)); hVar(bossBar, '--f', hp.toFixed(3)); hVar(bossBar, '--g', bossShown.toFixed(3)); hTxt(e[3], `${Math.max(1, Math.ceil(hp * 100))}%`);
     if (bossWas !== k) hHtml(e[2], `<s></s><i></i>${b.cut.map(c => `<em style="left:${c}%"></em>`).join('')}`);
-    // Its footfalls carry: heard and felt by the distance it has walked.
     const d = Math.hypot(S[81] - bossAt[0], S[82] - bossAt[1]); bossAt[0] = S[81]; bossAt[1] = S[82]; bossWalk += Math.min(d, 3);
-    if (bossWalk > b.stride) { bossWalk %= b.stride; const [rx, rz] = right(), dx = S[81] - cam.x, dz = S[82] - cam.z, far = Math.hypot(dx, dz), v = clamp(1.3 - far / (cam.d * 1.7 + 45), .12, 1); Sound.play('step', v * (k > 9 ? 1 : .8), (dx * rx + dz * rz) / (cam.d * .55 + 12), k > 9 ? .86 : 1.05); if (opts.shake && !still) shake = Math.min(1.6, shake + .16 * v * v); } }
+    if (bossWalk > b.stride) { bossWalk %= b.stride; if (time - bossTrod > 3) bossStep(S[81], S[82], k); } }
   bossWas = k;
   if (!!due === bossDue.hidden) { hHide(bossDue, !due); hudBox = []; toastTop(); }
   if (due) { const e = bossDue; hHtml(e.children[1].firstChild, due.n); hTxt(e.children[1].lastChild, `comes tonight from the ${sideName(side(S[52]))}`); hTxt(e.children[2].firstChild, due.what); hTxt(e.children[2].lastChild, due.stop);
@@ -44,7 +47,7 @@ MORE.over.push(F => {
     F.rings.push({ x: h[o], z: h[o+1], r: h[o+2], c: bossRing, fill: 1 }, { x: h[o], z: h[o+1], r: Math.max(.6, h[o+2] * u), c: bossCore });
     if (k === 20) { const top = 9.5, a = bossHand && t < 2.2 ? bossHand : [S[81], S[82]], q = clamp(1 - t / 2.2, 0, 1), y = t > 2.2 ? top * clamp((3.2 - t) / .7, 0, 1) : top * (1 - q) + 46 * q * (1 - q), x = a[0] + (h[o] - a[0]) * q, z = a[1] + (h[o+1] - a[1]) * q;
       F.ghosts.push({ k: 8, x, y, z, yaw: time * 6, hp: .35 }, { k: 8, x: x + .9, y: y + .8, z: z + .5, yaw: time * 6 + 1.9, hp: .2 });
-      if (q > .02) { const p = Math.max(0, q - .10); R.ribbon([a[0] + (h[o] - a[0]) * p, top * (1 - p) + 46 * p * (1 - p) + 1, a[1] + (h[o+1] - a[1]) * p], [x, y + 1, z], .1, 1.5, [0,0,0,0], [.16,.13,.10,.5], 1); } } }
+      if (q > .02) { const p = Math.max(0, q - .10); R.ribbon([a[0] + (h[o] - a[0]) * p, top * (1 - p) + 46 * p * (1 - p) + 1, a[1] + (h[o+1] - a[1]) * p], [x, y + 1, z], .1, 1.1, [0,0,0,0], [.035,.03,.025,.2], 1); } } }
   if (!S[79]) return;
   // Off the screen an arrow on the rim says which way; on it a small mark stands over the head.
   const b = BOSS[S[79]], [px, py, pw] = R.project(S[81], b.tall, S[82]), out = pw < 0 || Math.abs(px) > .97 || Math.abs(py) > .95, busy = !$('#pause').hidden || !$('#card').hidden || !$('#lab').hidden;
