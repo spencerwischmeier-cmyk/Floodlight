@@ -2,31 +2,42 @@
 Art.want('fx', 'art/fx.webp'); Art.want('ground', 'art/ground.webp');
 function Effects(C) {
   const { gl, hdr, lite, LS, P, VERT, prog, buf, mesh, attach, sprite, dyn, up, tex, target, common, noise, light, decal, shT, shF, uSh, view } = C;
-  // Ground: four baked materials (dirt, gravel, dead grass, asphalt) blended by height, plus frost, snow, tracks, puddles, stains and the shade at the foot of buildings.
+  // Ground: five baked materials (dirt, gravel, dead grass, asphalt, trodden mud) blended by height, plus frost, snow, tracks, puddles, stains and the shade at the foot of buildings.
   P.ground = prog(`layout(location=0) in vec2 aP; out vec3 vW; void main(){ vW = vec3(aP.x, 0.0, aP.y); gl_Position = uVP * vec4(vW, 1.0); }`,
 `in vec3 vW; out vec4 o; uniform vec4 uGrid; uniform highp sampler2DArray uGr;
 ${lite ? 'uniform sampler2D uMap;' : ''} vec3 a, nn; float ht;
-void lay(vec4 t, vec3 tint, float m, float bump){ float k = smoothstep(0.0, 0.24, t.a * 0.7 + m * 1.9 - 1.3); a = mix(a, tint * pow(t.r * 2.0, mix(1.7, 1.15, uDay)), k); nn = mix(nn, vec3((0.5 - t.gb) * bump * mix(1.0, 0.7, uDay), 1.0), k); ht = mix(ht, t.a, k); }
-void main(){ vec2 p = vW.xz; vec4 t0 = texture(uGr, vec3(p / 11.0, 0.0)); ${lite ? 'vec4 M = texture(uMap, (p + 64.0) / 384.0); float n1 = M.r, n2 = M.g, n3 = t0.a, n4 = M.b;' : 'float n1 = texture(uNoise, p * 0.006).r, n2 = texture(uNoise, p * 0.043 + 0.3).r, n3 = texture(uNoise, p * 0.31).r, n4 = texture(uNoise, p.yx * 0.017 + 0.6).r;'}
-  float sx = p.x - 128.0 - sin((p.y - 128.0) * 0.022) * 15.0, sz = p.y - 128.0 + sin((p.x - 128.0) * 0.019) * 17.0, rx = abs(sx), rz = abs(sz), rr = min(rx, rz), r = rr + (n3 - 0.5) * 1.1 + (n2 - 0.5) * 0.9;
-  float far = length(p - 128.0), town = 1.0 - smoothstep(30.0, 62.0, far + (n1 - 0.5) * 34.0);
-  float road = 1.0 - smoothstep(3.3, 4.2, r), mg = (1.0 - town) * smoothstep(0.36, 0.60, n2 * 0.55 + n4 * 0.55) * smoothstep(3.0, 7.0, r), ms = max(smoothstep(0.60, 0.74, n4 * 0.6 + n3 * 0.2 + n1 * 0.25) * 0.9, (1.0 - smoothstep(4.0, 6.6, r)) * 0.85);
-  vec3 cg = mix(vec3(0.106,0.095,0.062), vec3(0.060,0.070,0.044), n4) * (0.7 + 0.6 * n2), cs = vec3(0.118,0.113,0.108) * (0.8 + 0.4 * n2), cr = vec3(0.050,0.051,0.056) * (0.8 + 0.45 * n2);
-  ${lite ? 'float wh = road > 0.5 ? 3.0 : mg > ms ? 2.0 : 1.0; vec4 t3 = texture(uGr, vec3(p / 11.0, wh));' : 'vec4 t1 = texture(uGr, vec3(p.yx / 8.0 + 0.37, 1.0)), t2 = texture(uGr, vec3(mat2(0.8, 0.6, -0.6, 0.8) * p / 7.0, 2.0)), t3 = texture(uGr, vec3(p / 13.0, 3.0));'}
-  a = mix(vec3(0.082,0.070,0.055), vec3(0.120,0.106,0.088), town) * pow(t0.r * 2.0, mix(1.7, 1.15, uDay)) * (0.72 + 0.56 * n2); nn = vec3((0.5 - t0.gb) * mix(2.6, 1.5, uDay), 1.0); ht = t0.a;
-  ${lite ? 'lay(t3, wh > 2.5 ? cr : wh > 1.5 ? cg : cs, wh > 2.5 ? 1.0 : max(mg, ms), 2.0);' : 'lay(t2, cg, mg, 1.7); lay(t1, cs, ms, 2.4); lay(t3, cr, road, 1.8);'}
+#define SHARP ${lite ? '-0.7' : '-0.35'}
+float tone(float v){ return pow(v * 2.0, mix(1.55, 1.25, uDay)); }
+void lay(vec4 t, vec3 tint, float m, float bump){ float k = smoothstep(0.0, 0.16, t.a * 0.7 + m * 1.9 - 1.3); a = mix(a, tint * tone(t.r), k); nn = mix(nn, vec3((0.5 - t.gb) * bump * mix(1.0, 0.8, uDay), 1.0), k); ht = mix(ht, t.a, k); }
+void main(){ vec2 p = vW.xz; vec4 t0 = texture(uGr, vec3(p / 11.0, 0.0), SHARP); ${lite ? 'vec4 M = texture(uMap, (p + 64.0) / 384.0); float n1 = M.r, n2 = M.g, n3 = t0.a, n4 = M.b;' : 'float n1 = texture(uNoise, p * 0.006).r, n2 = texture(uNoise, p * 0.043 + 0.3).r, n3 = texture(uNoise, p * 0.31).r, n4 = texture(uNoise, p.yx * 0.017 + 0.6).r;'}
+  float sx = p.x - 128.0 - sin((p.y - 128.0) * 0.022) * 15.0, sz = p.y - 128.0 + sin((p.x - 128.0) * 0.019) * 17.0, rx = abs(sx), rz = abs(sz), rr = min(rx, rz), along = rx < rz ? p.y : p.x, side = rx < rz ? sx : sz;
+  float far = length(p - 128.0), town = 1.0 - smoothstep(30.0, 62.0, far + (n1 - 0.5) * 34.0); vec4 d = texture(uDecal, p / 256.0);
+  // The verge has crumbled away in bites; what is left of the road ends in a broken lip.
+  float r = rr + (n2 - 0.5) * 2.3 + (n3 - 0.5) * 0.7, road = 1.0 - smoothstep(3.55, 3.85, r), mg = (1.0 - town) * smoothstep(0.36, 0.60, n2 * 0.55 + n4 * 0.55) * smoothstep(3.6, 6.5, r), ms = max(smoothstep(0.62, 0.74, n4 * 0.6 + n3 * 0.2 + n1 * 0.25) * 0.85, (1.0 - smoothstep(4.2, 6.2, r)) * 0.80);
+  // Boots and wheels have churned the ground to mud along the walls, round everything that is built and in lanes across the town.
+  float tread = smoothstep(0.06, 0.30, d.b + (n2 - 0.5) * 0.22) * 0.95, lane = smoothstep(0.10, 0.03, abs(n4 - 0.5)) * smoothstep(96.0, 70.0, far) * 0.8, mud = max(tread, lane) * smoothstep(3.7, 4.6, r);
+  vec3 cg = mix(vec3(0.128,0.112,0.064), vec3(0.064,0.076,0.044), n4) * (0.7 + 0.6 * n2), cs = vec3(0.112,0.106,0.099) * (0.8 + 0.4 * n2), cr = vec3(0.050,0.051,0.056) * (0.75 + 0.5 * n2), cm = vec3(0.066,0.051,0.038) * (0.75 + 0.5 * n1);
+  ${lite ? 'float wh = road > 0.5 ? 3.0 : mud > max(mg, ms) ? 4.0 : mg > ms ? 2.0 : 1.0; vec4 t3 = texture(uGr, vec3(p / 11.0, wh), SHARP);' : 'vec4 t1 = texture(uGr, vec3(p.yx / 9.0 + 0.37, 1.0), SHARP), t2 = texture(uGr, vec3(mat2(0.8, 0.6, -0.6, 0.8) * p / 9.0, 2.0), SHARP), t3 = texture(uGr, vec3(p / 13.0, 3.0), SHARP), t4 = texture(uGr, vec3(p / 13.0, 4.0), SHARP);'}
+  a = mix(vec3(0.082,0.070,0.055), vec3(0.112,0.097,0.079), town) * tone(t0.r) * (0.72 + 0.56 * n2); nn = vec3((0.5 - t0.gb) * mix(2.4, 1.7, uDay), 1.0); ht = t0.a;
+  ${lite ? 'lay(t3, wh > 3.5 ? cm : wh > 2.5 ? cr : wh > 1.5 ? cg : cs, wh > 3.5 ? mud : wh > 2.5 ? 1.0 : max(mg, ms), 2.0);' : 'lay(t2, cg, mg, 1.7); lay(t1, cs, ms, 2.2); lay(t4, cm, mud, 2.0); lay(t3, cr, road, 1.8);'}
   // Broad patches of colour: rust and ochre against ash and moss, so that the land has depth from high up.
   float mac = ${lite ? 'M.b * 0.55 + M.r * 0.45' : 'texture(uNoise, p * 0.0031 + 0.21).r'}; a *= mix(mix(vec3(0.70,0.77,0.84), vec3(0.78,0.86,0.70), n4), mix(vec3(1.20,1.08,0.88), vec3(1.10,1.01,0.94), n1), smoothstep(0.26, 0.74, mac));
-  // Faded centre line, then two worn wheel tracks.
-  float along = rx < rz ? p.y : p.x; a = mix(a, vec3(0.30,0.25,0.13), (1.0 - smoothstep(0.09, 0.16, rr)) * step(0.5, fract(along * 0.14)) * smoothstep(0.42, 0.56, t3.r + n2 * 0.12) * road * 0.8);
-  float tr = smoothstep(0.42, 0.12, abs(abs(rr - 1.75) - 0.62)) * smoothstep(0.32, 0.6, n4 + n3 * 0.15); a *= 1.0 - tr * 0.34;
+  float tr = 0.0; if (r < 5.2) {
+    // Mended squares with a tar seam round them, paint that flakes off where the surface is low, wheel tracks, dust blown in from the sides.
+    vec2 q = vec2(along / 6.5, side / 3.6 + 0.5), id = floor(q); float hs = fract(sin(dot(id, vec2(41.3, 17.7))) * 4375.85); q = abs(fract(q) - 0.5 + (hs - 0.5) * 0.10) * vec2(6.5, 3.6); float in0 = 1.2 + hs * 1.3 - q.x, in1 = min(in0, 0.75 + fract(hs * 7.0) * 0.8 - q.y), mend = hs > 0.62 ? road : 0.0;
+    a = mix(a, vec3(0.031,0.032,0.036) * (0.7 + 0.6 * t3.r) * (0.8 + hs * 0.9), smoothstep(-0.02, 0.05, in1) * mend * 0.85); a *= 1.0 - smoothstep(0.13, 0.04, abs(in1)) * mend * 0.60;
+    float flake = smoothstep(0.40, 0.52, t3.r * 0.75 + n2 * 0.25) * (1.0 - smoothstep(-0.02, 0.05, in1) * mend) * road; a = mix(a, vec3(0.34,0.27,0.12), (1.0 - smoothstep(0.10, 0.15, rr)) * step(0.45, fract(along * 0.14)) * flake * 0.85); a = mix(a, vec3(0.24,0.24,0.23), smoothstep(0.11, 0.06, abs(rr - 2.85)) * step(4.2, max(rx, rz)) * flake * smoothstep(0.38, 0.58, n4 * 0.6 + n1 * 0.5) * 0.75);
+    tr = smoothstep(0.42, 0.12, abs(abs(rr - 1.75) - 0.62)) * smoothstep(0.32, 0.6, n4 + n3 * 0.15); a *= 1.0 - tr * 0.30; a = mix(a, vec3(0.092,0.079,0.062) * tone(t0.r), smoothstep(2.3, 3.7, r) * smoothstep(0.30, 0.62, n1 * 0.5 + t0.a * 0.5) * road * 0.6);
+    float lip = r - 3.70; a *= 1.0 - smoothstep(0.42, 0.0, abs(lip - 0.24)) * 0.55; a += vec3(0.030,0.029,0.027) * smoothstep(0.14, 0.0, abs(lip + 0.12)); }
   // Frost lies in the hollows away from the town.
-  float frost = smoothstep(0.54, 0.80, n1 * 0.62 + n4 * 0.36 + (1.0 - ht) * 0.13) * (1.0 - town * 0.85) * (1.0 - road * 0.55); a = mix(a, vec3(0.21,0.23,0.26) * (0.72 + 0.5 * n3), frost * mix(0.34, 0.10, uDay)); nn.xy *= 1.0 - frost * 0.45;
+  float frost = smoothstep(0.54, 0.80, n1 * 0.62 + n4 * 0.36 + (1.0 - ht) * 0.13) * (1.0 - town * 0.85) * (1.0 - road * 0.55); a = mix(a, vec3(0.21,0.23,0.26) * (0.72 + 0.5 * n3), frost * mix(0.30, 0.08, uDay)); nn.xy *= 1.0 - frost * 0.35;
   float lie = 0.0; if (uWx.y > 0.02) { lie = smoothstep(0.62, 0.92, uWx.y * 0.80 + n1 * 0.22 + n4 * 0.20 + (0.5 - ht) * 0.34 - tr * 0.24 - road * 0.10 - town * 0.13 * n3) * min(uWx.y * 1.4, 1.0); a = mix(a, vec3(0.36,0.40,0.47) * (0.72 + 0.36 * ht + 0.2 * n3), lie * 0.92); nn.xy *= 1.0 - lie * 0.55; }
-  vec4 d = texture(uDecal, p / 256.0); float gore = smoothstep(0.28, 0.64, d.r * (0.45 + n3 * 0.8 + (0.5 - ht) * 0.6)), burn = smoothstep(0.08, 0.85, d.g * (0.55 + n2 * 0.5 + ht * 0.35));
-  a = mix(a, vec3(0.012,0.011,0.011) * (0.6 + t0.r), burn * 0.9); a = mix(a, vec3(0.024,0.0040,0.003), gore * 0.80);
-  float soak = uWx.x * (1.0 - lie), pud = smoothstep(0.60 - 0.14 * soak, 0.68 - 0.03 * soak, ${lite ? 'M.a' : 'texture(uNoise, p * 0.027 + 0.17).r'} * 0.75 + (1.0 - ht) * 0.28) * max(max(road, town * 0.7), soak * 0.85) * (1.0 - burn) * (1.0 - lie) * mix(0.30, 1.0, soak), wet = max(max(pud, gore * 0.30), soak * 0.30); a *= (1.0 - pud * 0.80) * (1.0 - soak * 0.34);
-  vec3 n = normalize(vec3(nn.x * (1.0 - pud), 1.0, nn.y * (1.0 - pud))); float ao = 1.0 - d.b;
+  // Stains in layers. Burnt: an ashen rim, soot, a black heart. Blood: a thin rusty film, then pools that fill the hollows and shine.
+  float hole = 1.0 - ht, bl = d.r * (0.50 + n3 * 0.5 + hole * 0.75), film = smoothstep(0.12, 0.34, bl), gore = smoothstep(0.36, 0.62, bl), bg = d.g * (0.55 + n2 * 0.5 + ht * 0.35), burn = smoothstep(0.10, 0.70, bg);
+  a = mix(a, vec3(0.105,0.100,0.096) * (0.4 + t0.r), smoothstep(0.03, 0.12, bg) * (1.0 - burn) * 0.55); a = mix(a, vec3(0.011,0.010,0.010) * (0.5 + 1.4 * t0.r * t0.r), burn * 0.93);
+  a = mix(a, a * vec3(0.62,0.20,0.16) + vec3(0.024,0.0022,0.0014), film * (1.0 - lie * 0.4) * 0.85); a = mix(a, vec3(0.030,0.0022,0.0018), gore * 0.90);
+  float soak = uWx.x * (1.0 - lie), pud = smoothstep(0.60 - 0.14 * soak, 0.68 - 0.03 * soak, ${lite ? 'M.a' : 'texture(uNoise, p * 0.027 + 0.17).r'} * 0.75 + (1.0 - ht) * 0.28) * max(max(max(road, mud), town * 0.7), soak * 0.85) * (1.0 - burn) * (1.0 - lie) * mix(0.30, 1.0, soak), wet = max(max(pud, gore * 0.85), soak * 0.30); a *= (1.0 - pud * 0.80) * (1.0 - soak * 0.34);
+  vec3 n = normalize(vec3(nn.x * (1.0 - max(pud, gore * 0.7)), 1.0, nn.y * (1.0 - max(pud, gore * 0.7)))); float ao = 1.0 - d.b;
   // The light map's slope says where the light comes from, so lamps rake across the bumps.
   vec3 raw = textureLod(uLight, p / 256.0, 0.0).rgb * ${(1 / LS).toFixed(1)}, lp = raw / (1.0 + max(raw.r, max(raw.g, raw.b)) * 0.34); float s0 = dot(raw, vec3(1));
   ${lite ? 'vec2 px = dFdx(p), py = dFdy(p), ds = vec2(dFdx(s0), dFdy(s0)); float dt = px.x * py.y - px.y * py.x; vec2 g = 2.5 * vec2(ds.x * py.y - ds.y * px.y, ds.y * px.x - ds.x * py.x) / (abs(dt) < 1e-7 ? 1e-7 : dt);' : `float s1 = dot(textureLod(uLight, (p + vec2(2.5, 0)) / 256.0, 0.0).rgb, vec3(${(1 / LS).toFixed(1)})), s2 = dot(textureLod(uLight, (p + vec2(0, 2.5)) / 256.0, 0.0).rgb, vec3(${(1 / LS).toFixed(1)})); vec2 g = vec2(s1 - s0, s2 - s0);`} g /= length(g) + 0.04 * s0 + 0.01;
@@ -36,7 +47,7 @@ void main(){ vec2 p = vW.xz; vec4 t0 = texture(uGr, vec3(p / 11.0, 0.0)); ${lite
   vec3 rf = reflect(-V, normalize(vec3(n.x * 0.4 + rip.x, 1.0, n.z * 0.4 + rip.y))); float fr = 0.05 + 0.5 * pow(1.0 - max(V.y, 0.0), 3.0);
   c += wet * (sky(vec3(0,1,0)) * fr * 1.5 + moonc() * sh * pow(max(dot(rf, L), 0.0), 140.0) * 0.8 + lp * fr * 0.16) * ao;
   // Standing water is dark and only glints where a lamp lies opposite the eye.
-  if (pud > 0.01) { vec2 gd = g / (length(g) + 1e-4); float gl = max(dot(rf, normalize(vec3(gd.x, 0.62, gd.y))), 0.0); gl *= gl; gl *= gl; gl *= gl; c += pud * min(lp, vec3(1.3)) * (gl * 0.05 + gl * gl * gl * 0.22); }
+  if (wet > 0.35) { vec2 gd = g / (length(g) + 1e-4); float gl = max(dot(rf, normalize(vec3(gd.x, 0.62, gd.y))), 0.0); gl *= gl; gl *= gl; gl *= gl; c += wet * min(lp, vec3(1.3)) * (gl * 0.07 + gl * gl * gl * 0.30); }
   // Wet ground mirrors the lamps behind it as long smears.
   if (soak > 0.02) { vec3 m = textureLod(uLight, (p + rf.xz / max(rf.y, 0.3) * 5.0) / 256.0, 0.0).rgb * ${(1 / LS).toFixed(1)}; m /= 1.0 + max(m.r, max(m.g, m.b)) * 0.30; c += wet * min(m, vec3(1.3)) * (0.012 + fr * 0.34) * (0.4 + pud); }
   // Fresh scorches still glow in their cracks.
@@ -146,9 +157,9 @@ void main(){ vec2 at = vU; ${lite ? '' : 'for (int i = 0; i < 4; i++) if (uWave[
   const book = gl.createTexture(); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, book); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
   if (Art.img.fx) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, Art.img.fx); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); mips(gl.TEXTURE_2D, 3); } else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
   const land = gl.createTexture(); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D_ARRAY, land);
-  (() => { const im = Art.img.ground, N = im ? im.width / 2 : 1; gl.texStorage3D(gl.TEXTURE_2D_ARRAY, Math.floor(Math.log2(N)) + 1, gl.RGBA8, N, N, 4); if (!im) { gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, 0, 1, 1, 4, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(16).fill(128)); return; }
+  (() => { const im = Art.img.ground, N = im ? im.width / 2 : 1; gl.texStorage3D(gl.TEXTURE_2D_ARRAY, Math.floor(Math.log2(N)) + 1, gl.RGBA8, N, N, 5); if (!im) { gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, 0, 1, 1, 5, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(20).fill(128)); return; }
     const cv = document.createElement('canvas'); cv.width = N * 2; cv.height = N; const x = cv.getContext('2d', { willReadFrequently: true }), out = new Uint8Array(N * N * 4), W = N * 2;
-    for (let k = 0; k < 4; k++) { x.drawImage(im, 0, k * N, W, N, 0, 0, W, N); const d = x.getImageData(0, 0, W, N).data, H = (i, j) => d[((j + N) % N * W + N + (i + N) % N) * 4]; for (let j = 0, o = 0; j < N; j++) for (let i = 0; i < N; i++, o += 4) { out[o] = d[(j * W + i) * 4]; out[o+1] = 128 + Math.max(-127, Math.min(127, H(i + 1, j) - H(i - 1, j))); out[o+2] = 128 + Math.max(-127, Math.min(127, H(i, j + 1) - H(i, j - 1))); out[o+3] = H(i, j); } gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, k, N, N, 1, gl.RGBA, gl.UNSIGNED_BYTE, out); }
+    for (let k = 0; k < 5; k++) { x.drawImage(im, 0, k * N, W, N, 0, 0, W, N); const d = x.getImageData(0, 0, W, N).data, H = (i, j) => d[((j + N) % N * W + N + (i + N) % N) * 4]; for (let j = 0, o = 0; j < N; j++) for (let i = 0; i < N; i++, o += 4) { out[o] = d[(j * W + i) * 4]; out[o+1] = 128 + Math.max(-127, Math.min(127, H(i + 1, j) - H(i - 1, j))); out[o+2] = 128 + Math.max(-127, Math.min(127, H(i, j + 1) - H(i, j - 1))); out[o+3] = H(i, j); } gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, k, N, N, 1, gl.RGBA, gl.UNSIGNED_BYTE, out); }
     mips(gl.TEXTURE_2D_ARRAY); })();
   gl.activeTexture(gl.TEXTURE0);
   // Phones read the slow ground masks from one picture instead of four noise lookups (six texture reads a pixel in all, against nineteen).
