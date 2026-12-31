@@ -104,11 +104,12 @@ function pickPerk(i) {
 const pickNote = document.createElement('button'); pickNote.id = 'pickNote'; pickNote.hidden = true; pickNote.innerHTML = `${svg('<path d="M12 20V6M5.500 12L12 5.500l6.500 6.500M7 20h10"/>')}Pick an upgrade`; pickNote.onclick = () => { Sound.play('tap'); lab(true); }; $('#notes').prepend(pickNote);
 let notesWere = '';
 // At dawn the sheet opens by itself, once, and only while the hands are empty; otherwise the button glows until it is wanted.
+// `dawnPick` is the time until which it may do so, 0 when it may not.
 const handsFree = () => build < 0 && strike < 0 && !picked && !drag && !pts.size && !held.size && !padPaint && !was.some(Boolean) && !(dockOpen && !roomy());
 let labelTill = 0;
-MORE.begin.push((mode, resumed) => { perkSum = ''; perkKinds(); drawItems(); labBusy = 0; labelTill = 0; dawnPick = mode === 0 && resumed && S[78] ? 60 : 0; });
+MORE.begin.push((mode, resumed) => { perkSum = ''; perkKinds(); drawItems(); labBusy = 0; labelTill = 0; dawnPick = mode === 0 && resumed && S[78] ? time + 6.5 : 0; });
 MORE.event.push((t, x, z, v) => {
-  if (t === 16) dawnPick = 75; else if (t === 15) dawnPick = 0;
+  if (t === 16) dawnPick = time + 7.5; else if (t === 15) dawnPick = 0;
   else if (t === 20) { labelTill = time + 7; if (S[16]) toast(pad ? 'An upgrade is waiting: press the touchpad' : 'An upgrade is waiting', false, 3); }
   else if (t === 29) toast('The command post is back up. Second chance used.', true, 5);
   else if (t === 30) toast(`Repair bays put back ${plural(v, 'wall section')}`, false, 3);
@@ -117,8 +118,8 @@ MORE.hud.push(() => {
   perkKinds(); const on = S[78] > 0 && !ended, b = $('#bLab'); hCls(b, 'due', on); hHide(pickNote, !(on && ((!S[9] && !S[16]) || time < labelTill))); hVar(b, '--n', S[88] ? `"${S[88] + 1}"` : '""');
   // Whenever a note comes or goes, the card and the messages find their new place below them.
   let q = ''; for (const e of $('#notes').children) if (!e.hidden) q += e.id + (e.className.includes('open') ? 1 : 0); if (q !== notesWere) { notesWere = q; hudBox = []; toastTop(); }
-  if (!dawnPick || paused || ended) return; dawnPick--; if (S[9] || !on) { dawnPick = 0; return; }
-  if (dawnPick < 52 && $('#card').hidden && handsFree() && !topSheet()) { guard = performance.now() + 450; lab(true); }
+  if (!dawnPick || ended) return; if (paused) { dawnPick = Math.max(dawnPick, time + 3); return; } if (S[9] || !on || time > dawnPick) { dawnPick = 0; return; }
+  if (time > dawnPick - 5.3 && $('#card').hidden && handsFree() && !topSheet()) { guard = performance.now() + 450; lab(true); }
 });
 // What three of them look like: spikes on the outer face of every wall, sparks in live wire, and the gun on the roof of the command post, which follows its own tracers.
 const PKHOT = [1.6, 3.4, 6, 0], PKDIM = [.3, .8, 1.8, 0], pkA = [0, 0, 0], pkB = [0, 0, 0], pkC = [0, 0, 0, 1], pkD = [0, 0, 0, 1]; let roofYaw = 0;
