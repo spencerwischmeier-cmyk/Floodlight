@@ -9,20 +9,20 @@ const UI2 = {
   lock: '<path d="M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 017 0v3"/>', perk: '<path d="M12 20V6M5.500 12L12 5.500l6.500 6.500M7 20h10"/>',
 };
 // The track: points needed, bit in s.open, picture, name, what it does. Bits 8 to 15 are perks 24 to 31, named in perks.js.
-const perkGift = (at, p, name, what) => ({ at, bit: p - 16, get art() { return UPI[p] || UI2.perk; }, get name() { return PERK[p]?.[0] || name; }, get what() { return PERK[p]?.[1] || what; }, kind: 'Upgrade' });
+const perkGift = (at, p) => ({ at, bit: p - 16, get art() { return UPI[p] || UI2.perk; }, get name() { return PERK[p]?.[0] || 'New upgrade'; }, get what() { return PERK[p]?.[1] || ''; }, kind: 'Upgrade' });
 const GIFTS = [
   { at: 5, bit: 0, art: UI2.cryo, name: 'Cryo sprayer', what: 'A gun that freezes the crowd in front of it.', kind: 'Gun' },
-  perkGift(35, 29, 'Shatter', 'Cold bodies burst and hurt the ones beside them.'),
+  perkGift(35, 29),
   { at: 75, bit: 2, art: STRIKES[4][2], name: 'Napalm run', what: 'A strike that leaves a strip of ground burning for 8 seconds.', kind: 'Strike' },
   { at: 125, bit: 4, art: UI2.quarry, name: 'Quarry', what: '60% more scrap, but no floodlights.', kind: 'Starting post' },
-  perkGift(185, 25, 'Burning strikes', 'Strikes leave the ground on fire.'),
+  perkGift(185, 25),
   { at: 250, bit: 1, art: UI2.rocket, name: 'Rocket battery', what: 'A gun that throws salvos of rockets into the crowd.', kind: 'Gun' },
-  perkGift(325, 28, 'Rigged to blow', 'Buildings blow up on the horde when they fall.'),
+  perkGift(325, 28),
   { at: 410, bit: 3, art: STRIKES[5][2], name: 'Decoy flare', what: 'A strike that draws the horde to one spot, then blows up.', kind: 'Strike' },
   { at: 500, bit: 5, art: UI2.fuel, name: 'Fuel depot', what: 'Four flamethrowers and more power, but it burns down easily.', kind: 'Starting post' },
-  perkGift(600, 30, 'Wildfire', 'Fire jumps from body to body.'), perkGift(710, 27, 'Spare current', 'Power left over makes guns stronger.'),
+  perkGift(600, 30), perkGift(710, 27),
   { at: 830, bit: 6, art: UI2.radio, name: 'Radio hill', what: 'Strikes are cheaper and faster, but walls hold half as much.', kind: 'Starting post' },
-  perkGift(960, 26, 'Backs to the wall', 'Guns hit harder when the command post is in danger.'), perkGift(1100, 31, 'Big game', 'More damage to brutes, armoured zombies and bosses.'), perkGift(1250, 24, 'Second chance', 'The command post gets back up once, at half health.'),
+  perkGift(960, 26), perkGift(1100, 31), perkGift(1250, 24),
 ];
 
 // ── The purse ───────────────────────────────────────────────────────────────
@@ -103,7 +103,7 @@ function dropUnlocks() { Object.assign(purse, { pts: 0, seen: 0, save: null }); 
 
 // ── How to play: the horde, and getting stronger ────────────────────────────
 const FOES = [['Runner', 'Weak but fast. They arrive first.', 2, '<path d="M9 20l3-6 4 2 2 4M12 14l1-6-5 1-2 3M13 8l4 3 3-1M4 16h3M3 19h4"/><circle cx="14.500" cy="4.500" r="2"/>'], ['Bloater', 'Bursts into gas that eats buildings. Kill it far out.', 3, '<circle cx="12" cy="13" r="7"/><path d="M12 6V3M9.500 12h.01M14.500 12h.01M5 7L3.500 5M19 7l1.500-2"/>'], ['Brute', 'Slow, huge and hard on walls.', 4, '<path d="M4 21v-6c0-4 3-6 8-6s8 2 8 6v6M8 21v-5M16 21v-5"/><circle cx="12" cy="5.500" r="2.500"/>'], ['Spitter', 'Stands back and spits acid over the wall.', 4, '<path d="M4 9a4 4 0 118 0c0 2-1.500 3-4 3S4 11 4 9zM12 9c4-1 7 2 7.500 6M19.500 18.500c-1 0-1.800.8-1.800 1.500h3.600c0-.7-.8-1.500-1.800-1.500zM14 13l1 2M8 12v6"/>'], ['Climber', 'Goes over the wall. Keep a gun or two inside.', 5, '<path d="M4 21V9h7v12M4 13h7M4 17h7M11 9c2 0 3-1 4-3M15 6l3 3M15 6l1-3M18 9v5"/>'], ['Screamer', 'Its scream makes everyone near it run.', 6, '<path d="M4 10v4l5 1 5 4V5L9 9zM17 9a4 4 0 010 6M19.500 6.500a8 8 0 010 11"/>'], ['Armoured', 'Bullets hardly hurt it. Use cannons, mortars and strikes.', 7, '<path d="M12 3l7 3v6c0 5-3 7.500-7 9-4-1.500-7-4-7-9V6zM8 10h8M8 13h8"/>'], ['Butcher', 'A boss, on nights 5, 15 and 25.', 5, '<path d="M4 4h12v7c0 1.500-1 2-2.500 2H4zM16 6h5M7 13v7"/>'], ['Colossus', 'The biggest boss, on nights 10, 20 and 30.', 10, '<path d="M5 21v-9l3-4h8l3 4v9M9 21v-6h6v6M5 13H3v4M19 13h2v4"/><circle cx="12" cy="4.500" r="2"/>']];
-const GROW = [[UI2.perk, 'Pick an upgrade at dawn', 'Three are on offer after every night. You keep one for the rest of the run.'], [10, 'Raise your guns', 'Tap a gun, then Raise. It hits harder, faster and farther, twice over.'], [16, 'Lay traps outside', 'Mines blow up once. Razor wire slows and cuts whoever walks through.'], [UI2.lock, 'Unlock more between runs', 'Every run earns points, lost ones too. Points open guns, strikes, upgrades and starting posts.'], [ICO.star, 'Choose how hard it is', 'Hard and nightmare are open from the start and pay more points.'], [ICO.night, 'Go past night ten', 'Keep playing after you win. Each night is worse, with a boss on every fifth.']];
+const GROW = [[UI2.perk, 'Pick an upgrade at dawn', 'Three are on offer after every night. You keep one for the rest of the run.'], [10, 'Raise your guns', 'Tap a gun, then its upgrade button. Hold the button to raise every gun of that kind. Two levels each.'], [16, 'Lay traps outside', 'Under Walls. Mines blow up once. Razor wire slows and cuts whoever walks through.'], [UI2.lock, 'Unlock more between runs', 'Every run earns points, lost ones too. Points open guns, strikes, upgrades and starting posts.'], [ICO.star, 'Choose how hard it is', 'Hard and nightmare are open from the start and pay more points.'], [ICO.night, 'Go past night ten', 'Keep playing after you win. Each night is worse, with a boss on every fifth.']];
 function drawMore(p, box) { // p 2 the horde, 3 getting stronger
   const l = p === 2 ? FOES.map(([n, t, d, a]) => [a, n, t, `Night ${d}`]) : GROW; box.className = 'steps' + (p === 2 ? ' foes' : '');
   box.innerHTML = l.map(([a, h, t, n]) => `<div class="step"><div class="pic">${typeof a === 'string' ? svg(a) : ''}</div><div><b>${h}${n ? `<i>${n}</i>` : ''}</b><p>${t}</p></div></div>`).join('');
