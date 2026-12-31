@@ -36,9 +36,9 @@ void main(){ vec2 p = vW.xz; vec4 t0 = texture(uGr, vec3(p / 11.0, 0.0)); ${lite
   vec3 rf = reflect(-V, normalize(vec3(n.x * 0.4 + rip.x, 1.0, n.z * 0.4 + rip.y))); float fr = 0.05 + 0.5 * pow(1.0 - max(V.y, 0.0), 3.0);
   c += wet * (sky(vec3(0,1,0)) * fr * 1.5 + moonc() * sh * pow(max(dot(rf, L), 0.0), 48.0) * 0.8 + lp * fr * 0.16) * ao;
   // Standing water is dark and only glints where a lamp lies opposite the eye.
-  if (pud > 0.01) { vec2 gd = g / (length(g) + 1e-4); float gl = max(dot(rf, normalize(vec3(gd.x, 0.62, gd.y))), 0.0); gl *= gl; gl *= gl; gl *= gl; c += pud * lp * (gl * 0.10 + gl * gl * gl * 0.75); }
+  if (pud > 0.01) { vec2 gd = g / (length(g) + 1e-4); float gl = max(dot(rf, normalize(vec3(gd.x, 0.62, gd.y))), 0.0); gl *= gl; gl *= gl; gl *= gl; c += pud * min(lp, vec3(1.3)) * (gl * 0.07 + gl * gl * gl * 0.5); }
   // Wet ground mirrors the lamps behind it as long smears.
-  if (soak > 0.02) { vec3 m = textureLod(uLight, (p + rf.xz / max(rf.y, 0.3) * 5.0) / 256.0, 0.0).rgb * ${(1 / LS).toFixed(1)}; m /= 1.0 + max(m.r, max(m.g, m.b)) * 0.30; c += wet * m * (0.02 + fr * 0.50) * (0.4 + pud); }
+  if (soak > 0.02) { vec3 m = textureLod(uLight, (p + rf.xz / max(rf.y, 0.3) * 5.0) / 256.0, 0.0).rgb * ${(1 / LS).toFixed(1)}; m /= 1.0 + max(m.r, max(m.g, m.b)) * 0.30; c += wet * min(m, vec3(1.3)) * (0.012 + fr * 0.34) * (0.4 + pud); }
   // Fresh scorches still glow in their cracks.
   if (d.a > 0.01) { float e = smoothstep(0.45, 1.0, d.a) * smoothstep(0.62, 1.05, (1.0 - ht) * 0.55 + n2 * 0.45 + d.a * 0.12); c += (vec3(0.62,0.10,0.012) + vec3(0.9,0.45,0.10) * e) * e; }
   // Low mist drifts in from the tree line; only the ground takes it, so things stand up out of it.
