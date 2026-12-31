@@ -24,7 +24,7 @@ void place(out vec3 p, out vec3 n, out float h){ p = aP * 0.001; n = aN.xyz; h =
 `;
   const VS = `${PLACE}
 out vec3 vN, vW, vP; out vec2 vU; out vec4 vT; out vec3 vM; out float vH, vI, vG, vO, vL, vF; // vP: place on the model in metres. vF: heat of a barrel that has just fired.
-void main(){ float h; place(vW, vN, h); float h2 = fract(h * 91.7), h3 = fract(h * 317.3); vP = aP * 0.001; vF = uSwap > 0.5 || uKind < 10 || uKind == 11 || uKind > 22 ? 0.0 : fract(iB.w) * 2.2; vL = vP.x + vP.z * 1.3 + h * 7.0; vU = aU; vG = aA.x * (uKind == 14 ? 0.8 + vF * 1.6 : 1.0); vF *= uKind == 14 || uKind == 21 ? 0.0 : aN.w * smoothstep(0.7, 2.3, vP.x); vO = aA.y; vH = iB.x; vI = uSwap > 0.5 ? 0.0 : iB.z; vM = vec3(1.0); vT = vec4(0.0);
+void main(){ float h; place(vW, vN, h); float h2 = fract(h * 91.7), h3 = fract(h * 317.3); vP = aP * 0.001; vF = uSwap > 0.5 || uKind < 10 || uKind == 11 || uKind > 22 ? 0.0 : fract(iB.w) * 2.2; vL = vP.x + vP.z * 1.3 + h * 7.0; vU = aU; vG = aA.x * (uKind == 14 ? 0.8 + vF * 1.6 : 1.0); vF *= uKind > 13 ? 0.0 : aN.w * smoothstep(1.3, 2.7, vP.x); vO = aA.y; vH = iB.x; vI = uSwap > 0.5 ? 0.0 : iB.z; vM = vec3(1.0); vT = vec4(0.0);
   if (uKind == 8) { vT = vec4(h < 0.24 ? vec3(0.205,0.062,0.046) : h < 0.42 ? vec3(0.190,0.094,0.046) : h < 0.62 ? vec3(0.062,0.088,0.115) : h < 0.78 ? vec3(0.084,0.100,0.074) : h < 0.9 ? vec3(0.170,0.165,0.146) : vec3(0.190,0.150,0.060), aA.w); vM = vec3(0.78 + 0.4 * h3); }
   else if (uKind == 9) vM = mix(vec3(0.84,0.92,1.04), vec3(1.04,1.0,0.95), h2) * (0.74 + 0.36 * h3);
   else if (uKind == 16) vM = mix(vec3(0.86,0.90,0.94), vec3(1.02,1.0,0.94), h2) * (0.75 + 0.35 * h3);
@@ -48,11 +48,11 @@ void main(){ vec3 n = normalize(vN);
   ${lite ? '' : `if (uKind == 8) { vec2 q = vec2(vL, vW.y) * 0.10; float d0 = texture(uNoise, q).r; vec3 t1 = vec3(n.z, 0.0, -n.x); n = normalize(n + (t1 * (d0 - texture(uNoise, q + vec2(0.012, 0.0)).r) + vec3(0,1,0) * (d0 - texture(uNoise, q + vec2(0.0, 0.012)).r)) * 2.4); a *= 0.82 + 0.36 * d0; }`}
   // Years outdoors: soot in the creases and wear on the edges (the picture against its own blur), rain runs down the walls, dust on what faces up, mud at the feet.
   bool town = uKind < 16 || uKind > 20, metal = town && uKind > 5; float upw = smoothstep(0.50, 0.82, n.y), s = g, wet = 0.0;
-  if (town) { s = texture(uNoise, n.y > 0.62 ? vW.xz * 0.36 : vec2(dot(vW.xz, vec2(n.z, -n.x)) * 0.47, vW.y * 0.040 + g * 0.03)).r; float lb = dot(textureLod(uAtlas, vU, 4.0).rgb, vec3(0.3, 0.59, 0.11));
+  if (town) { s = texture(uNoise, n.y > 0.62 ? vW.xz * 0.36 : vec2(dot(vW.xz, vec2(n.z, -n.x)) * 0.47, vW.y * 0.040)).r; float lb = dot(textureLod(uAtlas, vU, 4.0).rgb, vec3(0.3, 0.59, 0.11));
     a *= mix(1.0, clamp(l / (lb + 0.012), 0.30, 1.9), uKind == 8 ? 0.25 : 0.55);
     float run = smoothstep(0.50, 0.76, s) * (1.0 - upw); a = mix(a, metal ? vec3(0.085, 0.036, 0.018) * (0.5 + l * 2.0) : a * vec3(0.34, 0.30, 0.25), run * (metal ? 0.50 : 0.62));
     if (uKind == 8 && vT.a > 0.5 && upw > 0.0) { // Container roofs: pressed ribs, faded paint, rust and standing water.
-      float rf = 1.0 - smoothstep(0.07, 0.20, fwidth(vP.x)), rb = sin(vP.x * 21.99); a = mix(a, vec3(dot(a, vec3(0.33))), 0.30) * (0.78 + 0.34 * rb * rf); a = mix(a, vec3(0.105, 0.043, 0.020) * (0.55 + 0.9 * g + 0.25 * rb * rf), smoothstep(0.47, 0.62, s) * 0.85); wet = smoothstep(0.39, 0.33, s + 0.02 * rb * rf); a *= 1.0 - 0.62 * wet; }
+      float rf = 1.0 - smoothstep(0.07, 0.20, fwidth(vP.x)), rb = sin(vP.x * 21.99); a = mix(a, vec3(dot(a, vec3(0.33))), 0.30) * (0.78 + 0.34 * rb * rf); a = mix(a, vec3(0.105, 0.043, 0.020) * (0.55 + 0.9 * g + 0.25 * rb * rf), smoothstep(0.47, 0.62, s) * 0.85); wet = smoothstep(0.30, 0.24, s + 0.03 * rb * rf); a *= 1.0 - 0.72 * wet; }
     a = mix(a, vec3(0.118, 0.096, 0.070) * (0.35 + 0.95 * g), upw * (0.24 + 0.36 * smoothstep(0.35, 0.65, g)) * (1.0 - wet)); }
   float low = 1.0 - smoothstep(0.0, 0.5 + 1.5 * s, vW.y); a = mix(a, vec3(0.050, 0.039, 0.027) * (0.6 + g), low * (uKind == 16 ? 0.15 : 0.62)); if (town) a *= mix(1.0, mix(0.34, 1.0, smoothstep(0.0, 0.85, vW.y)), 1.0 - upw);
   float hurt = 1.0 - smoothstep(0.05, 0.95, vH); a *= 1.0 - hurt * (0.22 + 0.62 * smoothstep(0.40, 0.72, g + hurt * 0.22)); if (uKind == 8 || uKind == 9) a = mix(a, vec3(0.085, 0.007, 0.005), min(hurt * 1.6, 1.0) * smoothstep(0.50, 0.62, s) * (1.0 - upw) * 0.8); a *= town ? 0.20 + 0.80 * vO : 0.4 + 0.6 * vO; ${holes ? 'a = mix(a, vec3(0.010, 0.009, 0.008), max(rim * 0.92, back ? 0.8 : 0.0)); c0 = vec3(1.1, 0.24, 0.035) * smoothstep(0.022, 0.0, edge) * smoothstep(0.62, 0.80, texture(uNoise, vW.xy * 0.4 + uTime * 0.05).r) * gone;' : ''}
@@ -64,7 +64,7 @@ void main(){ vec3 n = normalize(vN);
   c += moonc() * 0.7 * sp * vO * (1.0 + 1.6 * uWx.x) + vec3(0.030, 0.042, 0.075) * pow(1.0 - nv, 3.0) * vO * (1.0 + uDay);
   if (vH > 0.0) c += (uGlow * (1.0 - t.a) * 2.0 * (0.35 + 0.8 * g + min(l * 2.0, 0.5)) + t.rgb * vG * 7.0) * (1.0 - uDay * 0.985);
   c += vec3(0.9, 0.12, 0.05) * max(vI, 0.0) * 0.16 + c0;
-  c += vec3(2.6, 0.50, 0.07) * vF * vF * (0.35 + l * 1.5) * (1.0 - 0.6 * uDay) + wet * vO * (uTop * 0.55 + moonc() * sh * 0.10);
+  c += vec3(1.5, 0.20, 0.02) * vF * vF * (0.35 + l * 1.5) * (1.0 - 0.6 * uDay) + wet * vO * uTop * 0.10;
   // The light map's slope says where a lamp stands: faces turned to it brighten, the others fall dark, and metal glints.
   if (town) { vec3 lm = lamp(vW); float s0 = dot(lm, vec3(0.33)); if (s0 > 0.03) { vec2 g2 = vec2(dot(lamp(vW + vec3(2.5, 0, 0)), vec3(0.33)), dot(lamp(vW + vec3(0, 0, 2.5)), vec3(0.33))) - s0; g2 /= length(g2) + 0.05 * s0 + 0.004; vec3 ld = normalize(vec3(g2.x, 0.55, g2.y));
     c += a * lm * (max(dot(n, ld), 0.0) * 1.5 - 0.5 - 0.5 * n.y) * 0.75 * dot(g2, g2);
@@ -104,7 +104,7 @@ uniform mat4 uSh; void main(){ vec3 p, n; float h; place(p, n, h); gl_Position =
   const MODEL = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 21, 22], modelOf = k => k < 16 ? k : k === 16 ? 23 : k === 17 ? 24 : k + 3;
   // A barrel warms while it fires and cools slowly: kept per cell, sent as the fraction of the gun's level.
   const warmth = new Float32Array(65536);
-  function buildings(d, n, lv) { runsOf(d, n); bRuns = []; let o = 0; for (let j = 0; j < 18; j++) { const k = j < 16 ? j : j + 2, from = o; for (let i = 0; i < n; i++) if (d[i*8+2] === k) { const a = o * 8, s = i * 8; bInst[a] = d[s]; bInst[a+1] = 0; bInst[a+2] = d[s+1]; bInst[a+3] = k === 8 || k === 9 ? wallYaw.get(key(d[s], d[s+1])) : k < 8 ? setting(k, d[s], d[s+1]) : d[s+3]; bInst[a+4] = d[s+4]; bInst[a+5] = d[s+5]; bInst[a+6] = d[s+6]; bInst[a+7] = lv ? lv[i] : 0; if (k > 9 && k !== 11) { const q = (d[s] & 255) << 8 | d[s+1] & 255, w = warmth[q] = d[s+5] > 0 ? Math.min(1, warmth[q] + .05) : warmth[q] * .985; bInst[a+7] += w * .45; } o++; } bRuns.push([from, o - from]); } up(I.b, bInst, o * 8); }
+  function buildings(d, n, lv) { runsOf(d, n); bRuns = []; let o = 0; for (let j = 0; j < 18; j++) { const k = j < 16 ? j : j + 2, from = o; for (let i = 0; i < n; i++) if (d[i*8+2] === k) { const a = o * 8, s = i * 8; bInst[a] = d[s]; bInst[a+1] = 0; bInst[a+2] = d[s+1]; bInst[a+3] = k === 8 || k === 9 ? wallYaw.get(key(d[s], d[s+1])) : k < 8 ? setting(k, d[s], d[s+1]) : d[s+3]; bInst[a+4] = d[s+4]; bInst[a+5] = d[s+5]; bInst[a+6] = d[s+6]; bInst[a+7] = lv ? lv[i] : 0; if (k > 9 && k !== 11) { const q = (d[s] & 255) << 8 | d[s+1] & 255, w = warmth[q] = d[s+5] > 0 ? Math.min(1, warmth[q] + .012) : warmth[q] * .985; bInst[a+7] += w * .45; } o++; } bRuns.push([from, o - from]); } up(I.b, bInst, o * 8); }
   // Traps lie flat and cheap: one draw for the mines, one for the wire. Wire turns with its row, straight or slanting.
   let tRuns = [], tSig = -1; const tYaw = new Map();
   function traps(d, n, ver) {
