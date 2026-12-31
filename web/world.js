@@ -62,7 +62,7 @@ void main(){ vec3 n = normalize(vN);
   vec3 v = normalize(uEye - vW); float sh = moonlit(vW + n * 0.08), nv = max(dot(n, v), 0.0);
   // Snow and rain lie in patches, thicker in the lee, instead of painting every roof in one flat tone.
   vec3 nw = n; if (uWx.x + uWx.y > 0.03) { float pt = ${lite ? 'g' : 'texture(uNoise, vW.xz * 0.43 + vW.y * 0.31).r * 0.55 + g * 0.45'}; nw.y *= (uKind == 9 && vW.y > 2.8 ? 0.62 : 0.70) + 0.30 * smoothstep(0.36, 0.60, pt + (l - 0.12) * 0.6); }
-  if (uKind == 8) nw.y = uWx.y > 0.1 ? nw.y * mix(0.50, 1.0, smoothstep(0.50, 0.30, s)) : min(nw.y, 0.66); vec3 c = lit(a, nw, vW + n * 0.12, sh);
+  if (uKind == 8) nw.y = uWx.y > 0.1 && n.y > 0.5 ? mix(0.54, 0.80, smoothstep(0.62, 0.30, s * 0.7 + g * 0.3 + 0.05 * sin(vP.x * 21.99))) : min(nw.y, 0.66); vec3 c = lit(a, nw, vW + n * 0.12, sh);
   float sp = pow(max(dot(n, normalize(v + L)), 0.0), 22.0) * sh * (uKind == 16 || uKind == 17 ? 0.04 : metal ? mix(0.30, 0.07, upw) : 0.05) * (0.25 + g);
   c += moonc() * 0.7 * sp * vO * (1.0 + 1.6 * uWx.x) + vec3(0.030, 0.042, 0.075) * pow(1.0 - nv, 3.0) * vO * (1.0 + uDay);
   if (vH > 0.0) c += (uGlow * (1.0 - t.a) * 2.0 * (0.35 + 0.8 * g + min(l * 2.0, 0.5)) + t.rgb * vG * 7.0) * (1.0 - uDay * 0.985);
