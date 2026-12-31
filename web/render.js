@@ -113,13 +113,14 @@ vec3 lit(vec3 a, vec3 n, vec3 p, float sh){ vec3 l = lamp(p), g = vec3(0.0);
   const world = World(C), horde = Horde(C), scenery = Scenery(C), crew = Crew(C), fx = Effects(C), parts = [world, horde, scenery, crew, fx], tell = (f, ...a) => { for (const p of parts) try { p[f]?.(...a); } catch (e) { console.error(f, e); } }; // Decoration that fails must not end the game.
   if (keep) ART_WORLD.d = keep;
 
+  let bad = 0; const safe = (p, f, F) => { if (bad < 60) try { p[f](F); } catch (e) { if (!bad++) console.error(f, e); gl.bindVertexArray(null); } };
   function frame(F) {
     Weather.tick(F); const d = wx.dir, dot = d[0] * sunAt[0] + d[1] * sunAt[1] + d[2] * sunAt[2]; if (dot < .99996 && (F.time - sunT > (lite ? .6 : .3) || F.time < sunT || dot < .98)) { sunT = F.time; turn(); tell('shadows'); } // A moving sun means a new shadow map, a few times a second at most.
     fx.lightmap(F); binds();
     gl.bindFramebuffer(gl.FRAMEBUFFER, scene.ms); gl.viewport(0, 0, W, H); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.enable(gl.CULL_FACE); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    world.draw(F); scenery.draw(F); horde.draw(F); crew.draw(F);
-    gl.disable(gl.CULL_FACE); fx.ground(F); horde.shade(F); crew.shade(F);
-    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); scenery.over(F); fx.over(F, world.one);
+    world.draw(F); safe(scenery, 'draw', F); horde.draw(F); safe(crew, 'draw', F);
+    gl.disable(gl.CULL_FACE); fx.ground(F); horde.shade(F); safe(crew, 'shade', F);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); safe(scenery, 'over', F); fx.over(F, world.one);
     gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, scene.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, scene.r.fb); gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT, gl.NEAREST);
     fx.grade(F, scene, bloom, W, H);
