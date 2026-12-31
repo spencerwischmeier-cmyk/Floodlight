@@ -61,12 +61,12 @@ def grade(i,d,kind,eyes):
         elif kind in('doctor','jogger','work','soldier','fire'):k=np.maximum(hands,face)*np.clip((.45-sat)*8,0,1)*.8
         elif kind=='brute':k=np.clip((.20-sat)*9,0,1)*np.clip((l-.30)*8,0,1);tone=np.array((.92,.95,.88))
         elif kind=='bloat':k=np.maximum(hands,face)*.6;tone=np.array((.90,.93,.78))
-        rgb+=(l[...,None]*tone*(.66 if kind!='brute' else .52)-rgb)*k[...,None]
+        rgb+=(np.minimum(l,.62)[...,None]*tone*(.62 if kind!='brute' else .52)-rgb)*k[...,None]
         # Worn, washed-out cloth: strong hues lose the most.
         l=(rgb@LUM)[...,None];sat=(rgb.max(2)-rgb.min(2))/np.maximum(rgb.max(2),1e-3);own=kind in('work','soldier','woman','fire','farmer','doctor','jogger')
         rgb+=(l-rgb)*np.clip(.12+(.40 if own else .62)*sat,0,.50 if own else .62)[...,None]
         if kind in('cloth','bloat'):rgb*=.85;l=(rgb@LUM)[...,None];rgb+=(l-rgb)*(.75 if kind=='cloth' else .6)
-        if own:rgb=np.minimum(rgb,.72)*dict(doctor=.66,jogger=.74,work=.84,fire=.74,farmer=.8).get(kind,.88);rgb+=((rgb@LUM)[...,None]-rgb)*(.3 if kind=='jogger' else 0)
+        if own:rgb=np.minimum(rgb,.66)*dict(doctor=.66,jogger=.74,work=.84,fire=.74,farmer=.8).get(kind,.88);rgb+=((rgb@LUM)[...,None]-rgb)*(.3 if kind=='jogger' else 0)
         if kind=='work':rgb*=(1-.5*(yy>hd[1]+13)*np.clip((sat-.3)*6,0,1))[...,None]*.92;rgb+=((rgb@LUM)[...,None]-rgb)*.15
         # Dirt climbs from the boots and sits in blotches; blood runs from the mouth, over the chest and on the hands.
         n1=noise(H,W,7,r);n2=noise(H,W,22,r);n3=noise(H,W,60,r);hgt=yy/H;dirt=np.clip((n1*.6+n2*.4-.42)*3.2+np.clip(.38-hgt,0,1)*1.5,0,.8);rgb+=(rgb*np.array((.62,.52,.40))+np.array((.030,.022,.014))-rgb)*(dirt*(.9 if kind!='brute' else .6))[...,None]
@@ -74,7 +74,7 @@ def grade(i,d,kind,eyes):
         drip=np.exp(-((xx-mouth[0])/(5+(mouth[1]-yy).clip(0,90)*.16))**2)*(yy<mouth[1]+3)*np.exp(-np.clip(mouth[1]-yy,0,None)/(16+30*r.random()))*(sd==0)
         spots=np.clip((n1*.45+n2*.55-(.66+.07*r.random()))*9,0,1)*(hgt>.18);b=np.clip(np.clip(drip*1.9-f*.9,0,1)*1.6+spots*(.85 if sd==0 else .5)+np.maximum(far(hl,15),far(hr,15))*np.clip((f-.42)*7,0,1)*.9,0,1)
         if kind=='brute':b=np.maximum(b*.6,sum(np.exp(-(((xx-hd[0]-a)*c1+(yy-hd[1]+q)*s1)/1.1)**2-(((yy-hd[1]+q)*c1-(xx-hd[0]-a)*s1)/w)**2) for a,q,c1,s1,w in((-52,28,.8,.6,13),(47,22,.7,-.7,15),(12,-3,.9,.4,8),(60,40,.9,.3,11),(-66,45,.6,.8,10)))*.8)
-        rgb+=(np.array((.175,.036,.030))*(.55+.8*n3)[...,None]-rgb)*(b*.92)[...,None]
+        rgb+=(np.array((.125,.026,.022))*(.55+.8*n3)[...,None]-rgb)*(b*.92)[...,None]
         a=1-.55*np.clip(b*1.3,0,1)*np.clip(n2*2,0,1)       # alpha: 1 dry, down to .45 wet, below .2 an eye
         if sd==0:
             for x,y in eyes:e=np.hypot(xx-x-.5,yy-(H-y))<1.75;rgb[e]=(.74,.76,.62);a[e]=.08

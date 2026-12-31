@@ -52,8 +52,10 @@ vec3 dress(float m, float h, float h2, float h3){ // Shirt and trousers by hash,
 void pack(vec3 c, vec3 e, vec3 w){ vec3 f = fog(vec3(0), w); float k = fog(vec3(1), w).g - f.g; vL = c * k; vE = e * k + f; }
 void shine(vec3 n, vec3 w, float sh, float wet){ // Wet blood catches the moon and the lamps; eyes throw lamp light back.
   vec3 v = normalize(uEye - w), l = lamp(w + vec3(0, 1, 0)); float s = max(dot(n, normalize(v + L)), 0.0); s *= s; s *= s; s *= s; float g = 1.0 - max(dot(n, v), 0.0);
-  vS = (moonc() * s * sh * 0.35 + l * (0.10 + 0.55 * g * g)) * wet; vY = (0.55 + 3.4 * min(l.g, 0.8)) * (1.0 - uDay) * smoothstep(0.0, 0.5, dot(n, v)); }
-`, FRAG = `uniform sampler2D uAtlas; in vec2 vUV; in vec3 vL, vE, vS; in float vY; out vec4 o; void main(){ vec4 t = texture(uAtlas, vUV, -0.7); float y = smoothstep(0.38, 0.2, t.a); o = vec4(t.rgb * vL + vE + vS * (1.0 - t.a) * (1.0 - y) + vec3(1.0, 0.80, 0.45) * vY * y, 1.0); }`;
+  g *= g; vS = (moonc() * s * sh * 0.14 + l * (0.02 * s + 0.16 * g * g)) * wet; vY = (0.55 + 3.4 * min(l.g, 0.8)) * (1.0 - uDay) * smoothstep(0.0, 0.5, dot(n, v)); }
+`, FRAG = `uniform sampler2D uAtlas; in vec2 vUV; in vec3 vL, vE, vS; in float vY; out vec4 o; void main(){ vec4 t = texture(uAtlas, vUV, -0.7); float y = smoothstep(0.38, 0.2, t.a); vec3 c = t.rgb * vL + vE + vS * (1.0 - t.a) * (1.0 - y) + vec3(1.0, 0.80, 0.45) * max(vY, 0.0) * y;
+  if (vY < 0.0) { float n = textureLod(uNoise, vUV * vec2(5.0, 9.0) - vec2(0.0, uTime * 0.05), 1.0).r + 0.35 * textureLod(uNoise, vUV * vec2(17.0, 31.0) + vec2(uTime * 0.13, 0.0), 0.0).r - 0.17; c += vec3(1.9, 0.42, 0.05) * -vY * smoothstep(0.52, 0.80, n); } // embers in cracks of charred cloth
+  o = vec4(c, 1.0); }`;
   // uKind: body, loops a second of gait A and B, height. uGait: share of gait B, is far, heavy walker.
   P.horde = prog(`${HEAD}
 void main(){ float look = iB.z, stun = step(16.0, look); look -= stun * 16.0; float fire = step(8.0, look); look -= fire * 8.0; float bite = step(4.0, look); look -= bite * 4.0;
@@ -75,7 +77,7 @@ void main(){ float look = iB.z, stun = step(16.0, look); look -= stun * 16.0; fl
   c *= tint * mix(0.35, 1.0, aV.w) * (0.62 + 0.38 * smoothstep(0.0, 0.55, up1)) * mix(1.0, 0.13, fire);
   float fl = 0.5 + 0.5 * sin(uTime * 17.0 + seed * 60.0 - p.y * 9.0 + p.x * 15.0) * sin(uTime * 9.0 + p.z * 17.0 - p.y * 5.0 + seed * 20.0);
   vec3 e = fire * vec3(1.0,0.24,0.03) * fl * fl * fl * (0.15 + 0.85 * up1) * (0.10 + 1.15 * rim) + stun * vec3(0.05,0.17,0.40) * step(0.55, fract(uTime * 13.0 + seed * 9.0 + p.y * 0.7)) * (0.08 + 0.8 * rim) + bloat * vec3(0.006,0.009,0.002) * (0.6 + 0.4 * sin(uTime * 2.3 + seed * 30.0)) * smoothstep(0.3, 0.55, up1) * smoothstep(0.85, 0.6, up1);
-  vUV = aV.xy; vS = vec3(0.0); vY = 0.0; if (uGait.y < 0.5) shine(n, w, sh, 1.0); pack(c, e, w); gl_Position = uVP * vec4(w, 1.0); }`, FRAG);
+  vUV = aV.xy; vS = vec3(0.0); vY = 0.0; if (uGait.y < 0.5) { shine(n, w, sh, 1.0); if (fire > 0.5) { vY = -0.35 - 0.9 * fl; e *= 0.22; } } pack(c, e, w); gl_Position = uVP * vec4(w, 1.0); }`, FRAG);
   // The fallen. iC: seed of the living body, the way it faced, progress of the fall (plus 2 when it goes forward), how much it tumbles.
   P.corpse = prog(`${HEAD}
 layout(location=6) in vec4 iC;
