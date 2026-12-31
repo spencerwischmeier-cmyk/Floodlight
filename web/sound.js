@@ -14,7 +14,18 @@ const Sound = (() => {
 
   const K = { bus, buf, off, vol, decode, forget, mark, ac: null, noise: null, muted: false }, sfx = Sfx(K), music = Music(K), radio = Radio(K);
 
+  // iPhones hold back a page's sound while the ringer is off, unless the page says it plays media, as a music or video app does.
+  // Before iOS 16.4 there is no way to say so, but a sound element in play has the same effect, so a silent one loops there.
+  const session = navigator.audioSession, apple = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1); let hum = null;
+  const media = () => { try { if (session.type !== 'playback') session.type = 'playback'; } catch {} }; if (session) media();
+  function aloud() {
+    if (session) return media(); if (!apple) return;
+    if (!hum) { const n = 8000, d = new Uint8Array(44 + n).fill(128), v = new DataView(d.buffer), t = (o, x) => { for (let i = 0; i < 4; i++) d[o + i] = x.charCodeAt(i); }; t(0, 'RIFF'); v.setUint32(4, 36 + n, true); t(8, 'WAVE'); t(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); t(36, 'data'); v.setUint32(40, n, true);
+      hum = document.createElement('audio'); hum.src = URL.createObjectURL(new Blob([d], { type: 'audio/wav' })); hum.loop = true; hum.setAttribute('playsinline', ''); hum.disableRemotePlayback = true; }
+    if (hum.paused) hum.play().catch(() => {});
+  }
   function start() {
+    aloud();
     if (ac) { if (ac.state !== 'running') ac.resume().catch(() => {}); return; }
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
     ac = new C(); ac.resume?.().catch?.(() => {});
@@ -32,6 +43,6 @@ const Sound = (() => {
     hush() { all('hush'); },
     dim(d) { if (ac && !radio.talking) bus.musicDuck.gain.setTargetAtTime(d ? .45 : 1, ac.currentTime, .2); },
     level(k) { const s = [0, .35, .7, 1], i = s.findIndex(q => q >= vol[k] - .01); vol[k] = s[(i + 1) % 4]; if (bus[k]) bus[k].gain.setTargetAtTime(vol[k], ac.currentTime, .03); try { localStorage.setItem('floodlight-volume', JSON.stringify(vol)); } catch {} return vol[k]; },
-    sleep(v) { if (ac) v ? ac.suspend().catch(() => {}) : ac.resume().catch(() => {}); },
-    get state() { return { ctx: ac?.state, buf: Object.keys(buf), off, ...sfx.state, ...music.state, ...radio.state }; } };
+    sleep(v) { if (hum) v ? hum.pause() : hum.play().catch(() => {}); if (ac) v ? ac.suspend().catch(() => {}) : ac.resume().catch(() => {}); },
+    get state() { return { ctx: ac?.state, aloud: session ? session.type : hum ? !hum.paused : null, buf: Object.keys(buf), off, ...sfx.state, ...music.state, ...radio.state }; } };
 })();
