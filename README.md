@@ -2,7 +2,7 @@
 
 Build by day. Hold the walls by night. A 3D zombie siege with tens of thousands on the field, for phones, controllers and desktops.
 
-**Play:** https://floodlight.onrender.com
+**Play:** https://floodlight-ua5c.onrender.com
 
 ![A horde at the wall](web/icons/share.jpg)
 

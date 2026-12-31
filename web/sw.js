@@ -1,5 +1,5 @@
 // Written by tools/pwa.mjs. The whole game is saved as one matching set, so an update is all or nothing.
-const NAME = 'floodlight-39caaf16b7';
+const NAME = 'floodlight-c2116f5daf';
 const FILES = ["./","audio.js","audio/day.mp3","audio/night.mp3","audio/sfx.mp3","audio/siege.mp3","audio/voice.mp3","fonts/saira-500.woff2","fonts/saira-600.woff2","fonts/saira-700.woff2","fonts/saira-800.woff2","game.js","icons/icon-180.png","icons/icon-192.png","icons/icon-512.png","icons/maskable-512.png","index.html","manifest.webmanifest","models.js","pwa.js","render.js","sim.js","sound.js"];
 self.addEventListener('install', e => e.waitUntil(caches.open(NAME).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))));
 self.addEventListener('message', e => { if (e.data === 'go') self.skipWaiting(); });
