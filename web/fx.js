@@ -139,7 +139,7 @@ void main(){ vec2 at = vU; ${lite ? '' : 'for (int i = 0; i < 4; i++) if (uWave[
   const I = { q: dyn(), l: dyn(), d: dyn(), x: dyn(), w: dyn() }, wx = Weather.now, hash = Weather.hash;
   const vPuff = sprite(I.q, [3, 3]), vLight = sprite(I.l, [4, 4]), vDecal = sprite(I.d, [4]), vQuad = sprite(), vMore = sprite(I.x, [3, 3]), vWave = sprite(I.w, [4]);
   const vGround = gl.createVertexArray(); gl.bindVertexArray(vGround); buf(new Float32Array([-260,-260, 520,-260, -260,520, 520,520])); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  const vLine = gl.createVertexArray(), lineB = dyn(), LMAX = 5000, line = new Float32Array(LMAX * 6 * 9); let ln = 0;
+  const vLine = gl.createVertexArray(), lineB = dyn(), LMAX = lite ? 900 : 5000, line = new Float32Array(LMAX * 6 * 9); let ln = 0;
   gl.bindVertexArray(vLine); gl.bindBuffer(gl.ARRAY_BUFFER, lineB); [[0,3,0],[1,4,12],[2,2,28]].forEach(([l, n, o]) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 36, o); });
   // Camera-facing ribbon. Style 0 hot core with falloff, 1 soft shaft, 2 flat.
   // It runs hundreds of times a frame, so it makes no arrays.
