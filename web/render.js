@@ -101,14 +101,14 @@ vec3 lit(vec3 a, vec3 n, vec3 p, float sh){ return a * (sky(n) + moonc() * max(d
   const binds = () => [[gl.TEXTURE0, shT], [gl.TEXTURE1, noise], [gl.TEXTURE2, light.t], [gl.TEXTURE3, decal.t]].forEach(([u, t]) => { gl.activeTexture(u); gl.bindTexture(gl.TEXTURE_2D, t); });
   const C = { gl, hdr, lite, LS, P, VERT, prog, buf, mesh, attach, sprite, dyn, up, tex, target, common, noise, light, decal, shT, shF, uSh, view };
   const keep = typeof ART_WORLD === 'object' && ART_WORLD.d; // World drops its text once it is on the GPU; a restored context needs it again.
-  const world = World(C), horde = Horde(C), fx = Effects(C); if (keep) ART_WORLD.d = keep;
+  const world = World(C), horde = Horde(C), scenery = Scenery(C), crew = Crew(C), fx = Effects(C), parts = [world, horde, scenery, crew, fx], tell = (f, ...a) => { for (const p of parts) p[f]?.(...a); }; if (keep) ART_WORLD.d = keep;
 
   function frame(F) {
     fx.lightmap(F); binds();
     gl.bindFramebuffer(gl.FRAMEBUFFER, scene.ms); gl.viewport(0, 0, W, H); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.enable(gl.CULL_FACE); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    world.draw(F); horde.draw(F);
-    gl.disable(gl.CULL_FACE); fx.ground(F); horde.shade(F);
-    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); fx.over(F, world.one);
+    world.draw(F); scenery.draw(F); horde.draw(F); crew.draw(F);
+    gl.disable(gl.CULL_FACE); fx.ground(F); horde.shade(F); crew.shade(F);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); scenery.over(F); fx.over(F, world.one);
     gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, scene.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, scene.r.fb); gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT, gl.NEAREST);
     fx.grade(F, scene, bloom, W, H);
@@ -125,5 +125,5 @@ vec3 lit(vec3 a, vec3 n, vec3 p, float sh){ return a * (sky(n) + moonc() * max(d
     gl.bindFramebuffer(gl.FRAMEBUFFER, scene.ms); gl.viewport(0, 0, W, H); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.clearColor(.028, .032, .03, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); world.one(k, 128, 0, 128, .45, 1, F); gl.disable(gl.DEPTH_TEST);
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, scene.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, scene.r.fb); gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT, gl.NEAREST);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.useProgram(P.post.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, scene.r.t); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, bloom[4].t); gl.uniform1i(P.post.u.uT, 0); gl.uniform1i(P.post.u.uB, 1); gl.uniform1f(P.post.u.uTime, 0); gl.uniform1f(P.post.u.uRed, 0); gl.uniform1f(P.post.u.uDay, 1); gl.bindVertexArray(fx.quad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
-  return { gl, size, buildings: world.buildings, props: world.props, shadows: world.shadows, splats: fx.splats, camera, ground, project, ribbon: fx.ribbon, frame, icons, get cam() { return view.cam; } };
+  return { gl, size, buildings: (d, n) => tell('buildings', d, n), props: (d, n) => tell('props', d, n), shadows: () => tell('shadows'), event: (t, x, z, v) => tell('event', t, x, z, v), reset: () => tell('reset'), lite, splats: fx.splats, camera, ground, project, ribbon: fx.ribbon, frame, icons, get cam() { return view.cam; } };
 }
