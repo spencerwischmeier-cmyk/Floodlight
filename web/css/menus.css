@@ -37,13 +37,13 @@ body:not(:has(.sheet:not([hidden]))) #padhint .b{display:none}
 #title .col{position:relative;display:flex;flex-direction:column;width:min(420px,100%)}
 .lockup{margin:0;font-size:clamp(72px,25.5vw,116px);line-height:.8;font-weight:800;letter-spacing:-.012em}
 .nm{position:relative;display:inline-block;white-space:nowrap;color:#46463c;-webkit-text-stroke:0;filter:drop-shadow(0 3px 2px #000c)}
-.nm::after{content:attr(data-t);position:absolute;left:0;top:0;padding:.1em 0;margin:-.1em 0;color:transparent;background:radial-gradient(circle 2.5em at 62% 20%,#fffdf4 8%,#ffeec2 24%,#ffc65c 52%,#c98422 84%,#7d5620 118%);-webkit-background-clip:text;background-clip:text;opacity:calc(var(--load)*.5);transition:opacity .3s}
+.nm::after{content:attr(data-t);position:absolute;left:0;top:0;padding:.3em 0;margin:-.3em 0;color:transparent;background:radial-gradient(circle 2.5em at 62% 32%,#fffdf4 8%,#ffeec2 24%,#ffc65c 52%,#c98422 84%,#7d5620 118%);-webkit-background-clip:text;background-clip:text;opacity:calc(var(--load)*.5);transition:opacity .3s}
 .lit .nm::after{opacity:1;animation:warm 1.5s linear}
 @keyframes warm{0%{opacity:.5}6%{opacity:.95}10%{opacity:.3}22%{opacity:.35}26%{opacity:.85}31%{opacity:.45}44%{opacity:.6}100%{opacity:1}}
 .nm .i{position:relative}
-.lamp{position:absolute;left:50%;top:.36em;width:.34em;height:.255em;transform:translateX(-50%) rotate(-7deg);z-index:2;overflow:visible}
-.lamp .yoke{fill:none;stroke:#8d8a78;stroke-width:2.4}
-.lamp .head{fill:#23261f;stroke:#8d8a78;stroke-width:1.6}
+.lamp{position:absolute;left:50%;top:.34em;width:.37em;height:.28em;transform:translateX(-50%) rotate(-7deg);z-index:2;overflow:visible}
+.lamp .yoke{fill:none;stroke:#3a3b2f;stroke-width:3}
+.lamp .head{fill:#1b1d16;stroke:#0c0e0a;stroke-width:2.2}
 .lamp .bulbs{fill:#5a4a26}
 .lit .lamp .bulbs{fill:#fffbe6;filter:drop-shadow(0 0 5px #ffd884) drop-shadow(0 0 12px #ffb63c);animation:warm 1.5s linear}
 .beam{position:absolute;left:50%;top:.5em;width:6em;height:5em;transform:translateX(-50%) rotate(9deg);transform-origin:50% 0;background:conic-gradient(from 146deg at 50% 0,#ffd58a00,#ffd58a4d 20deg,#ffe3ac66 34deg,#ffd58a4d 48deg,#ffd58a00 68deg);-webkit-mask:radial-gradient(ellipse 60% 100% at 50% 0,#000 6%,#0009 38%,#0000 96%);mask:radial-gradient(ellipse 60% 100% at 50% 0,#000 6%,#0009 38%,#0000 96%);opacity:0;pointer-events:none;z-index:-1;mix-blend-mode:screen}
