@@ -68,7 +68,7 @@ def grade(i,d,kind,eyes):
         l=(rgb@LUM)[...,None];sat=(rgb.max(2)-rgb.min(2))/np.maximum(rgb.max(2),1e-3);own=kind in('work','soldier','woman','fire','farmer','doctor','jogger')
         rgb+=(l-rgb)*np.clip(.22+(.45 if own else .62)*sat,0,.60 if own else .66)[...,None]
         if kind in('cloth','bloat'):rgb*=.85;l=(rgb@LUM)[...,None];rgb+=(l-rgb)*(.75 if kind=='cloth' else .6)
-        if own:rgb=np.minimum(rgb,.56)*dict(doctor=.62,jogger=.74,work=.84,fire=.74,farmer=.8).get(kind,.88);rgb+=((rgb@LUM)[...,None]-rgb)*(.3 if kind=='jogger' else 0)
+        if own:rgb=np.minimum(rgb,.56)*dict(doctor=.60,jogger=.74,work=.84,fire=.74,farmer=.8).get(kind,.88);rgb+=((rgb@LUM)[...,None]-rgb)*(.3 if kind=='jogger' else 0)
         if kind=='work':rgb*=(1-.5*(yy>hd[1]+13)*np.clip((sat-.3)*6,0,1))[...,None]*.92;rgb+=((rgb@LUM)[...,None]-rgb)*.15
         if kind=='brute':l=(rgb@LUM)[...,None];rgb=(rgb+(l-rgb)*.35*np.clip((sat-.35)*5,0,1)[...,None])*(1-.28*np.clip((sat-.35)*5,0,1))[...,None]
         # Dirt climbs from the boots and sits in blotches; blood runs from the mouth, over the chest and on the hands.
@@ -78,7 +78,7 @@ def grade(i,d,kind,eyes):
         spots=np.clip((n1*.35+n2*.30+n3*.22+n4*.13-(.565+.05*r.random()))*12,0,1)*(hgt>.18);b=np.clip(np.clip(drip*1.9-f*.9,0,1)*1.6+spots*(.85 if sd==0 else .5)+np.maximum(far(hl,15),far(hr,15))*np.clip((f-.42)*7,0,1)*.9,0,1)
         if kind=='brute':b=np.maximum(b*.6,sum(np.exp(-(((xx-hd[0]-a)*c1+(yy-hd[1]+q)*s1)/1.1)**2-(((yy-hd[1]+q)*c1-(xx-hd[0]-a)*s1)/w)**2) for a,q,c1,s1,w in((-52,28,.8,.6,13),(47,22,.7,-.7,15),(12,-3,.9,.4,8),(60,40,.9,.3,11),(-66,45,.6,.8,10)))*.8)
         rgb+=(np.array((.125,.026,.022))*(.55+.8*n3)[...,None]-rgb)*(b*.92)[...,None]
-        t1=noise(H,W,16,r);t2=noise(H,W,90,r);cloth=1-np.maximum(np.maximum(far(hl,15),far(hr,15)),far((hd[0],hd[1]+10),17));tear=np.clip((t1*.72+t2*.28-.685)*14,0,1)*cloth*(hgt>.10);edge=np.clip((t1*.72+t2*.28-.64)*14,0,1)*cloth*(hgt>.10);rgb*=(1-.3*edge)[...,None];rgb+=(np.array((.050,.034,.030))*(.6+t2[...,None])-rgb)*(tear*.8)[...,None]
+        t1=noise(H,W,16,r);t2=noise(H,W,90,r);cloth=1-np.maximum(np.maximum(far(hl,15),far(hr,15)),far((hd[0],hd[1]+10),17));tear=np.clip((t1*.72+t2*.28-.685)*14,0,1)*cloth*(hgt>.10);edge=np.clip((t1*.72+t2*.28-.64)*14,0,1)*cloth*(hgt>.10);rgb*=(1-.3*edge)[...,None];rgb+=(rgb*np.array((.30,.24,.21))+np.array((.020,.012,.010))*(.6+t2[...,None])-rgb)*(tear*.85)[...,None]
         a=1-.55*np.clip(b*1.3,0,1)*np.clip(n2*2,0,1)       # alpha: 1 dry, down to .45 wet, below .2 an eye
         if sd==0:
             for x,y in eyes:e=np.hypot(xx-x-.5,yy-(H-y))<1.75;rgb[e]=(.74,.76,.62);a[e]=.08
