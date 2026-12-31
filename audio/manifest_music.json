@@ -1,0 +1,52 @@
+{
+ "m2_title": {
+  "generation_id": "41JYg8T6q4elbbjhuM5q",
+  "prompt": "Instrumental brooding post-apocalyptic main theme, dark cinematic western, exactly 80 BPM, 4/4, D minor. A tremolo baritone electric guitar repeats a simple four-note motif, D F E A, answered by slow ",
+  "model": "eleven_music_v2_5"
+ },
+ "m2_day": {
+  "generation_id": "k8I5J1DFDISpVsFEyurC",
+  "prompt": "Instrumental sparse post-apocalyptic western underscore, exactly 80 BPM, 4/4, D minor. A clean tremolo baritone electric guitar plays a simple four-note motif, D F E A, over a warm analog bass pulse, ",
+  "model": "eleven_music_v2_5"
+ },
+ "m2_stalk": {
+  "generation_id": "AZE6zDPLmDAjsRBbQgpw",
+  "prompt": "Instrumental tense horror-suspense underscore, exactly 120 BPM, 4/4, D minor. A dry pulsing analog bass on steady eighth notes, ticking metal percussion, low muted taiko on the downbeats, a distant tr",
+  "model": "eleven_music_v2_5"
+ },
+ "m2_battle": {
+  "generation_id": "d9pYxCyPfNuHxAcOX8Zq",
+  "prompt": "Instrumental dark industrial orchestral battle score, exactly 120 BPM, 4/4, D minor. Full pounding taiko war drums and clanging metal percussion, a driving analog bass pulse on eighth notes, distorted",
+  "model": "eleven_music_v2_5"
+ },
+ "m2_siege": {
+  "generation_id": "avZHwznr16MneR9WrgDu",
+  "prompt": "Instrumental furious hybrid orchestral metal, exactly 140 BPM, 4/4, D minor. Thunderous taiko and double-kick drums, clanging metal percussion, chugging distorted baritone guitars, huge low brass blas",
+  "model": "eleven_music_v2_5"
+ },
+ "m2_last": {
+  "generation_id": "WobOwKHe0RSXr0L8PvI6",
+  "prompt": "Instrumental tragic heroic last-stand anthem, hybrid orchestral, exactly 120 BPM, 4/4, D minor. Soaring wordless choir and wide low brass sing a four-note motif, D F E A, in long notes over relentless",
+  "model": "eleven_music_v2_5"
+ },
+ "m2_dusk": {
+  "generation_id": "EPSSYD0q1aGmyAhVZNqv",
+  "prompt": "Instrumental short cinematic stinger in D minor: one massive taiko and low brass hit right at the start, with struck metal and a growling distorted baritone guitar low D, then a dark ringing tail that",
+  "model": "eleven_music_v2_5"
+ },
+ "m2_dawn": {
+  "generation_id": "P8pGgNA6wbRcD5ZuGUNi",
+  "prompt": "Instrumental cinematic orchestral cue, 80 BPM, D major, full and loud from the very first note. A bold tremolo baritone electric guitar plays D F# E A over a wide warm wall of low brass, strings and c",
+  "model": "eleven_music_v2_5"
+ },
+ "m2_victory": {
+  "generation_id": "t8kIxyQb5peZSN3HOQ24",
+  "prompt": "Instrumental cinematic victory fanfare, 80 BPM, D minor turning to a triumphant D major. Starts immediately: full low brass and wordless choir sing a four-note motif, D F E A, with taiko drums, struck",
+  "model": "eleven_music_v2_5"
+ },
+ "m2_defeat": {
+  "generation_id": "wF23QjWQxQ7CUPQNrHRr",
+  "prompt": "Instrumental tragic cinematic orchestral cue, 60 BPM, D minor, full and loud from the very first note. A crushing taiko and low brass chord, then mournful sustained low brass, dark wordless choir and ",
+  "model": "eleven_music_v2_5"
+ }
+}
