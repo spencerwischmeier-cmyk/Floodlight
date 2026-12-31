@@ -10,7 +10,7 @@ const Sound = (() => {
   const forget = n => { delete buf[n]; };
   // The first click in a sprite marks its true start, whatever padding this browser's decoder added.
   const mark = (n, b) => { const d = b.getChannelData(0), m = Math.min(d.length, b.sampleRate * .3 | 0); let k = 0; for (let i = 0; i < m; i++) if (Math.abs(d[i]) > Math.abs(d[k])) k = i; off[n] = k / b.sampleRate; };
-  ['sfx', 'voice', 'day'].forEach(n => grab(n).catch(() => {}));
+  ['sfx', 'day'].forEach(n => grab(n).catch(() => {}));
 
   const K = { bus, buf, off, vol, decode, forget, mark, ac: null, noise: null, muted: false }, sfx = Sfx(K), music = Music(K), radio = Radio(K);
 
@@ -21,7 +21,7 @@ const Sound = (() => {
     const comp = ac.createDynamicsCompressor(); comp.threshold.value = -12; comp.knee.value = 10; comp.ratio.value = 5; comp.attack.value = .004; comp.release.value = .18; out = ac.createGain(); out.gain.value = K.muted ? 0 : 1; out.connect(comp); comp.connect(ac.destination);
     for (const k of ['music', 'effects', 'radio']) { bus[k] = ac.createGain(); bus[k].gain.value = vol[k]; bus[k + 'Duck'] = ac.createGain(); bus[k].connect(bus[k + 'Duck']); bus[k + 'Duck'].connect(out); }
     K.ac = ac; K.noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = K.noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    decode('sfx').then(b => { mark('sfx', b); sfx.ready(); }).catch(() => {}); decode('voice').then(b => mark('voice', b)).catch(() => {});
+    decode('sfx').then(b => { mark('sfx', b); sfx.ready(); }).catch(() => {});
     music.start();
   }
   const all = (f, ...a) => { for (const p of [sfx, music, radio]) p[f]?.(...a); };
