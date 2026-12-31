@@ -1,36 +1,71 @@
-// Buildings, walls and props: models, instancing, moon shadows.
+// Buildings, walls and props: baked models with one shared atlas, instancing, moon shadows.
+Art.want('world', 'art/world.webp');
 function World(C) {
-  const { gl, hdr, LS, P, VERT, prog, buf, mesh, attach, sprite, dyn, up, tex, target, common, noise, light, decal, shT, shF, uSh, view } = C;
-  P.solid = prog(`${VERT}
-layout(location=4) in vec4 iA; layout(location=5) in vec4 iB; out vec3 vN, vW; out vec4 vC; out float vH, vI; uniform float uSwap;
-void main(){ vec3 p = aP, n = aN; float yaw = iA.w, sc = 1.0; bool turn = aPart > 0.5;
-  if (uSwap > 0.5) { turn = true; sc = iB.w; }
-  if (turn) { if (uSwap < 0.5) p.x -= clamp(iB.y, 0.0, 0.3) * 1.2 * step(0.2, abs(p.x)); float c = cos(yaw), s = sin(yaw); p = vec3(p.x*c - p.z*s, p.y, p.x*s + p.z*c); n = vec3(n.x*c - n.z*s, n.y, n.x*s + n.z*c); }
-  vW = p * sc + iA.xyz; vN = n; vC = aC; vH = iB.x; vI = uSwap > 0.5 ? 0.0 : iB.z; gl_Position = uVP * vec4(vW, 1.0); }`,
-`in vec3 vN, vW; in vec4 vC; in float vH, vI; out vec4 o; uniform vec4 uGhost;
-void main(){ vec3 n = normalize(vN); float g = texture(uNoise, vW.xz * 0.11 + vW.y * 0.17).r;
-  if (uGhost.a > 0.0) { float f = 0.55 + 0.45 * n.y; o = vec4(uGhost.rgb * f * uGhost.a, uGhost.a * 0.75); return; }
-  vec3 a = vC.rgb * (0.72 + 0.5 * g) * mix(0.35, 1.0, smoothstep(0.0, 0.8, vH));
-  vec3 c = lit(a, n, vW + n * 0.12, moonlit(vW + n * 0.08));
-  c += vC.rgb * vC.a * (1.0 - uDay * 0.75) * (vH > 0.0 ? 1.0 : 0.0);
+  const { gl, P, prog, dyn, up, attach, common, shF, uSh } = C;
+  // Attributes and the per-instance placement shared by the colour and shadow passes. uKind: 8 container, 9 steel wall, 16 rock, 17 tree, 18 car, 19 tanker.
+  const PLACE = `layout(location=0) in vec3 aP; layout(location=1) in vec4 aN; layout(location=2) in vec2 aU; layout(location=3) in vec4 aA; layout(location=4) in vec4 iA; layout(location=5) in vec4 iB; uniform float uSwap; uniform int uKind;
+float hs(vec2 p){ return fract(sin(dot(floor(p + 0.5), vec2(12.9898, 78.233))) * 43758.5453); }
+vec3 spin(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(p.x*c - p.z*s, p.y, p.x*s + p.z*c); }
+void place(out vec3 p, out vec3 n, out float h){ p = aP * 0.001; n = aN.xyz; h = hs(iA.xz); float h2 = fract(h * 57.31), sc = 1.0, yaw = iA.w; bool turn = aN.w > 0.5;
+  if (uSwap > 0.5) { turn = true; sc = iB.w; if (uKind == 17) { float g = 0.82 + 0.4 * h; p *= vec3(g, 0.8 + 0.45 * h2, g); } else if (uKind == 16) p *= vec3(0.85 + 0.35 * h, 0.75 + 0.5 * h2, 1.0); }
+  else if (uKind == 8 || uKind == 9) { float v = floor(aA.z * 255.0 + 0.5); if (v > 0.5 && v != floor(h2 * 5.0)) p = vec3(0.0); p.y *= 0.95 + 0.1 * h; turn = true; yaw = floor(h * 4.0) * 1.5707963; }
+  else if (turn) p.x -= clamp(iB.y, 0.0, 0.3) * 1.2 * step(0.2, abs(p.x));
+  if (turn) { p = spin(p, yaw); n = spin(n, yaw); } p = p * sc + iA.xyz; }
+`;
+  P.solid = prog(`${PLACE}
+out vec3 vN, vW; out vec2 vU; out vec4 vT; out vec3 vM; out float vH, vI, vG, vO;
+void main(){ float h; place(vW, vN, h); float h2 = fract(h * 91.7), h3 = fract(h * 317.3); vU = aU; vG = aA.x; vO = aA.y; vH = iB.x; vI = uSwap > 0.5 ? 0.0 : iB.z; vM = vec3(1.0); vT = vec4(0.0);
+  if (uKind == 8) { vT = vec4(h < 0.26 ? vec3(0.30,0.070,0.050) : h < 0.48 ? vec3(0.34,0.135,0.045) : h < 0.68 ? vec3(0.060,0.115,0.190) : h < 0.86 ? vec3(0.110,0.165,0.120) : vec3(0.23,0.225,0.20), aA.w); vM = vec3(0.78 + 0.4 * h3); }
+  else if (uKind == 9) vM = mix(vec3(0.86,0.93,1.04), vec3(1.16,1.0,0.86), h2) * (0.78 + 0.4 * h3);
+  else if (uKind == 16) vM = mix(vec3(0.62,0.66,0.72), vec3(0.80,0.75,0.68), h2) * (0.8 + 0.3 * h3);
+  else if (uKind == 17) vM = mix(vec3(0.50,0.66,0.46), vec3(0.62,0.62,0.36), h2 * h2) * (0.75 + 0.45 * h3) * (0.6 + 0.4 * smoothstep(0.5, 5.0, aP.y * 0.001));
+  else if (uKind == 18) { vT = vec4(h < 0.25 ? vec3(0.22,0.075,0.05) : h < 0.5 ? vec3(0.07,0.11,0.16) : h < 0.75 ? vec3(0.20,0.19,0.16) : vec3(0.10,0.13,0.08), 1.0); vM = vec3(0.62 + 0.3 * h3); }
+  else if (uKind == 19) vT = vec4(0.34, 0.055, 0.038, aA.w);
+  gl_Position = uVP * vec4(vW, 1.0); }`,
+`in vec3 vN, vW; in vec2 vU; in vec4 vT; in vec3 vM; in float vH, vI, vG, vO; out vec4 o; uniform vec4 uGhost; uniform sampler2D uAtlas; uniform vec3 uGlow; uniform int uKind;
+void main(){ vec3 n = normalize(vN);
+  if (uGhost.a > 0.0) { float f = (0.45 + 0.35 * n.y) * (0.6 + 1.6 * dot(texture(uAtlas, vU).rgb, vec3(0.4))); o = vec4(uGhost.rgb * f * uGhost.a, uGhost.a * 0.75); return; }
+  vec4 t = texture(uAtlas, vU); float g = texture(uNoise, vW.xz * 0.11 + vW.y * 0.17).r, l = dot(t.rgb, vec3(0.3, 0.59, 0.11)), k = vT.a;
+  if (uKind != 19) k *= smoothstep(0.35, 0.65, (t.r - t.g) / (t.r + 0.004));
+  vec3 a = mix(t.rgb, vT.rgb * (l * 6.0 + 0.25), k) * vM * (0.66 + 0.6 * g);
+  float low = 1.0 - smoothstep(0.0, 0.9, vW.y - g * 0.7); a = mix(a, vec3(0.055, 0.045, 0.034) * (0.6 + g), low * 0.42);
+  float hurt = 1.0 - smoothstep(0.0, 0.85, vH); a *= 1.0 - hurt * (0.45 + 0.5 * smoothstep(0.65, 0.3, g)); a *= 0.3 + 0.7 * vO;
+  vec3 v = normalize(uEye - vW); float sh = moonlit(vW + n * 0.08), nv = max(dot(n, v), 0.0);
+  vec3 c = lit(a, n, vW + n * 0.12, sh);
+  float sp = pow(max(dot(n, normalize(v + L)), 0.0), 22.0) * sh * (uKind == 16 || uKind == 17 ? 0.04 : 0.32) * (0.25 + g);
+  c += mix(vec3(0.24, 0.34, 0.60), vec3(0.7, 0.58, 0.45), uDay) * sp * vO + vec3(0.030, 0.042, 0.075) * pow(1.0 - nv, 3.0) * vO * (1.0 + uDay);
+  if (vH > 0.0) c += (uGlow * (1.0 - t.a) * 2.0 + t.rgb * vG * 7.0) * (1.0 - uDay * 0.8);
   c += vec3(0.9, 0.12, 0.05) * max(vI, 0.0) * 0.16;
   o = vec4(fog(c, vW), 1.0); }`);
-  P.shadow = prog(`${VERT}
-layout(location=4) in vec4 iA; layout(location=5) in vec4 iB; uniform float uSwap; uniform mat4 uSh;
-void main(){ vec3 p = aP; float c = cos(iA.w), s = sin(iA.w); if (uSwap > 0.5 || aPart > 0.5) p = vec3(p.x*c - p.z*s, p.y, p.x*s + p.z*c); if (uSwap > 0.5) p *= iB.w; gl_Position = uSh * vec4(p + iA.xyz, 1.0); }`, `void main(){}`, true);
-  const I = { b: dyn(), p: dyn(), one: dyn() };
-  const mB = Models.buildings.map(m => mesh(m, I.b, [4, 4])), mP = Models.props.map(m => mesh(m, I.p, [4, 4]));
-  const mOne = Models.buildings.concat([Models.jet]).map(m => mesh(m, I.one, [4, 4]));
+  P.shadow = prog(`${PLACE}
+uniform mat4 uSh; void main(){ vec3 p, n; float h; place(p, n, h); gl_Position = uSh * vec4(p, 1.0); }`, `void main(){}`, true);
+  // One vertex and one index buffer hold every model.
+  const data = Art.bytes(ART_WORLD.d), vb = gl.createBuffer(), ib = gl.createBuffer(); gl.bindVertexArray(null);
+  gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(data, 0, ART_WORLD.i), gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint8Array(data, ART_WORLD.i), gl.STATIC_DRAW); ART_WORLD.d = '';
+  function mesh(k, inst) {
+    const [v, i, n] = ART_WORLD.m[k], vao = gl.createVertexArray(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+    [[0, 3, gl.SHORT, false, 0], [1, 4, gl.BYTE, true, 8], [2, 2, gl.UNSIGNED_SHORT, true, 12], [3, 4, gl.UNSIGNED_BYTE, true, 16]].forEach(([l, c, t, q, o]) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, c, t, q, 20, v + o); });
+    attach(inst, [4, 4]); gl.bindVertexArray(null); return { vao, n, i };
+  }
+  const atlas = gl.createTexture(); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, atlas); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  if (Art.img.world) gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, Art.img.world); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([130, 125, 115, 255]));
+  gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LOD, 5);
+  const af = gl.getExtension('EXT_texture_filter_anisotropic'); if (af) gl.texParameterf(gl.TEXTURE_2D, af.TEXTURE_MAX_ANISOTROPY_EXT, 4); gl.activeTexture(gl.TEXTURE0);
+  const GLOW = { 1: [3.4, 1.5, .4], 11: [7, 7.4, 8.4], 15: [.5, 2.4, 3.6] }, WARM = [2.7, 1.45, .5];
+  const I = { b: dyn(), p: dyn(), one: dyn() }, ids = [...Array(21).keys()];
+  const mB = ids.slice(0, 16).map(k => mesh(k, I.b)), mP = ids.slice(16, 20).map(k => mesh(k, I.p)), mOne = [...ids.slice(0, 16), 20].map(k => mesh(k, I.one));
   let bInst = new Float32Array(1400 * 8), bRuns = [], pInst = new Float32Array(700 * 8), pRuns = [];
   // Groups instances by model so each kind is one draw.
   function buildings(d, n) { bRuns = []; let o = 0; for (let k = 0; k < 16; k++) { const from = o; for (let i = 0; i < n; i++) if (d[i*8+2] === k) { const a = o * 8, s = i * 8; bInst[a] = d[s]; bInst[a+1] = 0; bInst[a+2] = d[s+1]; bInst[a+3] = d[s+3]; bInst[a+4] = d[s+4]; bInst[a+5] = d[s+5]; bInst[a+6] = d[s+6]; bInst[a+7] = d[s+7]; o++; } bRuns.push([from, o - from]); } up(I.b, bInst, o * 8); }
   function props(d, n) { pRuns = []; let o = 0; for (let k = 0; k < 4; k++) { const from = o; for (let i = 0; i < n; i++) if (d[i*6+2] === k && (d[i*6+5] || k < 1)) { pInst.set([d[i*6], 0, d[i*6+1], d[i*6+3], 1, 0, 0, k > 1 ? 1 : d[i*6+4]], o * 8); o++; } pRuns.push([from, o - from]); } up(I.p, pInst, o * 8); }
-  function runs(ms, rs, b) { rs.forEach(([from, n], k) => { if (!n) return; gl.bindVertexArray(ms[k].vao); attach(b, [4, 4], from * 32); gl.drawArraysInstanced(gl.TRIANGLES, 0, ms[k].n, n); }); }
-  function shadows() { gl.bindFramebuffer(gl.FRAMEBUFFER, shF); gl.viewport(0, 0, 2048, 2048); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(P.shadow.p); gl.uniformMatrix4fv(P.shadow.u.uSh, false, uSh); gl.uniform1f(P.shadow.u.uSwap, 0); runs(mB, bRuns, I.b); gl.uniform1f(P.shadow.u.uSwap, 1); runs(mP, pRuns, I.p); }
-  function one(k, x, y, z, yaw, hp, F, ghost) { const u = common(P.solid, F); gl.uniform1f(u.uSwap, k > 15 ? 1 : 0); gl.uniform4fv(u.uGhost, ghost || [0,0,0,0]); up(I.one, new Float32Array([x, y, z, yaw, hp, 0, 0, 1]), 8); gl.bindVertexArray(mOne[k].vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, mOne[k].n, 1); }
+  const kind = (u, k) => { gl.uniform1i(u.uKind, k); u.uGlow && gl.uniform3fv(u.uGlow, GLOW[k] || WARM); };
+  function runs(u, ms, rs, b, base) { rs.forEach(([from, n], k) => { if (!n) return; kind(u, base + k); gl.bindVertexArray(ms[k].vao); attach(b, [4, 4], from * 32); gl.drawElementsInstanced(gl.TRIANGLES, ms[k].n, gl.UNSIGNED_SHORT, ms[k].i, n); }); }
+  function shadows() { gl.bindFramebuffer(gl.FRAMEBUFFER, shF); gl.viewport(0, 0, 2048, 2048); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT); const u = P.shadow.u; gl.useProgram(P.shadow.p); gl.uniformMatrix4fv(u.uSh, false, uSh); gl.uniform1f(u.uSwap, 0); runs(u, mB, bRuns, I.b, 0); gl.uniform1f(u.uSwap, 1); runs(u, mP, pRuns, I.p, 16); }
+  function begin(F) { const u = common(P.solid, F); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, atlas); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(u.uAtlas, 4); return u; }
+  function one(k, x, y, z, yaw, hp, F, ghost) { const u = begin(F); gl.uniform1f(u.uSwap, k > 15 ? 1 : 0); gl.uniform4fv(u.uGhost, ghost || [0,0,0,0]); kind(u, k > 15 ? 20 : k); up(I.one, new Float32Array([x, y, z, yaw, hp, 0, 0, 1]), 8); gl.bindVertexArray(mOne[k].vao); gl.drawElementsInstanced(gl.TRIANGLES, mOne[k].n, gl.UNSIGNED_SHORT, mOne[k].i, 1); }
   // Everything solid, before the ground.
   function draw(F) {
-    const u = common(P.solid, F); gl.uniform4f(u.uGhost, 0, 0, 0, 0); gl.uniform1f(u.uSwap, 0); runs(mB, bRuns, I.b); gl.uniform1f(u.uSwap, 1); runs(mP, pRuns, I.p);
+    const u = begin(F); gl.uniform4f(u.uGhost, 0, 0, 0, 0); gl.uniform1f(u.uSwap, 0); runs(u, mB, bRuns, I.b, 0); gl.uniform1f(u.uSwap, 1); runs(u, mP, pRuns, I.p, 16);
     if (F.jet) one(16, F.jet[0], F.jet[1], F.jet[2], F.jet[3], 1, F);
   }
   return { buildings, props, shadows, one, draw };
