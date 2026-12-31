@@ -275,7 +275,8 @@ pub fn mix_of(s: Sim) -> u32 {
 /// Share of tonight's horde for a kind that starts on night `first` with `n` bodies and grows slowly after that.
 fn part(s: Sim, bit: u32, first: f32, n: f32, siege: f32) -> f32 {
     if (s.mix >> bit) & 1 == 0 { return 0.0 }
-    if s.mode == 1 { return siege }
+    // A siege starts at night seven's kinds, so they come in slowly there.
+    if s.mode == 1 { return siege * std.f32.min(1.0, 0.05 + s.time / 700.0) }
     let d = s.day.to_f32()
     n * (1.0 + std.f32.max(0.0, d - first) * 0.4) / std.f32.max(1.0, wave_size(s.day).to_f32())
 }
