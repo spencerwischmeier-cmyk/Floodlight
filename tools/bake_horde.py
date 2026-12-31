@@ -70,6 +70,7 @@ def grade(i,d,kind,eyes):
         if kind in('cloth','bloat'):rgb*=.85;l=(rgb@LUM)[...,None];rgb+=(l-rgb)*(.75 if kind=='cloth' else .6)
         if own:rgb=np.minimum(rgb,.66)*dict(doctor=.66,jogger=.74,work=.84,fire=.74,farmer=.8).get(kind,.88);rgb+=((rgb@LUM)[...,None]-rgb)*(.3 if kind=='jogger' else 0)
         if kind=='work':rgb*=(1-.5*(yy>hd[1]+13)*np.clip((sat-.3)*6,0,1))[...,None]*.92;rgb+=((rgb@LUM)[...,None]-rgb)*.15
+        if kind=='brute':l=(rgb@LUM)[...,None];rgb=(rgb+(l-rgb)*.35*np.clip((sat-.35)*5,0,1)[...,None])*(1-.28*np.clip((sat-.35)*5,0,1))[...,None]
         # Dirt climbs from the boots and sits in blotches; blood runs from the mouth, over the chest and on the hands.
         n1=noise(H,W,7,r);n2=noise(H,W,22,r);n3=noise(H,W,60,r);n4=noise(H,W,128,r);hgt=yy/H;dirt=np.clip((n1*.30+n2*.22+n3*.28+n4*.20-.44)*3.0+np.clip(.38-hgt,0,1)*1.5*(.5+n3),0,.75);rgb+=(rgb*np.array((.62,.52,.40))+np.array((.030,.022,.014))-rgb)*(dirt*(.9 if kind!='brute' else .6))[...,None]
         ex=np.mean([e[0] for e in eyes]);ey=H-np.mean([e[1] for e in eyes]);mouth=(ex,ey-13);f=n2*.35+n3*.40+n4*.25
