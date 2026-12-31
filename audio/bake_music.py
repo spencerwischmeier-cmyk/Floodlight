@@ -35,16 +35,17 @@ def loop(n,bpm,bars,br,start=None,semi=0,xf=.1,lufs=-17):
     bl=[int(round(i*B*SR)) for i in range(1,bars)];step=[abs(v(z[i-h:i])-v(z[i:i+h])) for i in bl];sp=[np.abs(spec(z[i-h:i])-spec(z[i:i+h])).mean() for i in bl];jump=np.abs(np.diff(z.mean(1)));j=np.abs(np.diff(z2[SR-3:SR+3].mean(1))).max()
     print(f'{n:7s} bar {k} of {[(round(float(x),1),b) for x,b in c]} {L/SR:.3f}s loud {loud(z):.1f} rms {v(z):.1f} peak {np.abs(z).max():.2f} seam level {abs(v(z2[SR-h:SR])-v(z2[SR:SR+h])):.1f} dB (other bar lines {np.mean(step):.1f}, most {max(step):.1f}) spectrum {np.abs(spec(z2[SR-h:SR])-spec(z2[SR:SR+h])).mean():.1f} ({np.mean(sp):.1f}, most {max(sp):.1f}) step {j:.3f} (99.9% {np.percentile(jump,99.9):.3f})',os.path.getsize(f'{OUT}/{n}.mp3'))
     return [PRE,round(PRE+L/SR,6),round(B,6)]
-def sting(n,length,br='80k',lufs=-15,out=.8,start=0):
-    a=take(n);a=a[int(start*SR):];m=np.abs(a).max(1);on=max(0,int(np.argmax(m>m.max()*.05))-int(.005*SR));y=fade(a[on:on+int(length*SR)],.002,out);y=limit(y*db(lufs-loud(y)));enc(y,f'{OUT}/{n}.mp3',br,2)
+def sting(n,length,br='80k',lufs=-15,out=.8,start=0,into=.002):
+    a=take(n);a=a[int(start*SR):];m=np.abs(a).max(1);on=max(0,int(np.argmax(m>m.max()*.05))-int(.005*SR));y=fade(a[on:on+int(length*SR)],into,out);y=limit(y*db(lufs-loud(y)));enc(y,f'{OUT}/{n}.mp3',br,2)
     print(f'{n:7s} onset {on/SR:.2f} cut, {len(y)/SR:.2f}s loud {loud(y):.1f} peak {np.abs(y).max():.2f}',os.path.getsize(f'{OUT}/{n}.mp3'));return [0,round(len(y)/SR,3)]
 if __name__=='__main__':
+    # Loops start on a four-bar phrase; the search prints how good that start is against the best one.
     T={}
-    T['title']=loop('title',80,16,'80k')
+    T['title']=loop('title',80,16,'80k',4)
     T['day']=loop('day',80,24,'80k')
-    T['stalk']=loop('stalk',120,24,'80k')
-    T['battle']=loop('battle',120,24,'96k')
-    T['siege']=loop('siege',140,36,'96k',semi=0)
-    T['last']=loop('last',120,24,'96k')
-    T['dusk']=sting('dusk',4.5);T['dawn']=sting('dawn',6.6,out=1.5);T['victory']=sting('victory',13);T['defeat']=sting('defeat',8.5,out=1.5)
+    T['stalk']=loop('stalk',120,24,'80k',4)
+    T['battle']=loop('battle',120,24,'96k',4)
+    T['siege']=loop('siege',140,36,'96k',8)
+    T['last']=loop('last',120,24,'96k',4)
+    T['dusk']=sting('dusk',4.5);T['dawn']=sting('dawn',6,out=1.5,start=1.95,into=.25);T['victory']=sting('victory',13);T['defeat']=sting('defeat',8.5,out=1.5)
     table('music',T,'Loops: start, end and bar length in seconds. Stingers: 0 and length.')

@@ -3,7 +3,7 @@
 // Stingers: dusk, dawn, victory, defeat. Every loop starts on beat one, so bar lines can be worked out from its start time.
 function Music(K) {
   const { bus, buf, decode } = K, T = AUDIO.music, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const PARTS = { title: ['title'], day: ['day'], night: ['stalk', 'battle'], siege: ['siege'], last: ['last'] }, LEVEL = { title: .8, day: .62, stalk: .72, battle: .82, siege: .82, last: .86 }, LEAD = { dusk: 2.4, dawn: 4.2, victory: 11.5, defeat: 7 };
+  const PARTS = { title: ['title'], day: ['day'], night: ['stalk', 'battle'], siege: ['siege'], last: ['last'] }, LEVEL = { title: .9, day: .66, stalk: .72, battle: 1.1, siege: 1.1, last: 1.15 }, LEAD = { dusk: 2.4, dawn: 3.6, victory: 11.5, defeat: 7 };
   let cue = null, turn = 0, live = {}, sting = null, need = new Set(), heat = 0, hot = false, since = 0, last = 0, began = 0, weak = 0, loading = {}, quiet = -99;
   const now = () => K.ac ? K.ac.currentTime : 0, cueFor = n => n >= 10 ? 'last' : n >= 8 ? 'siege' : 'night';
   const ramp = (p, v, t, tau) => { p.cancelScheduledValues(t); p.setTargetAtTime(v, t, tau); };
