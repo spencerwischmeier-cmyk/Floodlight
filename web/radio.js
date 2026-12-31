@@ -1,24 +1,90 @@
-// The radio: who speaks, when, and over what.
+// The radio: three voices (Command, the spotter on the wall, the strike pilot), who speaks, when, and over what.
+// AUDIO.voice lists every line as pool_letter: [file, first byte, bytes, seconds]. Each line is its own small mp3 inside
+// the file and is decoded only when it is needed, so a big cast costs almost no memory.
 function Radio(K) {
-  const { bus, buf, off, decode } = K;
-  let talking = null, queue = null, said = {}, raid = -99, hqWarned = 1, powerWarned = false;
-  function say(n, rank = 1, wait = 0, delay = 0) {
-    if (!K.ac || K.muted) return; if (delay) { setTimeout(() => say(n, rank, wait), delay * 1000); return; } if (!buf.voice || off.voice == null) return; const t = K.ac.currentTime; if (t - (said[n] ?? -999) < wait) return;
-    if (talking && t < talking.end) { if (rank < 3 || talking.rank >= 3) { if (rank > 1) queue = { n, rank, by: t + 7 }; return; } try { talking.s.stop(); } catch {} }
-    const [at, len] = AUDIO.voice[n], s = K.ac.createBufferSource(); s.buffer = buf.voice; s.connect(bus.radio); s.start(t, off.voice + at, len); said[n] = t; const me = talking = { s, rank, end: t + len };
-    bus.musicDuck.gain.setTargetAtTime(.38, t, .06); bus.effectsDuck.gain.setTargetAtTime(.6, t, .06); s.onended = () => { if (talking !== me) return; talking = null; const q = queue; queue = null; if (q && K.ac.currentTime < q.by) return say(q.n, q.rank); const e = K.ac.currentTime; bus.musicDuck.gain.setTargetAtTime(1, e, .35); bus.effectsDuck.gain.setTargetAtTime(1, e, .25); };
+  const { bus } = K, T = (typeof AUDIO !== 'undefined' && AUDIO.voice) || {}, pools = {}, raw = [], clips = new Map(), log = [];
+  for (const id in T) (pools[id.slice(0, -2)] ||= []).push(id);
+  // Day tips are told in this order, the most useful first; everything else is shuffled.
+  if (pools.chat) pools.chat = 'baegcdhf'.split('').map(l => 'chat_' + l).filter(id => T[id]);
+  // topic: rank (0 chatter, 1 info, 2 important, 3 critical), seconds before it may come again, seconds it stays worth saying, quiet needed before it.
+  const TOPIC = { intro: [2, 0, 8], resume: [2, 0, 8], dawn: [2, 0, 9], close: [2, 0, 9], eve: [2, 0, 9], night: [2, 0, 7], big: [2, 0, 7], ten: [2, 0, 7], siege: [2, 0, 8], won: [3, 0, 9], lost: [3, 0, 9],
+    chat: [0, 30, 6], lull: [0, 100, 3], mile: [1, 60, 12], c: [1, 20, 3], breach: [2, 24, 5], gen: [2, 40, 5], home: [1, 60, 4], gun: [1, 45, 4], power: [2, 60, 6], hqa: [2, 30, 6], hqb: [3, 20, 6], hqc: [3, 20, 6],
+    brute: [1, 90, 6], bloat: [1, 90, 6], up: [1, 25, 3, 1.5], s0: [1, 26, 1.2, 1], s1: [1, 16, 1.2, 1], s2: [2, 8, 1.6, .6], s3: [2, 0, 1.6, .6], r2: [0, 240, 4], r3: [0, 240, 4] };
+  const STORY = new Set(['intro', 'resume', 'siege', 'dawn', 'close', 'eve', 'night', 'big', 'ten']);
+  let talking = null, queue = null, era = 0, hold = 0, lastEnd = -99, said = {}, last = {}, siege = false, S = [], hot = false;
+  let raid = -99, raids = 0, hqWarned = null, powerWarned = false, worst = 1, seen = {}, calm = 0, cool = [0, 0], mile = 0, moodAt = 0;
+  const now = () => K.ac ? K.ac.currentTime : 0, topic = n => TOPIC[n] || TOPIC[n[0]] || [1, 0, 5];
+
+  // Two files: calls for the fight first, chatter and the rest once play has begun.
+  const file = i => raw[i] ||= fetch(`audio/${i ? 'voice2' : 'voice'}.mp3`).then(r => { if (!r.ok) throw new Error('radio ' + r.status); return r.arrayBuffer(); }).catch(e => { raw[i] = null; throw e; });
+  file(0).catch(() => {});
+  async function clip(id) {
+    if (clips.has(id)) return clips.get(id); const [f, a, n] = T[id], b = (await file(f)).slice(a, a + n), d = await new Promise((ok, no) => K.ac.decodeAudioData(b, ok, no));
+    clips.set(id, d); if (clips.size > 8) clips.delete(clips.keys().next().value); return d;
   }
+  // A shuffled bag for each pool: every variant is heard once before any comes back, even after a reload.
+  let bags = {}; try { bags = JSON.parse(localStorage.getItem('floodlight-radio')) || {}; } catch {}
+  function pick(n) {
+    const all = pools[n]; let bag = (Array.isArray(bags[n]) ? bags[n] : []).filter(id => all.includes(id));
+    if (!bag.length) { bag = all.slice(); if (n !== 'chat') { for (let i = bag.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [bag[i], bag[j]] = [bag[j], bag[i]]; } if (bag.length > 1 && bag[0] === last[n]) bag.push(bag.shift()); } }
+    const id = bag.shift(); bags[n] = bag; last[n] = id; try { localStorage.setItem('floodlight-radio', JSON.stringify(bags)); } catch {} return id;
+  }
+  const quiet = (n, rank) => topic(n)[3] ?? [siege ? 16 : 8, siege ? 9 : 4, 1.5, .3][rank];
+  const duck = d => { const t = now(); bus.musicDuck.gain.setTargetAtTime(d ? .38 : 1, t, d ? .06 : .35); bus.effectsDuck.gain.setTargetAtTime(d ? .6 : 1, t, d ? .06 : .25); };
+  function stop() { const w = talking; talking = null; if (w) { try { w.s?.stop(); } catch {} duck(false); } }
+
+  // A story line (a night starts, dawn, the opening) is due: small talk waits until it has been said.
+  const story = (n, d) => { hold = now() + d + .3; say(n, 2, 0, d); };
+  // Asks for a line. It plays now, waits its turn as the one queued line, or is dropped.
+  function say(n, rank = topic(n)[0], wait = topic(n)[1] * (siege ? 2.2 : 1), delay = 0) {
+    if (!pools[n] || !K.ac) return; if (delay) { const e = era; setTimeout(() => { if (e === era) say(n, rank, wait); }, delay * 1000); return; }
+    const t = now(); if (K.muted || !K.vol.radio || t - (said[n] ?? -999) < wait) return;
+    if (t < hold && rank < 3 && !STORY.has(n)) return; if (talking && rank === 3 && talking.rank < 3) stop();
+    if (!talking && t - lastEnd >= quiet(n, rank)) { play(n, rank); return true; }
+    if (rank && !(queue && queue.rank > rank && t < queue.by)) { queue = { n, rank, by: t + topic(n)[2] }; if (!talking) wake(quiet(n, rank) - (t - lastEnd)); }
+  }
+  const wake = s => { const e = era; setTimeout(() => { if (e === era) next(); }, Math.max(.05, s) * 1000 + 20); };
+  function next() {
+    if (!queue || talking) return; const q = queue, t = now(), left = quiet(q.n, q.rank) - (t - lastEnd); if (t > q.by) { queue = null; return; }
+    if (left > .01) { if (t + left <= q.by) wake(left); else queue = null; return; } queue = null; play(q.n, q.rank);
+  }
+  function play(n, rank) {
+    const id = pick(n), t0 = now(), me = talking = { rank, n, s: null }; said[n] = t0;
+    const done = () => { if (talking !== me) return; talking = null; lastEnd = now(); duck(false); next(); };
+    clip(id).then(b => {
+      if (talking !== me) return; const t = now(); if (t - t0 > 2.5 && rank < 3) { talking = null; next(); return; }
+      const s = me.s = K.ac.createBufferSource(); s.buffer = b; s.connect(bus.radio); s.onended = done; s.start(t); log.push([+t.toFixed(1), id]); if (log.length > 200) log.shift(); duck(true);
+    }).catch(() => { if (talking === me) { talking = null; next(); } });
+  }
+
   function on(t, v, at) {
-    const { S, playing } = at, now = K.ac ? K.ac.currentTime : 0; if (!playing) return;
-    if (t === 3) { if (!S[16] && now - raid > 7) { say('c' + v, 1, 24, .35); raid = now; } } else if (t === 4) { if (v === 8 || v === 9) say('breach', 2, S[16] ? 40 : 22, .3); }
-    else if (t === 11) say(['mortar', 'cluster', 'jets', 'hellfire'][v], v > 1 ? 2 : 1, [26, 20, 14, 0][v]); else if (t === 15) say(v >= 5 ? 'thousands' : 'lights', 2, 0, 1.6);
-    else if (t === 16) { if (S[8] !== 11 || S[15] !== 2) say(S[8] === 10 ? 'bigone' : S[8] % 2 ? 'morning' : 'sunsup', 2, 0, 1.4); }
+    if (!at.playing) return; S = at.S; siege = !!S[16]; const c = now();
+    if (t === 3) { if (c - raid > (siege ? 38 : raids < 3 ? 8 : 17)) { raid = c; raids++; say('c' + v, 1, undefined, .35); } calm = c; }
+    else if (t === 4) { if (v === 8 || v === 9) say('breach', 2, undefined, .3); else if (v === 6) { powerWarned = true; say('gen', 2, undefined, .4); } else if (v === 1 || v === 2) say('home', 1, undefined, .6); else if (v >= 10 && v !== 11) say('gun', 1, undefined, .4); }
+    else if (t === 11) say('s' + v); else if (t === 14) say('up', 1, undefined, .5);
+    else if (t === 15) { worst = S[20]; raids = 0; raid = -99; seen = {}; if (v > 4 && Math.random() < .55) seen.brute = 0; if (v > 3 && Math.random() < .55) seen.bloat = 0; calm = c + 14; era++; queue = null; story(v === 10 ? 'ten' : v >= 5 ? 'big' : 'night', 1.6); }
+    else if (t === 16) { era++; queue = null; if (S[15] !== 2) { const d = S[8]; story(d === 10 ? 'eve' : worst < .5 ? 'close' : 'dawn', 1.4); if (d % 2) tip(24); } }
   }
-  // S is the stats pack: 5 power used, 4 power made, 8 day, 9 night?, 16 siege?, 20 HQ health 0..1.
-  function mood({ S }) {
-    if (S[20] > .95) hqWarned = 1; else if (S[20] < hqWarned - .2) { hqWarned = S[20]; say('hq', 3, 12); }
-    const low = S[5] > S[4]; if (low && !powerWarned) say('power', 2, 45, .5); powerWarned = low;
+  // A tip or a bit of life in the middle of a quiet day.
+  const tip = s => { const e = era; setTimeout(() => { if (e !== era || S[9]) return; if (performance.now() - moodAt > 1500 || !say('chat', 0, 0)) tip(6); }, s * 1000); }; // waits while paused
+
+  // S is the stats pack: 4 power made, 5 power used, 8 day, 9 night?, 10 seconds into it, 16 siege?, 17 seconds played, 20 HQ health, 23-24 strike waits, 31-32 their cost, 59-66 walls under attack.
+  function mood(m) {
+    S = m.S; moodAt = performance.now(); siege = !!S[16]; const t = now(), h = S[20], stage = h < .25 ? 3 : h < .5 ? 2 : h < .75 ? 1 : 0; worst = Math.min(worst, h);
+    if (hqWarned === null) hqWarned = stage; else if (h > .9) hqWarned = 0; else if (stage > hqWarned) { hqWarned = stage; say(['', 'hqa', 'hqb', 'hqc'][stage]); }
+    const low = S[5] > S[4]; if (low && !powerWarned) say('power', 2, undefined, .5); powerWarned = low;
+    const on = siege ? S[17] : S[9] ? S[10] : -1; hot = on >= 0; if (!hot) { calm = t; cool = [S[23], S[24]]; return; }
+    // The big ones and the bloaters are only named on nights that have them, once enough have walked in.
+    const again = siege ? Math.floor(on / 260) : 0; if (S[8] >= 4 && on % 260 > 22 && m.near > 80 && seen.brute !== again) { seen.brute = again; say('brute'); } if (S[8] >= 3 && on % 260 > 34 && m.near > 80 && seen.bloat !== again) { seen.bloat = again; say('bloat'); }
+    for (let i = 59; i < 67; i++) if (S[i] > 0) calm = Math.max(calm, t); if (t - calm > 11 && on > 25 && !seen.lull) { seen.lull = 1; say('lull'); }
+    for (const i of [0, 1]) { const w = S[23 + i]; if (cool[i] > 0 && w <= 0 && S[0] >= S[31 + i] && Math.random() < .6) say('r' + (2 + i)); cool[i] = w; }
+    if (siege) { const at = [180, 360, 600, 900, 1200][mile] ?? 1200 + (mile - 4) * 480; if (on > at) { mile++; if (on < at + 30) say('mile'); } }
   }
-  function scene(n) { if (n === 'title') { if (talking) { try { talking.s.stop(); } catch {} } } queue = null; if (n === 'siege') say('siege', 2, 0, 1.4); else if (n === 'intro' || n === 'resume') say(n === 'resume' ? 'morning' : 'intro', 2, 0, 1.2); else if (n === 'won' || n === 'lost') say(n, 3, 0, n === 'won' ? 1.2 : .7); }
-  return { say, on, mood, scene, hush() { queue = null; }, get talking() { return !!talking; }, get state() { return { talking: !!talking, said: Object.keys(said) }; } };
+  function scene(n) {
+    era++; queue = null; stop(); lastEnd = -99; if (n === 'title') return;
+    if (n === 'won' || n === 'lost') { say(n, 3, 0, n === 'won' ? 1.2 : .7); return; }
+    siege = n === 'siege'; said = {}; hqWarned = null; powerWarned = false; worst = 1; seen = {}; raid = -99; raids = mile = 0; calm = now() + 20; cool = [0, 0];
+    story(n, siege ? 1.4 : 1.2); if (n === 'intro') tip(30); setTimeout(() => file(1).catch(() => {}), 2500);
+  }
+  return { say, on, mood, scene, hush() { queue = null; }, get talking() { return !!talking; }, get state() { return { talking: !!talking, radio: log.slice(-6).map(l => l[1]).join(' ') }; }, get log() { return log; } };
 }

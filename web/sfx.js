@@ -47,7 +47,7 @@ function Sfx(K) {
   }
   // A stereo recording with a file of its own. Late is worse than never, so it gives up after a second.
   function wide(n, v, pan) { const t0 = K.ac.currentTime, f = 'sfx-' + n; if (t0 - (last[n] ?? -9) < 1.5) return; last[n] = t0;
-    K.decode(f).then(b => { if (K.ac.currentTime - t0 > 1.2) return n === 'dawn' ? small.dawn(K.ac.currentTime) : 0; const s = K.ac.createBufferSource(), g = K.ac.createGain(); s.buffer = b; g.gain.value = WIDE[n] * v; s.connect(g); g.connect(mix); s.start(); s.onended = () => K.forget(f); }).catch(() => small[n]?.(K.ac.currentTime, v)); }
+    K.decode(f).then(b => { if (K.ac.currentTime - t0 > 1.2) return 0; const s = K.ac.createBufferSource(), g = K.ac.createGain(); s.buffer = b; g.gain.value = WIDE[n] * v; s.connect(g); g.connect(mix); s.start(); s.onended = () => K.forget(f); }).catch(() => small[n]?.(K.ac.currentTime, v)); }
   // The crowd steps back for a moment when something big goes off.
   function duck(to, hold) { const g = soft.gain, t = K.ac.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(to, t, .025); g.setTargetAtTime(1, t + hold, .45); }
   // ── Looping beds. The wide ones are fetched on first use and freed after a while in silence ──
