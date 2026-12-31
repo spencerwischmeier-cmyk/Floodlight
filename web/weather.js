@@ -15,10 +15,10 @@ const Weather = (() => {
     clear:  { sun: [2.10,1.62,1.14], top: [.190,.265,.420], low: [.125,.108,.088], air: [.200,.225,.270], mist: .02, haze: .0004, cold: [.94,.99,1.07], warm: [1.035,1.0,.94], con: .62, sat: 1.04, exp: 1.04, el: 50 },
     golden: { sun: [2.10,1.62,1.12], top: [.220,.285,.420], low: [.140,.122,.100], air: [.250,.225,.205], mist: .06, haze: .0006, cold: [.97,.98,1.04], warm: [1.05,1.0,.90], con: .60, sat: .98, exp: 1.04, el: 44 },
     hazy:   { sun: [1.55,1.22,.88],  top: [.270,.300,.350], low: [.165,.145,.125], air: [.290,.275,.255], mist: .34, haze: .0012, cold: [.98,.99,1.02], warm: [1.04,1.0,.94], con: .52, sat: 1.0, exp: 1.02, el: 44 },
-    grey:   { sun: [.62,.62,.62],    top: [.380,.430,.500], low: [.210,.205,.195], air: [.225,.245,.270], mist: .10, haze: .0009, wet: .55, cold: [.94,1.0,1.05], warm: [1.0,1.0,.98], con: .58, sat: .94, exp: 1.02, el: 55 },
-    drizzle:{ sun: [.42,.44,.48],    top: [.320,.375,.450], low: [.185,.190,.195], air: [.180,.205,.235], mist: .16, haze: .0013, wet: 1, rain: .35, cold: [.92,1.0,1.07], warm: [1.0,1.0,.98], con: .58, sat: .92, exp: 1.04, el: 55 },
-    white:  { sun: [1.05,1.02,1.0],  top: [.330,.400,.520], low: [.260,.275,.300], air: [.330,.360,.410], mist: .08, haze: .0010, snow: .4, cover: .55, cold: [.94,.99,1.07], warm: [1.02,1.0,.97], con: .54, sat: .96, exp: .92, el: 40 },
-    dust:   { sun: [1.75,.98,.52],   top: [.240,.215,.250], low: [.155,.110,.085], air: [.280,.190,.135], mist: .16, haze: .0012, cold: [1.0,.96,1.0], warm: [1.06,.99,.88], con: .60, sat: 1.05, exp: 1.02, el: 32 }
+    grey:   { sun: [.80,.79,.78],    top: [.470,.525,.600], low: [.260,.255,.240], air: [.225,.245,.270], mist: .10, haze: .0009, wet: .55, cold: [.94,1.0,1.05], warm: [1.0,1.0,.98], con: .58, sat: .94, exp: 1.02, el: 55 },
+    drizzle:{ sun: [.52,.55,.60],    top: [.430,.495,.580], low: [.250,.255,.262], air: [.180,.205,.235], mist: .16, haze: .0013, wet: 1, rain: .35, cold: [.92,1.0,1.07], warm: [1.0,1.0,.98], con: .58, sat: .92, exp: 1.04, el: 55 },
+    white:  { sun: [1.05,1.02,1.0],  top: [.330,.400,.520], low: [.260,.275,.300], air: [.330,.360,.410], mist: .08, haze: .0010, snow: .4, cover: .86, cold: [.94,.99,1.07], warm: [1.02,1.0,.97], con: .54, sat: .96, exp: .92, el: 40 },
+    dust:   { sun: [1.80,1.16,.70],  top: [.270,.250,.285], low: [.170,.130,.105], air: [.290,.215,.165], mist: .22, haze: .0014, cold: [1.0,.97,1.0], warm: [1.05,.99,.90], con: .58, sat: .90, exp: 1.02, el: 32 }
   };
   // Night by night: the day that leads into it, then the night.
   const PLAN = [['golden','clear'],['hazy','fog'],['grey','rain'],['clear','harvest'],['drizzle','storm'],['white','snow'],['hazy','clear'],['grey','fog'],['drizzle','storm'],['dust','blood']], MORE = [['clear','clear'],['drizzle','storm'],['white','snow'],['hazy','fog'],['golden','harvest'],['grey','rain'],['dust','blood']], SIEGE = ['clear','rain','storm','fog','harvest','snow','blood'];

@@ -6,14 +6,14 @@ function Effects(C) {
   P.ground = prog(`layout(location=0) in vec2 aP; out vec3 vW; void main(){ vW = vec3(aP.x, 0.0, aP.y); gl_Position = uVP * vec4(vW, 1.0); }`,
 `in vec3 vW; out vec4 o; uniform vec4 uGrid; uniform highp sampler2DArray uGr;
 ${lite ? 'uniform sampler2D uMap;' : ''} vec3 a, nn; float ht;
-void lay(vec4 t, vec3 tint, float m, float bump){ float k = smoothstep(0.0, 0.24, t.a * 0.7 + m * 1.9 - 1.3); a = mix(a, tint * pow(t.r * 2.0, 1.7), k); nn = mix(nn, vec3((0.5 - t.gb) * bump, 1.0), k); ht = mix(ht, t.a, k); }
+void lay(vec4 t, vec3 tint, float m, float bump){ float k = smoothstep(0.0, 0.24, t.a * 0.7 + m * 1.9 - 1.3); a = mix(a, tint * pow(t.r * 2.0, mix(1.7, 1.15, uDay)), k); nn = mix(nn, vec3((0.5 - t.gb) * bump * mix(1.0, 0.7, uDay), 1.0), k); ht = mix(ht, t.a, k); }
 void main(){ vec2 p = vW.xz; vec4 t0 = texture(uGr, vec3(p / 11.0, 0.0)); ${lite ? 'vec4 M = texture(uMap, (p + 64.0) / 384.0); float n1 = M.r, n2 = M.g, n3 = t0.a, n4 = M.b;' : 'float n1 = texture(uNoise, p * 0.006).r, n2 = texture(uNoise, p * 0.043 + 0.3).r, n3 = texture(uNoise, p * 0.31).r, n4 = texture(uNoise, p.yx * 0.017 + 0.6).r;'}
   float sx = p.x - 128.0 - sin((p.y - 128.0) * 0.022) * 15.0, sz = p.y - 128.0 + sin((p.x - 128.0) * 0.019) * 17.0, rx = abs(sx), rz = abs(sz), rr = min(rx, rz), r = rr + (n3 - 0.5) * 1.1 + (n2 - 0.5) * 0.9;
   float far = length(p - 128.0), town = 1.0 - smoothstep(30.0, 62.0, far + (n1 - 0.5) * 34.0);
   float road = 1.0 - smoothstep(3.3, 4.2, r), mg = (1.0 - town) * smoothstep(0.36, 0.60, n2 * 0.55 + n4 * 0.55) * smoothstep(3.0, 7.0, r), ms = max(smoothstep(0.60, 0.74, n4 * 0.6 + n3 * 0.2 + n1 * 0.25) * 0.9, (1.0 - smoothstep(4.0, 6.6, r)) * 0.85);
   vec3 cg = mix(vec3(0.106,0.095,0.062), vec3(0.060,0.070,0.044), n4) * (0.7 + 0.6 * n2), cs = vec3(0.118,0.113,0.108) * (0.8 + 0.4 * n2), cr = vec3(0.050,0.051,0.056) * (0.8 + 0.45 * n2);
   ${lite ? 'float wh = road > 0.5 ? 3.0 : mg > ms ? 2.0 : 1.0; vec4 t3 = texture(uGr, vec3(p / 11.0, wh));' : 'vec4 t1 = texture(uGr, vec3(p.yx / 8.0 + 0.37, 1.0)), t2 = texture(uGr, vec3(mat2(0.8, 0.6, -0.6, 0.8) * p / 7.0, 2.0)), t3 = texture(uGr, vec3(p / 13.0, 3.0));'}
-  a = mix(vec3(0.082,0.070,0.055), vec3(0.120,0.106,0.088), town) * pow(t0.r * 2.0, 1.7) * (0.72 + 0.56 * n2); nn = vec3((0.5 - t0.gb) * 2.6, 1.0); ht = t0.a;
+  a = mix(vec3(0.082,0.070,0.055), vec3(0.120,0.106,0.088), town) * pow(t0.r * 2.0, mix(1.7, 1.15, uDay)) * (0.72 + 0.56 * n2); nn = vec3((0.5 - t0.gb) * mix(2.6, 1.5, uDay), 1.0); ht = t0.a;
   ${lite ? 'lay(t3, wh > 2.5 ? cr : wh > 1.5 ? cg : cs, wh > 2.5 ? 1.0 : max(mg, ms), 2.0);' : 'lay(t2, cg, mg, 1.7); lay(t1, cs, ms, 2.4); lay(t3, cr, road, 1.8);'}
   // Broad patches of colour: rust and ochre against ash and moss, so that the land has depth from high up.
   float mac = ${lite ? 'M.b * 0.55 + M.r * 0.45' : 'texture(uNoise, p * 0.0031 + 0.21).r'}; a *= mix(mix(vec3(0.70,0.77,0.84), vec3(0.78,0.86,0.70), n4), mix(vec3(1.20,1.08,0.88), vec3(1.10,1.01,0.94), n1), smoothstep(0.26, 0.74, mac));
