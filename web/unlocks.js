@@ -1,1 +1,110 @@
-// What a player earns between runs: unlocks, difficulty, starting posts.
+// What a player earns between runs: points for every run, and the rewards they reach. Also difficulty and starting posts.
+// Loaded after menus.js, which calls in here for the title, the end screens and How to play.
+const DIFFS = [['Easy', 'Smaller hordes that fall sooner, and more income.', .75], ['Normal', 'The standard fight.', 1], ['Hard', 'A third more zombies, tougher ones, and less income.', 1.5], ['Nightmare', 'Far more, far tougher zombies. Few see night ten.', 2]];
+// Names for the starting posts in arsenal.blood: what is good, what it costs.
+const POSTS = [['Standard post', 'A bit of everything', 'Nothing special'], ['Quarry', '60% more scrap, two scrapyards', 'No floodlights at all'], ['Fuel depot', 'Four flamethrowers, 50% more power', 'Buildings burn down easily'], ['Radio hill', 'Strikes 40% cheaper and faster', 'Walls hold half as much']];
+const UI2 = {
+  cryo: '<path d="M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9M9.500 4.500L12 7l2.500-2.500M9.500 19.500L12 17l2.500 2.500"/>', rocket: '<path d="M4 20l4-4M6 14l8-8c2-2 4-2.500 6-2-.5 2-.8 4-3 6l-8 8zM10 10l-4 .5-2 2.500 3 1M14 14l-.5 4-2.500 2-1-3"/>',
+  quarry: '<path d="M3 20h18M5 20v-5h5v-5h5V5h5M8 20v-2M13 20v-6M18 20V9"/>', fuel: '<path d="M6 21V5a2 2 0 012-2h4a2 2 0 012 2v16M4 21h12M8 7h4M14 10h2a2 2 0 012 2v4a1.500 1.500 0 003 0V9l-3-3"/>', radio: '<path d="M12 11v10M8 21h8M8.500 14a5 5 0 010-7M15.500 14a5 5 0 000-7M6 16.500a8.500 8.500 0 010-12M18 16.500a8.500 8.500 0 000-12"/><circle cx="12" cy="10.500" r="1.300"/>', post: '<path d="M4 21V9l8-5 8 5v12zM9 21v-6h6v6"/>',
+  lock: '<path d="M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 017 0v3"/>', perk: '<path d="M12 20V6M5.500 12L12 5.500l6.500 6.500M7 20h10"/>',
+};
+// The track: points needed, bit in s.open, picture, name, what it does. Bits 8 to 15 are perks 24 to 31, named in perks.js.
+const perkGift = (at, p, name, what) => ({ at, bit: p - 16, get art() { return UPI[p] || UI2.perk; }, get name() { return PERK[p]?.[0] || name; }, get what() { return PERK[p]?.[1] || what; }, kind: 'Upgrade' });
+const GIFTS = [
+  { at: 5, bit: 0, art: UI2.cryo, name: 'Cryo sprayer', what: 'A gun that freezes the crowd in front of it.', kind: 'Gun' },
+  perkGift(35, 29, 'Shatter', 'Cold bodies burst and hurt the ones beside them.'),
+  { at: 75, bit: 2, art: STRIKES[4][2], name: 'Napalm run', what: 'A strike that leaves a strip of ground burning for 8 seconds.', kind: 'Strike' },
+  { at: 125, bit: 4, art: UI2.quarry, name: 'Quarry', what: '60% more scrap, but no floodlights.', kind: 'Starting post' },
+  perkGift(185, 25, 'Burning strikes', 'Strikes leave the ground on fire.'),
+  { at: 250, bit: 1, art: UI2.rocket, name: 'Rocket battery', what: 'A gun that throws salvos of rockets into the crowd.', kind: 'Gun' },
+  perkGift(325, 28, 'Rigged to blow', 'Buildings blow up on the horde when they fall.'),
+  { at: 410, bit: 3, art: STRIKES[5][2], name: 'Decoy flare', what: 'A strike that draws the horde to one spot, then blows up.', kind: 'Strike' },
+  { at: 500, bit: 5, art: UI2.fuel, name: 'Fuel depot', what: 'Four flamethrowers and more power, but it burns down easily.', kind: 'Starting post' },
+  perkGift(600, 30, 'Wildfire', 'Fire jumps from body to body.'), perkGift(710, 27, 'Spare current', 'Power left over makes guns stronger.'),
+  { at: 830, bit: 6, art: UI2.radio, name: 'Radio hill', what: 'Strikes are cheaper and faster, but walls hold half as much.', kind: 'Starting post' },
+  perkGift(960, 26, 'Backs to the wall', 'Guns hit harder when the command post is in danger.'), perkGift(1100, 31, 'Big game', 'More damage to brutes, armoured zombies and bosses.'), perkGift(1250, 24, 'Second chance', 'The command post gets back up once, at half health.'),
+];
+
+// ── The purse ───────────────────────────────────────────────────────────────
+// pts: all points ever. seen: how many the player has been shown. save: the run behind the dawn save.
+// Every run keeps the most it was ever worth, and only what goes beyond that is paid. So a run played on from a dawn save, by a retry or after a reload, is never paid twice.
+const whole = v => Number.isFinite(+v) ? clamp(Math.floor(+v), 0, 1e6) : 0;
+const purse = (() => { const u = store.get('unlocks'), o = u && typeof u === 'object' ? u : {}, r = o.save && typeof o.save === 'object' ? { id: String(o.save.id), paid: whole(o.save.paid) } : null, pts = whole(o.pts); return { pts, seen: Math.min(pts, whole(o.seen)), save: r }; })();
+const keepPurse = () => store.set('unlocks', purse);
+let tour = null; // The run being played: { id, paid, boss }.
+const opened = (at = purse.pts) => GIFTS.reduce((b, g) => b | (g.at <= at ? 1 << g.bit : 0), 0), nextGift = (at = purse.pts) => GIFTS.find(g => g.at > at), giftBetween = (a, b) => GIFTS.filter(g => g.at > a && g.at <= b);
+const postOpen = p => !p || !!(opened() >> (p + 3) & 1);
+function runWorth(end) {
+  const k = DIFFS[S[67]]?.[2] ?? 1;
+  if (S[16]) return S[17] < 60 && !end ? 0 : Math.round((5 + S[17] / 12 + S[14] / 8000) * k);
+  const held = Math.max(0, S[8] - 1); if (!held && !end) return 0;
+  const bosses = Math.floor(held / 5) + (tour.boss === S[8] ? 1 : 0);
+  return Math.max(5, Math.round((8 + held * 10 + Math.max(0, held - 10) * 5 + bosses * 25 + (held >= 10 ? 40 : 0) + S[14] / 1000) * k));
+}
+function payRun(end) {
+  if (!playing || !tour) return; S = [...pack(7)[1].subarray(0, 122)]; const w = runWorth(end), more = w - tour.paid; if (!(more > 0)) return;
+  tour.paid = w; const was = purse.pts; purse.pts = whole(was + more); keepPurse(); game.open = opened(); return giftBetween(was, purse.pts);
+}
+MORE.begin.push((mode, resumed) => { tour = mode ? { id: 'siege', paid: 0 } : resumed && purse.save ? purse.save : { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), paid: 0 }; if (resumed && purse.save !== tour) { purse.save = tour; keepPurse(); } bestWas = { ...reached(S[67], mode) }; });
+MORE.event.push((t, x, z, v) => {
+  if (t === 19) tour.boss = S[8];
+  else if (t === 15) { keepBest(); }
+  else if (t === 16) { purse.save = tour; keepBest(); const l = payRun(); keepPurse(); if (l?.length) whenCalm(`${listed(l.map(g => g.name))} unlocked for your next run`, 4.5); if (S[89]) whenCalm(`Tonight: ${PLANS[S[89]][0].toLowerCase()}. ${PLANS[S[89]][1]}`, 6); }
+  else if (t === 31) lure = { x, z, till: S[17] + v };
+});
+// A closed tab loses nothing either.
+addEventListener('visibilitychange', () => { if (document.hidden && playing && !ended) { keepBest(); payRun(); } });
+// Said once the dawn card is gone and no sheet covers the field.
+function whenCalm(text, secs) { const id = tour?.id, go = () => { if (!playing || ended || tour?.id !== id) return; paused || topSheet() || !$('#card').hidden ? setTimeout(go, 500) : toast(text, false, secs); }; setTimeout(go, 2300); }
+const PLANS = ['', ['One column', 'All of them come from a single side, fast.'], ['Runners', 'Half the horde is running.'], ['Two waves', 'The second half comes after a pause.'], ['From everywhere', 'Seven sides at once.'], ['Heavy night', 'Many armoured zombies and brutes.']];
+
+// The ring a decoy draws from, while it burns.
+let lure = null; MORE.over.push(F => { if (lure && S[17] < lure.till) F.rings.push({ x: lure.x, z: lure.z, r: 45, c: [1.3, .75, .25, .22 + .2 * Math.sin(time * 6) ** 2] }); });
+
+// ── Best results, by difficulty ─────────────────────────────────────────────
+// best.n: nights reached, best.w: ten nights held, best.s: siege seconds and kills. The old single results were made on normal.
+let bestWas = {};
+function reached(d, siege) { const b = best; if (siege) { const s = b.s?.[d] || (d === 1 && !b.s && b.siege ? [b.siege, b.kills || 0] : [0, 0]); return { secs: s[0], kills: s[1] }; } return { night: b.n?.[d] ?? (d === 1 && !b.n ? b.night || 0 : 0), won: !!(b.w?.[d] ?? (d === 1 && !b.n && b.night >= 10)) }; }
+function keepBest(won) {
+  if (!playing || !(S[16] || S[8] > 1 || S[9])) return; const d = S[67], all = f => [0, 1, 2, 3].map(f);
+  if (S[16]) { const s = all(i => { const r = reached(i, 1); return [r.secs, r.kills]; }); if (S[17] > s[d][0]) s[d] = [S[17], S[14]]; best.s = s; best.siege = Math.max(best.siege || 0, S[17]); if (best.siege === S[17]) best.kills = S[14]; }
+  else { const n = all(i => reached(i).night), w = all(i => reached(i).won); n[d] = Math.max(n[d], won ? 10 : S[8]); w[d] ||= !!won || S[8] > 10; best.n = n; best.w = w; best.night = Math.max(best.night || 0, n[d]); }
+  store.set('best', best);
+}
+const bestLine = d => { const r = reached(d); return !r.night ? '' : r.won ? (r.night > 10 ? `Best: night ${r.night}` : 'All ten held') : `Best: night ${r.night}`; };
+
+// ── New game: difficulty and starting post ──────────────────────────────────
+{ const s = store.get('setup') || {}; game.diff = [0, 1, 2, 3].includes(s.diff) ? s.diff : 1; game.open = opened(); game.post = POSTS[s.post] && postOpen(s.post) ? s.post : 0; }
+function setup(k, v) { game[k] = v; store.set('setup', { diff: game.diff, post: game.post }); }
+function newGame() { drawNew(); show('new', '#newDiff .on'); }
+function drawNew(note) {
+  const d = DIFFS[game.diff], b = [bestLine(game.diff), reached(game.diff, 1).secs ? `Siege: ${clock(reached(game.diff, 1).secs)}` : ''].filter(Boolean).join('. ');
+  $('#newBody').innerHTML = `<div class="seg" id="newDiff">${DIFFS.map((q, i) => `<button data-d="${i}" class="${i === game.diff ? 'on' : ''}">${q[0]}</button>`).join('')}</div><p class="dl"><span>${d[1]}</span><b>${d[2] === 1 ? '' : `${d[2]}\u00d7 points`}</b><em>${b}</em></p>
+    <div id="newPost">${POSTS.map((q, i) => { const o = postOpen(i), g = GIFTS.find(e => e.bit === i + 3); return `<button data-p="${i}" class="${i === game.post ? 'on' : ''} ${o ? '' : 'shut'}">${svg(o ? [UI2.post, UI2.quarry, UI2.fuel, UI2.radio][i] : UI2.lock)}<b>${q[0]}</b>${o ? `<small>${q[1]}</small><small class="${i ? 'cost' : ''}">${i ? q[2] : ''}</small>` : `<small>${q[1]}</small><small class="at">At ${fmt(g.at)} points</small>`}</button>`; }).join('')}</div><p class="hint">${note || 'The starting post is for the ten nights. A siege always starts in the fortress.'}</p>`;
+}
+$('#new').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.d) { setup('diff', +b.dataset.d); Sound.play('tap'); drawNew(); hold($('#newDiff .on')); drawTitle(1); } else if (b.dataset.p) { const p = +b.dataset.p; if (!postOpen(p)) { Sound.play('no'); drawNew(`${POSTS[p][0]} opens at ${fmt(GIFTS.find(g => g.bit === p + 3).at)} points. You have ${fmt(purse.pts)}.`); } else { setup('post', p); Sound.play('tap'); drawNew(); drawTitle(1); } hold($(`#newPost [data-p="${p}"]`)); } else if (b.dataset.n) { $('#new').hidden = true; startNew(+b.dataset.n); } };
+
+// ── The track ───────────────────────────────────────────────────────────────
+const giftSpan = v => { const n = nextGift(v), from = GIFTS.filter(g => g.at <= v).pop()?.at || 0; return n ? (v - from) / (n.at - from) : 1; }, toNext = v => { const n = nextGift(v); return n ? `Next: ${n.name}, ${fmt(n.at - v)} to go` : 'Everything is unlocked'; };
+function unlocks() {
+  const from = purse.seen; $('#unlBody').innerHTML = GIFTS.map(g => `<button class="${g.at <= purse.pts ? 'got' : ''} ${g.at > from && g.at <= purse.pts ? 'new' : ''} ${g === nextGift() ? 'next' : ''}"><span class="art">${svg(g.art)}</span><span class="txt"><i>${g.kind}</i><b>${g.name}</b><small>${g.what}</small></span><em>${g.at <= purse.pts ? svg(ICO.tick) : fmt(g.at)}</em></button>`).join('');
+  show('unl', nextGift() ? '#unlBody .next' : '#unlBody button'); $('#unl').scrollTop = 0; fillBar($('#unl .earn'), from); drawTitle(1);
+}
+// The strip with the bar: it runs from what the player had last seen to what they have now, and names each reward as the bar passes it.
+const earnBar = () => '<div class="earn"><p><b></b><span></span></p><div class="bar"><i></i></div><div class="won"></div></div>';
+let earnT = 0;
+function fillBar(e, from = purse.seen) {
+  if (!e) return; cancelAnimationFrame(earnT); const to = purse.pts, gain = to - from, [n, t] = e.querySelector('p').children, bar = e.querySelector('i'), box = e.querySelector('.won'), l = giftBetween(from, to); box.innerHTML = ''; e.classList.toggle('some', gain > 0); purse.seen = to; keepPurse(); let done = 0; const t0 = performance.now(), len = gain && !still ? Math.min(2600, 900 + gain * 12 + l.length * 260) : 0;
+  const at = v => { n.textContent = gain ? `+${fmt(v - from)} ${v - from === 1 ? 'point' : 'points'}` : `${fmt(to)} points`; t.textContent = (gain ? `${fmt(v)} in all. ` : '') + toNext(Math.floor(v)); bar.style.transform = `scaleX(${giftSpan(v).toFixed(3)})`; while (l[done] && l[done].at <= v) { if (!done) box.innerHTML = '<small>Unlocked</small>'; box.insertAdjacentHTML('beforeend', `<span>${svg(l[done].art)}<b>${l[done].name}</b></span>`); done++; Sound.play('ready'); } };
+  const run = () => { if (!e.isConnected) return; const u = len ? clamp((performance.now() - t0 - 350) / len, 0, 1) : 1; at(from + gain * (1 - (1 - u) ** 2)); if (u < 1) earnT = requestAnimationFrame(run); }; run();
+}
+function dropUnlocks() { Object.assign(purse, { pts: 0, seen: 0, save: null }); store.set('unlocks', null); store.set('setup', null); game.open = 0; game.post = 0; game.diff = 1; }
+
+// ── How to play: the horde, and getting stronger ────────────────────────────
+const FOES = [['Runner', 'Weak but fast. They arrive first.', 2, '<path d="M9 20l3-6 4 2 2 4M12 14l1-6-5 1-2 3M13 8l4 3 3-1M4 16h3M3 19h4"/><circle cx="14.500" cy="4.500" r="2"/>'], ['Bloater', 'Bursts into gas that eats buildings. Kill it far out.', 3, '<circle cx="12" cy="13" r="7"/><path d="M12 6V3M9.500 12h.01M14.500 12h.01M5 7L3.500 5M19 7l1.500-2"/>'], ['Brute', 'Slow, huge and hard on walls.', 4, '<path d="M4 21v-6c0-4 3-6 8-6s8 2 8 6v6M8 21v-5M16 21v-5"/><circle cx="12" cy="5.500" r="2.500"/>'], ['Spitter', 'Stands back and spits acid over the wall.', 4, '<path d="M4 9a4 4 0 118 0c0 2-1.500 3-4 3S4 11 4 9zM12 9c4-1 7 2 7.500 6M19.500 18.500c-1 0-1.800.8-1.800 1.500h3.600c0-.7-.8-1.500-1.800-1.500zM14 13l1 2M8 12v6"/>'], ['Climber', 'Goes over the wall. Keep a gun or two inside.', 5, '<path d="M4 21V9h7v12M4 13h7M4 17h7M11 9c2 0 3-1 4-3M15 6l3 3M15 6l1-3M18 9v5"/>'], ['Screamer', 'Its scream makes everyone near it run.', 6, '<path d="M4 10v4l5 1 5 4V5L9 9zM17 9a4 4 0 010 6M19.500 6.500a8 8 0 010 11"/>'], ['Armoured', 'Bullets hardly hurt it. Use cannons, mortars and strikes.', 7, '<path d="M12 3l7 3v6c0 5-3 7.500-7 9-4-1.500-7-4-7-9V6zM8 10h8M8 13h8"/>'], ['Butcher', 'A boss, on nights 5, 15 and 25.', 5, '<path d="M4 4h12v7c0 1.500-1 2-2.500 2H4zM16 6h5M7 13v7"/>'], ['Colossus', 'The biggest boss, on nights 10, 20 and 30.', 10, '<path d="M5 21v-9l3-4h8l3 4v9M9 21v-6h6v6M5 13H3v4M19 13h2v4"/><circle cx="12" cy="4.500" r="2"/>']];
+const GROW = [[UI2.perk, 'Pick an upgrade at dawn', 'Three are on offer after every night. You keep one for the rest of the run.'], [10, 'Raise your guns', 'Tap a gun, then Raise. It hits harder, faster and farther, twice over.'], [16, 'Lay traps outside', 'Mines blow up once. Razor wire slows and cuts whoever walks through.'], [UI2.lock, 'Unlock more between runs', 'Every run earns points, lost ones too. Points open guns, strikes, upgrades and starting posts.'], [ICO.star, 'Choose how hard it is', 'Hard and nightmare are open from the start and pay more points.'], [ICO.night, 'Go past night ten', 'Keep playing after you win. Each night is worse, with a boss on every fifth.']];
+function drawMore(p, box) { // p 2 the horde, 3 getting stronger
+  const l = p === 2 ? FOES.map(([n, t, d, a]) => [a, n, t, `Night ${d}`]) : GROW; box.className = 'steps' + (p === 2 ? ' foes' : '');
+  box.innerHTML = l.map(([a, h, t, n]) => `<div class="step"><div class="pic">${typeof a === 'string' ? svg(a) : ''}</div><div><b>${h}${n ? `<i>${n}</i>` : ''}</b><p>${t}</p></div></div>`).join('');
+  l.forEach(([a], i) => { if (typeof a !== 'number' || !icons[a]) return; const c = document.createElement('canvas'); c.width = c.height = 288; c.getContext('2d').drawImage(icons[a], 0, 0); box.children[i].firstChild.append(c); });
+}

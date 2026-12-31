@@ -63,5 +63,26 @@
   ],
   "script": "lines.py",
   "steps": "get_voice.py <status.json> -> bake_voice.py -> check_voice.py; match_voice.py compares a transcription with the script"
+ },
+ "v2_cmd_boss": {
+  "generation_id": "UOgEqgNgzqQXu3eRUYoS",
+  "voice_id": "z6IL64JEh0CBzgxqqwsE",
+  "voice": "Marina Parrish - Calm & Friendly",
+  "model": "eleven_v4",
+  "prompt": "[calm] [serious] Something big is coming tonight. They call it the Butcher. Bullets won't stop it. [long pause] The Butcher's out there. Get cannons and mortars on that side. [long pause] Scouts saw the Colossus heading our way. No wall will hold it. Save your strikes. [long pause] It's the Colossus tonight. It throws wreckage at our guns. Hit it far out. [long pause] [warmly] You've earned something extra. Take your pick. [long pause] Three offers on the table. Choose one. [long pause] New gear just came in. It's yours from now on. [long pause] You earned that one. It'll be here next time, too."
+ },
+ "v2_wall_boss": {
+  "generation_id": "7vHzH9H78hQjpF1lUT1W",
+  "voice_id": "qQ6yw8h6WDUGtFoZPHRq",
+  "voice": "Jacob L. - Military & Tactical Commander",
+  "model": "eleven_v4",
+  "prompt": "[shouting] [urgent] It's the Butcher! It's coming for the wall! [long pause] Eyes on the Butcher! Hit it with something heavy! [long pause] Colossus! It's taller than the trees! [long pause] There it is, the Colossus! Everything on it, now! [long pause] [relieved] [shouting] It's down! The big one's down! [long pause] That's a kill! Did you feel it fall? [long pause] [tense] [urgent] Spitter out there. That acid eats the walls. [long pause] Yellow suit, spitting acid. Drop it! [long pause] Climbers! They're coming over the wall! [long pause] They're climbing it! Watch the inside! [long pause] Screamer! Kill it before the rest go wild! [long pause] That scream's setting them off. Find it! [long pause] Riot gear in the crowd. Bullets just bounce off. [long pause] Armoured ones coming. Use the heavy stuff."
+ },
+ "v2_strike_new": {
+  "generation_id": "5nDAlMDjUP2FpNjgyoJk",
+  "voice_id": "EaCGZNIZYoLgxVzmLOPI",
+  "voice": "David - Airline Captain",
+  "model": "eleven_v4",
+  "prompt": "[cool] [clipped] Napalm's away. That'll burn a while. [long pause] Fire on your line. Stay clear of it. [long pause] Flare's out. Watch them turn. [long pause] Decoy's down. That'll draw them off."
  }
 }

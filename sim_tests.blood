@@ -88,6 +88,214 @@ test "the siege runs a minute without a trap" {
     assert s.kills > 500
 }
 
+/// A bare field with the starting base, no wave, and one body of a kind at a place.
+fn lone(t: u8, x: f32, z: f32) -> Sim {
+    let s = fresh(0)
+    spawn(mut s, t, x, z)
+    s.zseed[0] = 0.5
+    // More are still to come, so nobody counts as a straggler.
+    s.left = 1000
+    s
+}
+
+test "a spitter stops short of a gun and eats it with acid, never a wall" {
+    let s = lone(SPITTER, 128.0, 74.0)
+    s.zhp[0] = 90000.0
+    s.zwait[0] = 0.0
+    // The guns hold their fire, so that only the acid speaks.
+    s.crew = 0.0
+    let gun = (s.grid[cell_of(128.0, 106.0)] - 1).to_u64()
+    let flew = false
+    let burnt = false
+    for t: u64 in 0..900 {
+        tick(mut s)
+        if s.vn > 0 { flew = true }
+        if s.balive[gun] { assert std.f32.hypot(s.zx[0] - 128.0, s.zz[0] - 106.0) > 15.0 }
+        for g in 0..s.gn { if s.gk[g] == 2 && std.f32.hypot(s.ga[g * 5] - s.bx[gun], s.ga[g * 5 + 1] - s.bz[gun]) < 5.0 { burnt = true } }
+    }
+    assert flew && burnt
+    assert !s.balive[gun] || s.bhp[gun] < 600.0
+}
+
+test "a climber goes over the wall without breaking it and wire stops it" {
+    let s = lone(CLIMBER, 112.0, 94.0)
+    s.zhp[0] = 90000.0
+    let walls: u64 = 0
+    for b in 0..s.bn { if is_wall(s.bk[b].to_u64()) { walls += 1 } }
+    let up = false
+    let inside = false
+    for t: u64 in 0..600 {
+        tick(mut s)
+        if s.zn == 0 { break }
+        if s.zclimb[0] > 0.0 { up = true
+            // Guns find their targets on this grid, so it can be shot up there.
+            sort_crowd(mut s)
+            assert s.coarse[coarse_of(s.zx[0], s.zz[0])] > 0 }
+        if octo(s.zx[0] - MID, s.zz[0] - MID) < 26.0 { inside = true }
+    }
+    assert up && inside
+    let left: u64 = 0
+    for b in 0..s.bn { if s.balive[b] && is_wall(s.bk[b].to_u64()) { left += 1 } }
+    assert left == walls
+    // The same walk with wire all along the foot of the wall.
+    let w = lone(CLIMBER, 112.0, 94.0)
+    w.zhp[0] = 90000.0
+    for i: u64 in 0..24 { lay(mut w, WIRE, 100.0 + i.to_f32() * 2.0, 98.9) }
+    for t: u64 in 0..400 { tick(mut w)
+        for m in 0..w.mn { w.mhp[m] = 260.0 }
+        if w.zz[0] > 96.4 && w.zz[0] < 100.0 && w.zx[0] > 103.0 && w.zx[0] < 145.0 { assert w.zclimb[0] <= 0.0 } }
+}
+
+test "a scream makes the crowd around it furious for a while" {
+    let s = lone(SCREAMER, 128.0, 80.0)
+    s.zhp[0] = 90000.0
+    s.zwait[0] = 0.0
+    for i: u64 in 0..20 { spawn(mut s, WALKER, 120.0 + i.to_f32() * 0.8, 78.0) }
+    spawn(mut s, WALKER, 128.0, 50.0)
+    for i in 1..s.zn { s.zhp[i] = 90000.0 }
+    tick(mut s)
+    assert s.zgoal[0] == 1
+    let mad: u64 = 0
+    for i in 1..s.zn { if s.zrage[i] > 0.0 { mad += 1 } }
+    assert mad == s.zn - 2
+    for t: u64 in 0..45 { tick(mut s) }
+    assert s.zgoal[0] == 0
+}
+
+test "armour shrugs off small shot and not a blast" {
+    let s = lone(ARMORED, 60.0, 60.0)
+    let full = s.zhp[0]
+    hurt(mut s, 0, 40.0, 0.0, 0.0, 1.0)
+    let light = full - s.zhp[0]
+    smash(mut s, 0, 40.0, 0.0, 0.0, 1.0)
+    let heavy = full - light - s.zhp[0]
+    assert light < 12.0
+    assert heavy > 39.0
+}
+
+test "each special kind first comes on its own night, in numbers you notice" {
+    let s = fresh(0)
+    for d: u32 in 3..8 {
+        s.day = d
+        s.mix = mix_of(s)
+        let n: Vec<u64> = Vec.filled(10, 0)
+        for i in 0..wave_size(d) { n[roll_kind(mut s).to_u64()] += 1 }
+        for k: u64 in 4..8 {
+            if k > d.to_u64() { assert n[k] == 0 }
+            if k == d.to_u64() { assert n[k] > 2
+                assert n[k] < 200 }
+        }
+    }
+}
+
+test "a boss comes on night 5, shrugs off bullets, and the night waits for it" {
+    let s = fresh(0)
+    s.day = 5
+    plan_night(mut s)
+    assert s.boss_next == BUTCHER.to_u32() + 1
+    begin_night(mut s)
+    s.left = 0
+    tick(mut s)
+    assert s.boss == BUTCHER.to_u32() + 1
+    let i = s.boss_i
+    let full = s.zhp[i]
+    hurt(mut s, i, 1000.0, 0.0, 0.0, 0.0)
+    assert s.zhp[i] > full - 250.0
+    smash(mut s, i, 1000.0, 0.0, 0.0, 0.0)
+    assert s.zhp[i] < full - 1500.0
+    for t: u64 in 0..3000 { if s.boss != 0 { s.bhp[s.hq] = 5000.0
+        tick(mut s) } }
+    assert s.night
+}
+
+test "a falling boss pays, takes its raised fists back and lets the night end" {
+    let s = fresh(0)
+    s.day = 5
+    plan_night(mut s)
+    begin_night(mut s)
+    s.left = 0
+    tick(mut s)
+    let sup = s.sup
+    shell(mut s, 100.0, 100.0, 6.0, 430.0, 1.2, FISTS)
+    let i = s.boss_i
+    smash(mut s, i, 90000.0, 0.0, 0.0, 0.0)
+    assert s.boss == 0
+    assert s.sup >= sup + 400.0
+    for k in 0..s.sn { assert s.sh[k * 7 + 5] != FISTS }
+    for t: u64 in 0..900 { tick(mut s) }
+    assert !s.night
+    assert s.day == 6
+}
+
+test "the Colossus throws at the guns and roars twice on its way down" {
+    let s = fresh(0)
+    s.day = 10
+    plan_night(mut s)
+    begin_night(mut s)
+    s.left = 0
+    tick(mut s)
+    assert s.boss == COLOSSUS.to_u32() + 1
+    let threw = false
+    for t: u64 in 0..2400 {
+        tick(mut s)
+        s.bhp[s.hq] = 5000.0
+        for k in 0..s.sn { if s.sh[k * 7 + 5] == THROWN { threw = true } }
+    }
+    assert threw
+    s.zhp[s.boss_i] = s.boss_max * 0.2
+    for t: u64 in 0..200 { s.bhp[s.hq] = 5000.0
+        tick(mut s) }
+    assert s.boss_rage == 2
+}
+
+test "a decoy draws the horde off the base and napalm holds the ground" {
+    let s = fresh(0)
+    s.open = 12
+    s.sup = 2000.0
+    for i: u64 in 0..200 { spawn(mut s, WALKER, 160.0 + (i % 20).to_f32() * 0.4, 60.0 + (i / 20).to_f32() * 0.5) }
+    let n = s.zn
+    assert strike(mut s, 5, 186.0, 66.0, 0.0, 0.0) == 0
+    for t: u64 in 0..240 { tick(mut s) }
+    let near: u64 = 0
+    for i in 0..s.zn { if std.f32.hypot(s.zx[i] - 186.0, s.zz[i] - 66.0) < 12.0 { near += 1 } }
+    assert near * 2 > n
+    for t: u64 in 0..120 { tick(mut s) }
+    assert s.kills * 2 > n
+    assert strike(mut s, 4, 186.0, 66.0, 1.0, 0.0) == 0
+    for t: u64 in 0..90 { tick(mut s) }
+    assert s.gn > 5
+    for t: u64 in 0..300 { tick(mut s) }
+    assert s.gn == 0
+    s.open = 0
+    s.cool[4] = 0.0
+    assert strike(mut s, 4, 186.0, 66.0, 1.0, 0.0) == 2
+}
+
+test "every starting post opens standing, manned and powered" {
+    for p: u32 in 0..4 {
+        let s = Sim.new(20000)
+        s.post = p
+        new_game(mut s, 0, 7)
+        assert s.crew >= s.crew_used
+        assert s.power >= s.power_used
+        assert s.sup > 100.0
+        for t: u64 in 0..60 { tick(mut s) }
+        assert s.over == 0
+    }
+}
+
+test "nights past the tenth keep growing and never repeat a plan twice running" {
+    let last: u32 = 0
+    for d: u32 in 11..60 {
+        assert wave_size(d) >= wave_size(d - 1)
+        let p = night_plan(d)
+        assert p <= 5
+        if p != 0 { assert p != last
+            last = p }
+        if d % 5 == 0 { assert p == 0 && boss_for(d) != 0 }
+    }
+}
+
 test "mines wait for a crowd, and one blast does not empty the field" {
     let s = fresh(0)
     for i in 0..GG { s.rock[i] = 0 }
@@ -175,4 +383,128 @@ test "the two new guns are locked until earned, then freeze and shell the crowd"
         for i in 0..s.zn { if s.zcold[i] > 1.0 { cold += 1 } } }
     assert cold > 100
     assert s.scrap < scrap
+}
+
+// Perks.
+test "an offer holds three different perks, at most one of them plain, and never a locked one" {
+    let s = fresh(0)
+    s.day = 6
+    for n: u64 in 0..60 {
+        s.offer_open = false
+        offer_perks(mut s)
+        assert s.offer_open
+        assert s.offer[0] != s.offer[1] && s.offer[1] != s.offer[2] && s.offer[0] != s.offer[2]
+        let plain: u64 = 0
+        for i: u64 in 0..3 {
+            if s.offer[i] < 6 { plain += 1 }
+            assert s.offer[i] < 24
+            // No coil, no mortar and no cannon stands in the opening base.
+            assert s.offer[i].to_u64() != P_ARCS && s.offer[i].to_u64() != P_TWIN && s.offer[i].to_u64() != P_RAIL
+        }
+        assert plain <= 1
+    }
+}
+
+test "earned perks turn up, a pick can wait, and picks do not run out of bounds" {
+    let s = fresh(0)
+    s.open = 0xff00
+    let seen = false
+    for n: u64 in 0..200 {
+        s.offer_open = false
+        offer_perks(mut s)
+        for i: u64 in 0..3 { if s.offer[i] >= 24 { seen = true } }
+    }
+    assert seen
+    offer_perks(mut s)
+    offer_perks(mut s)
+    assert s.owed == 2
+    assert take_perk(mut s, 0) == 0
+    assert s.offer_open && s.owed == 1
+    let n: u64 = 0
+    while s.offer_open && n < 200 {
+        assert take_perk(mut s, n % 3) == 0
+        if !s.offer_open { offer_perks(mut s) }
+        n += 1
+    }
+    assert n > 25 && n < 200
+    for p in 0..PERKS { assert s.perk[p] <= perk_max(p) }
+}
+
+test "long arcs double a coil's draw and the watch rotation frees crew" {
+    let s = fresh(0)
+    let _ = raise(mut s, TESLA, 120.0, 118.0)
+    tally(mut s)
+    let p = s.power_used
+    let c = s.crew_used
+    s.perk[P_ARCS] = 1
+    s.perk[P_WATCH] = 1
+    tally(mut s)
+    assert s.power_used == p + 6.0
+    assert s.crew_used == c - 2.0
+}
+
+test "a second chance works once" {
+    let s = fresh(0)
+    s.perk[P_SECOND] = 1
+    bite(mut s, s.hq, 99999.0)
+    assert s.over == 0 && s.balive[s.hq] && s.bhp[s.hq] > 1000.0
+    bite(mut s, s.hq, 99999.0)
+    assert s.over == 1
+}
+
+test "masons put a fallen wall back at dawn" {
+    let s = fresh(0)
+    s.perk[P_MASONS] = 1
+    let _ = raise(mut s, REPAIR, 128.0, 112.0)
+    let w: u64 = 0
+    for b in 0..s.bn { if s.balive[b] && s.bk[b].to_u64() == WALL && std.f32.hypot(s.bx[b] - 128.0, s.bz[b] - 112.0) < 20.0 { w = b } }
+    let c = cell_of(s.bx[w], s.bz[w])
+    wreck(mut s, w)
+    assert s.grid[c] == 0
+    perk_dawn(mut s)
+    assert s.grid[c] != 0
+}
+
+test "scorched ground, live wire and spiked walls kill" {
+    let s = fresh(0)
+    s.perk[P_LIVEWIRE] = 1
+    s.power = 50.0
+    for i: u64 in 0..4 { assert lay(mut s, WIRE, 60.0 + i.to_f32() * 2.0, 60.0) }
+    tally(mut s)
+    assert wire_power(s) == 1.0
+    for i: u64 in 0..20 { spawn(mut s, WALKER, 61.0 + (i % 6).to_f32(), 61.0) }
+    for t: u64 in 0..90 { tick(mut s) }
+    assert s.kills > 3
+    let z = fresh(0)
+    z.perk[P_SPIKES] = 2
+    for i in 0..z.bn { if is_gun(z.bk[i].to_u64()) { clear_building(mut z, i) } }
+    for i: u64 in 0..30 { spawn(mut z, WALKER, 120.0 + (i % 15).to_f32(), 97.0) }
+    for t: u64 in 0..500 { tick(mut z) }
+    assert z.kills > 5
+}
+
+test "a save keeps perks, the open offer and the picks behind it" {
+    let s = fresh(0)
+    s.day = 5
+    s.perk[P_SPIKES] = 2
+    offer_perks(mut s)
+    offer_perks(mut s)
+    let buf: Vec<f32> = Vec.filled(12000, 0.0)
+    let n = save(s, mut buf)
+    let t = fresh(0)
+    assert load(mut t, buf[0..n]) == 0
+    assert t.perk[P_SPIKES] == 2 && t.offer_open && t.owed == 1 && t.offer[1] == s.offer[1]
+}
+
+test "a siege with every perk runs without a trap" {
+    let s = fresh(1)
+    for p in 0..PERKS { s.perk[p] = perk_max(p) }
+    s.sup = 90000.0
+    for i: u64 in 0..60 { let _ = lay(mut s, if i % 2 == 0 { WIRE } else { MINE }, 40.0 + i.to_f32() * 3.0, 58.0) }
+    tally(mut s)
+    for t: u64 in 0..1500 {
+        if t % 200 == 0 { for k: u64 in 0..4 { let _ = strike(mut s, k, 128.0, 60.0, 1.0, 0.0) } }
+        tick(mut s)
+    }
+    assert s.kills > 500
 }
