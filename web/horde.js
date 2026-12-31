@@ -68,7 +68,7 @@ void shine(vec3 n, vec3 w, float sh, float wet, vec3 l){ // Wet blood catches th
   o = vec4(c, 1.0); }`;
   // uKind: body, loops a second of gait A and B, height. uGait: share of gait B, is far, heavy walker.
   P.horde = prog(`${HEAD}
-void main(){ float look = iB.z, cold = step(512.0, look); look -= cold * 512.0; float over = step(256.0, look); look -= over * 256.0; float fury = step(128.0, look); look -= fury * 128.0; float stun = step(64.0, look); look -= stun * 64.0; float fire = step(32.0, look); look -= fire * 32.0; float bite = step(16.0, look); look -= bite * 16.0;
+void main(){ float look = mod(iB.z, 1024.0), cold = step(512.0, look); look -= cold * 512.0; float over = step(256.0, look); look -= over * 256.0; float fury = step(128.0, look); look -= fury * 128.0; float stun = step(64.0, look); look -= stun * 64.0; float fire = step(32.0, look); look -= fire * 32.0; float bite = step(16.0, look); look -= bite * 16.0;
   float seed = iB.y, h = fract(seed * 13.7), h2 = fract(seed * 29.3), h3 = fract(seed * 71.9), h4 = fract(seed * 101.3), h5 = fract(seed * 151.7), brute = step(2.5, uKind.x) * step(uKind.x, 3.5), bloat = step(3.5, uKind.x) * step(uKind.x, 4.5);
   float run = step(0.5, look) * step(look, 1.5), gB = uKind.x > 5.5 ? max(run, step(1.0 - uGait.x, h4)) : step(1.0 - uGait.x, h4), crawl = gB * uGait.z, high = step(0.55, h5) * (1.0 - brute); bite *= 1.0 - crawl;
   float t = uTime * (1.0 - stun) * (0.8 + seed * 0.4), n0 = bite > 0.5 ? ${AT}.0 : ${WK}.0, f = fract(t * (bite > 0.5 ? mix(1.5 + 0.4 * h, 1.0, brute) : gB > 0.5 ? uKind.z : uKind.y) + seed * 40.0) * n0, a = min(floor(f), n0 - 1.0), b = a + 1.0 < n0 ? a + 1.0 : 0.0; f -= a;

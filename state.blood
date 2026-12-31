@@ -47,6 +47,7 @@ pub const STRIKES: u64 = 6
 pub const PERKS: u64 = 32
 pub const MAXTRAP: u64 = 400
 pub const MAXZONE: u64 = 120
+pub const MAXSPIT: u64 = 90
 
 // Horde kinds.
 pub const WALKER: u8 = 0
@@ -272,6 +273,11 @@ pub struct Sim {
     pub flare_z: f32
     pub flare_t: f32
     pub flare_hit: f32
+    /// What a special body is after, plus 1: the building a spitter aims at or a climber runs for; 1 while a screamer screams.
+    pub zgoal: Vec<u32>
+    /// Acid in the air: from x, z, to x, z, seconds left, seconds in all.
+    pub vn: u64
+    pub va: Vec<f32>
 }
 
 pub fn Sim.new(cap: u64) -> Sim {
@@ -417,6 +423,9 @@ pub fn Sim.new(cap: u64) -> Sim {
         flare_z: 0.0
         flare_t: 0.0
         flare_hit: 0.0
+        zgoal: Vec.filled(cap, 0)
+        vn: 0
+        va: Vec.filled(MAXSPIT * 6, 0.0)
     }
 }
 

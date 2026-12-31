@@ -13,7 +13,7 @@ const fmt = n => Math.floor(n).toLocaleString('en-US'), clock = s => `${Math.flo
 const store = { get(k) { try { return JSON.parse(localStorage.getItem('floodlight-' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('floodlight-' + k, JSON.stringify(v)); } catch {} } };
 
 // ── The Blood module ────────────────────────────────────────────────────────
-const CAP = matchMedia('(pointer:coarse)').matches ? 26000 : 40000, SIZE = [CAP * 6, 30000, 42000, 4000, 600, 11200, 3600, 160, 1024, 6000, 14000, 2800, 200, 4096, 1600, 1400, 600];
+const CAP = matchMedia('(pointer:coarse)').matches ? 26000 : 40000, SIZE = [CAP * 6, 30000, 42000, 4000, 600, 11200, 3600, 160, 1024, 6000, 14000, 2800, 200, 4096, 1600, 1400, 600, 540];
 let X, H, ptr, view;
 const fail = t => { if ($('#fail').hidden) { $('#fail').hidden = false; $('#fail p').textContent = t; } throw new Error(t); };
 let mod; try { mod = new WebAssembly.Module(Uint8Array.from(atob(SIM_WASM), c => c.charCodeAt(0))); } catch (e) { fail('This browser blocked WebAssembly, which runs the simulation. Try a current Safari or Chrome.'); }
@@ -231,7 +231,7 @@ function loop(now) {
     if (!paused) day = clamp(day + (S[9] ? -dt : dt) / 6.5 * (playing ? Math.min(speed, 2) : 1), 0, 1); let hot = 0; for (let i = 0; i < 8; i++) hot = Math.max(hot, S[59+i]); red += ((playing && !ended ? hot && S[20] < .6 ? .35 + clamp((.6 - S[20]) / .45, 0, 1) * .65 : 0 : 0) - red) * Math.min(1, dt * 2);
     const F = { time, day: day * day * (3 - 2 * day), red: red * (.72 + .28 * Math.sin(time * 4)), at: [cam.x, cam.z], S, dt: paused ? 0 : dt * (playing ? speed : 1), playing }; gather(F); ribbons(F); overlays(F);
     if (jet) { jet.t += dt; const u = (jet.t - 1.9) * 95; F.jet = [jet.x + jet.dx * u, 26, jet.z + jet.dz * u, Math.atan2(jet.dz, jet.dx)]; if (jet.t > 4.4) jet = null; }
-    [F.nZ, F.horde] = pack(0); [F.nC, F.corpses] = pack(1); [F.nQ, F.puffs] = pack(2); [F.nTraps, F.traps] = pack(14); [F.nLevels, F.levels] = pack(15); [F.nZones, F.zones] = pack(16); if (playing) tell('over', F); R.frame(F);
+    [F.nZ, F.horde] = pack(0); [F.nC, F.corpses] = pack(1); [F.nQ, F.puffs] = pack(2); [F.nTraps, F.traps] = pack(14); [F.nLevels, F.levels] = pack(15); [F.nZones, F.zones] = pack(16); [F.nSpits, F.spits] = pack(17); F.lead = v[16] * DT; if (playing) tell('over', F); R.frame(F);
     if (playing) { if (frames % 6 === 0) { hud(); tell('hud'); } if (time - mapT > .2) { drawMap(); mapT = time; } drawMarks(); if (frames % 10 === 0 && !paused) { let hits = 0, steel = 0; for (let i = 0; i < bd[0]; i++) { const o = i * 8; if (bd[1][o+6] > 0 && Math.hypot(bd[1][o] - cam.x, bd[1][o+1] - cam.z) < cam.d * .7) { hits++; if (bd[1][o+2] === 9) steel++; } } if (!ended) Sound.mood({ steel: hits ? steel / hits : 0, wall: clamp(hits / 9, 0, 1) * clamp(75 / cam.d, .35, 1), crowd: clamp(Math.sqrt(F.nZ / 2600), 0, 1) * clamp(80 / cam.d, .4, 1), near: F.nZ, brutes: S[8] > 3, night: !!S[9], zoom: cam.d, S }); } }
     // Trade resolution for frame rate when the phone cannot keep up.
     // First the horde gets plainer models, then the world fewer pixels. A cut in pixels that does not speed things up is taken back: then something else holds the frame rate, such as a phone's power saving.
