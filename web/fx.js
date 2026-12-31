@@ -31,7 +31,7 @@ void main(){ vec2 p = vW.xz; vec4 t0 = texture(uGr, vec3(p / 11.0, 0.0), SHARP);
     float lip = r - 3.70; a *= 1.0 - smoothstep(0.42, 0.0, abs(lip - 0.24)) * 0.55; a += vec3(0.030,0.029,0.027) * smoothstep(0.14, 0.0, abs(lip + 0.12)); }
   // Frost lies in the hollows away from the town.
   float frost = smoothstep(0.54, 0.80, n1 * 0.62 + n4 * 0.36 + (1.0 - ht) * 0.13) * (1.0 - town * 0.85) * (1.0 - road * 0.55); a = mix(a, vec3(0.21,0.23,0.26) * (0.72 + 0.5 * n3), frost * mix(0.30, 0.08, uDay)); nn.xy *= 1.0 - frost * 0.35;
-  float lie = 0.0; if (uWx.y > 0.02) { lie = smoothstep(0.62, 0.92, uWx.y * 0.80 + n1 * 0.22 + n4 * 0.20 + (0.5 - ht) * 0.34 - tr * 0.24 - road * 0.10 - town * 0.13 * n3) * min(uWx.y * 1.4, 1.0); a = mix(a, vec3(0.36,0.40,0.47) * (0.72 + 0.36 * ht + 0.2 * n3), lie * 0.92); nn.xy *= 1.0 - lie * 0.55; }
+  float lie = 0.0; if (uWx.y > 0.02) { lie = smoothstep(0.62, 0.92, uWx.y * 0.80 + n1 * 0.22 + n4 * 0.20 + (0.5 - ht) * 0.34 - tr * 0.24 - road * 0.10 - mud * 0.20 - town * 0.13 * n3) * min(uWx.y * 1.4, 1.0); a = mix(a, vec3(0.36,0.40,0.47) * (0.50 + 0.62 * ht + 0.25 * n3) * (0.86 + 0.28 * n2), lie * 0.92); nn.xy *= 1.0 - lie * 0.25; }
   // Stains in layers. Burnt: an ashen rim, soot, a black heart. Blood: a thin rusty film, then pools that fill the hollows and shine.
   float hole = 1.0 - ht, bl = d.r * (0.50 + n3 * 0.5 + hole * 0.75), film = smoothstep(0.12, 0.34, bl), gore = smoothstep(0.36, 0.62, bl), bg = d.g * (0.55 + n2 * 0.5 + ht * 0.35), burn = smoothstep(0.12, 0.95, bg);
   a = mix(a, vec3(0.105,0.100,0.096) * (0.4 + t0.r), smoothstep(0.03, 0.12, bg) * (1.0 - burn) * 0.55); a = mix(a, vec3(0.011,0.010,0.010) * (0.5 + 1.4 * t0.r * t0.r), burn * 0.93);
