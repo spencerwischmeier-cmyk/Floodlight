@@ -287,6 +287,22 @@ body.pad #tabs .gl,body.pad #go .gl{display:block}
  #res{justify-self:start}
  #util{justify-self:end}
 }
+/* Upright phones: every card of a tab fits across, so nobody has to find out that the row slides. */
+@media(max-width:560px) and (orientation:portrait){
+ #items{gap:3px}
+ #items button{flex-basis:0;min-width:0;padding:4px 0 6px}
+ #items canvas{height:50px;margin-bottom:3px}
+ #items span,#items em{font-size:14px;line-height:16px}
+ #items em{gap:5px}
+ #items em i{gap:1px}
+ #items em .ic{width:12px;height:12px}
+ #items u{font-size:13px;line-height:15px}
+}
+@media(max-width:385px) and (orientation:portrait){
+ #items span,#items em{font-size:12.5px;letter-spacing:-.01em}
+ #items em{gap:3px}
+ #items em .ic{width:10px;height:10px}
+}
 @media(max-width:480px) and (orientation:portrait){
  #res{padding:0 8px}
  #res>div{grid-template-columns:16px minmax(0,1fr);column-gap:4px}
