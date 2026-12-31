@@ -1,92 +1,152 @@
 // The dead: walkers, runners, brutes, bloaters, corpses and gibs. Meshes, poses and colours come from tools/bake_horde.py.
 Art.want('horde', 'art/horde.webp');
-function Horde(C) {
-  const { gl, P, prog, buf, attach, sprite, dyn, up, common, view } = C, H = HORDE, raw = Art.bytes(ART_HORDE);
-  const iOff = H.v * 8, aOff = iOff + H.i * 2 + (8 - H.i * 2 % 8) % 8, ROWS = H.walk + H.atk + H.dead;
-  // Shared by the living and the fallen: read a posed vertex from the table, and pack light and fog so that the pixel only reads the atlas.
-  const HEAD = `layout(location=0) in vec4 aV; layout(location=4) in vec3 iA; layout(location=5) in vec3 iB; uniform highp usampler2D uAnim; uniform vec4 uKind; out vec2 vUV; out vec3 vL, vE;
-vec3 at(uvec4 q){ return vec3(q.xyz) * (8.0 / 65535.0) - 4.0; }
+// Works out the posed points of a baked crowd: art-horde.js and art-crew.js hold bones and weights, the shaders want one row of points per pose.
+// Table texture: 2048 wide, one column per vertex; vertices past 2048 go on to the next block of rows.
+function Rig(C, H, b64) {
+  const { gl } = C, raw = Art.bytes(b64), nb = 22 + H.x, up = [-1,0,1,2,3,4, 3,6,7,8,0,10,11,12, 3,14,15,16,0,18,19,20], v = H.v, R = H.r; let o = 0;
+  const take = (T, n) => { const a = new T(raw, o, n); o += n * T.BYTES_PER_ELEMENT; return a; };
+  const heads = take(Float32Array, H.b * 66), pos = take(Int16Array, v * 3), uv = take(Uint16Array, v * 2), idx = take(Uint16Array, H.i), q = [], hips = [];
+  for (let b = 0; b < H.b; b++) q.push([take(Int16Array, R * 88), H.x ? take(Int16Array, R * H.x * 7) : null]); for (let b = 0; b < H.b; b++) hips.push(take(Int16Array, R * 3));
+  const nr = take(Uint8Array, v * 2), sa = take(Uint8Array, v * 2), bo = take(Uint8Array, v * 3), we = take(Uint8Array, v * 3), W = 2048, pages = Math.ceil(v / W), out = new Uint16Array(W * pages * R * 4), M = new Float32Array(nb * 12), P = new Float32Array(66);
+  const N = new Float32Array(v * 3), V = new Float32Array(v * 3); for (let i = 0; i < v; i++) { const x = nr[i*2] / 127.5 - 1, z = nr[i*2+1] / 127.5 - 1; let a = x, c = z; const y = 1 - Math.abs(x) - Math.abs(z); if (y < 0) { a = (1 - Math.abs(z)) * (x < 0 ? -1 : 1); c = (1 - Math.abs(x)) * (z < 0 ? -1 : 1); } N[i*3] = a; N[i*3+1] = y; N[i*3+2] = c; for (let k = 0; k < 3; k++) V[i*3+k] = pos[i*3+k] / 8192; }
+  const turn = (m, a, k) => { let x = a[k], y = a[k+1], z = a[k+2], w = a[k+3]; const l = 1 / (Math.hypot(x, y, z, w) || 1); x *= l; y *= l; z *= l; w *= l; M[m] = 1-2*(y*y+z*z); M[m+1] = 2*(x*y-z*w); M[m+2] = 2*(x*z+y*w); M[m+4] = 2*(x*y+z*w); M[m+5] = 1-2*(x*x+z*z); M[m+6] = 2*(y*z-x*w); M[m+8] = 2*(x*z-y*w); M[m+9] = 2*(y*z+x*w); M[m+10] = 1-2*(x*x+y*y); };
+  for (let b = 0; b < H.b; b++) { const m = H.m[b], v0 = m[2], v1 = m[6] + m[7], h = heads.subarray(b * 66, b * 66 + 66), [bq, bx] = q[b];
+    for (let r = 0; r < R; r++) {
+      for (let j = 0; j < 22; j++) { const a = j * 12, k = up[j], c = k * 12; turn(a, bq, (r * 22 + j) * 4); for (let i = 0; i < 3; i++) { P[j*3+i] = k < 0 ? hips[b][r*3+i] / 8192 : P[k*3+i] + M[c+i*4] * (h[j*3] - h[k*3]) + M[c+i*4+1] * (h[j*3+1] - h[k*3+1]) + M[c+i*4+2] * (h[j*3+2] - h[k*3+2]); M[a+i*4+3] = P[j*3+i] - M[a+i*4] * h[j*3] - M[a+i*4+1] * h[j*3+1] - M[a+i*4+2] * h[j*3+2]; } }
+      for (let e = 0; e < H.x; e++) { const a = (22 + e) * 12, k = (r * H.x + e) * 7; if (bx[k] || bx[k+1] || bx[k+2] || bx[k+3]) turn(a, bx, k); else M.fill(0, a, a + 12); for (let i = 0; i < 3; i++) M[a+i*4+3] = bx[k+4+i] / 8192 || 0; }
+      for (let i = v0; i < v1; i++) { const x = V[i*3], y = V[i*3+1], z = V[i*3+2], nx = N[i*3], ny = N[i*3+1], nz = N[i*3+2]; let X = 0, Y = 0, Z = 0, A = 0, B = 0, D = 0;
+        for (let k = 0; k < 3; k++) { const w = we[i*3+k] / 255; if (!w) break; const a = bo[i*3+k] * 12; X += w * (M[a]*x + M[a+1]*y + M[a+2]*z + M[a+3]); Y += w * (M[a+4]*x + M[a+5]*y + M[a+6]*z + M[a+7]); Z += w * (M[a+8]*x + M[a+9]*y + M[a+10]*z + M[a+11]); A += w * (M[a]*nx + M[a+1]*ny + M[a+2]*nz); B += w * (M[a+4]*nx + M[a+5]*ny + M[a+6]*nz); D += w * (M[a+8]*nx + M[a+9]*ny + M[a+10]*nz); }
+        const l = 1 / (Math.abs(A) + Math.abs(B) + Math.abs(D) + 1e-6); A *= l; D *= l; if (B < 0) { const s = A; A = (1 - Math.abs(D)) * (A < 0 ? -1 : 1); D = (1 - Math.abs(s)) * (D < 0 ? -1 : 1); }
+        const t = (((i >> 11) * R + r) * W + (i & 2047)) * 4, c = u => u < 0 ? 0 : u > 65535 ? 65535 : u; out[t] = c((X + 5) * 6553.5 + .5); out[t+1] = c((Y + 5) * 6553.5 + .5); out[t+2] = c((Z + 5) * 6553.5 + .5); out[t+3] = Math.round((A * .5 + .5) * 255) | Math.round((D * .5 + .5) * 255) << 8; } } }
+  const uvs = new Uint16Array(v * 4); for (let i = 0; i < v; i++) { uvs[i*4] = uv[i*2]; uvs[i*4+1] = uv[i*2+1]; uvs[i*4+2] = sa[i*2] * 257; uvs[i*4+3] = sa[i*2+1] * 257; }
+  const near = [gl.NEAREST, gl.CLAMP_TO_EDGE], table = unit => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16UI, W, pages * R, 0, gl.RGBA_INTEGER, gl.UNSIGNED_SHORT, out);
+    for (const [k, f] of [[gl.TEXTURE_MIN_FILTER, near[0]], [gl.TEXTURE_MAG_FILTER, near[0]], [gl.TEXTURE_WRAP_S, near[1]], [gl.TEXTURE_WRAP_T, near[1]]]) gl.texParameteri(gl.TEXTURE_2D, k, f); return t; };
+  const atlas = (unit, img) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); if (img) gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, img); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([90, 90, 80, 255]));
+    gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
+  // Reads a posed vertex; at() and nrm() unpack it. moon1 is a single shadow lookup.
+  const GLSL = `uniform highp usampler2D uAnim;
+uvec4 pose(int r){ return texelFetch(uAnim, ivec2(gl_VertexID & 2047, (gl_VertexID >> 11) * ${R} + r), 0); }
+vec3 at(uvec4 q){ return vec3(q.xyz) * (10.0 / 65535.0) - 5.0; }
 vec3 nrm(uint w){ vec2 e = vec2(float(w & 255u), float(w >> 8u)) / 127.5 - 1.0; vec3 n = vec3(e.x, 1.0 - abs(e.x) - abs(e.y), e.y); if (n.y < 0.0) n.xz = (1.0 - abs(n.zx)) * vec2(n.x < 0.0 ? -1.0 : 1.0, n.z < 0.0 ? -1.0 : 1.0); return n; }
 float moon1(vec3 p){ vec3 q = (uSh * vec4(p, 1.0)).xyz * 0.5 + 0.5; q.z -= 0.0016; return textureLod(uShadow, q, 0.0); }
+`;
+  return { uvs, idx, table, atlas, GLSL };
+}
+
+function Horde(C) {
+  const { gl, P, prog, buf, attach, sprite, dyn, up, common, view } = C, H = HORDE, rig = Rig(C, H, ART_HORDE), NB = H.b;
+  // Rows of the pose table: gait A, gait B, clawing, reaching over the top, falling back, falling forward, broken.
+  const WK = H.walk, AT = H.atk, FL = H.fall, R_ATK = WK * 2, R_FALL = R_ATK + AT * 2, R_DEAD = R_FALL + FL * 2;
+  // Bodies: 0 jacket, 1 office, 2 hoodie, 3 brute, 4 bloater, 5 road worker, 6 soldier, 7 woman, 8 firefighter, 9 farmer, 10 doctor, 11 jogger.
+  const WALKERS = [0, 1, 5, 6, 7, 8, 9, 10, 11], RUNNERS = [2, 11, 2, 6, 7], SHARE = [.5, .12, .5, .4, .4, .5, 0, 0, .45, .45, .12, 0], fr = x => x - Math.floor(x);
+  const bodyOf = (kind, seed) => kind > 1 ? kind + 1 : kind ? RUNNERS[fr(seed * 57.3) * 5 | 0] : WALKERS[fr(seed * 57.3) * 9 | 0];
+  // Shared by the living and the fallen: pack light and fog so that the pixel only reads the atlas.
+  const HEAD = `layout(location=0) in vec4 aV; layout(location=4) in vec3 iA; layout(location=5) in vec3 iB; uniform vec4 uKind; uniform vec4 uGait; out vec2 vUV; out vec3 vL, vE, vS; out float vY;
+${rig.GLSL}
 const vec3 CLOTH[12] = vec3[12](vec3(2.6,1.8,1.15), vec3(2.2,2.2,2.2), vec3(3.0,1.15,0.95), vec3(2.9,2.45,1.5), vec3(1.2,1.65,2.4), vec3(1.65,1.9,1.1), vec3(1.0,1.0,1.05), vec3(3.8,3.6,3.2), vec3(1.9,1.35,1.0), vec3(1.3,1.35,1.3), vec3(2.0,1.35,1.45), vec3(2.4,2.1,1.7));
 vec3 dress(float m, float h, float h2, float h3){ // Shirt and trousers by hash, skin grey and green.
-  float low = step(fract((1.0 - aV.y) * 3.003), 0.47); vec3 c = CLOTH[int(fract(h * 3.7 + low * (0.37 + h2)) * 11.99)] * (0.8 + 0.4 * h3);
-  c = m < 1.5 ? c : m < 2.5 ? mix(vec3(0.5), c * 0.4, 0.75) : m < 3.5 ? vec3(1.22,1.2,1.05) * (0.85 + 0.35 * h) : vec3(0.62,0.66,0.50) * (0.75 + 0.4 * h);
-  vec3 s = mix(vec3(0.52,0.62,0.45), vec3(0.62,0.58,0.50), h2) * (0.75 + 0.4 * h3); return mix(c, m > 3.5 ? vec3(0.58,0.64,0.48) : m > 2.5 ? vec3(0.95,1.0,0.86) : s, aV.z); }
+  float low = step(fract(aV.y * 6.0235), 0.47); vec3 c = CLOTH[int(fract(h * 3.7 + low * (0.37 + h2)) * 11.99)] * (0.8 + 0.4 * h3), s = mix(vec3(0.62,0.74,0.54), vec3(0.74,0.70,0.60), h2) * (0.75 + 0.4 * h3);
+  if (m > 4.5) return mix(mix(vec3(1.0), c * 0.5, 0.45) * (0.82 + 0.5 * h), vec3(0.92,1.0,0.86) * (0.8 + 0.4 * h3), aV.z);
+  c = m < 1.5 ? c : m < 2.5 ? mix(vec3(0.6), c * 0.45, 0.75) : m < 3.5 ? vec3(0.92,0.94,0.90) * (0.8 + 0.35 * h) : vec3(0.80,0.85,0.64) * (0.75 + 0.4 * h);
+  return mix(c, m > 3.5 ? vec3(0.76,0.84,0.62) : m > 2.5 ? vec3(0.82,0.88,0.80) : s, aV.z); }
 void pack(vec3 c, vec3 e, vec3 w){ vec3 f = fog(vec3(0), w); float k = fog(vec3(1), w).g - f.g; vL = c * k; vE = e * k + f; }
-`, FRAG = `uniform sampler2D uAtlas; in vec2 vUV; in vec3 vL, vE; out vec4 o; void main(){ o = vec4(texture(uAtlas, vUV, -0.6).rgb * vL + vE, 1.0); }`;
-  // uKind: mesh 0-4, loops a second, is far, height for corpses.
+void shine(vec3 n, vec3 w, float sh, float wet){ // Wet blood catches the moon and the lamps; eyes throw lamp light back.
+  vec3 v = normalize(uEye - w), l = lamp(w + vec3(0, 1, 0)); float s = max(dot(n, normalize(v + L)), 0.0); s *= s; s *= s; s *= s; float g = 1.0 - max(dot(n, v), 0.0);
+  vS = (moonc() * s * sh * 0.35 + l * (0.10 + 0.55 * g * g)) * wet; vY = (0.55 + 3.4 * min(l.g, 0.8)) * (1.0 - uDay) * smoothstep(0.0, 0.5, dot(n, v)); }
+`, FRAG = `uniform sampler2D uAtlas; in vec2 vUV; in vec3 vL, vE, vS; in float vY; out vec4 o; void main(){ vec4 t = texture(uAtlas, vUV, -0.7); float y = smoothstep(0.38, 0.2, t.a); o = vec4(t.rgb * vL + vE + vS * (1.0 - t.a) * (1.0 - y) + vec3(1.0, 0.80, 0.45) * vY * y, 1.0); }`;
+  // uKind: body, loops a second of gait A and B, height. uGait: share of gait B, is far, heavy walker.
   P.horde = prog(`${HEAD}
-void main(){ float look = iB.z, stun = step(16.0, look); look -= stun * 16.0; float fire = step(8.0, look); look -= fire * 8.0; float bite = step(4.0, look);
-  float seed = iB.y, h = fract(seed * 13.7), h2 = fract(seed * 29.3), h3 = fract(seed * 71.9), brute = step(2.5, uKind.x) * step(uKind.x, 3.5), bloat = step(3.5, uKind.x);
-  float t = uTime * (1.0 - stun) * (0.85 + h2 * 0.3), n0 = bite > 0.5 ? ${H.atk}.0 : ${H.walk}.0, f = fract(t * (bite > 0.5 ? mix(1.7, 1.1, brute) : uKind.y) + seed * 40.0) * n0, a = min(floor(f), n0 - 1.0), b = a + 1.0 < n0 ? a + 1.0 : 0.0; f -= a;
-  int r0 = bite > 0.5 ? ${H.walk} : 0; uvec4 A = texelFetch(uAnim, ivec2(gl_VertexID, r0 + int(a)), 0), B = texelFetch(uAnim, ivec2(gl_VertexID, r0 + int(b)), 0);
+void main(){ float look = iB.z, stun = step(16.0, look); look -= stun * 16.0; float fire = step(8.0, look); look -= fire * 8.0; float bite = step(4.0, look); look -= bite * 4.0;
+  float seed = iB.y, h = fract(seed * 13.7), h2 = fract(seed * 29.3), h3 = fract(seed * 71.9), h4 = fract(seed * 101.3), h5 = fract(seed * 151.7), brute = step(2.5, uKind.x) * step(uKind.x, 3.5), bloat = step(3.5, uKind.x) * step(uKind.x, 4.5);
+  float run = step(0.5, look) * step(look, 1.5), gB = uKind.x > 5.5 ? max(run, step(1.0 - uGait.x, h4)) : step(1.0 - uGait.x, h4), crawl = gB * uGait.z, high = step(0.55, h5) * (1.0 - brute); bite *= 1.0 - crawl;
+  float t = uTime * (1.0 - stun) * (0.8 + seed * 0.4), n0 = bite > 0.5 ? ${AT}.0 : ${WK}.0, f = fract(t * (bite > 0.5 ? mix(1.5 + 0.4 * h, 1.0, brute) : gB > 0.5 ? uKind.z : uKind.y) + seed * 40.0) * n0, a = min(floor(f), n0 - 1.0), b = a + 1.0 < n0 ? a + 1.0 : 0.0; f -= a;
+  int r0 = bite > 0.5 ? ${R_ATK} + int(high) * ${AT} : int(gB) * ${WK}; uvec4 A = pose(r0 + int(a)), B = pose(r0 + int(b));
   vec3 p = mix(at(A), at(B), f), n = normalize(mix(nrm(A.w), nrm(B.w), f)); float up1 = clamp(p.y / uKind.w, 0.0, 1.0);
-  float tall = 0.9 + 0.22 * h3; p *= tall; p.xz *= 0.94 + 0.16 * h2; p.x += sin(t * 2.1 + seed * 50.0) * 0.05 * p.y * (1.0 - bite);
+  float tall = 0.92 + 0.17 * h3; p *= tall; p.xz *= 0.95 + 0.13 * h2; p.x += sin(t * 2.1 + seed * 50.0) * 0.04 * p.y * (1.0 - bite);
+  float puffy = (up1 - 0.56) * 6.5; p.xz *= 1.0 + bloat * exp(-puffy * puffy) * (0.05 + 0.05 * sin(uTime * 2.3 + seed * 30.0));
+  // At the wall: lean in, and a few scramble up over the others.
+  float climb = bite * step(0.84, h5) * (1.0 - brute) * (1.0 - bloat) * smoothstep(-0.2, 0.7, sin(uTime * 0.55 + seed * 70.0)); p.z += bite * (0.10 + 0.22 * up1 + 0.35 * climb) * (1.0 - 0.5 * brute); p.y += climb * (0.55 + 0.35 * h2 + 0.08 * sin(uTime * 7.0 + seed * 50.0));
   p.xz += stun * sin(uTime * vec2(71.0, 83.0) + seed * 90.0 + p.y * 9.0) * 0.045 * up1;
   float q = (h - 0.5) * 0.5 + sin(uTime * 0.7 + seed * 60.0) * 0.12; vec2 d = vec2(iA.z, iB.x); d = vec2(d.x * cos(q) + d.y * sin(q), d.y * cos(q) - d.x * sin(q));
   vec3 w = vec3(p.x * d.y + p.z * d.x + iA.x, p.y, -p.x * d.x + p.z * d.y + iA.y); n = vec3(n.x * d.y + n.z * d.x, n.y, -n.x * d.x + n.z * d.y);
   float sh = moon1(vec3(iA.x, 0.9, iA.y)), rim = 1.0 - max(dot(n, normalize(uEye - w)), 0.0); rim *= rim;
-  vec3 c = lit(vec3(1), n, w, sh) * (mix(1.6, 0.85, uDay) + mix(2.0, 0.6, uDay) * rim) + rim * vec3(0.20,0.27,0.42) * (0.45 + 0.55 * sh) * max(n.y + 0.45, 0.0) * (1.0 - uDay);
+  vec3 c = lit(vec3(1), n, w, sh) * (mix(1.7, 0.95, uDay) + mix(2.0, 0.6, uDay) * rim) + rim * vec3(0.20,0.27,0.42) * (0.45 + 0.55 * sh) * max(n.y + 0.45, 0.0) * (1.0 - uDay);
   vec3 tint = dress(uKind.x, h, h2, h3);
   c *= tint * mix(0.35, 1.0, aV.w) * (0.62 + 0.38 * smoothstep(0.0, 0.55, up1)) * mix(1.0, 0.22, fire);
   float fl = 0.5 + 0.5 * sin(uTime * 17.0 + seed * 60.0 - p.y * 9.0 + p.x * 15.0) * sin(uTime * 9.0 + p.z * 17.0 - p.y * 5.0 + seed * 20.0);
-  vec3 e = fire * vec3(1.15,0.30,0.04) * fl * fl * fl * (0.15 + 0.85 * up1) * (0.35 + rim) + stun * vec3(0.05,0.17,0.40) * step(0.55, fract(uTime * 13.0 + seed * 9.0 + p.y * 0.7)) * (0.08 + 0.8 * rim) + bloat * vec3(0.006,0.009,0.002) * (0.6 + 0.4 * sin(uTime * 3.0 + seed * 30.0)) * smoothstep(0.3, 0.55, up1) * smoothstep(0.85, 0.6, up1);
-  vUV = aV.xy; pack(c, e, w); gl_Position = uVP * vec4(w, 1.0); }`, FRAG);
+  vec3 e = fire * vec3(1.15,0.30,0.04) * fl * fl * fl * (0.15 + 0.85 * up1) * (0.35 + rim) + stun * vec3(0.05,0.17,0.40) * step(0.55, fract(uTime * 13.0 + seed * 9.0 + p.y * 0.7)) * (0.08 + 0.8 * rim) + bloat * vec3(0.006,0.009,0.002) * (0.6 + 0.4 * sin(uTime * 2.3 + seed * 30.0)) * smoothstep(0.3, 0.55, up1) * smoothstep(0.85, 0.6, up1);
+  vUV = aV.xy; vS = vec3(0.0); vY = 0.0; if (uGait.y < 0.5) shine(n, w, sh, 1.0); pack(c, e, w); gl_Position = uVP * vec4(w, 1.0); }`, FRAG);
+  // The fallen. iC: seed of the living body, the way it faced, progress of the fall (plus 2 when it goes forward), how much it tumbles.
   P.corpse = prog(`${HEAD}
-void main(){ float h = fract(iB.x * 3.17 + iA.x * 0.37), h2 = fract(iB.x * 7.31 + iA.z * 0.53), h3 = fract(iB.x * 13.7), c = cos(iB.y), s = sin(iB.y);
-  int k = s > 0.0 ? 1 + int(h * 1.99) : int(h * 2.99); k = s > 0.0 ? k : k == 0 ? 0 : k == 1 ? 3 : 2; uvec4 A = texelFetch(uAnim, ivec2(gl_VertexID, ${H.walk + H.atk} + k), 0); // face up, face down, curled on the side, twisted
-  float S = uKind.w / 1.75, mid = uKind.w * 0.5; vec3 p = at(A), n = nrm(A.w); p.y -= mid; p *= 0.92 + 0.18 * h2; p = vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c); n = vec3(n.x, n.y * c - n.z * s, n.y * s + n.z * c);
-  p.y *= mix(0.85, 1.0, abs(c)); float c2 = cos(iB.x), s2 = sin(iB.x); vec3 w = vec3(p.x * c2 + p.z * s2, p.y, -p.x * s2 + p.z * c2) + iA + vec3(0, abs(c) * mid + (1.0 - abs(c)) * (k == 2 ? 0.19 : 0.13) * S, 0); w.y = max(w.y, 0.03); n = vec3(n.x * c2 + n.z * s2, n.y, -n.x * s2 + n.z * c2);
-  float rim = 1.0 - max(dot(n, normalize(uEye - w)), 0.0); rim *= rim; vec3 tint = dress(uKind.x, h2, h, h3) * mix(vec3(1), vec3(0.60,0.27,0.22), 0.7 * smoothstep(0.45, 0.95, fract(h * 5.0 + aV.y * 9.0 + aV.x * 5.0)));
-  vUV = aV.xy; pack(lit(vec3(1), n, w, moon1(vec3(iA.x, 0.9, iA.z))) * tint * (mix(1.3, 0.68, uDay) + 0.9 * rim) * mix(0.62, 1.0, aV.w), vec3(0), w); gl_Position = uVP * vec4(w, 1.0); }`, FRAG);
-  P.gib = prog(`layout(location=0) in vec3 aP; layout(location=4) in vec3 iA; layout(location=5) in vec3 iB; out vec2 vUV; out vec3 vL, vE;
+layout(location=6) in vec4 iC;
+void main(){ float seed = iC.x, h = fract(seed * 13.7), h2 = fract(seed * 29.3), h3 = fract(seed * 71.9), wide = 0.95 + 0.13 * h2, tall = 0.92 + 0.17 * h3, fw = step(1.5, iC.z), g = iC.z - 2.0 * fw; vec3 w = vec3(0), n = vec3(0, 1, 0);
+  if (iC.w < 1.0) { float f = min(g, 0.9999) * ${FL - 1}.0, a = floor(f); f -= a; int r = ${R_FALL} + int(fw) * ${FL} + int(a); uvec4 A = pose(r), B = pose(r + 1); vec3 p = mix(at(A), at(B), f) * tall; p.xz *= wide; n = mix(nrm(A.w), nrm(B.w), f);
+    float c = cos(iC.y), s = sin(iC.y); w = vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c); n = vec3(n.x * c + n.z * s, n.y, -n.x * s + n.z * c); }
+  if (iC.w > 0.0) { float c = cos(iB.y), s = sin(iB.y), hk = fract(iB.x * 3.17 + iA.x * 0.37); int k = s > 0.0 ? 1 + int(hk * 1.99) : int(hk * 2.99); k = s > 0.0 ? k : k == 0 ? 0 : k == 1 ? 3 : 2; uvec4 A = pose(${R_DEAD} + k); // face up, face down, curled on the side, twisted
+    float S = uKind.w / 1.75, mid = uKind.w * 0.5; vec3 p = at(A), m = nrm(A.w); p.y -= mid; p *= tall; p = vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c); m = vec3(m.x, m.y * c - m.z * s, m.y * s + m.z * c);
+    p.y *= mix(0.85, 1.0, abs(c)); float c2 = cos(iB.x), s2 = sin(iB.x); vec3 q = vec3(p.x * c2 + p.z * s2, p.y, -p.x * s2 + p.z * c2) + vec3(0, abs(c) * mid + (1.0 - abs(c)) * (k == 2 ? 0.19 : 0.13) * S, 0); w = mix(w, q, iC.w); n = mix(n, vec3(m.x * c2 + m.z * s2, m.y, -m.x * s2 + m.z * c2), iC.w); }
+  n = normalize(n + vec3(0, 0.001, 0)); w += iA; w.y = max(w.y, 0.03);
+  float sh = moon1(vec3(iA.x, 0.9, iA.z)), rim = 1.0 - max(dot(n, normalize(uEye - w)), 0.0); rim *= rim; vec3 tint = dress(uKind.x, h, h2, h3) * mix(vec3(1), vec3(0.50,0.20,0.16), 0.75 * min(g + iC.w, 1.0) * smoothstep(0.45, 0.95, fract(h * 5.0 + aV.y * 9.0 + aV.x * 5.0)));
+  vUV = aV.xy; vS = vec3(0.0); vY = 0.0; if (uGait.y < 0.5) { shine(n, w, sh, 1.3); vY = 0.0; } pack(lit(vec3(1), n, w, sh) * tint * (mix(1.4, 0.78, uDay) + 0.9 * rim) * mix(0.55, 1.0, aV.w), vec3(0), w); gl_Position = uVP * vec4(w, 1.0); }`, FRAG);
+  P.gib = prog(`layout(location=0) in vec3 aP; layout(location=4) in vec3 iA; layout(location=5) in vec3 iB; out vec2 vUV; out vec3 vL, vE, vS; out float vY;
 void main(){ float h = fract(iB.x * 3.17 + iA.x * 0.37), h2 = fract(iB.x * 9.7); vec3 p = aP * vec3(0.05 + 0.05 * h, 0.04 + 0.03 * h2, 0.07 + 0.10 * h2), n = normalize(aP); float c = cos(iB.y), s = sin(iB.y); p = vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c); n = vec3(n.x, n.y * c - n.z * s, n.y * s + n.z * c);
   float c2 = cos(iB.x), s2 = sin(iB.x); vec3 w = vec3(p.x * c2 + p.z * s2, p.y, -p.x * s2 + p.z * c2) + iA + vec3(0, 0.04, 0); n = vec3(n.x * c2 + n.z * s2, n.y, -n.x * s2 + n.z * c2);
-  vUV = vec2(0.75, 0.17) + aP.xz * 0.09 + (h - 0.5) * 0.12; vec3 f = fog(vec3(0), w); float k = fog(vec3(1), w).g - f.g; vL = lit(vec3(1), n, w, 0.8) * k * vec3(0.60,0.42,0.38); vE = f; gl_Position = uVP * vec4(w, 1.0); }`, FRAG);
-  // Soft shadow under each body, stretched away from the moon.
-  P.blob = prog(`layout(location=0) in vec2 aP; layout(location=4) in vec3 iA; layout(location=5) in vec3 iB; out vec2 vP; out float vS;
+  vUV = vec2(0.5, 0.9985) + vec2(aP.x * 0.2 + h - 0.5, aP.z * 0.001); vS = vec3(0); vY = 0.0; vec3 f = fog(vec3(0), w); float k = fog(vec3(1), w).g - f.g; vL = lit(vec3(1), n, w, 0.8) * k * vec3(0.60,0.42,0.38); vE = f; gl_Position = uVP * vec4(w, 1.0); }`, FRAG);
+  // Soft shadow under each body, stretched away from the moon. For the fallen it slides from the feet to under the body.
+  P.blob = prog(`layout(location=0) in vec2 aP; layout(location=4) in vec3 iA; layout(location=5) in vec3 iB; layout(location=6) in vec4 iC; out vec2 vP; out float vS;
 uniform float uDead; void main(){ float k = mod(iB.z, 4.0), s = k > 1.5 && k < 2.5 ? 2.1 : k > 2.5 ? 1.35 : 1.0; if (uDead > 0.5 && iB.z > 7.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
-  vec2 a = uDead > 0.5 ? vec2(sin(iB.x), cos(iB.x)) : vec2(0.7071, -0.7071), q = uDead > 0.5 ? aP * vec2(1.0, 0.62) * s : aP * vec2(0.78, 0.40) * s + vec2(0.42 * s, 0), g = uDead > 0.5 ? iA.xz : iA.xy; vec3 w = vec3(g.x + q.x * a.x - q.y * a.y, 0.05, g.y + q.x * a.y + q.y * a.x); vP = aP; vS = uDead > 0.5 ? 0.6 * exp(-iA.y * 1.5) : 0.62; gl_Position = uVP * vec4(w, 1.0); }`, `in vec2 vP; in float vS; out vec4 o; void main(){ float d = max(0.0, 1.0 - dot(vP, vP)); o = vec4(0, 0, 0, vS * d * (1.0 - 0.45 * smoothstep(-0.4, 1.0, vP.x))); }`);
+  float fw = step(1.5, iC.z), g = (iC.z - 2.0 * fw); g *= g; vec2 a = vec2(0.7071, -0.7071), q = aP * vec2(0.78, 0.40) * s + vec2(0.42 * s, 0), o = iA.xy;
+  if (uDead > 0.5) { vec2 u = vec2(sin(iC.y), cos(iC.y)); o = iA.xz + u * (fw * 1.25 - 0.85) * s * g * (1.0 - iC.w); a = iC.w > 0.5 ? vec2(sin(iB.x), cos(iB.x)) : u; q = aP * mix(vec2(0.5, 0.45), vec2(1.05, 0.58), max(g, iC.w)) * s; }
+  vec3 w = vec3(o.x + q.x * a.x - q.y * a.y, 0.05, o.y + q.x * a.y + q.y * a.x); vP = aP; vS = uDead > 0.5 ? 0.62 * exp(-iA.y * 1.5) : 0.62; gl_Position = uVP * vec4(w, 1.0); }`, `in vec2 vP; in float vS; out vec4 o; void main(){ float d = max(0.0, 1.0 - dot(vP, vP)); o = vec4(0, 0, 0, vS * d * (1.0 - 0.45 * smoothstep(-0.4, 1.0, vP.x))); }`);
 
   // One vertex buffer and one index buffer hold every mesh. gl_VertexID finds the column in the pose table.
-  const uvs = new Uint16Array(raw, 0, H.v * 4), idx = new Uint16Array(raw, iOff, H.i); for (let i = 1; i < uvs.length; i += 4) uvs[i] = 65535 - uvs[i];
-  const I = { z: dyn(), c: dyn() }, SZ = [3, 3], vb = buf(uvs); gl.bindVertexArray(null); const ib = gl.createBuffer();
-  const body = inst => { const v = gl.createVertexArray(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.UNSIGNED_SHORT, true, 8, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); attach(inst, SZ); return v; };
-  const vZ = body(I.z); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW); const vC = body(I.c), vB = sprite(I.z, SZ), vD = sprite(I.c, SZ);
+  const I = { z: dyn(), c: dyn() }, SZ = [3, 3], SC = [3, 3, 4], vb = buf(rig.uvs); gl.bindVertexArray(null); const ib = gl.createBuffer();
+  const body = (inst, sz) => { const v = gl.createVertexArray(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.UNSIGNED_SHORT, true, 8, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); attach(inst, sz); return v; };
+  const vZ = body(I.z, SZ); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, rig.idx, gl.STATIC_DRAW); const vC = body(I.c, SC), vB = sprite(I.z, SZ), vD = sprite(I.c, SC);
   const vG = gl.createVertexArray(), gd = [], cv = i => [0, 1, 2].map(a => (i >> a & 1 ? 1 : -1) * (.62 + .38 * Math.sin(i * 5.3 + a * 2.1)));
   for (const f of ['1375', '0462', '2673', '0154', '4576', '0231']) for (const i of [0, 1, 2, 0, 2, 3]) gd.push(...cv(+f[i]));
-  gl.bindVertexArray(vG); buf(new Float32Array(gd)); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); attach(I.c, SZ);
-  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
-  const anim = gl.createTexture(); gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, anim); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16UI, H.v, ROWS, 0, gl.RGBA_INTEGER, gl.UNSIGNED_SHORT, new Uint16Array(raw, aOff, H.v * ROWS * 4));
-  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
-  const atlas = gl.createTexture(); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, atlas);
-  if (Art.img.horde) gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, Art.img.horde); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([90, 90, 80, 255]));
-  gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.activeTexture(gl.TEXTURE0);
+  gl.bindVertexArray(vG); buf(new Float32Array(gd)); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); attach(I.c, SC);
+  const anim = rig.table(8), atlas = rig.atlas(5, Art.img.horde); gl.activeTexture(gl.TEXTURE0);
 
-  // Mesh, loops a second and height for: walker, office walker, runner, brute, bloater.
-  const RATE = [1.45, 1.35, 2.2, .72, 1.3], TALL = [1.75, 1.75, 1.72, 3.7, 2.0];
-  let cap = 0, zs, cs, key; const cnt = new Int32Array(11), at = new Int32Array(11), stats = { near: 0, far: 0, tris: 0 }; let R2 = 9025;
-  const room = n => { if (n <= cap) return; cap = Math.max(n, 4096, cap * 2); zs = new Float32Array(cap * 6); cs = new Float32Array(cap * 6); key = new Uint8Array(cap); };
+  const NK = NB * 2 + 1, CS = 10; // groups: near and far of each body, then gibs. Floats per corpse.
+  let cap = 0, zs, cs, key, nPrev = 0, clock = 0; const cnt = new Int32Array(NK), at = new Int32Array(NK), stats = { near: 0, far: 0, tris: 0 }; let R2 = 9025;
+  const room = n => { if (n <= cap) return; cap = Math.max(n, 4096, cap * 2); zs = new Float32Array(cap * 6); cs = new Float32Array(Math.min(cap, 6000) * CS); key = new Uint8Array(cap); next = new Int32Array(cap); nPrev = 0; };
   // Counting sort: groups instances by key so that each group is one draw.
-  function group(src, n, dst) { let s = 0; for (let b = 0; b < 11; b++) { at[b] = s; s += cnt[b]; } for (let i = 0, o = 0; i < n; i++, o += 6) { let q = at[key[i]]++ * 6; dst[q++] = src[o]; dst[q++] = src[o+1]; dst[q++] = src[o+2]; dst[q++] = src[o+3]; dst[q++] = src[o+4]; dst[q] = src[o+5]; } for (let b = 0; b < 11; b++) at[b] -= cnt[b]; }
-  function point(first) { const o = first * 24; gl.vertexAttribPointer(4, 3, gl.FLOAT, false, 24, o); gl.vertexAttribPointer(5, 3, gl.FLOAT, false, 24, o + 12); }
-  function bodies(u, inst, stride) { gl.uniform1i(u.uAtlas, 5); gl.uniform1i(u.uAnim, 8); gl.bindBuffer(gl.ARRAY_BUFFER, inst);
-    for (let l = 0; l < stride; l++) for (let m = 0; m < 5; m++) { const b = m * stride + l, n = cnt[b]; if (!n) continue; const g = H.m[m * 2 + (stride === 1 ? 1 : l)]; point(at[b]); gl.uniform4f(u.uKind, m, RATE[m], l, TALL[m]); gl.drawElementsInstanced(gl.TRIANGLES, g[1], gl.UNSIGNED_SHORT, g[0] * 2, n); stats.tris += g[1] / 3 * n; } }
+  const starts = () => { let s = 0; for (let b = 0; b < NK; b++) { at[b] = s; s += cnt[b]; } }, back = () => { for (let b = 0; b < NK; b++) at[b] -= cnt[b]; };
+  function group(src, n, dst) { starts(); for (let i = 0, o = 0; i < n; i++, o += 6) { let q = at[key[i]]++ * 6; dst[q++] = src[o]; dst[q++] = src[o+1]; dst[q++] = src[o+2]; dst[q++] = src[o+3]; dst[q++] = src[o+4]; dst[q] = src[o+5]; } back(); }
+  // What we remember of each corpse, found again by its heading, which never changes and is as good as unique.
+  const MEM = 16384, mK = new Uint32Array(MEM), mSeen = new Float32Array(MEM).fill(-99), mBorn = new Float32Array(MEM), mSeed = new Float32Array(MEM), mFace = new Float32Array(MEM), mFw = new Uint8Array(MEM), mThrow = new Float32Array(MEM), slot = new Int32Array(6000), bits = new Uint32Array(1), flt = new Float32Array(bits.buffer);
+  function find(yaw) { flt[0] = yaw; const k = bits[0] || 1; let i = Math.imul(k, 2654435761) >>> 18, free = -1; for (let j = 0; j < 16; j++, i = i + 1 & MEM - 1) { if (mK[i] === k && mSeen[i] > clock - 17) { mSeen[i] = clock; return i; } if (free < 0 && mSeen[i] < clock - 17) free = i; } if (free < 0) free = i; mK[free] = k; mSeen[free] = clock; return -1 - free; }
+  // Who stood where a new corpse appears: last frame's horde on a coarse grid, built only when someone died.
+  const cell = new Int32Array(16384); let next, gridded = false; const cellOf = (x, z) => (z >> 1 & 127) * 128 + (x >> 1 & 127);
+  function whoDied(kind, x, z) {
+    if (!gridded) { gridded = true; cell.fill(-1); for (let i = 0; i < nPrev; i++) { const c = cellOf(zs[i*6], zs[i*6+1]); next[i] = cell[c]; cell[c] = i; } }
+    let best = -1, bd = 1.7; for (let dz = -2; dz < 3; dz += 2) for (let dx = -2; dx < 3; dx += 2) for (let i = cell[cellOf(x + dx, z + dz)]; i >= 0; i = next[i]) { const l = zs[i*6+5]; if (l < 0 || (l & 3) !== kind) continue; const d = (zs[i*6] - x) ** 2 + (zs[i*6+1] - z) ** 2; if (d < bd) { bd = d; best = i; } } return best; }
+  function meet(m, c, o) { // First sight of a corpse: take over the body, the heading and the way it falls.
+    const x = c[o], y = c[o+1], z = c[o+2], yaw = c[o+3], rot = c[o+4], kind = c[o+5], quarter = Math.abs(Math.cos(rot)), old = y <= 0 && quarter < .002, i = old ? -1 : whoDied(kind, x, z); let seed = fr(Math.abs(yaw) * 917.31), face = Math.atan2(128 - x, 128 - z), bite = false;
+    if (i >= 0) { const p = i * 6; seed = zs[p+4]; bite = (zs[p+5] & 4) > 0; const q = (fr(seed * 13.7) - .5) * .5 + Math.sin(lastTime * .7 + seed * 60) * .12; face = Math.atan2(zs[p+2], zs[p+3]) + q; zs[p+5] = -1; }
+    const b = bodyOf(kind, seed), crawl = (b === 1 || b === 10) && fr(seed * 101.3) >= 1 - SHARE[b], along = Math.cos(yaw - face); mSeed[m] = seed; mFace[m] = face; mFw[m] = crawl || along > .3 || (!bite && along > -.97 && fr(seed * 211.7) < .4) ? 1 : 0; mBorn[m] = old ? -99 : clock - Math.min(rot, 2) * .22 - (crawl ? .75 : 0); mThrow[m] = old && fr(seed * 7) < .5 ? -99 : 0; }
+  function point(first, st) { const o = first * st * 4; gl.vertexAttribPointer(4, 3, gl.FLOAT, false, st * 4, o); gl.vertexAttribPointer(5, 3, gl.FLOAT, false, st * 4, o + 12); if (st > 6) gl.vertexAttribPointer(6, 4, gl.FLOAT, false, st * 4, o + 24); }
+  function bodies(u, inst, st) { gl.uniform1i(u.uAtlas, 5); gl.uniform1i(u.uAnim, 8); gl.bindBuffer(gl.ARRAY_BUFFER, inst);
+    for (let l = 0; l < 2; l++) for (let m = 0; m < NB; m++) { const b = m * 2 + l, n = cnt[b]; if (!n) continue; const g = H.m[m], a = l * 4; point(at[b], st); gl.uniform4f(u.uKind, m, H.rate[m][0], H.rate[m][1], H.tall[m]); gl.uniform4f(u.uGait, SHARE[m], l, m === 1 || m === 10 ? 1 : 0, 0); gl.drawElementsInstanced(gl.TRIANGLES, g[a+1], gl.UNSIGNED_SHORT, g[a] * 2, n); stats.tris += g[a+1] / 3 * n; } }
+  let lastTime = 0;
   function draw(F) {
-    const nZ = F.nZ, nC = F.nC; stats.tris = 0; if (!nZ && !nC) return; room(Math.max(nZ, nC)); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, atlas); gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, anim);
-    if (nZ) { const d = F.horde, e = view.cam.e, y2 = e[1] * e[1]; cnt.fill(0); let near = 0;
-      for (let i = 0, o = 0; i < nZ; i++, o += 6) { const k = d[o+5] & 3, x = d[o] - e[0], z = d[o+1] - e[2], q = x * x + z * z + y2 < R2 ? 0 : 1, s = d[o+4] * 57; const b = (k ? k + 1 : s - Math.floor(s) < .5 ? 0 : 1) * 2 + q; near += 1 - q; key[i] = b; cnt[b]++; }
+    const nZ = F.nZ, nC = Math.min(F.nC, 6000), e = view.cam.e, y2 = e[1] * e[1]; clock += F.dt || 0; stats.tris = 0; if (!nZ && !nC) { nPrev = 0; return; } room(Math.max(nZ, nC)); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, atlas); gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, anim);
+    if (nC) { const d = F.corpses; cnt.fill(0); gridded = false; const close = Math.min(R2, 1600); // Before the horde: it still needs last frame's bodies.
+      for (let i = 0, o = 0; i < nC; i++, o += 6) { const k = d[o+5]; if (k > 7.5) { key[i] = NK - 1; cnt[NK-1]++; continue; } let m = find(d[o+3]); if (m < 0) { m = -1 - m; meet(m, d, o); } if (d[o+1] > .62 && !mThrow[m]) mThrow[m] = clock; slot[i] = m; const x = d[o] - e[0], z = d[o+2] - e[2], b = bodyOf(k, mSeed[m]) * 2 + (x * x + z * z + y2 < close ? 0 : 1); key[i] = b; cnt[b]++; }
+      starts(); for (let i = 0, o = 0; i < nC; i++, o += 6) { let q = at[key[i]]++ * CS; const g = key[i] === NK - 1, m = slot[i]; for (let j = 0; j < 6; j++) cs[q+j] = d[o+j]; if (g) { cs[q+6] = cs[q+7] = cs[q+8] = 0; cs[q+9] = 1; continue; }
+        const t = Math.min(1, (clock - mBorn[m]) / (d[o+5] === 2 ? 1.7 : mFw[m] ? 1.25 : 1.05)); cs[q+6] = mSeed[m]; cs[q+7] = mFace[m]; cs[q+8] = t + mFw[m] * 2; cs[q+9] = mThrow[m] ? Math.min(1, (clock - mThrow[m]) * 7) : 0; }
+      back(); up(I.c, cs, nC * CS); let u = common(P.corpse, F); gl.bindVertexArray(vC); bodies(u, I.c, CS);
+      if (cnt[NK-1]) { u = common(P.gib, F); gl.uniform1i(u.uAtlas, 5); gl.bindVertexArray(vG); gl.bindBuffer(gl.ARRAY_BUFFER, I.c); point(at[NK-1], CS); gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, cnt[NK-1]); } }
+    if (nZ) { const d = F.horde; cnt.fill(0); let near = 0;
+      for (let i = 0, o = 0; i < nZ; i++, o += 6) { const k = d[o+5] & 3, x = d[o] - e[0], z = d[o+1] - e[2], q = x * x + z * z + y2 < R2 ? 0 : 1; let s = d[o+4] * 57.3; s -= Math.floor(s); const b = (k > 1 ? k + 1 : k ? RUNNERS[s * 5 | 0] : WALKERS[s * 9 | 0]) * 2 + q; near += 1 - q; key[i] = b; cnt[b]++; }
       group(d, nZ, zs); up(I.z, zs, nZ * 6); stats.near = near; stats.far = nZ - near;
       // Only the closest bodies get the fine mesh; the radius follows the crowd.
       const most = nZ > 9000 ? 1000 : 1600; if (near > most) R2 *= Math.max(.5, most / near); else if (near < most * .8) R2 = Math.min(R2 * 1.03 + 1, 9025);
-      const u = common(P.horde, F); gl.bindVertexArray(vZ); bodies(u, I.z, 2); }
-    if (nC) { const d = F.corpses; cnt.fill(0); for (let i = 0, o = 0; i < nC; i++, o += 6) { const k = d[o+5], b = k > 7.5 ? 10 : k > .5 ? k + 1 : i & 1; key[i] = b; cnt[b]++; }
-      group(d, nC, cs); up(I.c, cs, nC * 6); let u = common(P.corpse, F); gl.bindVertexArray(vC); bodies(u, I.c, 1);
-      if (cnt[10]) { u = common(P.gib, F); gl.uniform1i(u.uAtlas, 5); gl.bindVertexArray(vG); gl.bindBuffer(gl.ARRAY_BUFFER, I.c); point(at[10]); gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, cnt[10]); } }
-    gl.activeTexture(gl.TEXTURE0);
+      const u = common(P.horde, F); gl.bindVertexArray(vZ); bodies(u, I.z, 6); }
+    nPrev = nZ; lastTime = F.time; gl.activeTexture(gl.TEXTURE0);
   }
   // Ground shadows. Call after the ground is drawn, before the see-through effects.
   function shade(F) { if (!F.nZ && !F.nC) return; const u = common(P.blob, F); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE); [[F.nZ, vB], [F.nC, vD]].forEach(([n, v], i) => { if (n) { gl.uniform1f(u.uDead, i); gl.bindVertexArray(v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); } }); gl.depthMask(true); gl.disable(gl.BLEND); }
-  return { draw, shade, stats };
+  return { draw, shade, stats, reset() { mSeen.fill(-99); clock = 0; nPrev = 0; } };
 }
