@@ -1,52 +1,64 @@
-/* Perks: three on offer at dawn, one to keep, and the ones already kept. */
-#lab{--catch:#ff9d6b}
-#lab .plate{width:min(600px,100%)}
-#lab.offer .plate{width:min(900px,100%)}
-#lab.offer .plate::before{content:"";position:absolute;left:0;right:15px;top:0;height:5px;border-radius:3px 0 0 0;background:repeating-linear-gradient(135deg,var(--sodium) 0 9px,#1b1a10 9px 18px)}
+/* Perks: three on offer at dawn, one to keep, and the rack of those already kept. */
+.f-guns{--fam:var(--t-guns);--fr:url(../art/ui/f-guns.webp)}.f-fire{--fam:var(--t-fire);--fr:url(../art/ui/f-fire.webp)}.f-volt{--fam:var(--t-volt);--fr:url(../art/ui/f-volt.webp)}
+.f-base{--fam:var(--t-base);--fr:url(../art/ui/f-base.webp)}.f-loot{--fam:var(--t-loot);--fr:url(../art/ui/f-loot.webp)}.f-dare{--fam:var(--t-dare);--fr:url(../art/ui/f-dare.webp)}
+.emb{display:block;overflow:visible}
+.emb .bk{fill:var(--fam)}.emb .in{opacity:.9}
+.emb .lip{fill:none;stroke:#000a;stroke-width:1.6}
+.emb g g{stroke-linecap:round;stroke-linejoin:round;stroke-width:1.9;fill:none}
+.emb .sh{stroke:#000;stroke-width:3.4;opacity:.75}.emb .fi{fill:var(--fam);opacity:.42}.emb .ln{stroke:#fff6de}
+
+/* The offer stands free over the dark: three plates, no sheet around them. */
+#lab.offer{background:#050706e6}
+#lab.offer>.plate{width:min(860px,100%);padding:0;background:none;border:0;animation:none}
+#lab .plate{width:min(860px,100%)}
+#lab h2{white-space:nowrap}
+#labWhen{font-size:calc(17px*var(--k));white-space:nowrap}
 #labTabs{margin-left:auto}
 #labTabs[hidden]{display:none}
-#labTabs+#labX{margin-left:0}
-#labTabs[hidden]+#labX{margin-left:auto}
-#labFoot{margin:10px 0 0;font-size:calc(15px*var(--k))}
+#labTabs+#labX{margin-left:0}#labTabs[hidden]+#labX{margin-left:auto}
+#lab .foot,#labFoot{margin:10px 0 0;font-size:calc(15px*var(--k));text-align:center;color:#c9ccba}
 #labFoot:empty{display:none}
-#ups{display:grid;gap:9px}
+#ups{display:grid;gap:10px}
 
-/* A card on offer: a stencilled plate with the picture on top, what it does, and the catch in a warmer, darker field. */
-.pickme{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:stretch;text-align:left;border-radius:3px;background:linear-gradient(#263024,#1c231b 62%);box-shadow:inset 0 1px #55634f,inset 0 0 0 1px #2f392d;transition:transform .14s,box-shadow .14s,background .14s}
-.pickme .art{position:relative;display:grid;place-items:center;height:84px;margin:0;background:radial-gradient(64% 90% at 50% 46%,#57471c,#2a2915 58%,#171b13);box-shadow:inset 0 -1px #0009,0 1px #ffffff0d}
-.pickme .art .ic{width:58px;height:58px;stroke-width:1.5;color:var(--sodium);filter:drop-shadow(0 0 9px #ffb43c70)}
-.pickme kbd{display:none!important;position:absolute;left:8px;top:8px}
+/* A card: a frame of painted steel, a face washed in the family's colour, the emblem on dark glass, the name on its plate, one line that says the gain, the catch at the foot. */
+.pickme{position:relative;display:flex;flex-direction:column;align-items:stretch;text-align:center;border:9px solid #0000;border-image:var(--fr) 34/17px;background:linear-gradient(color-mix(in srgb,var(--fam) 46%,#0b0d0a),color-mix(in srgb,var(--fam) 25%,#0b0d0a) 70%) padding-box;color:var(--ink)}
+.pickme .art{position:relative;display:grid;grid-template:100%/100%;place-items:center;padding:3px 0 15px;height:150px;background:conic-gradient(from -8deg at 50% 55%,#fff1 0 16deg,#0000 0 45deg,#fff1 0 61deg,#0000 0 90deg,#fff1 0 106deg,#0000 0 135deg,#fff1 0 151deg,#0000 0 180deg,#fff1 0 196deg,#0000 0 225deg,#fff1 0 241deg,#0000 0 270deg,#fff1 0 286deg,#0000 0 315deg,#fff1 0 331deg,#0000 0),radial-gradient(60% 75% at 50% 52%,color-mix(in srgb,var(--fam) 62%,#0000),#0000),#080b08;box-shadow:inset 0 3px 8px #000c,inset 0 0 0 1px #000;overflow:hidden}
+.pickme .emb{height:100%;width:auto;aspect-ratio:1}
+.pickme kbd{display:none!important;position:absolute;left:7px;top:7px}
 @media(hover:hover) and (pointer:fine){body:not(.pad) .pickme kbd{display:inline-grid!important}}
-.pickme b{padding:9px 12px 0;font-size:calc(22px*var(--k));line-height:1.05;font-weight:800}
-.pickme em{padding:4px 12px 10px;font-style:normal;font-size:calc(16.5px*var(--k));line-height:1.18;font-weight:600;color:#d9dbca;text-wrap:pretty}
-.pickme small{display:flex;align-items:center;gap:8px;padding:0 12px 10px;font-size:calc(14px*var(--k));font-weight:600;color:var(--dim)}
-.pickme .catch{margin-top:auto;padding:7px 12px 9px;font-size:calc(15px*var(--k));color:#ffc2a0;background:#33190f;box-shadow:inset 0 1px #6b3520}
-.pickme .catch strong{display:block;font-size:calc(13px*var(--k));line-height:1.1;font-weight:700;color:var(--catch)}
-@media(hover:hover){.pickme:hover{background:linear-gradient(#303c2d,#222b20 62%)}}
-.pickme:active{transform:scale(.975);background:linear-gradient(#3c4532,#2b331f 62%);box-shadow:inset 0 0 0 2px var(--sodium)}
-.pickme.sel,.pickme:focus-visible{box-shadow:inset 0 1px #55634f,0 0 26px #ffab2e45}
-#ups u{display:inline-flex;gap:3px;text-decoration:none}
-#ups u i{width:13px;height:8px;border-radius:1px;background:#0c100c;box-shadow:inset 0 0 0 1px #56624f}
-#ups u .f{background:var(--sodium);box-shadow:0 0 7px #ffb43c80}
-/* Kept: the card lights up and the other two go dark. */
-#ups.done .pickme{pointer-events:none;opacity:.28}
-#ups.done .took{opacity:1;box-shadow:inset 0 0 0 2px var(--sodium),0 0 40px #ffab2e80}
-.took::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,#ffd98a00 20%,#ffe5b0b8 48%,#ffd98a00 72%);animation:sweep .42s ease-out forwards;pointer-events:none}
-.took .art .ic{animation:pop .4s cubic-bezier(.2,1.6,.4,1)}
-@keyframes sweep{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
-@keyframes pop{0%{transform:scale(.8)}40%{transform:scale(1.2);filter:brightness(1.7)}}
+.pickme>b{position:relative;margin:-12px 8px 0;padding:3px 8px 4px;border-radius:2px;background:linear-gradient(#fff6,#fff0 45%,#0003),var(--fam);color:#15120a;font-size:calc(21px*var(--k));line-height:1.05;font-weight:800;box-shadow:inset 0 0 0 1px #0005,0 2px 0 #000a}
+.pickme .gain{padding:9px 10px 0;font-style:normal;font-size:calc(18px*var(--k));line-height:1.08;font-weight:700;text-wrap:balance}
+.pickme .gain strong{display:block;font-size:calc(43px*var(--k));line-height:.92;font-weight:800;color:color-mix(in srgb,var(--fam) 62%,#fff);text-shadow:0 2px 0 #0009}
+.pickme .plain{padding-top:16px;font-size:calc(23px*var(--k));line-height:1.02;font-weight:800;color:color-mix(in srgb,var(--fam) 40%,#fff)}
+.pickme small{padding:4px 10px 0;font-size:calc(14.5px*var(--k));line-height:1.15;font-weight:600;color:#e4e3d2;text-wrap:balance}
+.pickme .catch{display:grid;align-content:center;margin-top:auto;min-height:calc(46px*var(--k));padding:5px 9px 6px;font-style:normal;font-size:calc(15px*var(--k));line-height:1.12;font-weight:700;color:#ffd2b6;background:linear-gradient(#0000,#0003),#5a2415;box-shadow:inset 0 2px 0 #0008,inset 0 3px 0 #ffffff1c;text-wrap:balance}
+.pickme .free{color:#d9dcc6;background:#0007}
+.pickme u{position:absolute;right:7px;top:8px;display:grid;gap:3px;text-decoration:none}
+.pickme u i{width:20px;height:9px;border-radius:1px;background:#0b0e0b;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--fam) 60%,#000)}
+.pickme u .f{background:var(--fam);box-shadow:0 0 8px var(--fam)}
+button.pickme{transition:transform .14s;animation:deal .25s calc(var(--i)*90ms) cubic-bezier(.2,.9,.3,1.1) backwards}
+@media(hover:hover){button.pickme:hover{transform:translateY(-5px)}}
+button.pickme:active{transform:scale(.975)}
+button.pickme.sel,body:not(.pad) button.pickme:focus-visible{transform:translateY(-5px)}
+@keyframes deal{from{opacity:0;transform:translateY(60px) rotate(3deg)}}
+/* Kept: the card lifts and is stamped, the other two drop away. */
+#ups.done .pickme{pointer-events:none;transition:transform .3s cubic-bezier(.5,0,.8,.4),opacity .3s;transform:translateY(70px) rotate(4deg);opacity:0;animation:none}
+#ups.done .took{transform:translateY(-7px) scale(1.03);opacity:1;transition:transform .2s cubic-bezier(.2,1.5,.4,1)}
+.took::after{content:"Kept";position:absolute;left:50%;top:30%;padding:2px 16px 4px;border:4px solid #fff3d6;border-radius:4px;background:#17130ae0;color:#fff3d6;font-size:calc(38px*var(--k));line-height:1;font-weight:800;transform:translateX(-50%) rotate(-9deg);animation:stamp .22s .1s cubic-bezier(.3,0,.3,1) backwards;pointer-events:none}
+@keyframes stamp{from{opacity:0;transform:translateX(-50%) rotate(-9deg) scale(2.2)}}
 
-/* The kept ones: the list can be long, so the way out stays in reach. */
-#lab:not(.offer) header{position:sticky;top:calc(-12px - var(--t));z-index:2;margin:0 -4px 8px;padding:6px 4px;background:#141913}
-#ups .kept{display:grid;grid-template-columns:34px 1fr;gap:0 11px;align-items:start;text-align:left;padding:9px 11px 10px;border-radius:3px;background:var(--plate2);box-shadow:inset 0 1px var(--edge);cursor:default}
-.kept .ic{width:32px;height:32px;stroke-width:1.6;color:var(--sodium)}
-.kept span{display:grid;gap:1px}
-.kept b{display:flex;align-items:center;gap:9px;font-size:calc(18px*var(--k));line-height:1.1}
-.kept em{font-style:normal;font-size:calc(15px*var(--k));line-height:1.2;font-weight:600;color:#c4c7b5}
-.kept strong{font-weight:700;color:var(--good)}
-.kept .catch{color:var(--catch)}
-.kept.spent{opacity:.55}
-#ups .none{margin:6px 0 10px}
+/* The kept ones hang in a rack by family; the one in focus shows its card beside it. */
+#rack{display:flex;flex-wrap:wrap;align-content:flex-start;gap:10px 8px}
+#rack section{padding:5px 8px 8px;border-radius:3px;background:#0a0e0a;box-shadow:inset 0 2px 5px #000c,0 1px #ffffff14,inset 0 -3px color-mix(in srgb,var(--fam) 55%,#0000)}
+#rack h3{margin:0 0 4px;font-size:calc(14px*var(--k));line-height:1.2;font-weight:700;color:color-mix(in srgb,var(--fam) 75%,#fff)}
+#rack section>div{display:flex;flex-wrap:wrap;gap:6px}
+.kept{position:relative;width:58px;height:58px;padding:2px;border-radius:4px;transition:transform .12s}
+.kept .emb{width:100%;height:100%}
+.kept i{position:absolute;right:-2px;bottom:-2px;min-width:20px;padding:0 5px;border-radius:3px;background:var(--fam);color:#15120a;font:800 calc(15px*var(--k))/20px "Saira Condensed",sans-serif;box-shadow:0 0 0 2px #0a0e0a}
+.kept.on{background:color-mix(in srgb,var(--fam) 32%,#0000);transform:scale(1.06)}
+.kept.spent .emb{opacity:.35}
+#labInfo .art{height:104px}
+#ups .none{margin:20px 0;text-align:center;font-size:calc(19px*var(--k))}
 
 /* The button over the battlefield: glows for as long as a pick is waiting. */
 #bLab{position:relative}
@@ -60,37 +72,50 @@
 #notes:has(#pickNote:not([hidden])) #tonight{min-height:44px}
 @keyframes due{from{opacity:.35}to{opacity:1}}
 
+
+/* An upright phone: wide cards, one above the other, emblem at the left. */
 @media(max-width:639px){
- #lab header{flex-wrap:wrap;margin-bottom:10px;gap:8px 12px}
+ #lab header{flex-wrap:wrap;margin-bottom:12px;gap:8px 12px}
  #labTabs{order:3;flex:1 0 100%}
  #labX{margin-left:auto!important}
- .pickme{min-height:118px;padding-left:86px}
- .pickme .art{position:absolute;inset:0 auto 0 0;width:86px;height:auto}
- .pickme .art .ic{width:50px;height:50px}
- .pickme em{padding-bottom:8px}
+ .pickme{display:grid;grid-template-columns:112px 1fr;grid-template-rows:auto auto 1fr auto;text-align:left;min-height:150px}
+ .pickme .art{grid-row:1/5;padding:0;height:auto;min-height:100%}
+ .pickme .emb{width:96px;height:96px}
+ .pickme>b{margin:6px 6px 0 -10px;font-size:calc(20px*var(--k))}
+ .pickme .gain{display:flex;align-items:center;gap:9px;padding:5px 8px 0 10px;font-size:calc(17px*var(--k));text-wrap:pretty}
+ .pickme .gain strong{flex:none;font-size:calc(36px*var(--k))}
+ .pickme .plain{padding-top:9px;font-size:calc(20px*var(--k))}
+ .pickme small{padding:2px 8px 6px 10px}
+ .pickme .catch{grid-column:2;min-height:calc(34px*var(--k));padding:4px 8px 5px 10px}
+ .pickme u{right:auto;left:0;top:auto;bottom:6px;width:100%;display:flex;justify-content:center}
+ #labInfo{order:-1}#labInfo .art{height:auto}
 }
 @media(min-width:640px){
  #lab.offer #ups{grid-template-columns:repeat(3,1fr)}
- #lab:not(.offer) .plate{width:min(860px,100%)}
- #lab:not(.offer) #ups{grid-template-columns:1fr 1fr}
+ #lab:not(.offer) #ups:has(#rack){grid-template-columns:1fr 260px;gap:16px}
 }
 @media(min-width:1100px) and (min-height:700px){
- #lab.offer .plate{width:1040px;padding:24px}
- #lab:not(.offer) .plate{width:980px;padding:24px}
- #lab.offer #ups{gap:14px}
- .pickme .art{height:150px}.pickme .art .ic{width:96px;height:96px;stroke-width:1.3}
- .pickme b{padding:14px 18px 0;font-size:calc(25px*var(--k))}
- .pickme em{padding:6px 18px 16px}.pickme .catch{padding:10px 18px 13px}.pickme small{padding:0 18px 14px}
+ #lab.offer>.plate{width:1060px}#lab:not(.offer) .plate{width:980px}
+ #lab.offer #ups{gap:22px}#lab.offer header{margin-bottom:22px}#lab.offer h2{font-size:52px}
+ #lab.offer .pickme{min-height:470px}#lab.offer .pickme .art{height:230px}
+ .pickme>b{margin-top:-16px;font-size:calc(25px*var(--k))}.pickme .gain{padding-top:16px;font-size:calc(21px*var(--k))}.pickme .gain strong{font-size:calc(60px*var(--k))}.pickme .plain{padding-top:26px;font-size:calc(28px*var(--k))}
+ .pickme .catch{min-height:66px;font-size:calc(16px*var(--k))}
+ .kept{width:78px;height:78px}#labInfo{min-height:380px}#labInfo .art{height:150px}
 }
 @media(orientation:landscape) and (max-height:620px){
- #lab.offer .plate{padding-top:14px}
- .pickme .art{height:clamp(52px,17vh,70px)}.pickme .art .ic{width:46px;height:46px}
- .pickme b{padding:7px 11px 0;font-size:calc(20px*var(--k))}
- .pickme em{padding:3px 11px 8px;font-size:calc(15.5px*var(--k));line-height:1.15}
- .pickme .catch{padding:5px 11px 7px;font-size:calc(14.5px*var(--k))}
- .pickme small{padding:0 11px 7px}
- #labFoot{margin-top:7px;font-size:calc(14px*var(--k))}
+ #lab.offer header{margin-bottom:9px}
+ #lab.offer .pickme{min-height:min(270px,calc(100vh - 106px))}
+ #lab.offer .pickme .art{height:clamp(84px,27vh,112px)}
+ .pickme>b{margin-top:-10px;font-size:calc(19px*var(--k))}
+ .pickme .gain{padding:6px 8px 0;font-size:calc(16.5px*var(--k))}.pickme .gain strong{font-size:calc(36px*var(--k))}
+ .pickme .plain{padding-top:10px;font-size:calc(20px*var(--k))}
+ .pickme small{padding:2px 8px 4px;font-size:calc(14px*var(--k))}
+ .pickme .catch{min-height:calc(40px*var(--k));padding:3px 8px 4px;font-size:calc(14.5px*var(--k))}
+ #labFoot{margin-top:6px;font-size:calc(14px*var(--k))}
  #labTabs button{min-width:74px}
+ #labInfo .art{height:88px}
 }
+@media(orientation:landscape) and (max-width:740px){.kept{width:52px;height:52px}#lab:not(.offer) #ups:has(#rack){grid-template-columns:1fr 220px}}
+@media(prefers-reduced-motion:reduce){#ups.done .pickme:not(.took){transform:none;opacity:.2}}
 /* On a touch screen nothing is chosen before a finger lands, so no card looks chosen. */
-@media(pointer:coarse){body:not(.pad) #lab .pickme:focus-visible{outline:none!important;box-shadow:inset 0 1px #55634f,inset 0 0 0 1px #2f392d}}
+@media(pointer:coarse){body:not(.pad) #lab button.pickme:focus-visible{outline:none!important;transform:none}}

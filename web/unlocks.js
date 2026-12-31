@@ -9,7 +9,8 @@ const UI2 = {
   lock: '<path d="M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 017 0v3"/>', perk: '<path d="M12 20V6M5.500 12L12 5.500l6.500 6.500M7 20h10"/>',
 };
 // The track: points needed, bit in s.open, picture, name, what it does. Bits 8 to 15 are perks 24 to 31, named in perks.js.
-const perkGift = (at, p) => ({ at, bit: p - 16, get art() { return UPI[p] || UI2.perk; }, get name() { return PERK[p]?.[0] || 'New upgrade'; }, get what() { return PERK[p]?.[1] || ''; }, kind: 'Upgrade' });
+const perkGift = (at, p) => ({ at, bit: p - 16, get art() { return UPI[p] || UI2.perk; }, get name() { return PERK[p]?.[0] || 'New upgrade'; }, get what() { return PERK[p]?.[1] || ''; }, kind: 'Upgrade', fam: FAM[p] });
+const giftFam = g => g.fam || { Gun: 'guns', Strike: 'fire' }[g.kind] || 'base';
 const GIFTS = [
   { at: 5, bit: 0, art: UI2.cryo, name: 'Cryo sprayer', what: 'A gun that freezes the crowd in front of it.', kind: 'Gun' },
   perkGift(35, 29),
@@ -80,23 +81,34 @@ function setup(k, v) { game[k] = v; store.set('setup', { diff: game.diff, post: 
 function newGame() { drawNew(); show('new', '#newDiff .on'); }
 function drawNew(note) {
   const d = DIFFS[game.diff], b = [bestLine(game.diff), reached(game.diff, 1).secs ? `Siege: ${clock(reached(game.diff, 1).secs)}` : ''].filter(Boolean).join('. ');
-  $('#newBody').innerHTML = `<div class="seg" id="newDiff">${DIFFS.map((q, i) => `<button data-d="${i}" class="${i === game.diff ? 'on' : ''}">${q[0]}</button>`).join('')}</div><p class="dl"><span>${d[1]}</span><b>${d[2] === 1 ? '' : `${d[2]}\u00d7 points`}</b><em>${b}</em></p>
+  $('#newBody').innerHTML = `<div class="seg" id="newDiff">${DIFFS.map((q, i) => `<button data-d="${i}" class="${i === game.diff ? 'on' : ''}">${skulls(i, false)}${q[0]}</button>`).join('')}</div><p class="dl"><span>${d[1]}</span><b>${d[2] === 1 ? '' : `${d[2]}\u00d7 points`}</b><em>${b}</em></p>
     <div id="newPost">${POSTS.map((q, i) => { const o = postOpen(i), g = GIFTS.find(e => e.bit === i + 3); return `<button data-p="${i}" class="${i === game.post ? 'on' : ''} ${o ? '' : 'shut'}">${svg(o ? [UI2.post, UI2.quarry, UI2.fuel, UI2.radio][i] : UI2.lock)}<b>${q[0]}</b>${o ? `<small>${q[1]}</small><small class="${i ? 'cost' : ''}">${i ? q[2] : ''}</small>` : `<small>${q[1]}</small><small class="at">At ${fmt(g.at)} points</small>`}</button>`; }).join('')}</div><p class="hint">${note || 'The starting post is for the ten nights. A siege always starts in the fortress.'}</p>`;
 }
 $('#new').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.d) { setup('diff', +b.dataset.d); Sound.play('tap'); drawNew(); hold($('#newDiff .on')); drawTitle(1); } else if (b.dataset.p) { const p = +b.dataset.p; if (!postOpen(p)) { Sound.play('no'); drawNew(`${POSTS[p][0]} opens at ${fmt(GIFTS.find(g => g.bit === p + 3).at)} points. You have ${fmt(purse.pts)}.`); } else { setup('post', p); Sound.play('tap'); drawNew(); drawTitle(1); } hold($(`#newPost [data-p="${p}"]`)); } else if (b.dataset.n) { $('#new').hidden = true; startNew(+b.dataset.n); } };
 
 // ── The track ───────────────────────────────────────────────────────────────
 const giftSpan = v => { const n = nextGift(v), from = GIFTS.filter(g => g.at <= v).pop()?.at || 0; return n ? (v - from) / (n.at - from) : 1; }, toNext = v => { const n = nextGift(v); return n ? `Next: ${n.name}, ${fmt(n.at - v)} to go` : 'Everything is unlocked'; };
+// Fifteen nodes on one line that turns back at the end of each row of five. The one in focus stands large beside them.
 function unlocks() {
-  const from = purse.seen; $('#unlBody').innerHTML = GIFTS.map(g => `<button class="${g.at <= purse.pts ? 'got' : ''} ${g.at > from && g.at <= purse.pts ? 'new' : ''} ${g === nextGift() ? 'next' : ''}"><span class="art">${svg(g.art)}</span><span class="txt"><i>${g.kind}</i><b>${g.name}</b><small>${g.what}</small></span><em>${g.at <= purse.pts ? svg(ICO.tick) : fmt(g.at)}</em></button>`).join('');
-  show('unl', '#unlBody button'); $('#unl').scrollTop = 0; fillBar($('#unl .earn'), from); drawTitle(1);
+  const from = purse.seen, pts = purse.pts, nx = nextGift();
+  $('#unlBody').innerHTML = `<div id="unlInfo"></div><div id="rail">${GIFTS.map((g, i) => { const row = i / 5 | 0, col = row % 2 ? 5 - i % 5 : i % 5 + 1, got = g.at <= pts, nxt = GIFTS[i + 1]; return `<button data-g="${i}" style="grid-area:${row + 1}/${col}" aria-label="${g.name}, ${got ? 'unlocked' : `at ${fmt(g.at)} points`}" class="f-${giftFam(g)} ${got ? 'got' : ''} ${got && g.at > from ? 'new' : ''} ${g === nx ? 'next' : ''} ${nxt ? i % 5 === 4 ? 'd' : row % 2 ? 'l' : 'r' : ''} ${nxt && nxt.at <= pts ? 'lit' : ''}">${badge(g.art, giftFam(g))}<em>${got ? svg(ICO.tick) : fmt(g.at)}</em></button>`; }).join('')}</div>`;
+  showGift(nx ? GIFTS.indexOf(nx) : GIFTS.length - 1); show('unl', nx ? '#rail .next' : '#rail button'); $('#unl').scrollTop = 0; fillBar($('#unl .earn'), from); drawTitle(1);
 }
-// The strip with the bar: it runs from what the player had last seen to what they have now, and names each reward as the bar passes it.
-const earnBar = () => '<div class="earn"><p><b></b><span></span></p><div class="bar"><i></i></div><div class="won"></div></div>';
+const giftPic = { 0: 18, 1: 19 };
+function showGift(i) {
+  const g = GIFTS[i], got = g.at <= purse.pts, e = $('#unlInfo'), pic = g.kind === 'Gun' && icons[giftPic[g.bit]]; if (!e) return; e.className = `f-${giftFam(g)} ${got ? 'got' : ''}`;
+  e.innerHTML = `<span class="art">${pic ? '' : badge(g.art, giftFam(g))}<i class="plaque">${g.kind}</i></span><b>${g.name}</b><p>${g.what}</p>${got ? `<em>${svg(ICO.tick)}Unlocked</em>` : `<em><strong>${fmt(g.at - purse.pts)}</strong> points to go</em>`}`;
+  if (pic) { const c = document.createElement('canvas'); c.width = c.height = 288; c.getContext('2d').drawImage(pic, 0, 0); e.firstChild.prepend(c); } $$('#rail button').forEach(b => b.classList.toggle('on', +b.dataset.g === i));
+}
+$('#unlBody').addEventListener('focusin', e => { const b = e.target.closest('[data-g]'); if (b) showGift(+b.dataset.g); });
+$('#unlBody').onclick = e => { const b = e.target.closest('[data-g]'); if (b) { showGift(+b.dataset.g); Sound.play('tap'); } };
+// The strip with the points: one huge number that counts up, the rail to the next reward, and a plate for each reward as the rail passes it.
+const earnBar = () => '<div class="earn"><p><b></b><span></span></p><div class="bar"><i></i></div><div class="nx"></div><div class="won"></div></div>';
 let earnT = 0;
 function fillBar(e, from = purse.seen) {
-  if (!e) return; cancelAnimationFrame(earnT); const to = purse.pts, gain = to - from, [n, t] = e.querySelector('p').children, bar = e.querySelector('i'), box = e.querySelector('.won'), l = giftBetween(from, to); box.innerHTML = ''; e.classList.toggle('some', gain > 0); purse.seen = to; keepPurse(); let done = 0; const t0 = performance.now(), len = gain && !still ? Math.min(2600, 900 + gain * 12 + l.length * 260) : 0;
-  const at = v => { n.textContent = gain ? `+${fmt(v - from)} ${v - from === 1 ? 'point' : 'points'}` : `${fmt(to)} points`; t.textContent = (gain ? `${fmt(v)} in all. ` : '') + toNext(Math.floor(v)); bar.style.transform = `scaleX(${giftSpan(v).toFixed(3)})`; while (l[done] && l[done].at <= v) { if (!done) box.innerHTML = '<small>Unlocked</small>'; box.insertAdjacentHTML('beforeend', `<span>${svg(l[done].art)}<b>${l[done].name}</b></span>`); done++; Sound.play('ready'); } };
+  if (!e) return; cancelAnimationFrame(earnT); const to = purse.pts, gain = to - from, [n, t] = e.querySelector('p').children, bar = e.querySelector('.bar i'), box = e.querySelector('.won'), nx = e.querySelector('.nx'), l = giftBetween(from, to); let nxWas; box.innerHTML = ''; e.classList.toggle('some', gain > 0); purse.seen = to; keepPurse(); let done = 0; const t0 = performance.now(), len = gain && !still ? Math.min(2600, 900 + gain * 12 + l.length * 260) : 0;
+  const at = v => { const g = nextGift(Math.floor(v)); if (nx && nxWas !== g) { nxWas = g; nx.className = `nx f-${g ? giftFam(g) : 'base'}`; nx.innerHTML = badge(g ? g.art : ICO.tick, g ? giftFam(g) : 'base'); }
+    n.innerHTML = gain ? `+${fmt(v - from)}<small> ${Math.round(v - from) === 1 ? 'point' : 'points'}</small>` : `${fmt(to)}<small> points</small>`; t.textContent = (gain ? `${fmt(v)} in all. ` : '') + toNext(Math.floor(v)); bar.style.transform = `scaleX(${giftSpan(v).toFixed(3)})`; while (l[done] && l[done].at <= v) { const w = l[done]; if (!done) box.innerHTML = '<small>Unlocked</small>'; box.insertAdjacentHTML('beforeend', `<span class="f-${giftFam(w)}">${badge(w.art, giftFam(w))}<b>${w.name}</b></span>`); done++; Sound.play('ready'); } };
   const run = () => { if (!e.isConnected) return; const u = len ? clamp((performance.now() - t0 - 350) / len, 0, 1) : 1; at(from + gain * (1 - (1 - u) ** 2)); if (u < 1) earnT = requestAnimationFrame(run); }; run();
 }
 function dropUnlocks() { Object.assign(purse, { pts: 0, seen: 0, save: null }); store.set('unlocks', null); store.set('setup', null); game.open = 0; game.post = 0; game.diff = 1; }

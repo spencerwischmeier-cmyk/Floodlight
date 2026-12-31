@@ -28,3 +28,5 @@ frame('big',160,26,True,(64,63,58),(0,0,0));frame('thin',72,11,False,(60,60,54),
 # Paint for main buttons: sodium yellow enamel with chips and grime.
 n=256;p=.93+.10*(norm(tile(n,14))-.5)+.05*(norm(tile(n,.6,10))-.5);chip=np.clip((norm(tile(n,2.4))-.80)*14,0,1)*np.clip((norm(tile(n,22))-.55)*5,0,1);c=np.stack([p*255,p*188,p*72],-1);c=c*(1-chip[...,None]*.7)+np.array([70,58,34])*chip[...,None]*.7;Image.fromarray(np.clip(c,0,255).astype(np.uint8)).save(O+'/paint.webp',quality=84)
 for f in sorted(os.listdir(O)):print(f,os.path.getsize(O+'/'+f))
+# Card frames, one per upgrade family: painted steel, chipped at the edges.
+for nm,tone,rim in(('guns',(170,98,36),(90,50,0)),('fire',(158,62,30),(90,20,0)),('volt',(62,100,146),(0,40,80)),('base',(88,110,56),(10,50,0)),('loot',(142,118,92),(50,40,10)),('dare',(112,62,140),(50,0,80))):frame('f-'+nm,96,17,False,tone,rim);print('f-'+nm,os.path.getsize(f'{O}/f-{nm}.webp'))

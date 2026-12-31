@@ -1,13 +1,12 @@
 /* What a player earns between runs: unlocks, difficulty, starting posts. */
 /* Title: one plate beside the two games says how hard and from where, and opens the choice. */
-#menu .tune{grid-column:9/13;grid-row:span 2;display:grid;align-content:center;justify-items:start;gap:1px;padding:6px 10px 6px 12px;text-align:left;border-radius:3px;background:#12170fe8;box-shadow:inset 0 1px var(--edge);overflow:hidden}
-#menu .tune b{font-size:calc(21px*var(--k));color:var(--sodium)}
-#menu .tune small{display:block;font-size:calc(14px*var(--k));white-space:nowrap}
-#menu .tune i{display:flex;align-items:center;gap:5px;margin-top:5px;font-style:normal;font-size:calc(14px*var(--k));font-weight:600}
+#menu .tune{grid-column:9/13;grid-row:span 2;display:grid;align-content:center;justify-items:center;gap:5px;padding:6px 8px 6px 22px;text-align:center;overflow:hidden}
+#menu .tune b{font-size:calc(22px*var(--k));color:#ffd58a}
+#menu .tune i{max-width:100%;font-style:normal;font-size:calc(14px*var(--k));line-height:1.35;white-space:nowrap;padding:0 7px}
+#menu .tune small{flex-wrap:nowrap;align-items:center;gap:5px;font-size:calc(14px*var(--k));white-space:nowrap}
 #menu .tune .ic{width:16px;height:16px;color:var(--sodium)}
-#menu .tune:hover,#menu .tune.sel{background:#1d251bf2}
-#menu .util em{font-style:normal;color:var(--dim);font-variant-numeric:tabular-nums}
-#menu .fresh{box-shadow:inset 0 0 0 1.5px var(--sodium);color:var(--sodium)}
+#menu .util em{font-style:normal;color:#b9bdab;font-variant-numeric:tabular-nums}
+#menu .fresh{color:var(--sodium)}#menu .fresh .ic{fill:var(--sodium)}
 #menu .fresh em{color:inherit}
 
 #padhint{padding:3px 10px;border-radius:3px;background:#0b0e0ce0}
@@ -18,44 +17,63 @@
 #new .seg button{min-width:0;padding:0 6px}
 #new .hint{font-size:calc(14px*var(--k));margin-top:8px}
 #newPost{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-#newPost button{position:relative;display:grid;grid-template-columns:auto 1fr;gap:1px 9px;align-content:start;align-items:center;text-align:left;padding:9px 10px 9px 11px;border-radius:3px;background:var(--plate2);box-shadow:inset 0 1px var(--edge)}
+#newPost button{position:relative;display:grid;grid-template-columns:auto 1fr;gap:1px 9px;align-content:start;align-items:center;text-align:left;padding:9px 10px 9px 11px;border-radius:3px;background:linear-gradient(#ffffff1c,#ffffff05 46%,#0002 54%,#0004),var(--steel) 0 0/128px,#2c352b;box-shadow:inset 0 1px #ffffff30,inset 0 -2px #0008,0 0 0 1px #050705,0 2px 0 #050705}
 #newPost .ic{width:22px;height:22px;color:var(--sodium)}
 #newPost b{font-size:calc(18px*var(--k));line-height:1.1}
 #newPost small{grid-column:1/3;font-size:calc(14px*var(--k));line-height:1.2;font-weight:600;color:#c9ccba}
 #newPost .cost{color:#ffb39f}
-#newPost .on{background:linear-gradient(#463a1c,#2a2618);box-shadow:inset 0 0 0 1.5px var(--sodium)}
-#newPost .shut{background:#10150f;box-shadow:inset 0 0 0 1px #283026}
+#newPost .on{background:linear-gradient(#ffffff1c,#0000 50%,#0003),var(--steel) 0 0/128px,#6b5120;box-shadow:inset 0 0 0 2px var(--sodium),0 0 0 1px #050705,0 2px 0 #050705}
+#newDiff button{display:grid;align-content:center;justify-items:center;line-height:1.05}#newDiff .skulls svg{width:14px;height:14px}
+#newPost .shut{background:#0c100c;box-shadow:inset 0 0 0 1px #283026}
 #newPost .shut b,#newPost .shut .ic,#newPost .shut small{color:var(--dim)}
 #newPost .shut .at{color:var(--sodium)}
 
-/* The bar to the next reward, on the track and on the end screens */
-.earn{padding:8px 11px 10px;margin-top:10px;border-radius:3px;background:#0f140f}
-.sheet .earn p{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 14px;margin:0}
-.earn p b{font-size:calc(21px*var(--k));line-height:1.1;color:var(--ink);font-variant-numeric:tabular-nums}
-.earn.some p b{color:var(--sodium)}
-.earn p span{font-size:calc(15px*var(--k));font-weight:600;color:#c9ccba}
-.earn .bar{height:7px;margin-top:6px;border-radius:2px;background:repeating-linear-gradient(90deg,#333d32 0 2px,#222a21 2px 10%);overflow:hidden}
-.earn .bar i{display:block;height:100%;background:var(--sodium);transform-origin:0 0;transform:scaleX(0)}
-.earn .won{display:flex;flex-wrap:wrap;gap:5px}
-.earn .won span{display:flex;align-items:center;gap:7px;margin-top:8px;padding:4px 10px 4px 8px;border-radius:3px;background:var(--sodium);color:#1d1502;animation:gift .5s cubic-bezier(.2,1.5,.4,1)}
-.earn .won b{font-size:calc(17px*var(--k))}.earn .won small{align-self:center;margin:8px 4px 0 0;font-size:calc(15px*var(--k));font-weight:600;color:#c9ccba}
-.earn .won .ic{width:20px;height:20px}
-@keyframes gift{from{transform:scale(.7);filter:brightness(2)}}
+/* The points: one huge number, the rail to the next reward with its emblem at the end, and a plate for each one won. */
+.earn{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:4px;margin-top:9px;padding:5px 10px 8px 12px;border-radius:3px;background:radial-gradient(120% 120% at 20% 0,#2a2a16,#10130c 55%,#070b08);box-shadow:inset 0 2px 5px #000c,inset 0 0 0 1px #000,0 1px #ffffff1f}
+.sheet .earn p{grid-column:1;display:flex;align-items:baseline;justify-content:space-between;gap:0 14px;margin:0;line-height:1}
+.earn p b{font-size:calc(28px*var(--k));line-height:1;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.earn p b small{font-size:calc(17px*var(--k));font-weight:700}
+.earn.some p b{color:#ffd884}
+.end .earn p b{font-size:calc(60px*var(--k));line-height:.84}
+.earn p span{font-size:calc(15px*var(--k));line-height:1.15;font-weight:600;color:#d3d6c4;text-align:right}
+.earn .bar{grid-column:1;height:14px;margin-top:5px;padding:3px;border-radius:3px 0 0 3px;background:#000;box-shadow:0 1px #ffffff24,inset 0 0 0 1px #0f140f;overflow:hidden}
+.earn .bar i{display:block;height:100%;background:linear-gradient(#ffe6a6,var(--sodium) 45%,#c98a22);transform-origin:0 0;transform:scaleX(0)}
+.earn .nx{grid-column:2;grid-row:1/3;align-self:end;width:48px;height:48px;margin:0 -2px -8px -6px}.earn .nx .emb{width:100%;height:100%;filter:drop-shadow(0 2px 2px #000)}
+.earn .won{grid-column:1/3;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.earn .won:not(:empty){margin-top:9px}
+.earn .won span{display:flex;align-items:center;gap:8px;padding:2px 12px 2px 4px;border-radius:3px;background:linear-gradient(#fff6,#fff0 46%,#0003),var(--fam);color:#15120a;box-shadow:inset 0 0 0 1px #0005,0 2px 0 #000;animation:gift .5s cubic-bezier(.2,1.5,.4,1)}
+.earn .won .emb{width:30px;height:30px}
+.earn .won b{font-size:calc(17px*var(--k));font-weight:800}.earn .won small{font-size:calc(15px*var(--k));font-weight:600;color:#d3d6c4}
+@keyframes gift{from{transform:scale(.4);opacity:0}}
 
-/* The track */
+/* The rail of unlocks */
 #unl header{margin-bottom:0}
-#unlBody{display:grid;gap:5px;margin-top:8px}
-#unlBody button{display:grid;grid-template-columns:auto 1fr auto;gap:0 11px;align-items:center;min-height:62px;padding:7px 11px;text-align:left;border-radius:3px;background:#10150f;box-shadow:inset 0 0 0 1px #283026}
-#unlBody .art .ic{width:30px;height:30px;stroke-width:1.500;color:#6d7768;display:block}
-#unlBody .txt{display:grid;gap:0}
-#unlBody .txt i{font-style:normal;font-size:calc(13px*var(--k));line-height:1.1;color:var(--dim)}
-#unlBody b{font-size:calc(18px*var(--k));line-height:1.12}
-#unlBody small{font-size:calc(14px*var(--k));line-height:1.18;font-weight:500;color:var(--dim)}
-#unlBody em{font-style:normal;font-weight:700;font-size:calc(17px*var(--k));font-variant-numeric:tabular-nums;color:var(--dim)}
-#unlBody .got{background:var(--plate2);box-shadow:inset 0 1px var(--edge)}
-#unlBody .got .art .ic{color:var(--sodium)}#unlBody .got em .ic{color:var(--good);width:22px;height:22px;display:block}
-#unlBody .next{box-shadow:inset 0 0 0 1.5px var(--sodium)}#unlBody .next em{color:var(--sodium)}
-#unlBody .new{background:linear-gradient(#463a1c,#2a2618)}
+#unlBody{display:grid;gap:14px;margin-top:12px}
+#unlInfo{display:grid;grid-template-columns:128px 1fr;grid-template-rows:auto 1fr auto;gap:0 12px;border:9px solid #0000;border-image:var(--fr) 34/17px;background:linear-gradient(color-mix(in srgb,var(--fam) 44%,#0b0d0a),color-mix(in srgb,var(--fam) 22%,#0b0d0a)) padding-box}
+#unlInfo .art{position:relative;grid-row:1/4;display:grid;place-items:center;min-height:128px;overflow:hidden;background:radial-gradient(60% 70% at 50% 45%,color-mix(in srgb,var(--fam) 62%,#0000),#0000),#080b08;box-shadow:inset 0 3px 8px #000c}
+#unlInfo .art .emb{width:92px;height:92px;margin-bottom:12px}#unlInfo canvas{width:140px;height:140px;margin:-14px}
+#unlInfo .art i{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);white-space:nowrap;font-style:normal;font-size:calc(14px*var(--k))}
+#unlInfo>b{padding:8px 10px 0 0;font-size:calc(25px*var(--k));line-height:1;font-weight:800}
+#unlInfo p{padding-right:10px;color:#eeebd8;font-size:calc(16px*var(--k));line-height:1.2;font-weight:600}
+#unlInfo em{display:flex;align-items:baseline;gap:7px;padding:4px 10px 7px 0;font-style:normal;font-size:calc(17px*var(--k));font-weight:700}
+#unlInfo em strong{font-size:calc(34px*var(--k));line-height:.9;font-weight:800;color:color-mix(in srgb,var(--fam) 60%,#fff)}
+#unlInfo em .ic{align-self:center;color:#c8f59a;stroke-width:3}
+#rail{display:grid;grid-template-columns:repeat(5,1fr);gap:8px 0}
+#rail button{position:relative;display:grid;justify-items:center;gap:0;padding:2px 0 0;border-radius:4px}
+#rail .emb{position:relative;width:50px;height:50px;filter:grayscale(.85) brightness(.52)}
+#rail .got .emb{filter:none}
+#rail em{position:relative;font-style:normal;font-size:calc(14px*var(--k));line-height:17px;font-weight:700;font-variant-numeric:tabular-nums;color:#b9bdab}
+#rail em .ic{display:block;width:17px;height:17px;stroke-width:3.4;color:var(--good)}
+#rail .next .emb{filter:none;transform:scale(1.22)}
+#rail .next em{padding:0 7px;border-radius:2px;background:var(--sodium);color:#1d1502;z-index:1}
+#rail button{z-index:auto!important}
+#rail .on:not(.sel,:focus-visible)::after{content:"";position:absolute;inset:-3px 6px -3px;border-radius:4px;border:2px solid #f1efe2b0;pointer-events:none}
+#rail .new .emb{animation:gift .5s .3s cubic-bezier(.2,1.5,.4,1) backwards}
+/* The line runs under the nodes and turns at the end of a row. */
+#rail :is(.r,.l,.d)::before{content:"";position:absolute;background:#070a07;box-shadow:0 0 0 1.5px #5a6654}
+#rail :is(.r,.l)::before{top:23px;height:7px;left:50%;width:100%}#rail .l::before{left:-50%}
+#rail .d::before{left:calc(50% - 3.500px);width:7px;top:27px;height:calc(100% + 8px)}
+#rail .lit::before{background:linear-gradient(#ffe6a6,var(--sodium));box-shadow:0 0 0 1.5px #7a4d08}
 
 /* How to play: the horde */
 .step b i{font-style:normal;font-size:calc(14px*var(--k));font-weight:600;color:var(--sodium);margin-left:9px}
@@ -74,19 +92,20 @@
 @media(min-width:640px){
  #new .plate{width:min(760px,100%)}#unl .plate{width:min(900px,100%)}
  #newPost{grid-template-columns:repeat(4,1fr)}
- #unlBody{grid-template-columns:repeat(3,1fr)}
+ #unlBody{grid-template-columns:280px 1fr;gap:20px}
+ #unlInfo{grid-template-columns:1fr;grid-template-rows:auto auto 1fr auto}#unlInfo .art{grid-row:auto;height:148px}#unlInfo>b{padding:10px 12px 0}#unlInfo p{padding:0 12px}#unlInfo em{padding:0 12px 9px}
 }
 @media(orientation:landscape) and (max-height:620px){
  #title .col{width:min(400px,58vw)}
- #menu .go.half:not(.x){display:grid;grid-template-columns:1fr;gap:0}#menu .go.half:not(.x) small{justify-content:flex-start;text-align:left}
  #menu:has(.slim) .util{grid-column:span 3;gap:5px;font-size:calc(14px*var(--k))}#menu:has(.slim) .util .ic{display:none}
- #menu .tune{padding:3px 10px}#menu .tune i{margin-top:2px}
+ #menu .tune{padding:3px 6px 3px 22px;gap:3px}
  #new .dl{margin:5px 0 7px}#new .hint{margin-top:5px}#new .row{margin-top:8px}
  #newPost button{padding:7px 9px}
- .earn{margin-top:7px;padding:5px 10px 7px}.earn .won span{margin-top:6px;padding:2px 9px 2px 7px}
- #unlBody button{min-height:54px;padding:5px 9px}
- .earn .won small{margin-top:6px}
+ .earn{margin-top:7px;padding:4px 10px 6px 12px}.end .earn p b{font-size:calc(50px*var(--k))}.earn .won:not(:empty){margin-top:6px}.earn .won span{padding:1px 10px 1px 3px}.earn .won .emb{width:25px;height:25px}
+ #unl header{margin-bottom:-52px}#unl .earn{margin:0 104px 0 156px;height:46px;padding:2px 10px 4px 12px}#unl .earn p b{font-size:calc(22px*var(--k))}#unl .earn .won{display:none}#unl .earn .bar{height:11px;margin-top:2px}#unl .earn .nx{width:40px;height:40px;margin-bottom:-2px}
+ #unlBody{margin-top:10px}#unlInfo .art{height:112px;min-height:0}#unlInfo canvas{width:128px;height:128px}#unlInfo .art .emb{width:78px;height:78px}#rail{gap:6px 0}
+ #new .plate{padding-bottom:6px}
  .foes .step{min-height:58px}.foes .pic{height:50px}
 }
-@media(orientation:landscape) and (max-width:740px){#unlBody{grid-template-columns:1fr 1fr}}
-@media(max-width:639px){#how #howTabs button{padding:0 4px;min-width:0;font-size:calc(15px*var(--k))}}
+@media(orientation:landscape) and (max-width:740px){#unlBody{grid-template-columns:230px 1fr;gap:12px}}
+@media(max-width:639px){.end .earn p{flex-wrap:wrap}.end .earn p span{flex:1 0 100%;text-align:left;margin-top:5px}.earn .won .emb{width:24px;height:24px}.earn .won b{font-size:calc(15.5px*var(--k))}.earn .won span{padding:2px 9px 2px 3px;gap:5px}#how #howTabs button{padding:0 4px;min-width:0;font-size:calc(15px*var(--k))}}
