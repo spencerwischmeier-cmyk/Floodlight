@@ -30,7 +30,7 @@ void main(){ vec2 p = vW.xz; vec4 t0 = texture(uGr, vec3(p / 11.0, 0.0)); ${lite
   // The light map's slope says where the light comes from, so lamps rake across the bumps.
   vec3 raw = textureLod(uLight, p / 256.0, 0.0).rgb * ${(1 / LS).toFixed(1)}, lp = raw / (1.0 + max(raw.r, max(raw.g, raw.b)) * 0.34); float s0 = dot(raw, vec3(1));
   ${lite ? 'vec2 px = dFdx(p), py = dFdy(p), ds = vec2(dFdx(s0), dFdy(s0)); float dt = px.x * py.y - px.y * py.x; vec2 g = 2.5 * vec2(ds.x * py.y - ds.y * px.y, ds.y * px.x - ds.x * py.x) / (abs(dt) < 1e-7 ? 1e-7 : dt);' : `float s1 = dot(textureLod(uLight, (p + vec2(2.5, 0)) / 256.0, 0.0).rgb, vec3(${(1 / LS).toFixed(1)})), s2 = dot(textureLod(uLight, (p + vec2(0, 2.5)) / 256.0, 0.0).rgb, vec3(${(1 / LS).toFixed(1)})); vec2 g = vec2(s1 - s0, s2 - s0);`} g /= length(g) + 0.04 * s0 + 0.01;
-  float sh = moonlit(vW + vec3(0,0.05,0)); vec3 V = normalize(uEye - vW);
+  float sh = moonlit(vW + vec3(0,0.05,0))${lite ? ' * cloud(vW)' : ''}; vec3 V = normalize(uEye - vW);
   float dim = mix(0.60, 1.0, uDay); vec3 c = a * ((sky(n) * (0.62 + 0.55 * ht) * ao * ao + moonc() * max(dot(n, L), 0.0) * sh * (0.5 + 0.5 * ao)) * dim + lp * clamp(n.y + dot(n.xz, g) * 1.25, 0.12, 2.2) * (0.25 + 0.75 * ao));
   vec2 rip = vec2(n3 - 0.5, n2 - 0.5) * 0.05;${lite ? '' : ' if (uWx.x > 0.5) rip += (vec2(texture(uNoise, p * 0.62 + vec2(uTime * 0.9, uTime * 0.33)).r, texture(uNoise, p.yx * 0.71 - vec2(uTime * 0.41, uTime * 0.8)).r) - 0.5) * 0.10 * pud;'}
   vec3 rf = reflect(-V, normalize(vec3(n.x * 0.4 + rip.x, 1.0, n.z * 0.4 + rip.y))); float fr = 0.05 + 0.5 * pow(1.0 - max(V.y, 0.0), 3.0);

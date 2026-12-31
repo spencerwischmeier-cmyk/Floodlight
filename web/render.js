@@ -30,8 +30,10 @@ precision highp float; precision highp int; precision highp sampler2DShadow;
 uniform mat4 uVP, uSh; uniform sampler2DShadow uShadow; uniform sampler2D uLight, uNoise, uDecal; uniform vec3 uEye; uniform float uTime, uDay;
 uniform vec3 uL, uSun, uTop, uLow, uAir; uniform vec4 uWx; // Set by weather.js. uL: towards the sun or moon. uWx: wet, lying snow, ground fog, haze.
 #define L uL
+// Slow cloud shadows break up open ground (on phones only the ground itself asks for them).
+float cloud(vec3 p){ return mix(0.52, 1.0, smoothstep(0.34, 0.60, textureLod(uNoise, p.xz * 0.0034 + uTime * vec2(0.0062, 0.0026), 0.0).r)); }
 float moonlit(vec3 p){ vec4 s = uSh * vec4(p, 1.0); vec3 q = s.xyz * 0.5 + 0.5; q.z -= 0.0016;
-  ${lite ? 'return textureLod(uShadow, q, 0.0); }' : `float t = 1.0 / 2048.0; return 0.25 * (textureLod(uShadow, q + vec3(-t,-t,0), 0.0) + textureLod(uShadow, q + vec3(t,-t,0), 0.0) + textureLod(uShadow, q + vec3(-t,t,0), 0.0) + textureLod(uShadow, q + vec3(t,t,0), 0.0)); }`}
+  ${lite ? 'return textureLod(uShadow, q, 0.0); }' : `float t = 1.0 / 2048.0; return cloud(p) * 0.25 * (textureLod(uShadow, q + vec3(-t,-t,0), 0.0) + textureLod(uShadow, q + vec3(t,-t,0), 0.0) + textureLod(uShadow, q + vec3(-t,t,0), 0.0) + textureLod(uShadow, q + vec3(t,t,0), 0.0)); }`}
 vec3 lamp(vec3 p){ vec3 l = textureLod(uLight, p.xz / 256.0, 0.0).rgb * ${(1 / LS).toFixed(1)} * exp(-max(p.y, 0.0) * 0.07); return l / (1.0 + max(l.r, max(l.g, l.b)) * 0.34); }
 vec3 sky(vec3 n){ return mix(uLow, uTop, 0.5 + 0.5 * n.y); }
 vec3 moonc(){ return uSun; }
