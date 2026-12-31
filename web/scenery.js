@@ -8,10 +8,10 @@ vec3 spin(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(p.x*c - p.
 void place(out vec3 p, out vec3 n, float t){ p = spin(aP * 0.001 * iB.xyx, iA.w); n = spin(aN.xyz, iA.w); p += iA.xyz;
   if (t >= 0.0 && aN.w > 0.0) { float g = sin(t * 0.9 + p.x * 0.05 + p.z * 0.035) * 0.6 + sin(t * 2.3 + p.x * 0.21 + p.z * 0.17 + iB.z * 6.0) * 0.4, f = sin(t * 5.1 + p.x * 2.3 + p.y * 1.9 + p.z * 2.7); float w = aN.w * (uKind == 1 || uKind == 2 ? 0.16 * smoothstep(0.0, 7.0, p.y) + 0.03 : 0.20 * smoothstep(0.0, 1.2, p.y - iA.y)); p += vec3(g + 0.45, f * 0.25, g * 0.6 + f * 0.2) * w; } }
 `;
-  const VS = `${PLACE} out vec3 vN, vW, vM; out vec2 vU; out float vG, vO, vC; void main(){ place(vW, vN, uTime); vU = aU; vG = aA.x; vO = aA.y; vC = iB.w; float h = iB.z, h2 = fract(h * 57.31); vM = vec3(0.80 + 0.35 * h);
-  if (uKind == 1) vM = mix(vec3(0.80,0.92,0.92), vec3(1.10,1.02,0.66), h2 * h2) * (0.72 + 0.5 * h);
-  else if (uKind == 2) vM = (h < 0.34 ? vec3(0.66,0.36,0.15) : h < 0.6 ? vec3(0.60,0.48,0.20) : h < 0.85 ? vec3(0.34,0.36,0.17) : vec3(0.42,0.27,0.16)) * (0.55 + 0.35 * h2);
-  else if (uKind == 3) vM = mix(vec3(0.44,0.41,0.33), vec3(0.34,0.38,0.24), h2) * (0.72 + 0.45 * h);
+  const VS = `${PLACE} out vec3 vN, vW, vM; out vec2 vU; out float vG, vO, vC; void main(){ place(vW, vN, uTime); vU = aU; vG = aA.x; vO = aA.y; vC = iB.w; float h = iB.z, h2 = fract(h * 57.31); vM = vec3(0.80 + 0.35 * h); if (uKind == 10) vM = vec3(0.52,0.50,0.50) * (0.7 + 0.4 * h);
+  if (uKind == 1) vM = mix(vec3(0.80,0.86,0.92), vec3(1.02,0.92,0.72), h2 * h2) * (0.72 + 0.5 * h);
+  else if (uKind == 2) vM = (h < 0.22 ? vec3(0.44,0.27,0.17) : h < 0.48 ? vec3(0.42,0.35,0.20) : h < 0.78 ? vec3(0.27,0.29,0.18) : vec3(0.31,0.24,0.17)) * (0.62 + 0.4 * h2);
+  else if (uKind == 3) vM = mix(vec3(0.36,0.34,0.30), vec3(0.27,0.30,0.21), h2) * (0.72 + 0.45 * h);
   else if (uKind == 4) vM = mix(vec3(0.58,0.50,0.42), vec3(0.42,0.46,0.34), h2) * (0.65 + 0.4 * h);
   else if (uKind == 5) vM = vec3(0.50,0.47,0.36) * (0.7 + 0.4 * h);
   gl_Position = uVP * vec4(vW, 1.0); }`;
@@ -42,7 +42,7 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
 
   // Models, one vertex and one index buffer.
   const data = Art.bytes(A.d), vb = gl.createBuffer(), ib = gl.createBuffer(); gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(data, 0, A.i), gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint8Array(data, A.i), gl.STATIC_DRAW);
-  const LEAF = { pine: 1, pineF: 1, broad: 2, broadF: 2, grass: 3, bush: 4, reed: 5, firs: 7, branch: 0 }, GROUP = { ...LEAF, stones: 6, rubble: 8, crush: 8, torn: 8, jet: 9 }, FAR = { pine: 'pineF', broad: 'broadF' }, M = {};
+  const LEAF = { pine: 1, pineF: 1, broad: 2, broadF: 2, grass: 3, bush: 4, reed: 5, firs: 7, branch: 10 }, GROUP = { ...LEAF, stones: 6, rubble: 8, crush: 8, torn: 8, jet: 9 }, FAR = { pine: 'pineF', broad: 'broadF' }, M = {};
   const I = { v: dyn(), s: dyn(), one: dyn(), m: dyn(), w: dyn(), c: dyn() };
   for (const k in A.m) { const [v, i, n, r] = A.m[k], vao = gl.createVertexArray(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
     [[0, 3, gl.SHORT, false, 0], [1, 4, gl.BYTE, true, 8], [2, 2, gl.UNSIGNED_SHORT, true, 12], [3, 4, gl.UNSIGNED_BYTE, true, 16]].forEach(([l, c, t, q, o]) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, c, t, q, 20, v + o); }); attach(I.v, [4, 4]); gl.bindVertexArray(null); M[k] = { vao, i, n, r, leaf: k in LEAF, g: GROUP[k] || 0 }; }

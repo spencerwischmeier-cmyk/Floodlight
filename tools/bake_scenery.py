@@ -16,7 +16,7 @@ for n in ('pine', 'leaf', 'bush', 'grass', 'firs', 'reed', 'litter'):
 yy, xx = np.mgrid[0:256, 0:256]; pn = noise(256, 8); grain = np.asarray(Image.fromarray(rng.random((256, 10)).astype(np.float32)).resize((256, 256), Image.BICUBIC)); row = yy//32; wd = np.array([.36, .29, .21])*(.55+.55*grain+.25*pn)[..., None]*(.8+.4*np.sin(row*7.3+2)**2)[..., None]; wd[(yy % 32 < 2)] *= .22; wd[((xx+row*83) % 128 < 2)] *= .35
 wd[(((xx+row*83) % 128-8)**2+(yy % 32-16)**2) < 5] = [.12, .09, .07]; put('wood', np.dstack([wd, np.ones((256, 256))]))
 cv = np.array([.30, .33, .24])*(.6+.35*pn+.3*noise(256, 32))[..., None]*(.9+.12*np.sin(xx*.35))[..., None]; put('canvas', np.dstack([cv, np.ones((256, 256))]))
-GR = {'d0': (.95, .8), 'd1': (.92, .75), 'd2': (.95, .8), 'd3': (.9, .8), 'd4': (.95, .85), 'd5': (.72, .72), 'd6': (.85, .8), 'd7': (1.1, .8), 'd9': (1.2, .7), 'd11': (.95, .7), 'd12': (.85, .8), 'd14': (.85, .75), 'd15': (.95, .8), 'd16': (.95, .8), 'd17': (.95, .85)}; GRADE.update(GR)
+GR = {'d0': (.95, .8), 'd1': (1.5, .72), 'd2': (1.2, .8), 'd3': (.9, .8), 'd4': (.95, .85), 'd5': (.72, .72), 'd6': (.62, .7), 'd7': (1.1, .8), 'd9': (1.2, .7), 'd11': (.95, .7), 'd12': (.85, .8), 'd14': (.85, .75), 'd15': (.95, .8), 'd16': (.95, .8), 'd17': (.95, .85)}; GRADE.update(GR)
 
 def src3(name, target, crop=None):
     P, U, im = load(f'{RAW}/{name}.glb')
@@ -90,10 +90,10 @@ def broad(full):  # oak-like crown of leaf clumps over real branches
     if full:
         P, U = src3('d9', 300); P = fit(P, [6.8, 5.2, 6.8]); s.add(P, U)
     else: s.pipe([[0, -.1, 0], [.1, 1.6, 0], [0, 3.6, 0]], .24, 'wood', 3, r2=.1, cap=False)
-    C = np.array([0, 4.05, 0]); n = 40 if full else 13; g = (1+5**.5)/2
+    C = np.array([0, 4.05, 0]); n = 46 if full else 15; g = (1+5**.5)/2
     for i in range(n):
-        z = 1-2*(i+.5)/n; t = 6.283*i/g; rr = math.sqrt(1-z*z); d = np.array([rr*math.cos(t), z, rr*math.sin(t)]); k = r_(.62, 1.0); c = C+d*np.array([2.3, 1.75, 2.3])*k*(1+.16*math.sin(t*2)); c[1] = max(c[1], 1.9)
-        w = r_(.78, 1.2)*(1 if full else 1.65); f = d*.6+np.array([r_(-.5, .5), r_(.1, .9), r_(-.5, .5)]); f /= np.linalg.norm(f); a = np.cross(f, [0, 1, 0] if abs(f[1]) < .9 else [1, 0, 0]); a /= np.linalg.norm(a); b = np.cross(a, f); th = r_(0, 6.28); a, b = a*math.cos(th)+b*math.sin(th), b*math.cos(th)-a*math.sin(th)
+        z = 1-2*(i+.5)/n; t = 6.283*i/g; rr = math.sqrt(1-z*z); d = np.array([rr*math.cos(t), z, rr*math.sin(t)]); k = r_(.5, 1.05); c = C+d*np.array([2.3, 1.75, 2.3])*k*(1+.28*math.sin(t*2+1)+.2*math.sin(t*3+z*4)); c[1] = max(c[1], 1.9)
+        w = r_(.55, 1.05)*(1 if full else 1.65); f = d*.6+np.array([r_(-.5, .5), r_(.1, .9), r_(-.5, .5)]); f /= np.linalg.norm(f); a = np.cross(f, [0, 1, 0] if abs(f[1]) < .9 else [1, 0, 0]); a /= np.linalg.norm(a); b = np.cross(a, f); th = r_(0, 6.28); a, b = a*math.cos(th)+b*math.sin(th), b*math.cos(th)-a*math.sin(th)
         s.card(c, a*w, b*w, 'leaf', d+np.array([0, .45, 0]), .6)
     return s
 def tufts(tile, n, spread, hw, hh, lean=.18, sway=.8):
@@ -153,7 +153,7 @@ def build():
                 u0, u1, v0, v1 = -1+i*.667, -1+(i+1)*.667, j/2, (j+1)/2; K = [o(u0, v0), o(u1, v0), o(u1, v1), o(u0, v1)]; T = suv('plate', np.array([i, i+1, i+1, i])/3, np.array([j, j, j+1, j+1])/2); s.add([[K[0], K[1], K[2]], [K[0], K[2], K[3]]], [T[[0, 1, 2]], T[[0, 2, 3]]]); s.add([[K[2], K[1], K[0]], [K[3], K[2], K[0]]], [T[[2, 1, 0]], T[[3, 2, 0]]])
     s.coil(.05, L=1.8, r=.22, turns=3, z=.8); M['torn'] = s
     M['pine'] = pine(True); M['pineF'] = pine(False); M['broad'] = broad(True); M['broadF'] = broad(False)
-    M['grass'] = tufts('grass', 6, .75, .62, .82); M['bush'] = tufts('bush', 5, .22, .95, 1.35, .1, .5); M['reed'] = tufts('reed', 6, .6, .5, 1.5, .08, .7)
+    M['grass'] = tufts('grass', 8, .8, .5, .8, .55); M['bush'] = tufts('bush', 6, .3, .9, 1.35, .4, .5); M['reed'] = tufts('reed', 6, .6, .5, 1.5, .08, .7)
     s = S2()  # scattered stones
     for i in range(5):
         a, d, q = r_(0, 6.28), r_(0, 1.5), r_(.1, .34); c = np.array([math.cos(a)*d, q*.25, math.sin(a)*d]); g = 5; ring = lambda y, r: [c+np.array([math.cos(k/g*6.283+i)*r*q*r_(.8, 1.2), y*q, math.sin(k/g*6.283+i)*r*q*r_(.8, 1.2)]) for k in range(g)]; lo, mid, hi = ring(-.5, 1.1), ring(.3, 1.0), ring(.75, .55); top = c+[0, q*.85, 0]

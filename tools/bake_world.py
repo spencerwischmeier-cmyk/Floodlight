@@ -1,5 +1,5 @@
 # Bakes the building, wall and prop models into web/art-world.js and web/art/world.webp.
-# python3 tools/bake_world.py <folder of b0..b15.glb and p0..p3.glb>   (needs bpy, numpy, pillow)
+# blender -b -P tools/bake_world.py -- <folder of b0..b15.glb and p0..p3.glb>   (Blender's python needs pillow; or plain python3 with bpy)
 # Vertex, 20 bytes: int16 pos in mm x3 + pad, int8 normal x3 + part, uint16 uv x2, uint8 glow, ao, variant, tint.
 # Atlas alpha marks light-giving texels: 255 is none, 128 is full.
 import sys, os, json, struct, io, base64, math
@@ -9,7 +9,7 @@ from mathutils.bvhtree import BVHTree
 from mathutils import Vector
 from PIL import Image, ImageDraw
 LOD = 1.0  # second pass bakes far versions with this share of the triangles
-RAW = sys.argv[1]; WEB = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'web'); A = 2048
+RAW = sys.argv[-1]; WEB = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'web'); A = 2048
 rng = np.random.default_rng(4)
 
 def load(f):
@@ -64,7 +64,7 @@ def fill(rgb, mask):  # grow the used texels into the empty ones so mips never f
     for c, m in lev[-2::-1]: u = out.repeat(2, 0).repeat(2, 1); out = np.where((m > 0)[..., None], c/np.maximum(m, 1e-6)[..., None], u)
     return out
 # per model: brightness, saturation, warm shift
-GRADE = {'b0': (1.15, 1.1), 'b1': (1.45, .9), 'b2': (1.02, .68), 'b3': (1.1, .8), 'b4': (1.12, .62), 'b5': (1.0, .9), 'b6': (.9, .72), 'b7': (.78, .7), 'b8': (1.15, 1), 'b9': (.98, .85), 'b10': (1.35, .85), 'b11': (.6, .8), 'b12': (1.0, .38), 'b13': (1.0, .85), 'b14': (1.05, .95), 'b15': (1.2, 1), 'p0': (.95, .12), 'p1': (.85, .75), 'p2': (.95, .85), 'p3': (1.1, .8)}
+GRADE = {'b0': (1.15, 1.1), 'b1': (1.45, .9), 'b2': (1.02, .68), 'b3': (1.1, .8), 'b4': (1.12, .62), 'b5': (1.0, .9), 'b6': (.9, .72), 'b7': (.78, .7), 'b8': (1.15, 1), 'b9': (.98, .85), 'b10': (1.35, .85), 'b11': (1.0, .7), 'b12': (1.0, .38), 'b13': (1.0, .85), 'b14': (1.05, .95), 'b15': (1.2, 1), 'p0': (.95, .12), 'p1': (.85, .75), 'p2': (.95, .85), 'p3': (1.1, .8)}
 def texture(name, im, UV, P):
     c = np.asarray(im.resize((1024, 1024), Image.LANCZOS)).astype(float)/255; m = Image.new('L', (1024, 1024)); d = ImageDraw.Draw(m)
     for t in UV*1024: d.polygon([tuple(p) for p in t], fill=1, outline=1)
@@ -97,6 +97,27 @@ n1, n2 = noise(256, 4), noise(256, 24); yy, xx = np.mgrid[0:256, 0:256]/255; ed 
 pd = np.array([.36, .35, .325])*(.62+.4*n1+.32*n2)[..., None]; dirt = np.clip(1.25-ed*7+(n1-.5)*2.2, 0, 1)[..., None]; pd = pd*(1-dirt*.8)+np.array([.17, .15, .12])*(.7+.6*n2)[..., None]*dirt*.8
 for q in (.5,): pd[np.abs(xx-q) < .006] *= .55; pd[np.abs(yy-q) < .006] *= .55
 put('pad', np.dstack([pd, np.ones((256, 256))]))
+
+# container sides and armour plate, painted here so that they stay sharp up close. Grey is paint for the shader to tint, brown is rust. Upper half: first side, lower half: second side.
+def rows(n, f): return np.asarray(Image.fromarray(rng.random((max(2, n//f[0]), max(2, n//f[1]))).astype(np.float32)).resize((n, n), Image.BICUBIC))
+def rusty(c, m, k=1): r = np.array([.24, .115, .055])*(.55+.9*rows(512, (4, 4)))[..., None]; return c*(1-m[..., None]*k)+r*m[..., None]*k
+def text(d, xy, t, size, col):
+    from PIL import ImageFont
+    d.text(xy, t, fill=col, font=ImageFont.load_default(size))
+yy, xx = np.mgrid[0:512, 0:512]; v = (yy % 256)/256; n1, n2, n3 = noise(512, 6), noise(512, 40), rows(512, (128, 3))
+c = np.full((512, 512, 3), .56)*(.80+.18*n1+.16*n2)[..., None]*(.93+.10*n3)[..., None]; im = Image.fromarray((np.clip(c, 0, 1)*255).astype(np.uint8)); d = ImageDraw.Draw(im); text(d, (300, 276), 'FLDU 407 113', 27, (214, 214, 206)); text(d, (402, 306), '22G1', 22, (214, 214, 206)); text(d, (36, 306), 'NORTHLINE', 54, (205, 205, 198)); d.rectangle((36, 372, 270, 377), fill=(205, 205, 198)); [text(d, (300, 420+i*13), t, 11, (200, 200, 195)) for i, t in enumerate(('MAX GROSS 30480 KG', 'TARE 2230 KG', 'CU CAP 33.2 M3'))]
+c = np.asarray(im).astype(float)/255*(.86+.2*n2)[..., None]; streak = np.clip((rows(512, (170, 5))-.55)*3.2, 0, 1)*np.clip(1.15-v*1.1, 0, 1)*(.4+.8*n1); low = np.clip((v-.80)*5+(n1-.5)*1.6, 0, 1); chip = np.clip((n2-.68)*14, 0, 1)*np.clip((n1-.40)*5, 0, 1); top = np.clip((.07-v)*14+(n2-.5), 0, 1)
+c = rusty(c, np.clip(streak*.75+low*.85+chip*.95+top*.8, 0, 1)); scr = np.clip((rows(512, (3, 90))-.86)*9, 0, 1)*(n1 > .5); c = c*(1-scr[..., None]*.5)+scr[..., None]*.34; c *= (1-.45*np.clip((v-.7)*2.4, 0, 1)*n1)[..., None]; put('b8', np.dstack([c, np.ones((512, 512))]))
+c = np.array([.40, .425, .445])*(.62+.35*n1+.32*n2)[..., None]; seams = np.zeros((512, 512)); bolts = np.zeros((512, 512)); shade = np.ones((512, 512))
+for y0, x0, x1, y1 in ((0, 0, 250, 118), (0, 250, 512, 150), (118, 0, 190, 256), (150, 190, 400, 256), (118, 190, 250, 150), (150, 400, 512, 256), (256, 0, 330, 380), (256, 330, 512, 340), (380, 0, 150, 512), (380, 150, 330, 512), (340, 330, 512, 512)):
+    k = .78+.42*rng.random(); shade[y0:y1, x0:x1] *= k; seams[y0:y1, x0:x0+3] = seams[y0:y0+3, x0:x1] = 1; seams[y1-1:y1, x0:x1] = .5
+    for bx in range(x0+12, x1-6, 26):
+        for by in (y0+11, y1-11): bolts = np.maximum(bolts, np.clip(4.4-np.hypot(xx-bx, yy-by), 0, 1.5)); shade[max(by, 0):by+34, bx-2:bx+3] *= .84
+    for by in range(y0+37, y1-24, 26):
+        for bx in (x0+11, x1-11): bolts = np.maximum(bolts, np.clip(4.4-np.hypot(xx-bx, yy-by), 0, 1.5))
+c *= shade[..., None]; c *= (1-.72*seams)[..., None]; streak = np.clip((rows(512, (120, 7))-.52)*3, 0, 1)*n1; c = rusty(c, np.clip(streak*.9+np.clip((v-.72)*3+(n1-.5)*2, 0, 1)*.8+np.clip((n2-.70)*10, 0, 1)*.8, 0, 1)); c = c*(1-.55*np.clip(bolts, 0, 1)[..., None])+np.array([.46, .45, .43])*(np.clip(bolts-.5, 0, 1)*.9)[..., None]
+for i in range(9): a = rng.integers(60, 440); b = rng.integers(270, 440); [c.__setitem__((slice(b+j, b+j+1), slice(max(0, a+int(j*.22)+q*9), a+int(j*.22)+q*9+2)), np.array([.62, .60, .56])) for j in range(int(rng.integers(20, 60))) for q in range(3)]
+hz = (yy > 470) & (yy < 500); st = ((xx+yy)//17 % 2 == 0); c[hz & st] = c[hz & st]*.35+np.array([.52, .38, .10])*.6; c[hz & ~st] *= .4; put('b9', np.dstack([c, np.ones((512, 512))]))
 
 # ---- geometry built here ----
 class Soup:
@@ -180,12 +201,32 @@ def build():
     s = plain('b5', 1500, [4.9, 6, 3.75], 4); q = s.P[-1].reshape(-1, 3); s.box([0, 2.3, q[(q[:, 1] > 2.0) & (np.abs(q[:, 0]) < 1)][:, 2].max()], [.5, .14, .14], 'warm', glow=.8); M.append(s)
     s = plain('b6', 2100, [3.6, 3.7, 5.0], 4, '+z', drop=None); s.pipe([[1.2, .1, 1.5], [1.2, .95, 1.5]], .3, 'red', 8); s.pipe([[.45, .1, 1.55], [.45, .95, 1.55]], .3, 'olive', 8); s.box([-1.2, .1, 1.5], [.8, .55, .6], 'crate', ry=.2); s.pipe([[-1.7, .14, -.6], [-1.8, .13, -1.5], [-.6, .13, -1.75], [.9, .13, -1.6], [1.9, .13, -1.8]], .06, 'dark', 4); s.box([1.55, 1.5, .6], [.07, .2, .3], 'warm', glow=.7); M.append(s)
     s = plain('b7', 2200, [3.85, 5, 5.4], 4); s.pipe([[1.6, .1, -1.6], [1.6, 4.6, -1.6]], .11, 'steel', 6); s.pipe([[1.6, 4.6, -1.6], [1.6, 5.1, -1.6]], .16, 'flame', 6, r2=.03, glow=1); s.pipe([[1.6, .7, -1.6], [-1.6, .7, -1.6], [-1.6, .1, -1.6]], .1, 'rust', 5); M.append(s)
-    # 8 container wall: tint 1 lets the paint change per cell; tops differ by variant
-    s = plain('b8', 200, [2.03/.871, 2.5, 2.03/.77], tint=1)
-    for i in range(4): s.box([-.74+i*.49, 2.46, .68], [.47, .26, .4], 'bag' if i % 2 else 'bag2', ry=(i % 3-1)*.09, var=1)
-    s.coil(2.46, var=2, turns=4); s.box([-.35, 2.44, .2], [.95, .42, 1.0], 'tarp', ry=.25, var=3); M.append(s)
-    # 9 steel wall: +z faces out. Ribs and rails on both faces, a grated walkway on top, plate parapets, wire that runs on into the next cell
-    s = plain('b9', 110, [2.02/.95, 4.3, 2.0/.95], drop=lambda C: np.where(C[:, 1] > .26)[0]); P = s.P[0]; P[..., 0] = np.clip(P[..., 0], -1.01, 1.01); P[..., 2] = np.clip(P[..., 2], -1.0, 1.0)
+    # 8 container wall: pressed ribs on the long sides, posts and rails; the second side carries the lettering. Tops differ by variant
+    half = lambda name, q, x0, x1, y0, y1: tuv(name, np.array([[x0, (q+y1)/2], [x1, (q+y1)/2], [x1, (q+y0)/2], [x0, (q+y0)/2]]))
+    def face(s, a, b, c, d, T, **o): s.add([[a, b, c], [a, c, d]], [T[[0, 1, 2]], T[[0, 2, 3]]], **o)
+    s = Soup(); s.sharp = .9; W, H, Z = 1.0, 2.42, .98; per = 7; prof = [(0, 0), (.30, 0), (.42, 1), (.88, 1), (1, 0)]
+    xs = [(-W+.06+(i+u)*(2*W-.12)/per, k) for i in range(per) for u, k in prof[:-1]]+[(W-.06, 0)] if LOD == 1 else [(-W, .4), (W, .4)]
+    for sg, q in ((1, 1), (-1, 0)):
+        for (x0, k0), (x1, k1) in zip(xs, xs[1:]):
+            z0, z1 = sg*(Z-.075*(1-k0)), sg*(Z-.075*(1-k1)); u0, u1 = (x0*sg+W)/2/W, (x1*sg+W)/2/W
+            if sg > 0: face(s, [x0, .1, z0], [x1, .1, z1], [x1, H-.06, z1], [x0, H-.06, z0], half('b8', q, u0, u1, .02, .97), tint=1)
+            else: face(s, [x1, .1, z1], [x0, .1, z0], [x0, H-.06, z0], [x1, H-.06, z1], half('b8', q, u1, u0, .02, .97), tint=1)
+    for sg in (1, -1): p = [[sg*W, .1, sg*Z], [sg*W, .1, -sg*Z], [sg*W, H-.06, -sg*Z], [sg*W, H-.06, sg*Z]]; face(s, *p, half('b8', 0, .1, .9, .02, .97), tint=1)
+    rib = [(-Z+i*2*Z/9, (i % 2)*.045) for i in range(10)] if LOD == 1 else [(-Z, .02), (Z, .02)]
+    for (z0, k0), (z1, k1) in zip(rib, rib[1:]): face(s, [-W, H-.05+k1, z1], [W, H-.05+k1, z1], [W, H-.05+k0, z0], [-W, H-.05+k0, z0], half('b8', 0, .03, .97, .04+.55*(z0+Z)/2/Z, .04+.55*(z1+Z)/2/Z), tint=1)
+    if LOD == 1:
+        def bar(c, d): n = len(s.P); s.box(c, d, 'steel', tint=1); s.U[n:] = [half('b8', 0, .02, .30, .72, .90)[[[0, 1, 2], [0, 2, 3]]] for _ in s.U[n:]]
+        for x in (-.955, .955):
+            for z in (-.95, .95): bar([x, 0, z], [.12, H+.02, .12])
+        for z in (-.955, .955): bar([0, 0, z], [1.8, .13, .11]); bar([0, H-.11, z], [1.8, .12, .11])
+    for i in range(4): s.box([-.74+i*.49, 2.42, .68], [.47, .26, .4], 'bag' if i % 2 else 'bag2', ry=(i % 3-1)*.09, var=1)
+    s.coil(2.42, var=2, turns=4); s.box([-.35, 2.4, .2], [.95, .42, 1.0], 'tarp', ry=.25, var=3); M.append(s)
+    # 9 steel wall: +z faces out. Riveted plate, ribs and rails on both faces, a grated walkway on top, plate parapets, wire that runs on into the next cell
+    s = Soup()
+    for sg, q in ((1, 1), (-1, 0)): face(s, [-1.01*sg, 0, .98*sg], [1.01*sg, 0, .98*sg], [1.01*sg, 3.0, .98*sg], [-1.01*sg, 3.0, .98*sg], half('b9', q, .01, .99, .02, .98))
+    for sg in (1, -1): face(s, [sg*1.01, 0, sg*.98], [sg*1.01, 0, -sg*.98], [sg*1.01, 3.0, -sg*.98], [sg*1.01, 3.0, sg*.98], half('b9', 0, .05, .95, .02, .98))
+    if LOD == 1:
+        for x, y, w, h, z, v_ in ((-.12, .5, .86, .8, 1.0, 1), (.28, 1.75, .9, .72, 1.0, 2), (-.3, 1.7, .8, .9, -1.0, 3), (.1, .3, 1.0, .7, -1.0, 4)): n = len(s.P); s.box([x, y, z], [w, h, .09], 'plate', rz=.05*(-1)**v_, var=v_); s.U[n:] = [half('b9', 0, .5, .97, .05, .55)[[[0, 1, 2], [0, 2, 3]]] for _ in s.U[n:]]
     s.quad([-1.01, 3.06, .82], [1.01, 3.06, .82], [1.01, 3.06, -.82], [-1.01, 3.06, -.82], 'grate')
     for z in (-.9, .9): s.box([0, 2.9, z], [2.02, .62 if z > 0 else .34, .13], 'plate')
     for x in (-.52, .48):
@@ -206,7 +247,14 @@ def build():
         elif m[1] > .19 and m[2] > .075: s.add(R(P[c], '+z')*sc+[0, 3.8, 0], U[c], part=1)
         else: s.add(P[c]*sc+[0, 3.8, 0], U[c])
     for z in (.375, -.275): s.box([.70, 6.58, z], [.09, .94, .55], 'warm', rz=-.31, glow=.13, face=1, part=1); s.box([.60, 5.32, z-.05], [.09, .9, .53], 'warm', rz=-.39, glow=.13, face=1, part=1)
-    M.append(s)
+    for z in (.375, -.275):  # cooling ribs, clamps and a cable on the back of every lamp
+        for x, y, h in ((.12, 6.44, .82), (.03, 5.16, .78)):
+            s.box([x+.02, y+.02, z], [.07, h, .56], 'steel', rz=-.33, part=1)
+            for i in range(5 if LOD == 1 else 2): s.box([x-.07, y+.06, z-.21+i*(.105 if LOD == 1 else .42)], [.17, h-.12, .025], 'steel', rz=-.33, part=1)
+            s.box([x-.13, y+h*.38, z], [.12, .16, .2], 'yellow', rz=-.33, part=1)
+        s.pipe([[-.05, 6.7, z], [-.28, 6.2, z*.8], [-.2, 5.6, z*.9], [-.12, 5.4, z]], .022, 'dark', 3, cap=False, part=1)
+    for z in (.70, .05, -.60): s.box([.30, 5.0, z], [.07, 2.5, .05], 'steel', rz=-.03, part=1)
+    s.box([.28, 6.16, .05], [.12, .1, 1.42], 'steel', part=1); s.box([.28, 4.96, .05], [.12, .1, 1.42], 'steel', part=1); M.append(s)
     # 12 flamethrower: cone stays, gun and tanks turn
     s = Soup(); s.pad(4); P, U = model('b12', 2300); Q = P.copy(); y = Q[..., 1]+.373; Q[..., 1] = np.where(y < .27, y*.55, y-.27*.45)*3.7; Q[..., 0] *= 3.9; Q[..., 2] = (Q[..., 2]+.06)*3.9; Q = R(Q, '+z'); Q[..., 1] += .09
     for c in comps(P): m = P[c].reshape(-1, 3); s.add(Q[c], U[c], part=0 if m[:, 1].max() < -.03 and m[:, 2].mean() > -.3 else 1)
