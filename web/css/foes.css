@@ -1,0 +1,5 @@
+/* Tonight's special dead, by day only. */
+#tonight span{color:var(--dim)}
+#tonight i{font-style:normal;display:flex;align-items:center;gap:4px;color:#d3d5c5}
+#tonight .ic{width:18px;height:18px}
+#tonight .new{color:var(--sodium)}

@@ -1,26 +1,43 @@
 /// Traps under the horde's feet, patches of burning or frozen ground, and gun upgrades.
 namespace floodlight
 
-/// Lays a trap without charging. Returns false when the list is full or the place is taken.
+/// Lays a trap without charging. Fresh wire over worn wire replaces it. Returns false when the list is full or the place is taken.
 pub fn lay(mut s: Sim, k: u64, x: f32, z: f32) -> bool {
-    if s.mn >= MAXTRAP { return false }
     let gx = corner(x, 1).to_f32() * 2.0 + 1.0
     let gz = corner(z, 1).to_f32() * 2.0 + 1.0
-    if trap_at(s, gx, gz) < s.mn { return false }
-    let i = s.mn
+    let i = trap_at(s, gx, gz)
+    if i < s.mn {
+        if !worn(s, i, k) { return false }
+        s.mhp[i] = kind(k).hp
+        s.mver += 1
+        return true
+    }
+    if s.mn >= MAXTRAP { return false }
     s.mx[i] = gx
     s.mz[i] = gz
     s.mk[i] = k.to_u8()
-    s.mhp[i] = kind(k).hp
+    // A mine needs a moment before it is live; its health counts up to 1.
+    s.mhp[i] = if k == MINE { 0.05 } else { kind(k).hp }
+    s.mgrid[cell_of(gx, gz)] = i.to_u32() + 1
     s.mn += 1
     s.mver += 1
     true
 }
 
+/// Wire that has lost a quarter of itself may be laid afresh.
+fn worn(s: Sim, i: u64, k: u64) -> bool { k == WIRE && s.mk[i].to_u64() == WIRE && s.mhp[i] < kind(WIRE).hp * 0.75 }
+
 /// The trap in the 2 m cell of a point, or s.mn.
 pub fn trap_at(s: Sim, x: f32, z: f32) -> u64 {
-    for i in 0..s.mn { if std.f32.max(s.mx[i] - x, x - s.mx[i]) <= 1.0 && std.f32.max(s.mz[i] - z, z - s.mz[i]) <= 1.0 { return i } }
-    s.mn
+    let c = cell_of(x, z)
+    let i = s.mgrid[c].to_u64()
+    if i > 0 && i <= s.mn && cell_of(s.mx[i - 1], s.mz[i - 1]) == c { i - 1 } else { s.mn }
+}
+
+/// Whether razor wire lies at a point. Climbers caught in it cannot start up a wall.
+pub fn wired(s: Sim, x: f32, z: f32) -> bool {
+    let i = trap_at(s, x, z)
+    i < s.mn && s.mk[i].to_u64() == WIRE
 }
 
 pub fn drop_trap(mut s: Sim, i: u64) {
@@ -29,36 +46,98 @@ pub fn drop_trap(mut s: Sim, i: u64) {
     s.mz[i] = s.mz[l]
     s.mk[i] = s.mk[l]
     s.mhp[i] = s.mhp[l]
+    s.mgrid[cell_of(s.mx[i], s.mz[i])] = i.to_u32() + 1
     s.mn = l
     s.mver += 1
 }
 
-/// 0 when a trap can lie here; 2 taken, 3 too far out. Traps may lie up to 96 m out, beyond the guns.
-pub fn trap_fits(s: Sim, x: f32, z: f32) -> i32 {
+/// 0 when a trap can lie here; 2 taken, 3 too far out, 4 the horde stands there, 9 too many. Traps may lie up to 96 m out, beyond the guns.
+pub fn trap_fits(s: Sim, k: u64, x: f32, z: f32) -> i32 {
     let gx = corner(x, 1).to_f32() * 2.0 + 1.0
     let gz = corner(z, 1).to_f32() * 2.0 + 1.0
     let c = cell_of(gx, gz)
-    if s.rock[c] != 0 || s.grid[c] != 0 || trap_at(s, gx, gz) < s.mn || s.mn >= MAXTRAP { return 2 }
-    if std.f32.hypot(gx - MID, gz - MID) > 96.0 { return 3 }
+    if std.f32.hypot(gx - MID, gz - MID) > 96.0 || std.f32.hypot(x - MID, z - MID) > 97.5 { return 3 }
+    if s.rock[c] != 0 || s.grid[c] != 0 { return 2 }
+    let t = trap_at(s, gx, gz)
+    if t < s.mn { return if worn(s, t, k) { 0 } else { 2 } }
+    if s.mn >= MAXTRAP { return 9 }
+    if bodies(s, gx, gz, 1) > 0 { return 4 }
     0
 }
 
-/// Once a tick.
+/// Heads within `r` whole metres of a build cell's middle, as a square.
+fn bodies(s: Sim, x: f32, z: f32, r: u64) -> u32 {
+    let x0 = idx(x, 1.0, 250.0) - r
+    let z0 = idx(z, 1.0, 250.0) - r
+    let n: u32 = 0
+    for cz in z0..z0 + r * 2 { n += s.start[cz * F + x0 + r * 2] - s.start[cz * F + x0] }
+    n
+}
+
+pub fn heavy(t: u8) -> bool { t == BRUTE || t == ARMORED || is_boss(t) }
+
+/// A mine waits for three pairs of feet, or one heavy pair: a lone walker is not worth it.
+fn tripped(s: Sim, x: f32, z: f32) -> bool {
+    let n = bodies(s, x, z, 2)
+    if n == 0 { return false }
+    if n > 2 { return true }
+    let x0 = idx(x, 1.0, 250.0) - 2
+    let z0 = idx(z, 1.0, 250.0) - 2
+    for cz in z0..z0 + 4 {
+        for o in s.start[cz * F + x0].to_u64()..s.start[cz * F + x0 + 4].to_u64() { if heavy(s.zt[s.order[o].to_u64()]) { return true } }
+    }
+    false
+}
+
+/// Once a tick; each trap looks ten times a second.
 pub fn run_traps(mut s: Sim) {
     let i: u64 = 0
     while i < s.mn {
-        if s.mk[i].to_u64() == MINE && (s.tick.to_u64() + i) % 3 == 0 {
-            let f = fine_of(s.mx[i], s.mz[i])
-            if s.start[f + 1] > s.start[f] {
-                let x = s.mx[i]
-                let z = s.mz[i]
-                drop_trap(mut s, i)
-                shell(mut s, x, z, 5.5, 190.0, 0.0, 0.0)
-                continue
+        if (s.tick.to_u64() + i) % 3 != 0 {
+            i += 1
+            continue
+        }
+        let x = s.mx[i]
+        let z = s.mz[i]
+        if s.mk[i].to_u64() == WIRE {
+            if snag(mut s, i, x, z) { continue }
+        } else if s.mhp[i] < 1.0 {
+            s.mhp[i] = std.f32.min(1.0, s.mhp[i] + 0.04)
+        } else if s.mhp[i] > 1.5 || tripped(s, x, z) {
+            if !mine_holds(mut s, i) { drop_trap(mut s, i) }
+            shell(mut s, x, z, 6.0, 240.0 * mine_blow(s), 0.0, 0.0)
+            // One right beside it may go up too. The rest are only shaken, and wait two seconds for the next crowd.
+            for j in 0..s.mn {
+                if s.mk[j].to_u64() != MINE { continue }
+                let d = std.f32.hypot(s.mx[j] - x, s.mz[j] - z)
+                if d < 3.0 && s.mhp[j] >= 1.0 && s.rnd() < 0.55 { s.mhp[j] = 2.0 } else if d < 9.0 && s.mhp[j] <= 1.0 { s.mhp[j] = std.f32.min(s.mhp[j], 0.2) }
             }
+            continue
         }
         i += 1
     }
+}
+
+/// Wire holds and cuts whoever stands in its cell, and wears down with every body. Returns true when it is used up.
+fn snag(mut s: Sim, i: u64, x: f32, z: f32) -> bool {
+    let x0 = idx(x, 1.0, 250.0) - 1
+    let z0 = idx(z, 1.0, 250.0) - 1
+    let wear: f32 = 0.0
+    for cz in z0..z0 + 2 {
+        for o in s.start[cz * F + x0].to_u64()..s.start[cz * F + x0 + 2].to_u64() {
+            let j = s.order[o].to_u64()
+            s.zcold[j] = std.f32.max(s.zcold[j], 0.2)
+            wear += if is_boss(s.zt[j]) { 25.0 } else if heavy(s.zt[j]) { 3.0 } else { 0.5 }
+            hurt(mut s, j, 1.3, 0.0, 0.0, 0.6)
+        }
+    }
+    if wear == 0.0 { return false }
+    s.mhp[i] -= wear
+    if s.mhp[i] > 0.0 { return false }
+    drop_trap(mut s, i)
+    for p: u64 in 0..5 { puff(mut s, 7, x + s.jit(), 0.4, z + s.jit(), s.jit() * 3.0, 2.0 + s.rnd() * 2.0, s.jit() * 3.0, 0.6, 0.18) }
+    s.event(35.0, x, z, 0.0)
+    true
 }
 
 /// Starts a patch of acting ground: kind 0 fire, 1 frost, 2 acid. `power` is damage a second.
@@ -119,13 +198,30 @@ fn act_zone(mut s: Sim, g: u64) {
 }
 
 /// What the next level of a gun costs. Level 2 is the top.
-pub fn level_sup(k: u64, lv: u8) -> f32 { kind(k).sup * (if lv == 0 { 1.0 } else { 1.8 }) }
-pub fn level_scrap(k: u64, lv: u8) -> f32 { 12.0 + kind(k).scrap * (if lv == 0 { 0.8 } else { 1.6 }) }
+pub fn level_sup(k: u64, lv: u8) -> f32 { std.f32.floor(kind(k).sup * (if lv == 0 { 0.08 } else { 0.15 })) * 10.0 }
+pub fn level_scrap(k: u64, lv: u8) -> f32 { std.f32.floor((if lv == 0 { 8.0 } else { 18.0 }) + kind(k).scrap * (if lv == 0 { 0.6 } else { 1.2 })) }
 
-/// Damage, fire rate and range of a gun by its level.
-pub fn level_dmg(s: Sim, b: u64) -> f32 { 1.0 + s.blv[b].to_f32() * 0.35 }
-pub fn level_rate(s: Sim, b: u64) -> f32 { 1.0 + s.blv[b].to_f32() * 0.12 }
-pub fn level_reach(s: Sim, b: u64) -> f32 { 1.0 + s.blv[b].to_f32() * 0.06 }
+/// Damage, fire rate and range of a gun by its level. Every top level also has something of its own, see guns.blood.
+pub fn level_dmg(k: u64, lv: u8) -> f32 { 1.0 + lv.to_f32() * 0.35 }
+pub fn level_rate(k: u64, lv: u8) -> f32 { if k == CANNON && lv > 1 { 1.5 } else { 1.0 + lv.to_f32() * 0.12 } }
+pub fn level_reach(k: u64, lv: u8) -> f32 { if k == FLAMER && lv > 1 { 1.35 } else { 1.0 + lv.to_f32() * 0.06 } }
+
+/// Numbers for the page, a hundred times too big: `what` 0 damage a hit (seconds of cold for the cryo sprayer), 1 shots a second, 2 range, 3 supplies and 4 scrap to reach `lv`.
+pub fn gun_stat(s: Sim, x: f32, z: f32, what: u32, lv: u8) -> i32 {
+    let g = s.grid[cell_of(x, z)]
+    if g == 0 { return -1 }
+    let k = s.bk[(g - 1).to_u64()].to_u64()
+    if !is_gun(k) || lv > 2 { return -1 }
+    let (hit, wait): (f32, f32) = match k { 10 => (17.0, 0.085), 12 => (3.2, 0.066), 13 => (62.0, 3.9), 14 => (62.0, 1.0), 15 => (150.0, 1.5), 18 => (2.4, 0.1), _ => (95.0, 8.0) }
+    let v: f32 = match what {
+        0 => hit * level_dmg(k, lv) * (if k == CRYO { 1.0 } else { 1.0 + s.up[0].to_f32() * 0.2 }),
+        1 => level_rate(k, lv) * (1.0 + s.up[1].to_f32() * 0.12) / wait,
+        2 => kind(k).range * level_reach(k, lv) * (1.0 + s.up[2].to_f32() * 0.1),
+        3 => if lv == 0 { 0.0 } else { level_sup(k, lv - 1) },
+        _ => if lv == 0 { 0.0 } else { level_scrap(k, lv - 1) },
+    }
+    (v * 100.0).to_i32_sat()
+}
 
 /// Raises the gun at (x, z) one level. 0 ok, 1 supplies, 6 scrap, 2 nothing to raise.
 pub fn upgrade(mut s: Sim, x: f32, z: f32) -> i32 {
