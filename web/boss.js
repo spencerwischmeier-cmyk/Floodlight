@@ -1,10 +1,10 @@
 // Boss nights: the warning by day, the health bar, the arrival and the fall.
-const BOSS = { 9: { n: 'The Butcher', what: 'Charges the wall and slams everything within 6 m.', stop: 'Bullets, fire and arcs hardly hurt it. Use cannons, mortars, mines and strikes.', cut: [], tall: 5.6, stride: 2.3 },
-  10: { n: 'The Colossus', what: 'Throws wreckage at your guns from 60 m, and walls do not hold it.', stop: 'Bullets, fire and arcs hardly hurt it. Mass cannons and mortars, and save every strike for it.', cut: [60, 30], tall: 9, stride: 3.4 } };
+const BOSS = { 9: { n: 'The Butcher', what: 'Charges the wall and slams everything within 6 m.', stop: 'Bullets, fire and arcs hardly hurt it. Rail cannons, mortars, mines and strikes do.', cut: [], tall: 5.6, stride: 2.3 },
+  10: { n: 'The Colossus', what: 'Throws wreckage at your guns from 60 m, and walls do not hold it.', stop: 'Bullets, fire and arcs hardly hurt it. Mass rail cannons and mortars, and save every strike for it.', cut: [60, 30], tall: 9, stride: 3.4 } };
 const BOSS_FACE = '<svg class="ic" viewBox="0 0 24 24"><path d="M4 5c1 3 2 4 4 5M20 5c-1 3-2 4-4 5M6 13a6 6 0 0112 0c0 2.500-1 4-2.500 5V21h-7v-3C7 17 6 15.500 6 13zM9.500 13.500h.01M14.500 13.500h.01"/></svg>';
 const bossBar = document.createElement('div'), bossDue = document.createElement('button'), bossTell = document.createElement('button');
 bossBar.id = 'boss'; bossBar.className = 'panel'; bossBar.hidden = true; bossBar.innerHTML = `${BOSS_FACE}<span></span><u><s></s><i></i></u><b></b>`;
-bossDue.id = 'due'; bossDue.className = 'panel'; bossDue.hidden = true; bossDue.innerHTML = `${BOSS_FACE}<span><b></b><em></em></span><p><span></span><span></span></p>`;
+bossDue.id = 'due'; bossDue.className = 'panel'; bossDue.hidden = true; bossDue.innerHTML = `${BOSS_FACE}<span><b></b><em></em><s>tonight</s></span><p><span></span><span></span></p>`;
 bossTell.id = 'bossmark'; bossTell.hidden = true; bossTell.innerHTML = `<i><svg viewBox="0 0 24 24"><path d="M12 2l7 9h-4v11H9V11H5z"/></svg></i>${BOSS_FACE}<span></span>`;
 $('#notes').prepend(bossDue, bossBar);
 let bossWas = 0, bossShown = 1, bossWalk = 0, bossOpen = false, bossTill = 0, bossTold = -1, bossHand = null; const bossAt = [0, 0];
@@ -34,8 +34,8 @@ MORE.hud.push(() => {
     if (bossWalk > b.stride) { bossWalk %= b.stride; if (time - bossTrod > 3) bossStep(S[81], S[82], k); } }
   bossWas = k;
   if (!!due === bossDue.hidden) { hHide(bossDue, !due); hudBox = []; toastTop(); }
-  if (due) { const e = bossDue; hHtml(e.children[1].firstChild, due.n); hTxt(e.children[1].lastChild, `comes tonight from the ${sideName(side(S[52]))}`); hTxt(e.children[2].firstChild, due.what); hTxt(e.children[2].lastChild, due.stop);
-    if (bossTold !== S[8] && S[10] > 1.5 && $('#card').hidden && !S[78]) { bossTold = S[8]; bossInfo(true, 16); }
+  if (due) { const e = bossDue; hHtml(e.children[1].firstChild, due.n); hTxt(e.children[1].children[1], `comes tonight from the ${sideName(side(S[52]))}`); hTxt(e.children[2].firstChild, due.what); hTxt(e.children[2].lastChild, due.stop);
+    if (bossTold !== S[8] && S[10] > 1.5 && $('#card').hidden && !S[78]) { bossTold = S[8]; bossInfo(true, 7); }
     if (bossOpen && (time > bossTill || build >= 0)) bossInfo(false); }
 });
 // Warning rings, the wreck in its hands and in the air, and the pointer to where it is.

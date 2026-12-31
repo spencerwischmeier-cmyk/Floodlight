@@ -125,14 +125,14 @@ Two transcriptions of the finished files hear `night_c` as "It's getting dark. L
 
 ## Command: cmd_boss
 
-- `wb_a` Something big is coming tonight. They call it the Butcher. Bullets won't stop it. (4.85 s)
-- `wb_b` The Butcher's out there. Get cannons and mortars on that side. (3.12 s)
-- `wc_a` Scouts saw the Colossus heading our way. No wall will hold it. Save your strikes. (5.06 s)
-- `wc_b` It's the Colossus tonight. It throws wreckage at our guns. Hit it far out. (4.69 s)
-- `perk_a` You've earned something extra. Take your pick. (2.38 s)
-- `perk_b` Three offers on the table. Choose one. (2.37 s)
-- `new_a` New gear just came in. It's yours from now on. (3.19 s)
-- `new_b` You earned that one. It'll be here next time, too. (3.01 s)
+- `wb_a` Something big is coming tonight. They call it the Butcher. Bullets won't stop it. (4.87 s)
+- `wb_b` The Butcher's out there. Get rail cannons and mortars on that side. (3.57 s)
+- `wc_a` Scouts saw the Colossus heading our way. No wall will hold it. Save your strikes. (5.04 s)
+- `wc_b` It's the Colossus tonight. It throws wreckage at our guns. Hit it far out. (4.56 s)
+- `perk_a` You've earned something extra. Take your pick. (2.46 s)
+- `perk_b` Three offers on the table. Choose one. (2.29 s)
+- `new_a` New gear just came in. It's yours from now on. (3.05 s)
+- `new_b` You earned that one. It'll be here next time, too. (3.0 s)
 
 ## Wall: wall_boss
 
