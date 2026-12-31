@@ -23,22 +23,22 @@ void main(){ float look = iB.z, stun = step(16.0, look); look -= stun * 16.0; fl
   float q = (h - 0.5) * 0.5 + sin(uTime * 0.7 + seed * 60.0) * 0.12; vec2 d = vec2(iA.z, iB.x); d = vec2(d.x * cos(q) + d.y * sin(q), d.y * cos(q) - d.x * sin(q));
   vec3 w = vec3(p.x * d.y + p.z * d.x + iA.x, p.y, -p.x * d.x + p.z * d.y + iA.y); n = vec3(n.x * d.y + n.z * d.x, n.y, -n.x * d.x + n.z * d.y);
   float sh = moon1(vec3(iA.x, 0.9, iA.y)), rim = 1.0 - max(dot(n, normalize(uEye - w)), 0.0); rim *= rim;
-  vec3 c = lit(vec3(1), n, w, sh) * (1.0 + 1.3 * rim) + rim * vec3(0.10,0.15,0.27) * (0.35 + 0.65 * sh) * max(n.y + 0.45, 0.0) * (1.0 - uDay);
-  vec3 skin = mix(vec3(0.80,0.92,0.66), vec3(0.95,0.80,0.68), h2) * (0.75 + 0.4 * h3), tint = mix(uKind.x < 1.5 ? cloth(h) : vec3(0.8 + 0.7 * h), skin, aV.z); tint = mix(tint, vec3(0.80,0.88,0.42), bloat); tint = mix(tint, vec3(1.05,0.8,0.72), brute);
+  vec3 c = lit(vec3(1), n, w, sh) * (mix(1.25, 0.8, uDay) + mix(1.5, 0.6, uDay) * rim) + rim * vec3(0.14,0.20,0.34) * (0.45 + 0.55 * sh) * max(n.y + 0.45, 0.0) * (1.0 - uDay);
+  vec3 skin = mix(vec3(0.80,0.92,0.66), vec3(0.95,0.80,0.68), h2) * (0.75 + 0.4 * h3), tint = mix(uKind.x < 1.5 ? cloth(h) : uKind.x < 2.5 ? cloth(h) * 0.42 : vec3(0.8 + 0.5 * h), skin, aV.z); tint = mix(tint, vec3(0.60,0.68,0.40), bloat); tint = mix(tint, vec3(1.0,0.84,0.74), brute);
   c *= tint * mix(0.35, 1.0, aV.w) * (0.62 + 0.38 * smoothstep(0.0, 0.55, up1)) * mix(1.0, 0.22, fire);
   float fl = 0.5 + 0.5 * sin(uTime * 19.0 + seed * 60.0 + p.y * 7.0 + p.x * 11.0) * sin(uTime * 11.0 + p.z * 9.0 + seed * 20.0);
-  vec3 e = fire * vec3(1.5,0.46,0.08) * fl * fl * (0.25 + 0.75 * up1) + stun * vec3(0.10,0.34,0.80) * step(0.35, fract(uTime * 13.0 + seed * 9.0)) * (0.35 + rim) + bloat * vec3(0.020,0.028,0.005) * (0.6 + 0.4 * sin(uTime * 3.0 + seed * 30.0)) * smoothstep(0.3, 0.55, up1) * smoothstep(0.85, 0.6, up1);
+  vec3 e = fire * vec3(1.35,0.36,0.05) * fl * fl * fl * (0.15 + 0.85 * up1) * (0.35 + rim) + stun * vec3(0.10,0.34,0.80) * step(0.35, fract(uTime * 13.0 + seed * 9.0)) * (0.35 + rim) + bloat * vec3(0.020,0.028,0.005) * (0.6 + 0.4 * sin(uTime * 3.0 + seed * 30.0)) * smoothstep(0.3, 0.55, up1) * smoothstep(0.85, 0.6, up1);
   vUV = aV.xy; pack(c, e, w); gl_Position = uVP * vec4(w, 1.0); }`, FRAG);
   P.corpse = prog(`${HEAD}
-void main(){ float h = fract(iB.x * 3.17 + iA.x * 0.37), h2 = fract(iB.x * 7.31 + iA.z * 0.53); uvec4 A = texelFetch(uAnim, ivec2(gl_VertexID, ${H.walk + H.atk} + int(h * 1.999)), 0);
+void main(){ float h = fract(iB.x * 3.17 + iA.x * 0.37), h2 = fract(iB.x * 7.31 + iA.z * 0.53); uvec4 A = texelFetch(uAnim, ivec2(gl_VertexID, ${H.walk + H.atk} + (sin(iB.y) > 0.0 ? 1 : 0)), 0);
   float S = uKind.w / 1.75, mid = uKind.w * 0.5; vec3 p = at(A), n = nrm(A.w); p.y -= mid; p *= 0.92 + 0.18 * h2; float c = cos(iB.y), s = sin(iB.y); p = vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c); n = vec3(n.x, n.y * c - n.z * s, n.y * s + n.z * c);
   p.y *= mix(0.72, 1.0, abs(c)); float c2 = cos(iB.x), s2 = sin(iB.x); vec3 w = vec3(p.x * c2 + p.z * s2, p.y, -p.x * s2 + p.z * c2) + iA + vec3(0, abs(c) * mid + (1.0 - abs(c)) * 0.12 * S, 0); w.y = max(w.y, 0.03); n = vec3(n.x * c2 + n.z * s2, n.y, -n.x * s2 + n.z * c2);
-  vec3 tint = mix(uKind.x < 1.5 ? cloth(h2) : vec3(1), vec3(0.72,0.74,0.6), aV.z) * mix(vec3(1), vec3(0.62,0.24,0.19), 0.75 * smoothstep(0.35, 0.9, fract(h * 5.0 + aV.y * 9.0)));
+  vec3 tint = mix(uKind.x < 1.5 ? cloth(h2) : vec3(uKind.x < 2.5 ? 0.6 : 0.9), vec3(0.72,0.74,0.6), aV.z) * mix(vec3(1), vec3(0.62,0.24,0.19), 0.75 * smoothstep(0.35, 0.9, fract(h * 5.0 + aV.y * 9.0)));
   vUV = aV.xy; pack(lit(vec3(1), n, w, moon1(vec3(iA.x, 0.9, iA.z))) * tint * 0.55 * mix(0.4, 1.0, aV.w), vec3(0), w); gl_Position = uVP * vec4(w, 1.0); }`, FRAG);
   P.gib = prog(`layout(location=0) in vec3 aP; layout(location=4) in vec3 iA; layout(location=5) in vec3 iB; out vec2 vUV; out vec3 vL, vE;
 void main(){ float h = fract(iB.x * 3.17 + iA.x * 0.37), h2 = fract(iB.x * 9.7); vec3 p = aP * vec3(0.09 + 0.07 * h, 0.07 + 0.05 * h2, 0.13 + 0.16 * h2), n = normalize(aP); float c = cos(iB.y), s = sin(iB.y); p = vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c); n = vec3(n.x, n.y * c - n.z * s, n.y * s + n.z * c);
   float c2 = cos(iB.x), s2 = sin(iB.x); vec3 w = vec3(p.x * c2 + p.z * s2, p.y, -p.x * s2 + p.z * c2) + iA + vec3(0, 0.06, 0); n = vec3(n.x * c2 + n.z * s2, n.y, -n.x * s2 + n.z * c2);
-  vUV = vec2(0.75, 0.17) + aP.xz * 0.09 + (h - 0.5) * 0.12; vec3 f = fog(vec3(0), w); float k = fog(vec3(1), w).g - f.g; vL = lit(vec3(1), n, w, 0.8) * k; vE = f; gl_Position = uVP * vec4(w, 1.0); }`, FRAG);
+  vUV = vec2(0.75, 0.17) + aP.xz * 0.09 + (h - 0.5) * 0.12; vec3 f = fog(vec3(0), w); float k = fog(vec3(1), w).g - f.g; vL = lit(vec3(1), n, w, 0.8) * k * vec3(0.55,0.42,0.40); vE = f; gl_Position = uVP * vec4(w, 1.0); }`, FRAG);
   // Soft shadow under each body, stretched away from the moon.
   P.blob = prog(`layout(location=0) in vec2 aP; layout(location=4) in vec3 iA; layout(location=5) in vec3 iB; out vec2 vP; out float vS;
 void main(){ float k = mod(iB.z, 4.0), s = k > 1.5 && k < 2.5 ? 2.1 : k > 2.5 ? 1.35 : 1.0; vec2 a = vec2(0.7071, -0.7071), q = aP * vec2(0.78, 0.40) * s + vec2(0.42 * s, 0); vec3 w = vec3(iA.x + q.x * a.x - q.y * a.y, 0.05, iA.y + q.x * a.y + q.y * a.x); vP = aP; vS = 0.62; gl_Position = uVP * vec4(w, 1.0); }`, `in vec2 vP; in float vS; out vec4 o; void main(){ float d = max(0.0, 1.0 - dot(vP, vP)); o = vec4(0, 0, 0, vS * d * (1.0 - 0.45 * smoothstep(-0.4, 1.0, vP.x))); }`);
@@ -47,9 +47,9 @@ void main(){ float k = mod(iB.z, 4.0), s = k > 1.5 && k < 2.5 ? 2.1 : k > 2.5 ? 
   const uvs = new Uint16Array(raw, 0, H.v * 4), idx = new Uint16Array(raw, iOff, H.i); for (let i = 1; i < uvs.length; i += 4) uvs[i] = 65535 - uvs[i];
   const I = { z: dyn(), c: dyn() }, SZ = [3, 3], vb = buf(uvs); gl.bindVertexArray(null); const ib = gl.createBuffer();
   const body = inst => { const v = gl.createVertexArray(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.UNSIGNED_SHORT, true, 8, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); attach(inst, SZ); return v; };
-  gl.bindBuffer(gl.ARRAY_BUFFER, ib); gl.bindBuffer(gl.ARRAY_BUFFER, null);
   const vZ = body(I.z); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW); const vC = body(I.c), vB = sprite(I.z, SZ);
-  const vG = gl.createVertexArray(), oct = [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]], gd = []; for (const x of [0, 1]) for (const y of [2, 3]) for (const z of [4, 5]) gd.push(...((x + y + z) % 2 ? [x, z, y] : [x, y, z]).flatMap(i => oct[i].map((v, j) => v * (1 + .3 * Math.sin(i * 7 + j)))));
+  const vG = gl.createVertexArray(), gd = [], cv = i => [0, 1, 2].map(a => (i >> a & 1 ? 1 : -1) * (.62 + .38 * Math.sin(i * 5.3 + a * 2.1)));
+  for (const f of ['1375', '0462', '2673', '0154', '4576', '0231']) for (const i of [0, 1, 2, 0, 2, 3]) gd.push(...cv(+f[i]));
   gl.bindVertexArray(vG); buf(new Float32Array(gd)); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); attach(I.c, SZ);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
   const anim = gl.createTexture(); gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, anim); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16UI, H.v, ROWS, 0, gl.RGBA_INTEGER, gl.UNSIGNED_SHORT, new Uint16Array(raw, aOff, H.v * ROWS * 4));
@@ -74,12 +74,13 @@ void main(){ float k = mod(iB.z, 4.0), s = k > 1.5 && k < 2.5 ? 2.1 : k > 2.5 ? 
       group(d, nZ, zs); up(I.z, zs, nZ * 6); stats.near = near; stats.far = nZ - near;
       // Only the closest bodies get the fine mesh; the radius follows the crowd.
       const most = nZ > 9000 ? 1000 : 1600; if (near > most) R2 *= Math.max(.5, most / near); else if (near < most * .8) R2 = Math.min(R2 * 1.03 + 1, 9025);
-      common(P.blob, F); gl.bindVertexArray(vB); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nZ); gl.enable(gl.CULL_FACE); gl.depthMask(true); gl.disable(gl.BLEND);
       const u = common(P.horde, F); gl.bindVertexArray(vZ); bodies(u, I.z, 2); }
     if (nC) { const d = F.corpses; cnt.fill(0); for (let i = 0, o = 0; i < nC; i++, o += 6) { const k = d[o+5], b = k > 7.5 ? 10 : k > .5 ? k + 1 : i & 1; key[i] = b; cnt[b]++; }
       group(d, nC, cs); up(I.c, cs, nC * 6); let u = common(P.corpse, F); gl.bindVertexArray(vC); bodies(u, I.c, 1);
-      if (cnt[10]) { u = common(P.gib, F); gl.uniform1i(u.uAtlas, 5); gl.bindVertexArray(vG); gl.bindBuffer(gl.ARRAY_BUFFER, I.c); point(at[10]); gl.drawArraysInstanced(gl.TRIANGLES, 0, 24, cnt[10]); } }
+      if (cnt[10]) { u = common(P.gib, F); gl.uniform1i(u.uAtlas, 5); gl.bindVertexArray(vG); gl.bindBuffer(gl.ARRAY_BUFFER, I.c); point(at[10]); gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, cnt[10]); } }
     gl.activeTexture(gl.TEXTURE0);
   }
-  return { draw, stats };
+  // Ground shadows. Call after the ground is drawn, before the see-through effects.
+  function shade(F) { if (!F.nZ) return; common(P.blob, F); gl.bindVertexArray(vB); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, F.nZ); gl.depthMask(true); gl.disable(gl.BLEND); }
+  return { draw, shade, stats };
 }
