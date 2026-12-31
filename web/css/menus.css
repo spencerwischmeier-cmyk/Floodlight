@@ -6,7 +6,7 @@ html.big :is(.msg,#info,#keys){zoom:1.12}
 .chip{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .chip.bad{color:#ff9a84}
 body:has(.sheet:not([hidden])) #keys,body:has(#title:not([hidden])) #keys{display:none}
-#toast{z-index:9}
+#toast{z-index:9}body:has(.end:not([hidden])) #toast{visibility:hidden}
 .sheet .gl,#padhint .gl{display:block;height:24px;width:auto}
 
 /* Controls shared by every sheet */
