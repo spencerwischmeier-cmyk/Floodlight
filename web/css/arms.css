@@ -56,3 +56,5 @@
 @media(max-width:740px) and (max-height:620px){#items span{letter-spacing:-.015em}}
 .pad #raise:not([hidden])~#act.sell{grid-auto-flow:row;gap:0}
 @media(max-width:740px){#raise:not([hidden])~p .hp u{width:28px}}
+.pad #raise b{padding-left:15px}
+@media(max-width:560px) and (orientation:portrait){#raise:not([hidden])~p .hp u{display:none}}
