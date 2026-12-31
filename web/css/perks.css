@@ -51,7 +51,7 @@ button.pickme.sel,body:not(.pad) button.pickme:focus-visible{transform:translate
 /* A long rack scrolls by itself, so the way out and the card stay in sight. */
 #rack{margin:-5px;padding:5px;max-height:calc(100vh - 118px - var(--t) - var(--b));overflow:auto;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#5a6654 #0000;display:flex;flex-wrap:wrap;align-content:flex-start;gap:10px 8px}
 #rack section{padding:5px 8px 8px;border-radius:3px;background:#0a0e0a;box-shadow:inset 0 2px 5px #000c,0 1px #ffffff14,inset 0 -3px color-mix(in srgb,var(--fam) 55%,#0000)}
-#rack h3{margin:0 0 4px;font-size:calc(14px*var(--k));line-height:1.2;font-weight:700;color:color-mix(in srgb,var(--fam) 75%,#fff)}
+#rack h3{margin:0 0 6px;font-size:calc(14px*var(--k));line-height:1.2;font-weight:700;color:color-mix(in srgb,var(--fam) 75%,#fff)}
 #rack section>div{display:flex;flex-wrap:wrap;gap:6px}
 .kept{position:relative;width:58px;height:58px;padding:2px;border-radius:4px;transition:transform .12s}
 .kept .emb{width:100%;height:100%}
@@ -119,6 +119,13 @@ button.pickme.sel,body:not(.pad) button.pickme:focus-visible{transform:translate
  #labInfo .art{height:88px}#labInfo{min-height:232px}
 }
 @media(orientation:landscape) and (max-width:740px){.kept{width:52px;height:52px}#lab:not(.offer) #ups:has(#rack){grid-template-columns:1fr 220px}}
+/* Few of them hang larger. */
+.some .kept{width:70px;height:70px}.few .kept{width:88px;height:88px}
+@media(max-width:639px){.some .kept{width:64px;height:64px}.few .kept{width:78px;height:78px}}
+@media(orientation:landscape) and (max-width:740px){.some .kept{width:60px;height:60px}.few .kept{width:82px;height:82px}}
+@media(min-width:1100px) and (min-height:700px){.some .kept{width:100px;height:100px}.few .kept{width:124px;height:124px}}
+#lab:not(.offer) .plate:has(.few){width:min(700px,100%)}#lab:not(.offer) .plate:has(.none){width:min(520px,100%)}
+#lab .kept.sel,#lab .kept:focus-visible{outline-offset:-1px!important}
 @media(prefers-reduced-motion:reduce){#ups.done .pickme:not(.took){transform:none;opacity:.2}}
 /* On a touch screen nothing is chosen before a finger lands, so no card looks chosen. */
 @media(pointer:coarse){body:not(.pad) #lab button.pickme:focus-visible{outline:none!important;transform:none}}
