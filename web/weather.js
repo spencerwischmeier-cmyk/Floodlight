@@ -14,7 +14,7 @@ const Weather = (() => {
   }, D = {
     clear:  { sun: [2.10,1.62,1.14], top: [.190,.265,.420], low: [.125,.108,.088], air: [.200,.225,.270], mist: .02, haze: .0004, cold: [.94,.99,1.07], warm: [1.035,1.0,.94], con: .62, sat: 1.04, exp: 1.04, el: 50 },
     golden: { sun: [2.10,1.62,1.12], top: [.220,.285,.420], low: [.140,.122,.100], air: [.250,.225,.205], mist: .06, haze: .0006, cold: [.97,.98,1.04], warm: [1.05,1.0,.90], con: .60, sat: .98, exp: 1.04, el: 44 },
-    hazy:   { sun: [1.55,1.22,.88],  top: [.270,.300,.350], low: [.165,.145,.125], air: [.290,.275,.255], mist: .34, haze: .0012, cold: [.98,.99,1.02], warm: [1.04,1.0,.94], con: .52, sat: 1.0, exp: 1.02, el: 44 },
+    hazy:   { sun: [1.55,1.22,.88],  top: [.270,.300,.350], low: [.165,.145,.125], air: [.280,.270,.255], mist: .22, haze: .0010, cold: [.98,.99,1.02], warm: [1.04,1.0,.94], con: .52, sat: 1.0, exp: 1.02, el: 44 },
     grey:   { sun: [.80,.79,.78],    top: [.470,.525,.600], low: [.260,.255,.240], air: [.225,.245,.270], mist: .10, haze: .0009, wet: .55, cold: [.94,1.0,1.05], warm: [1.0,1.0,.98], con: .58, sat: .94, exp: 1.02, el: 55 },
     drizzle:{ sun: [.52,.55,.60],    top: [.430,.495,.580], low: [.250,.255,.262], air: [.180,.205,.235], mist: .16, haze: .0013, wet: 1, rain: .35, cold: [.92,1.0,1.07], warm: [1.0,1.0,.98], con: .58, sat: .92, exp: 1.04, el: 55 },
     white:  { sun: [1.05,1.02,1.0],  top: [.330,.400,.520], low: [.260,.275,.300], air: [.330,.360,.410], mist: .08, haze: .0010, snow: .4, cover: .86, cold: [.94,.99,1.07], warm: [1.02,1.0,.97], con: .54, sat: .96, exp: .92, el: 40 },
@@ -40,7 +40,7 @@ const Weather = (() => {
     else { const p = pair(num); moon = N[p[1]]; sunny = D[p[0]]; blend(n, moon, moon, 0); w.name = p[1]; }
     // The sun climbs, crosses and sinks with the day's clock; near the ground its light turns gold and thin.
     const len = num === 1 ? 90 : 60, ph = S[9] || S[16] ? (day > .5 && !S[9] ? .3 : 1) : Math.min(1, (S[10] || 0) / len), up = Math.sin(Math.PI * Math.min(1, .10 + ph * .84)) ** .8, el = 15 + (sunny.el - 15) * up, gold = 1 - step(16, 40, el);
-    blend(d, sunny, sunny, 0); const thick = sunny.sun[0] > 1 ? 1 : .35; d.sun[0] *= mix(1, 1.12, gold * thick); d.sun[1] *= mix(1, .86, gold * thick); d.sun[2] *= mix(1, .56, gold * thick); d.top[0] *= mix(1, 1.06, gold); d.top[1] *= mix(1, .90, gold); d.top[2] *= mix(1, 1.02, gold); d.mist += gold * .16 * (ph < .5); d.air[1] *= 1 - gold * .16; d.air[2] *= 1 - gold * .28;
+    blend(d, sunny, sunny, 0); const thick = sunny.sun[0] > 1 ? 1 : .35; d.sun[0] *= mix(1, 1.12, gold * thick); d.sun[1] *= mix(1, .86, gold * thick); d.sun[2] *= mix(1, .56, gold * thick); d.top[0] *= mix(1, 1.06, gold); d.top[1] *= mix(1, .90, gold); d.top[2] *= mix(1, 1.02, gold); d.mist += gold * .09 * (ph < .5); d.air[1] *= 1 - gold * .16; d.air[2] *= 1 - gold * .28;
     blend(w, n, d, day);
     // Between the two the sun is gone and the moon not yet up: only a violet sky. That is also when the light changes sides unseen.
     const sun = step(.46, 1, day), mn = step(.45, .05, day), dusk = 4 * day * (1 - day); for (let i = 0; i < 3; i++) w.sun[i] = d.sun[i] * sun + n.sun[i] * mn; w.top[0] += dusk * .140; w.top[1] += dusk * .105; w.top[2] += dusk * .180; w.low[0] += dusk * .080; w.low[1] += dusk * .045; w.low[2] += dusk * .060; w.air[0] += dusk * .035; w.air[2] += dusk * .02;
