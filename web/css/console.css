@@ -276,3 +276,4 @@ body.dark #mapBox::after{box-shadow:inset 0 0 0 1.500px #000,inset 0 3px 8px #00
 #raise:not([hidden])~#face:not([hidden])~p{gap:0 4px;padding-right:3px}
 #raise:not([hidden])~#face:not([hidden])~p .lv{margin-left:3px}
 @media(max-width:560px) and (orientation:portrait){#notes{justify-self:stretch}}
+@media(orientation:landscape) and (max-height:620px) and (min-width:741px){#info{--rs:88px}#info em.gain i{column-gap:2px;padding:0 1px}}
