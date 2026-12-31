@@ -64,7 +64,7 @@ def fill(rgb, mask):  # grow the used texels into the empty ones so mips never f
     for c, m in lev[-2::-1]: u = out.repeat(2, 0).repeat(2, 1); out = np.where((m > 0)[..., None], c/np.maximum(m, 1e-6)[..., None], u)
     return out
 # per model: brightness, saturation, warm shift
-GRADE = {'b0': (1.15, 1.1), 'b1': (1.45, .9), 'b2': (1.2, .9), 'b3': (1.1, .8), 'b4': (1.12, .62), 'b5': (1.0, .9), 'b6': (.9, .72), 'b7': (.78, .7), 'b8': (1.15, 1), 'b9': (.98, .85), 'b10': (1.35, .85), 'b11': (.6, .8), 'b12': (1.0, .38), 'b13': (1.0, .85), 'b14': (1.05, .95), 'b15': (1.2, 1), 'p0': (.95, .12), 'p1': (.85, .75), 'p2': (.95, .85), 'p3': (1.1, .8)}
+GRADE = {'b0': (1.15, 1.1), 'b1': (1.45, .9), 'b2': (1.02, .68), 'b3': (1.1, .8), 'b4': (1.12, .62), 'b5': (1.0, .9), 'b6': (.9, .72), 'b7': (.78, .7), 'b8': (1.15, 1), 'b9': (.98, .85), 'b10': (1.35, .85), 'b11': (.6, .8), 'b12': (1.0, .38), 'b13': (1.0, .85), 'b14': (1.05, .95), 'b15': (1.2, 1), 'p0': (.95, .12), 'p1': (.85, .75), 'p2': (.95, .85), 'p3': (1.1, .8)}
 def texture(name, im, UV, P):
     c = np.asarray(im.resize((1024, 1024), Image.LANCZOS)).astype(float)/255; m = Image.new('L', (1024, 1024)); d = ImageDraw.Draw(m)
     for t in UV*1024: d.polygon([tuple(p) for p in t], fill=1, outline=1)
@@ -78,7 +78,7 @@ def texture(name, im, UV, P):
     if name == 'b15': e = np.clip((b-r-.3)*5, 0, 1)*(g > .4)
     if name == 'b0':  # the door is painted like the windows but must stay dark
         c = c**.86; q = P.mean(1); w = Image.new('L', (1024, 1024), 1); d = ImageDraw.Draw(w)
-        for t in UV[(q[:, 0] > .02) & (q[:, 0] < .17) & (q[:, 1] < -.23) & (q[:, 2] > .3)]*1024: d.polygon([tuple(p) for p in t], fill=0, outline=0)
+        for t in UV[(q[:, 0] > .02) & (q[:, 0] < .17) & (q[:, 1] < -.23) & (q[:, 2] > .3) | (q[:, 1] < -.375)]*1024: d.polygon([tuple(p) for p in t], fill=0, outline=0)
         e = e*np.asarray(w)
     k, s = GRADE[name]; l = (c @ [.3, .59, .11])[..., None]; c = np.clip((l+(c-l)*s)*k, 0, 1)
     c = fill(c, np.asarray(m) > 0); put(name, np.dstack([c, 1-e*.5]))
@@ -104,11 +104,11 @@ class Soup:
     def __init__(s): s.P, s.U, s.A = [], [], []
     def add(s, P, U, glow=0, part=0, var=0, tint=0): P = np.asarray(P, float); s.P.append(P); s.U.append(np.asarray(U, float)); s.A.append(np.tile([glow, part, var, tint], (len(P), 1)).astype(float))
     def quad(s, a, b, c, d, k, **o): U = suv(k, np.array([0, 1, 1, 0.]), np.array([0, 0, 1, 1.])); s.add([[a, b, c], [a, c, d]], [U[[0, 1, 2]], U[[0, 2, 3]]], **o)
-    def box(s, c, d, k, ry=0, rz=0, **o):  # centre x, bottom y, centre z
+    def box(s, c, d, k, ry=0, rz=0, face=None, **o):  # centre x, bottom y, centre z
         cy, sy, cz, sz = math.cos(ry), math.sin(ry), math.cos(rz), math.sin(rz)
         def p(i, j, l): x, y, z = i*d[0]/2, j*d[1], l*d[2]/2; x, y = x*cz-y*sz, x*sz+y*cz; return [c[0]+x*cy-z*sy, c[1]+y, c[2]+x*sy+z*cy]
         v = [p(-1,0,-1), p(1,0,-1), p(1,0,1), p(-1,0,1), p(-1,1,-1), p(1,1,-1), p(1,1,1), p(-1,1,1)]
-        for a in ((4,7,6,5), (3,2,6,7), (1,0,4,5), (2,1,5,6), (0,3,7,4)): s.quad(*[v[i] for i in a], k, **o)
+        for a in ((4,7,6,5), (3,2,6,7), (1,0,4,5), (2,1,5,6), (0,3,7,4)): s.quad(*[v[i] for i in a], k, **({**o, 'glow': face} if face is not None and a[0] == 2 else o))
     def pipe(s, pts, r, k, n=5, r2=None, cap=True, **o):
         n = n if LOD == 1 or n < 4 else 4
         pts = np.asarray(pts, float); rs = np.linspace(r, r if r2 is None else r2, len(pts)); rings = []
@@ -205,7 +205,7 @@ def build():
         if m[1] > .33: s.add(R(P[c], '-x')*sc+[0, 3.8, 0], U[c], part=1)
         elif m[1] > .19 and m[2] > .075: s.add(R(P[c], '+z')*sc+[0, 3.8, 0], U[c], part=1)
         else: s.add(P[c]*sc+[0, 3.8, 0], U[c])
-    for z in (.375, -.275): s.box([.70, 6.56, z], [.09, .97, .58], 'white', rz=-.31, glow=1, part=1); s.box([.60, 5.3, z-.05], [.09, .92, .56], 'white', rz=-.39, glow=1, part=1)
+    for z in (.375, -.275): s.box([.70, 6.58, z], [.09, .94, .55], 'warm', rz=-.31, glow=.13, face=1, part=1); s.box([.60, 5.32, z-.05], [.09, .9, .53], 'warm', rz=-.39, glow=.13, face=1, part=1)
     M.append(s)
     # 12 flamethrower: cone stays, gun and tanks turn
     s = Soup(); s.pad(4); P, U = model('b12', 2300); Q = P.copy(); y = Q[..., 1]+.373; Q[..., 1] = np.where(y < .27, y*.55, y-.27*.45)*3.7; Q[..., 0] *= 3.9; Q[..., 2] = (Q[..., 2]+.06)*3.9; Q = R(Q, '+z'); Q[..., 1] += .09

@@ -30,7 +30,7 @@ void main(){ vec3 n = normalize(vN);
   vec3 a = mix(t.rgb, vT.rgb * (l * 6.0 + 0.25), k) * vM * (0.66 + 0.6 * g);
   if (uKind == 8 || uKind == 9) a = mix(a, vec3(0.10, 0.042, 0.020) * (0.4 + l * 3.0), smoothstep(0.52, 0.8, g) * 0.55);
   float low = 1.0 - smoothstep(0.0, 0.9, vW.y - g * 0.7); a = mix(a, vec3(0.055, 0.045, 0.034) * (0.6 + g), low * (uKind == 16 ? 0.15 : 0.42));
-  float hurt = 1.0 - smoothstep(0.0, 0.85, vH); a *= 1.0 - hurt * (0.45 + 0.5 * smoothstep(0.65, 0.3, g)); a *= 0.4 + 0.6 * vO;
+  float hurt = 1.0 - smoothstep(0.05, 0.95, vH); a *= 1.0 - hurt * (0.45 + 0.5 * smoothstep(0.35, 0.6, g + hurt * 0.25)); a *= 0.4 + 0.6 * vO;
   vec3 v = normalize(uEye - vW); float sh = moonlit(vW + n * 0.08), nv = max(dot(n, v), 0.0);
   vec3 c = lit(a, n, vW + n * 0.12, sh);
   float sp = pow(max(dot(n, normalize(v + L)), 0.0), 22.0) * sh * (uKind == 16 || uKind == 17 ? 0.04 : 0.32) * (0.25 + g);
