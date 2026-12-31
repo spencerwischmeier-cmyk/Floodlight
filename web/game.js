@@ -25,10 +25,14 @@ mem(view, 17).fill(0);
 const KIND = (() => { const [, d] = pack(12); return NAMES.map((n, k) => { const [size, hp, sup, scrap, crew, power, range] = d.slice(k * 7, k * 7 + 7); return { size, hp, sup, scrap, crew, power, range }; }); })();
 
 // ── Renderer ────────────────────────────────────────────────────────────────
-const canvas = $('#view'); let R;
-try { R = Renderer(canvas); } catch (e) { console.error(e); }
+const canvas = $('#view'); let R, gone = false, goneT;
+// The browser may take the graphics context away (memory, a driver reset). Wait for it, then build everything again; if it stays away, reload from the dawn save.
+const again = () => { let n = 9; try { n = +sessionStorage.getItem('fl-gl') || 0; sessionStorage.setItem('fl-gl', n + 1); } catch {} if (n < 2) location.reload(); else { $('#fail').hidden = false; $('#fail p').textContent = 'The graphics stopped and did not come back. Close other tabs or restart the browser. Your last dawn save is safe.'; } };
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); gone = true; clearTimeout(goneT); goneT = setTimeout(again, 6000); if (window.__game) { Sound.hush(); toast('Restarting graphics', false, 8); } });
+canvas.addEventListener('webglcontextrestored', () => { clearTimeout(goneT); try { R = Renderer(canvas); icons = R.icons(); bver = pver = -1; prev = performance.now(); gone = false; drawItems(); toast('Graphics are back', false, 1.5); } catch (e) { console.error(e); again(); } });
+try { R = Renderer(canvas); } catch (e) { console.error(e); const g = canvas.getContext('webgl2'); if (g && g.isContextLost()) { setTimeout(again, 800); throw e; } }
 if (!R) fail('This browser could not start WebGL 2, which the game needs. Try a current Safari or Chrome.');
-const icons = R.icons();
+let icons = R.icons();
 
 let vw = innerWidth, vh = innerHeight; const measure = () => { vw = canvas.clientWidth || innerWidth; vh = canvas.clientHeight || innerHeight; };
 let S = [], playing = false, paused = false, speed = 1, acc = 0, time = 0, day = 0, shake = 0, red = 0, bver = -1, pver = -1, lost = false, ended = false;
@@ -219,9 +223,10 @@ function look(sx = 0, sz = 0) { R.camera(cam.x, cam.z, cam.d, cam.yaw, pitch(), 
 const TINT = [[2.5,.92,.20],[1.9,1.25,.62],[.55,1.15,2.5],[.14,.22,.05]], WARM = { 0:[13,.95], 1:[6,.5], 2:[8,.7], 3:[6,.4], 5:[7,.4], 7:[7,.55], 12:[5,.4] };
 // A flood tower's beam: a wide faint cone with a brighter middle, both dying away along their length.
 function shaft(x, z, a, k) { if (k < .03) return; const c = Math.cos(a), s = Math.sin(a), n = 6; for (const [w, g] of [[1, .10], [.45, .085]]) for (let i = 0; i < n; i++) { const p = u => [x + c * (.5 + u * 25), 7 - 6.6 * u, z + s * (.5 + u * 25)], v = u => { const q = g * k * (1 - u) * (1 - u) * (1.25 - .25 * u) / (.55 + u * 1.1); return [q, q * .93, q * .80, 0]; }, u0 = i / n, u1 = (i + 1) / n; R.ribbon(p(u0), p(u1), (.45 + 7.6 * u0) * w, (.45 + 7.6 * u1) * w, v(u0), v(u1), 1); } }
+function flameJet(x, z, a, len, k, id) { const c = Math.cos(a), s = Math.sin(a), n = 5, sd = id * .37 % 1, p = u => [x + c * (1.9 + (len - 1.9) * u), 2.2 - 1.1 * u, z + s * (1.9 + (len - 1.9) * u)], w = u => .16 + 2.7 * u ** .8; for (let i = 0; i < n; i++) R.ribbon(p(i / n), p((i + 1) / n), w(i / n), w((i + 1) / n), [sd, k, 0, i / n], [sd, k, 0, (i + 1) / n], 3); }
 function gather(F) {
   let n = 0; const add = (x, z, r, a, c, k) => { if (n >= 1800) return; lights.set([x, z, r, 0, c[0]*k, c[1]*k, c[2]*k, a], n * 8); n++; }, lampK = (S[5] > S[4] ? S[4] / S[5] * .7 : 1) * (1 - day * .85), [m, d] = bd;
-  for (let i = 0; i < m; i++) { const o = i * 8, k = d[o+2], w = WARM[k]; if (w) add(d[o], d[o+1], w[0] * 1.25, -10, [2.7,1.38,.52], w[1] * .8 * (1 - day * .85)); else if (k === 14) add(d[o], d[o+1], 9, -10, [.7,1.5,3], (.35 + d[o+5] * 3) * (1 - day * .7)); else if (k === 11 && lampK > .05) { add(d[o], d[o+1], 40, d[o+3], [1.62,1.50,1.28], lampK); shaft(d[o], d[o+1], d[o+3], lampK * (1 - day)); } }
+  for (let i = 0; i < m; i++) { const o = i * 8, k = d[o+2], w = WARM[k]; if (w) add(d[o], d[o+1], w[0] * 1.25, -10, [2.7,1.38,.52], w[1] * .8 * (1 - day * .85)); else if (k === 14) add(d[o], d[o+1], 9, -10, [.7,1.5,3], (.35 + d[o+5] * 3) * (1 - day * .7)); else if (k === 11 && lampK > .05) { add(d[o], d[o+1], 40, d[o+3], [1.62,1.50,1.28], lampK); shaft(d[o], d[o+1], d[o+3], lampK * (1 - day)); else if (k === 12 && d[o+5] > 0) flameJet(d[o], d[o+1], d[o+3], KIND[12].range * (1 + S[35] * .1), Math.min(1, d[o+5] * 9), d[o+7]); }
   const [p, l] = pack(4); for (let i = 0; i < p; i++) { const o = i * 6; add(l[o], l[o+1], l[o+2], -10, TINT[l[o+5]], l[o+3] * clamp(l[o+4] * 5, 0, 1) ** 1.5); }
   F.lights = lights; F.nLights = n;
 }
@@ -232,7 +237,7 @@ function ribbons(F) {
     else if (k === 1) { const f = t / .16; R.ribbon(a, b, .26 * f * z, .34 * f * z, [2.6*f,4*f,5.4*f,0], [.8*f,1.7*f,2.8*f,0], 0); }
     else if (k === 2) { const f = clamp(t / .22, 0, 1), s = Math.max(2, Math.min(6, Math.hypot(b[0]-a[0], b[2]-a[2]) / 1.2 | 0)); let p = a; for (let j = 1; j <= s; j++) { const q = j / s, r = j < s ? .55 : 0, w = [a[0]+(b[0]-a[0])*q+(Math.random()-.5)*2*r, a[1]+(b[1]-a[1])*q+(Math.random()-.5)*2*r, a[2]+(b[2]-a[2])*q+(Math.random()-.5)*2*r]; R.ribbon(p, w, .2 * z, .2 * z, [1.5*f,3*f,5.6*f,0], [1.5*f,3*f,5.6*f,0], 0); p = w; } } }
   const [m, h] = pack(11); for (let i = 0; i < m; i++) { const o = i * 7, t = h[o+4], k = h[o+5]; if (k === 1 || k === 2 || t > .75) continue; const y = t * (k === 3 ? 120 : 75), big = k === 3 ? 3.4 : 1; R.ribbon([h[o] + t * 9, y + 5 * big, h[o+1] + t * 6], [h[o] + t * 7, y, h[o+1] + t * 5], .02, .22 * big * z, [0,0,0,0], [4,2.4,.9,0], 0); }
-  const [bn, b] = bd; if (playing && cam.d < 115) for (let i = 0; i < bn; i++) { const o = i * 8, hp = b[o+4]; if (hp > .95 || (b[o+2] > 7 && b[o+2] < 10 && hp > .6 && b[o+6] <= 0)) continue; const k = KIND[b[o+2]], y = b[o+2] === 0 ? 8 : b[o+2] === 11 ? 8 : k.size > 1 ? 4.6 : 3.8, w = Math.min(1.3, k.size * .55), r = R.cam.R, c = hp > .5 ? [.26,.46,.20,.9] : hp > .25 ? [.75,.46,.10,.9] : [.85,.12,.06,.9], L = [b[o] - r[0]*w, y - r[1]*w, b[o+1] - r[2]*w], E = s => [L[0] + r[0]*w*2*s, L[1] + r[1]*w*2*s, L[2] + r[2]*w*2*s]; R.ribbon(L, E(1), .11, .11, [.008,.01,.009,.62], [.008,.01,.009,.62], 2); R.ribbon(L, E(Math.max(.03, hp)), .065, .065, c, c, 2); }
+  const [bn, b] = bd; if (playing && cam.d < 115) for (let i = 0; i < bn; i++) { const o = i * 8, hp = b[o+4]; if (hp > .95 || (b[o+2] > 7 && b[o+2] < 10 && hp > .6)) continue; const k = KIND[b[o+2]], y = b[o+2] === 0 ? 8 : b[o+2] === 11 ? 8 : k.size > 1 ? 4.6 : 3.8, w = Math.min(1.3, k.size * .55), r = R.cam.R, c = hp > .5 ? [.26,.46,.20,.9] : hp > .25 ? [.75,.46,.10,.9] : [.85,.12,.06,.9], L = [b[o] - r[0]*w, y - r[1]*w, b[o+1] - r[2]*w], E = s => [L[0] + r[0]*w*2*s, L[1] + r[1]*w*2*s, L[2] + r[2]*w*2*s]; R.ribbon(L, E(1), .11, .11, [.008,.01,.009,.62], [.008,.01,.009,.62], 2); R.ribbon(L, E(Math.max(.03, hp)), .065, .065, c, c, 2); }
 }
 function overlays(F) {
   F.rings = []; F.ghosts = []; F.grid = build >= 0 && ghost ? ghost : null; if (!playing) return;
@@ -243,7 +248,7 @@ function overlays(F) {
 }
 let prev = performance.now();
 function loop(now) {
-  requestAnimationFrame(loop); const raw = (now - prev) / 1000; prev = now; if (document.hidden) return; const dt = Math.max(0, Math.min(.1, raw)); time += dt;
+  requestAnimationFrame(loop); const raw = (now - prev) / 1000; prev = now; if (document.hidden || gone) return; const dt = Math.max(0, Math.min(.1, raw)); time += dt;
   try {
     measure(); const w = Math.max(2, Math.round(vw * scale)), h = Math.max(2, Math.round(vh * scale)); R.size(w, h);
     gamepad(dt);
@@ -267,5 +272,6 @@ let lock = null; const awake = async () => { try { if (playing && !document.hidd
 addEventListener('visibilitychange', () => { if (document.hidden && playing && !paused && !ended) menu(); Sound.sleep(document.hidden); });
 for (const e of ['pointerdown', 'pointerup', 'keydown']) document.addEventListener(e, () => Sound.start(), { capture: true });
 drawItems(); title(); requestAnimationFrame(loop);
+setTimeout(() => { try { gone || sessionStorage.removeItem('fl-gl'); } catch {} }, 15000);
 window.__game = { get playing() { return playing; }, toast, sheet, closeSheet() { $('#pause').hidden = true; focusFirst('#menu'); }, cam, step: n => X.fl_step(H, n), get S() { return S; }, play, cmd, title, choose, aimAt, get scale() { return scale; }, set scale(v) { scale = v; }, put };
 }

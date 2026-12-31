@@ -34,7 +34,7 @@ float moonlit(vec3 p){ vec4 s = uSh * vec4(p, 1.0); vec3 q = s.xyz * 0.5 + 0.5; 
 vec3 lamp(vec3 p){ vec3 l = textureLod(uLight, p.xz / 256.0, 0.0).rgb * ${(1 / LS).toFixed(1)} * exp(-max(p.y, 0.0) * 0.07); return l / (1.0 + max(l.r, max(l.g, l.b)) * 0.34); }
 vec3 fog(vec3 c, vec3 p){ float d = distance(p, uEye); float e = smoothstep(100.0, 172.0, length(p.xz - 128.0)); return mix(c, mix(vec3(0.0055,0.0085,0.0145), vec3(0.27,0.255,0.25), uDay), max(smoothstep(120.0, 420.0, d) * 0.9, e)); }
 vec3 sky(vec3 n){ return mix(mix(vec3(0.026,0.030,0.040), vec3(0.040,0.057,0.096), 0.5 + 0.5 * n.y), mix(vec3(0.17,0.14,0.11), vec3(0.25,0.31,0.42), 0.5 + 0.5 * n.y), uDay); }
-vec3 moonc(){ return mix(vec3(0.27,0.38,0.62), vec3(1.72,1.20,0.74), uDay); }
+vec3 moonc(){ return mix(vec3(0.235,0.325,0.51), vec3(1.62,1.17,0.76), uDay); }
 vec3 lit(vec3 a, vec3 n, vec3 p, float sh){ return a * (sky(n) + moonc() * max(dot(n, L), 0.0) * sh + lamp(p) * (0.5 + 0.5 * n.y)); }
 `;
   function prog(vs, fs, plain) {
