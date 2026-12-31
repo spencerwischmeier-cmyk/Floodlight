@@ -11,7 +11,7 @@ void main(){ vec2 p = vW.xz; float n1 = texture(uNoise, p * 0.006).r, n2 = textu
   float sx = p.x - 128.0 - sin((p.y - 128.0) * 0.022) * 15.0, sz = p.y - 128.0 + sin((p.x - 128.0) * 0.019) * 17.0, rx = abs(sx), rz = abs(sz), rr = min(rx, rz), r = rr + (n3 - 0.5) * 1.1 + (n2 - 0.5) * 0.9;
   float far = length(p - 128.0), town = 1.0 - smoothstep(30.0, 62.0, far + (n1 - 0.5) * 34.0);
   vec4 t0 = texture(uGr, vec3(p / 11.0, 0.0)), t1 = texture(uGr, vec3(p.yx / 8.0 + 0.37, 1.0)), t2 = texture(uGr, vec3(mat2(0.8, 0.6, -0.6, 0.8) * p / 7.0, 2.0)), t3 = texture(uGr, vec3(p / 13.0, 3.0));
-  a = mix(vec3(0.082,0.070,0.055), vec3(0.150,0.118,0.084), town) * pow(t0.r * 2.0, 1.7) * (0.72 + 0.56 * n2); nn = vec3((0.5 - t0.gb) * 2.6, 1.0); ht = t0.a;
+  a = mix(vec3(0.082,0.070,0.055), vec3(0.128,0.106,0.082), town) * pow(t0.r * 2.0, 1.7) * (0.72 + 0.56 * n2); nn = vec3((0.5 - t0.gb) * 2.6, 1.0); ht = t0.a;
   lay(t2, mix(vec3(0.115,0.098,0.055), vec3(0.062,0.072,0.040), n4) * (0.7 + 0.6 * n2), (1.0 - town) * smoothstep(0.36, 0.60, n2 * 0.55 + n4 * 0.55) * smoothstep(3.0, 7.0, r), 1.7);
   lay(t1, vec3(0.118,0.113,0.108) * (0.8 + 0.4 * n2), max(smoothstep(0.60, 0.74, n4 * 0.6 + n3 * 0.2 + n1 * 0.25) * 0.9, (1.0 - smoothstep(4.0, 6.6, r)) * 0.85), 2.4);
   float road = 1.0 - smoothstep(3.3, 4.2, r); lay(t3, vec3(0.050,0.051,0.056) * (0.8 + 0.45 * n2), road, 1.8);
