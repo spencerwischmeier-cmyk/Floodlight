@@ -22,7 +22,7 @@ const GIFTS = [
   { at: 500, bit: 5, art: UI2.fuel, name: 'Fuel depot', what: 'Four flamethrowers and more power, but it burns down easily.', kind: 'Starting post' },
   perkGift(600, 30, 'Wildfire', 'Fire jumps from body to body.'), perkGift(710, 27, 'Spare current', 'Power left over makes guns stronger.'),
   { at: 830, bit: 6, art: UI2.radio, name: 'Radio hill', what: 'Strikes are cheaper and faster, but walls hold half as much.', kind: 'Starting post' },
-  perkGift(960, 26, 'Backs to the wall', 'Guns hit harder when the command post is in danger.'), perkGift(1100, 31, 'Big game', '80% more damage to brutes, armoured zombies and bosses.'), perkGift(1250, 24, 'Second chance', 'The command post gets back up once, at half health.'),
+  perkGift(960, 26, 'Backs to the wall', 'Guns hit harder when the command post is in danger.'), perkGift(1100, 31, 'Big game', 'More damage to brutes, armoured zombies and bosses.'), perkGift(1250, 24, 'Second chance', 'The command post gets back up once, at half health.'),
 ];
 
 // ── The purse ───────────────────────────────────────────────────────────────
@@ -49,11 +49,13 @@ MORE.begin.push((mode, resumed) => { tour = mode ? { id: 'siege', paid: 0 } : re
 MORE.event.push((t, x, z, v) => {
   if (t === 19) tour.boss = S[8];
   else if (t === 15) { keepBest(); }
-  else if (t === 16) { purse.save = tour; keepBest(); const l = payRun(); keepPurse(); if (l?.length) setTimeout(() => playing && !ended && toast(`${listed(l.map(g => g.name))} unlocked for your next run`, false, 4.5), 2600); if (S[89]) setTimeout(() => playing && !ended && toast(`Tonight: ${PLANS[S[89]][0].toLowerCase()}. ${PLANS[S[89]][1]}`, false, 6), 2400); }
+  else if (t === 16) { purse.save = tour; keepBest(); const l = payRun(); keepPurse(); if (l?.length) whenCalm(`${listed(l.map(g => g.name))} unlocked for your next run`, 4.5); if (S[89]) whenCalm(`Tonight: ${PLANS[S[89]][0].toLowerCase()}. ${PLANS[S[89]][1]}`, 6); }
   else if (t === 31) lure = { x, z, till: S[17] + v };
 });
 // A closed tab loses nothing either.
 addEventListener('visibilitychange', () => { if (document.hidden && playing && !ended) { keepBest(); payRun(); } });
+// Said once the dawn card is gone and no sheet covers the field.
+function whenCalm(text, secs) { const id = tour?.id, go = () => { if (!playing || ended || tour?.id !== id) return; paused || topSheet() || !$('#card').hidden ? setTimeout(go, 500) : toast(text, false, secs); }; setTimeout(go, 2300); }
 const PLANS = ['', ['One column', 'All of them come from a single side, fast.'], ['Runners', 'Half the horde is running.'], ['Two waves', 'The second half comes after a pause.'], ['From everywhere', 'Seven sides at once.'], ['Heavy night', 'Many armoured zombies and brutes.']];
 
 // The ring a decoy draws from, while it burns.
