@@ -28,15 +28,14 @@ function Renderer(canvas) {
   const LIT = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2DShadow;
 uniform mat4 uVP, uSh; uniform sampler2DShadow uShadow; uniform sampler2D uLight, uNoise, uDecal; uniform vec3 uEye; uniform float uTime, uDay;
-const vec3 L = vec3(-0.46, 0.76, 0.46);
+const vec3 L = vec3(-0.555, 0.62, 0.555);
 float moonlit(vec3 p){ vec4 s = uSh * vec4(p, 1.0); vec3 q = s.xyz * 0.5 + 0.5; q.z -= 0.0016;
   float t = 1.0 / 2048.0; return 0.25 * (textureLod(uShadow, q + vec3(-t,-t,0), 0.0) + textureLod(uShadow, q + vec3(t,-t,0), 0.0) + textureLod(uShadow, q + vec3(-t,t,0), 0.0) + textureLod(uShadow, q + vec3(t,t,0), 0.0)); }
-vec3 lamp(vec3 p){ vec3 l = textureLod(uLight, p.xz / 256.0, 0.0).rgb * ${(1 / LS).toFixed(1)} * exp(-max(p.y, 0.0) * 0.07); return l / (1.0 + max(l.r, max(l.g, l.b)) * 0.22); }
-vec3 fog(vec3 c, vec3 p){ float d = distance(p, uEye); float e = smoothstep(104.0, 175.0, length(p.xz - 128.0)); return mix(c, mix(vec3(0.006,0.009,0.017), vec3(0.16,0.19,0.24), uDay), max(smoothstep(120.0, 420.0, d) * 0.9, e)); }
-vec3 lit(vec3 a, vec3 n, vec3 p, float sh){
-  vec3 amb = mix(vec3(0.040,0.058,0.112), vec3(0.27,0.31,0.40), uDay) * (0.62 + 0.38 * n.y);
-  vec3 moon = mix(vec3(0.23,0.33,0.60), vec3(1.02,0.80,0.60), uDay) * max(dot(n, L), 0.0) * sh;
-  return a * (amb + moon + lamp(p) * (0.5 + 0.5 * n.y)); }
+vec3 lamp(vec3 p){ vec3 l = textureLod(uLight, p.xz / 256.0, 0.0).rgb * ${(1 / LS).toFixed(1)} * exp(-max(p.y, 0.0) * 0.07); return l / (1.0 + max(l.r, max(l.g, l.b)) * 0.34); }
+vec3 fog(vec3 c, vec3 p){ float d = distance(p, uEye); float e = smoothstep(100.0, 172.0, length(p.xz - 128.0)); return mix(c, mix(vec3(0.0055,0.0085,0.0145), vec3(0.27,0.255,0.25), uDay), max(smoothstep(120.0, 420.0, d) * 0.9, e)); }
+vec3 sky(vec3 n){ return mix(mix(vec3(0.026,0.030,0.040), vec3(0.040,0.057,0.096), 0.5 + 0.5 * n.y), mix(vec3(0.17,0.14,0.11), vec3(0.25,0.31,0.42), 0.5 + 0.5 * n.y), uDay); }
+vec3 moonc(){ return mix(vec3(0.27,0.38,0.62), vec3(1.72,1.20,0.74), uDay); }
+vec3 lit(vec3 a, vec3 n, vec3 p, float sh){ return a * (sky(n) + moonc() * max(dot(n, L), 0.0) * sh + lamp(p) * (0.5 + 0.5 * n.y)); }
 `;
   function prog(vs, fs, plain) {
     const p = gl.createProgram();
@@ -77,7 +76,7 @@ vec3 lit(vec3 a, vec3 n, vec3 p, float sh){
   const light = target(384, 384, HD), decal = target(1024, 1024, [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE]);
   const shT = tex(2048, 2048, [gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT]); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
   const shF = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, shF); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shT, 0); gl.drawBuffers([gl.NONE]);
-  const uSh = M4.mul(M4.ortho(270, 270, 10, 420), M4.look([128 - 92, 152, 128 + 92], [128, 0, 128]));
+  const uSh = M4.mul(M4.ortho(270, 270, 10, 420), M4.look([128 - 111, 124, 128 + 111], [128, 0, 128]));
   const view = { cam: {} };
   let scene, W = 0, H = 0, bloom = [];
   function size(w, h) {
