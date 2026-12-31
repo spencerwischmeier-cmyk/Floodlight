@@ -45,7 +45,7 @@ function payRun(end) {
   if (!playing || !tour) return; S = [...pack(7)[1].subarray(0, 122)]; const w = runWorth(end), more = w - tour.paid; if (!(more > 0)) return;
   tour.paid = w; const was = purse.pts; purse.pts = whole(was + more); keepPurse(); game.open = opened(); return giftBetween(was, purse.pts);
 }
-MORE.begin.push((mode, resumed) => { tour = mode ? { id: 'siege', paid: 0 } : resumed && purse.save ? purse.save : { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), paid: 0 }; if (resumed && purse.save !== tour) { purse.save = tour; keepPurse(); } bestWas = { ...reached(S[67], mode) }; });
+MORE.begin.push((mode, resumed) => { lure = null; tour = mode ? { id: 'siege', paid: 0 } : resumed && purse.save ? purse.save : { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), paid: 0 }; if (resumed && purse.save !== tour) { purse.save = tour; keepPurse(); } bestWas = { ...reached(S[67], mode) }; });
 MORE.event.push((t, x, z, v) => {
   if (t === 19) tour.boss = S[8];
   else if (t === 15) { keepBest(); }
