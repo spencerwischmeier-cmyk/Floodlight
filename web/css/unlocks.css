@@ -36,7 +36,7 @@
 .earn .bar i{display:block;height:100%;background:var(--sodium);transform-origin:0 0;transform:scaleX(0)}
 .earn .won{display:flex;flex-wrap:wrap;gap:5px}
 .earn .won span{display:flex;align-items:center;gap:7px;margin-top:8px;padding:4px 10px 4px 8px;border-radius:3px;background:var(--sodium);color:#1d1502;animation:gift .5s cubic-bezier(.2,1.5,.4,1)}
-.earn .won b{font-size:calc(17px*var(--k))}.earn .won small{font-size:calc(14px*var(--k));font-weight:600;color:#4a3706}
+.earn .won b{font-size:calc(17px*var(--k))}.earn .won small{align-self:center;margin:8px 4px 0 0;font-size:calc(15px*var(--k));font-weight:600;color:#c9ccba}
 .earn .won .ic{width:20px;height:20px}
 @keyframes gift{from{transform:scale(.7);filter:brightness(2)}}
 
@@ -83,6 +83,8 @@
  #newPost button{padding:7px 9px}
  .earn{margin-top:7px;padding:5px 10px 7px}.earn .won span{margin-top:6px;padding:2px 9px 2px 7px}
  #unlBody button{min-height:54px;padding:5px 9px}
+ .earn .won small{margin-top:6px}
  .foes .step{min-height:58px}.foes .pic{height:50px}
 }
+@media(orientation:landscape) and (max-width:740px){#unlBody{grid-template-columns:1fr 1fr}}
 @media(max-width:639px){#how #howTabs button{padding:0 4px;min-width:0;font-size:calc(15px*var(--k))}}

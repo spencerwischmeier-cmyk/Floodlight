@@ -38,7 +38,7 @@ function go(dx, dy) {
   const a = c.getBoundingClientRect(), ax = (a.left + a.right) / 2, ay = (a.top + a.bottom) / 2; let best = null, low = 1e9;
   for (const e of l) { if (e === c) continue; const r = e.getBoundingClientRect(), gap = dx > 0 ? r.left - a.right : dx < 0 ? a.left - r.right : dy > 0 ? r.top - a.bottom : a.top - r.bottom; if (gap < -6) continue;
     const off = dx ? Math.max(0, Math.max(r.top, a.top) - Math.min(r.bottom, a.bottom)) : Math.max(0, Math.max(r.left, a.left) - Math.min(r.right, a.right)), side = dx ? Math.abs((r.top + r.bottom) / 2 - ay) : Math.abs((r.left + r.right) / 2 - ax); if (dx && off > 0) continue; const k = gap + off * 3 + side * .2; if (k < low) { low = k; best = e; } }
-  if (best && best !== c) { hold(best); Sound.play('tap'); }
+  if (best && best !== c) { hold(best); Sound.play('tap'); } else if (dy) t.scrollBy({ top: dy * 90, behavior: 'smooth' }); // Nothing more to focus: move the page.
 }
 let rest = 0, lastDir = '', hadPad = false;
 function menuPad(b, hit, lx, ly, dt) {
@@ -166,8 +166,8 @@ function finish(won) {
   if (S[16]) { const was = bestWas.secs || 0, b = S[17] > was;
     sheet('The fortress fell', `${where} after ${clock(S[17])}.`, [['Siege again', () => play(1), 1], ['Main menu', () => title()]], { cls: 'end lost', more: more([b ? ['star', was ? 'New best' : 'First run', `${clock(S[17])}${was ? ` <small>was ${clock(was)}</small>` : ''}`, 'best'] : ['star', 'Best', clock(was)], ['kill', 'Killed', k], ['time', 'Held for', clock(S[17])], stood], tip(advice())) }); }
   else if (won) {
-    sheet('Ten nights held', 'You won. The post is still yours: keep playing, and every night comes harder, with a boss on every fifth.', [['Play on: night 11', () => { cmd(6); ended = false; paused = false; hide('pause'); keep(); run.dawn = true; bestWas = { ...reached(d) }; }, 1], ['Main menu', () => title()]], { cls: 'end won', more: more([['night', `Nights held, ${DIFFS[d][0].toLowerCase()}`, 10], ['kill', 'Killed', k], ['time', 'Time held', clock(t)], stood]) }); }
+    sheet('Ten nights held', 'You won. The post is still yours: keep playing, and every night comes harder, with a boss on every fifth.', [['Play on: night 11', () => { cmd(6); ended = false; paused = false; hide('pause'); keep(); run.dawn = true; bestWas = { ...reached(d) }; }, 1], ['Main menu', () => title()]], { cls: 'end won', more: more([['night', `Nights (${DIFFS[d][0].toLowerCase()})`, 10], ['kill', 'Killed', k], ['time', 'Time held', clock(t)], stood]) }); }
   else { const was = bestWas.night || 0, n = S[8], b = n > was, retry = run.dawn && saved;
-    sheet('The post fell', `${where} on night ${n}.`, [retry && [`Retry from dawn ${saved[1]}`, () => play(0, saved), 1], ['New game', () => saved && !run.dawn ? play(0) : startNew(0), !retry], ['Main menu', () => title()]], { cls: 'end lost', more: more([['night', `Night reached, ${DIFFS[d][0].toLowerCase()}`, n], ['kill', 'Killed', k], ['time', 'Time held', clock(t)], b ? ['star', was ? 'New best' : 'First run', `Night ${n}${was ? ` <small>was ${was}</small>` : ''}`, 'best'] : ['star', 'Best', `Night ${was}`], stood], tip(advice())) }); }
+    sheet('The post fell', `${where} on night ${n}.`, [retry && [`Retry from dawn ${saved[1]}`, () => play(0, saved), 1], ['New game', () => saved && !run.dawn ? play(0) : startNew(0), !retry], ['Main menu', () => title()]], { cls: 'end lost', more: more([['night', `Night (${DIFFS[d][0].toLowerCase()})`, n], ['kill', 'Killed', k], ['time', 'Time held', clock(t)], b ? ['star', was ? 'New best' : 'First run', `Night ${n}${was ? ` <small>was ${was}</small>` : ''}`, 'best'] : ['star', 'Best', `Night ${was}`], stood], tip(advice())) }); }
   fillBar($('#pMore .earn'));
 }
