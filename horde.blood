@@ -19,6 +19,7 @@ pub fn spawn(mut s: Sim, t: u8, x: f32, z: f32) {
     s.zseed[i] = s.rnd()
     s.zt[i] = t
     s.zatk[i] = 0
+    s.zgoal[i] = 0
     s.zn += 1
 }
 
@@ -46,14 +47,19 @@ pub fn sort_crowd(mut s: Sim) {
 
 pub fn move_horde(mut s: Sim) {
     let odd = (s.tick & 1).to_u64()
-    let hurry: f32 = if s.night && s.left == 0 && s.zn < 60 { 1.8 } else { 1.0 }
+    let hurry: f32 = if s.hush > 0.0 { 0.25 } else if s.night && s.left == 0 && s.zn < 60 { 1.8 } else { 1.0 }
+    let spikes = has(s, P_SPIKES) * 15.0 * DT
     for i in 0..s.zn {
         let x = s.zx[i]
         let z = s.zz[i]
         let t = s.zt[i]
         if s.zrage[i] > 0.0 { s.zrage[i] -= DT }
         if s.zcold[i] > 0.0 { s.zcold[i] -= DT }
-        if s.zclimb[i] > 0.0 { s.zclimb[i] -= DT }
+        if s.zclimb[i] > 0.0 {
+            go_over(mut s, i)
+            if s.zstun[i] > 0.0 { s.zstun[i] -= DT }
+            continue
+        }
         if s.zstun[i] > 0.0 && !is_boss(t) {
             s.zstun[i] -= DT
             s.zvx[i] *= 0.6
@@ -66,12 +72,23 @@ pub fn move_horde(mut s: Sim) {
         let lean = (s.zseed[i] - 0.5) * 0.9
         let dx = s.fx[c] - s.fz[c] * lean
         let dz = s.fz[c] + s.fx[c] * lean
-        let speed = zombie_speed(t) * (0.8 + s.zseed[i] * 0.4) * hurry * pace(s, i) * (if still { 0.0 } else { 1.0 })
+        if s.flare_t > 0.0 {
+            let (lx, lz) = lured(s, t, x, z, dx, dz)
+            dx = lx
+            dz = lz
+        }
+        if t == CLIMBER && s.zgoal[i] != 0 {
+            let g = (s.zgoal[i] - 1).to_u64()
+            let l = std.f32.hypot(s.bx[g] - x, s.bz[g] - z) + 0.01
+            dx = (s.bx[g] - x) / l
+            dz = (s.bz[g] - z) / l
+        }
+        let speed = zombie_speed(t) * (0.8 + s.zseed[i] * 0.4) * (if is_boss(t) { 1.0 } else { hurry }) * pace(s, i) * (if still { 0.0 } else { 1.0 })
         let vx = s.zvx[i] + (dx * speed - s.zvx[i]) * 0.16
         let vz = s.zvz[i] + (dz * speed - s.zvz[i]) * 0.16
         let mx = vx * DT
         let mz = vz * DT
-        if (i & 1) == odd {
+        if (i & 1) == odd && !is_boss(t) {
             let (px, pz) = shove(s, i, x, z, zombie_girth(t))
             mx += px
             mz += pz
@@ -86,7 +103,7 @@ pub fn move_horde(mut s: Sim) {
             hit = s.grid[a]
             nx = x
             vx *= 0.3
-        } else if s.rock[a] != 0 {
+        } else if s.rock[a] != 0 && !is_boss(t) {
             nx = x
             vz += (if s.zseed[i] < 0.5 { 1.0 } else { -1.0 }) * 0.9
         }
@@ -95,7 +112,7 @@ pub fn move_horde(mut s: Sim) {
             hit = s.grid[b]
             nz = z
             vz *= 0.3
-        } else if s.rock[b] != 0 {
+        } else if s.rock[b] != 0 && !is_boss(t) {
             nz = z
             vx += (if s.zseed[i] < 0.5 { 1.0 } else { -1.0 }) * 0.9
         }
@@ -105,7 +122,10 @@ pub fn move_horde(mut s: Sim) {
         s.zvz[i] = vz
         if hit != 0 && !(t == CLIMBER && is_wall(s.bk[(hit - 1).to_u64()].to_u64()) && climb(mut s, i, (hit - 1).to_u64())) {
             s.zatk[i] = 12
-            bite(mut s, (hit - 1).to_u64(), zombie_bite(t) * DT)
+            // A climber held up by another building takes that one instead.
+            if t == CLIMBER && s.zgoal[i] != 0 && !is_wall(s.bk[(hit - 1).to_u64()].to_u64()) { s.zgoal[i] = hit }
+            bite(mut s, (hit - 1).to_u64(), zombie_bite(t) * DT * (if s.zrage[i] > 0.0 { 1.4 } else { 1.0 }))
+            if spikes > 0.0 && is_wall(s.bk[(hit - 1).to_u64()].to_u64()) { hurt(mut s, i, spikes, 0.0, 0.0, 1.0) }
         } else if s.zatk[i] > 0 {
             s.zatk[i] -= 1
         }
@@ -162,10 +182,12 @@ pub fn sector_of(x: f32, z: f32) -> u64 {
 
 /// A building falls: debris, smoke, and a fire when it stored fuel.
 pub fn wreck(mut s: Sim, b: u64) {
+    if second_chance(mut s, b) { return }
     let k = s.bk[b].to_u64()
     let x = s.bx[b]
     let z = s.bz[b]
     clear_building(mut s, b)
+    perk_fall(mut s, k, x, z)
     let big = kind(k).size.to_f32()
     for i in 0..(10 + kind(k).size * 14) {
         let a = s.rnd() * std.f32.TAU
@@ -183,13 +205,21 @@ pub fn wreck(mut s: Sim, b: u64) {
 }
 
 /// A big blow: goes through armour. Otherwise like `hurt`.
-pub fn smash(mut s: Sim, i: u64, dmg: f32, ix: f32, iz: f32, lift: f32) { hurt(mut s, i, dmg / soak(s, i, false) * soak(s, i, true), ix, iz, lift) }
+pub fn smash(mut s: Sim, i: u64, dmg: f32, ix: f32, iz: f32, lift: f32) { wound(mut s, i, dmg * soak(s, i, true), ix, iz, lift) }
 
-/// Hurts one body. (ix, iz) is the push it dies with and `lift` how high it flies.
+/// Hurts one body. (ix, iz) is the push it dies with and `lift` how high it flies. Small shot sparks off armour.
 pub fn hurt(mut s: Sim, i: u64, dmg: f32, ix: f32, iz: f32, lift: f32) {
+    if s.zt[i] == ARMORED && dmg > 5.0 && s.zhp[i] > 0.0 && s.rnd() < 0.6 {
+        for g: u64 in 0..3 { puff(mut s, 2, s.zx[i] - ix * 0.08, 1.1 + s.rnd() * 0.6, s.zz[i] - iz * 0.08, s.jit() * 4.0 - ix * 0.7, 2.0 + s.rnd() * 4.0, s.jit() * 4.0 - iz * 0.7, 0.18 + s.rnd() * 0.22, 0.10 + s.rnd() * 0.07) }
+    }
+    wound(mut s, i, dmg * soak(s, i, false), ix, iz, lift)
+}
+
+fn wound(mut s: Sim, i: u64, dmg: f32, ix: f32, iz: f32, lift: f32) {
     if s.zhp[i] <= 0.0 { return }
-    let bonus: f32 = if s.lit[coarse_of(s.zx[i], s.zz[i])] != 0 { 1.3 } else { 1.0 }
-    s.zhp[i] -= dmg * bonus * soak(s, i, false)
+    let lit = s.lit[coarse_of(s.zx[i], s.zz[i])] != 0
+    let bonus: f32 = if lit { 1.3 } else { 1.0 }
+    s.zhp[i] -= dmg * bonus * perk_hit(s, i, lit)
     if s.zhp[i] > 0.0 { return }
     s.kills += 1
     s.sup += if s.mode == 1 { 0.02 } else if s.zt[i] == BRUTE { 1.0 } else if s.zt[i] >= SPITTER { 0.4 } else { 0.07 }
@@ -206,6 +236,7 @@ pub fn hurt(mut s: Sim, i: u64, dmg: f32, ix: f32, iz: f32, lift: f32) {
     if s.rnd() < 0.5 {
         for g: u64 in 0..3 { puff(mut s, 3, x, 0.9, z, ix * 0.4 + s.jit() * 2.0, 1.5 + s.rnd() * 3.0, iz * 0.4 + s.jit() * 2.0, 0.35 + s.rnd() * 0.35, 0.16 + s.rnd() * 0.25) }
     }
+    perk_death(mut s, i)
     if is_boss(t) { boss_falls(mut s, x, z) }
     if t == BLOATER { shell(mut s, x, z, 4.5, 34.0, 0.12, 2.0) }
 }
@@ -232,6 +263,7 @@ pub fn sweep(mut s: Sim) {
             s.zwait[i] = s.zwait[l]
             s.zt[i] = s.zt[l]
             s.zatk[i] = s.zatk[l]
+            s.zgoal[i] = s.zgoal[l]
         }
         s.zn = l
     }
@@ -244,6 +276,7 @@ pub fn burn_horde(mut s: Sim) {
         s.zburn[i] -= DT
         hurt(mut s, i, 11.0 * DT, 0.0, 0.0, 0.6)
         if ((s.tick.to_u64() + i) & 15) == 0 {
+            if s.perk[P_WILDFIRE] != 0 { spread_fire(mut s, i) }
             puff(mut s, 0, s.zx[i], 1.0, s.zz[i], s.jit() * 0.4, 1.6, s.jit() * 0.4, 0.45, 0.6)
         }
     }

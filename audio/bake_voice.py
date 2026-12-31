@@ -1,5 +1,5 @@
 from baselib import *
-from lines import LINES,LATER
+from lines import LINES,LATER,THIRD
 import re
 # ---- radio voices: cut the recordings into lines, level them, give each speaker a radio, and pack every line as its own
 # small mp3 inside one file. The page decodes only the line it is about to play, so the cast costs almost no memory.
@@ -70,12 +70,12 @@ def radio(x,who):
 def pack(y):
     return subprocess.run(['ffmpeg','-v','error','-f','f32le','-ar',str(SR),'-ac','1','-i','-','-ar',str(R),'-c:a','libmp3lame','-b:a',KB,'-reservoir','0','-write_xing','0','-id3v2_version','0','-f','mp3','-'],input=y.astype(np.float32).tobytes(),capture_output=True,check=True).stdout
 if __name__=='__main__':
-    blob=[b'',b''];tab={};tot=0
+    blob=[b'',b'',b''];tab={};tot=0
     for b,(who,ls) in LINES.items():
         for n,x in cut(b).items():
-            y=radio(x,who);m=pack(y);i=int(n.split('_')[0] in LATER);tab[n]=[i,len(blob[i]),len(m),round(len(y)/SR,2)];blob[i]+=m;tot+=len(y)/SR
-    for i,n in enumerate(['voice','voice2']):open(f'{OUT}/{n}.mp3','wb').write(blob[i])
-    table('voice',tab,'File (0 core, 1 later), first byte, bytes, seconds.')
+            y=radio(x,who);m=pack(y);i=2 if b in THIRD else int(n.split('_')[0] in LATER);tab[n]=[i,len(blob[i]),len(m),round(len(y)/SR,2)];blob[i]+=m;tot+=len(y)/SR
+    for i,n in enumerate(['voice','voice2','voice3']):open(f'{OUT}/{n}.mp3','wb').write(blob[i])
+    table('voice',tab,'File (0 core, 1 later, 2 bosses and the rest), first byte, bytes, seconds.')
     md=['# Radio lines, as spoken','','Made with eleven_v4. Command: Marina Parrish. Wall: Jacob L. Strike: David, Airline Captain.','','Two transcriptions of the finished files hear `night_c` as "It\'s getting dark. Lamps on, eyes open." and `siege_b` ending in "the wall".','']
     for b,(who,ls) in LINES.items():md+=[f'## {who.title()}: {b}','']+[f'- `{n}` {s} ({tab[n][3]} s)' for n,s in ls.items()]+['']
     open('lines.md','w').write('\n'.join(md));print(len(tab),'lines',round(tot,1),'s',[len(x) for x in blob])

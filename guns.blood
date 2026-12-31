@@ -58,23 +58,25 @@ pub fn run_guns(mut s: Sim) {
         if !is_gun(k) && k != LAMP { continue }
         let x = s.bx[b]
         let z = s.bz[b]
-        let far = kind(k).range * reach * level_reach(s, b)
-        let dmg = base * level_dmg(s, b)
+        let far = kind(k).range * reach * level_reach(k, s.blv[b]) * perk_reach(s, k)
+        let dmg = base * level_dmg(k, s.blv[b])
         // Look for work a few times a second, staggered across the base.
         if (s.tick.to_u64() + b) % 7 == 0 {
-            s.btgt[b] = seek(mut s, x, z, if k == MORTAR { 13.0 } else { 0.0 }, far, k == MORTAR)
+            s.btgt[b] = seek(mut s, x, z, if k == MORTAR { 13.0 } else if k == ROCKET { 18.0 } else { 0.0 }, far, k == MORTAR || k == ROCKET)
         }
         let t = s.btgt[b]
-        if t == 0 { continue }
-        let cc = (t - 1).to_u64()
-        let tx = (cc % C).to_f32() * 4.0 + 2.0
-        let tz = (cc / C).to_f32() * 4.0 + 2.0
+        // The heavy guns go for a boss in reach, and aim at the body itself.
+        let big = s.boss != 0 && heavy_gun(k) && boss_near(s, x, z, if k == MORTAR { 13.0 } else { 0.0 }, far)
+        if t == 0 && !big { continue }
+        let cc = if big { coarse_of(s.boss_x, s.boss_z) } else { (t - 1).to_u64() }
+        let tx = if big { s.boss_x } else { (cc % C).to_f32() * 4.0 + 2.0 }
+        let tz = if big { s.boss_z } else { (cc / C).to_f32() * 4.0 + 2.0 }
         s.baim[b] = std.f32.atan2(tz - z, tx - x)
         let turn = wrap_angle(s.baim[b] - s.byaw[b])
         s.byaw[b] = wrap_angle(s.byaw[b] + std.f32.clamp(turn, -0.28, 0.28) * (if k == LAMP { 0.25 } else { 1.0 }))
         if k == LAMP { continue }
         let eff = crew_eff * (if kind(k).power < 0.0 { pow_eff } else { 1.0 })
-        s.bcool[b] -= DT * rate * eff * level_rate(s, b)
+        s.bcool[b] -= DT * rate * eff * level_rate(k, s.blv[b]) * gun_pace(s, b, k)
         if s.bcool[b] > 0.0 || std.f32.max(turn, -turn) > 0.6 { continue }
         match k {
             10 => fire_gun(mut s, b, cc, dmg),
@@ -82,8 +84,8 @@ pub fn run_guns(mut s: Sim) {
             13 => fire_mortar(mut s, b, cc, tx, tz, dmg),
             14 => fire_tesla(mut s, b, cc, dmg),
             15 => fire_cannon(mut s, b, far, dmg),
-            18 => fire_flame(mut s, b, far, dmg),
-            _ => fire_mortar(mut s, b, cc, tx, tz, dmg),
+            18 => fire_cryo(mut s, b, far, level_dmg(k, s.blv[b])),
+            _ => fire_rockets(mut s, b, cc, tx, tz, dmg),
         }
     }
 }
@@ -102,11 +104,22 @@ fn fire_gun(mut s: Sim, b: u64, cc: u64, dmg: f32) {
     let mz = z + n * 2.0
     s.bfire[b] = 0.1
     trace(mut s, 0, mx, 2.3, mz, s.zx[i] + c * 2.0, 0.6, s.zz[i] + n * 2.0, 0.07)
+    // Top level: a second barrel with a target of its own, and runners are knocked back on their heels.
+    if s.blv[b] > 1 {
+        let q = pick_in(mut s, cc)
+        if q < s.zn {
+            if s.tick % 2 == 0 { trace(mut s, 0, mx - n * 0.6, 2.3, mz + c * 0.6, s.zx[q] + c * 2.0, 0.6, s.zz[q] + n * 2.0, 0.07) }
+            if s.zt[q] == RUNNER { s.zstun[q] = 0.35 }
+            hurt(mut s, q, 11.0 * dmg, c * 4.0, n * 4.0, 2.0)
+        }
+        if s.zt[i] == RUNNER { s.zstun[i] = 0.35 }
+    }
     if s.rnd() < 0.3 { flash(mut s, mx, mz, 7.0, 1.0, 0.08, 1.0) }
     hurt(mut s, i, 17.0 * dmg, c * 4.0, n * 4.0, 2.0)
     // Rounds punch through into whoever stands behind.
     let j = pick_in(mut s, cc)
     if j < s.zn && j != i { hurt(mut s, j, 9.0 * dmg, c * 3.0, n * 3.0, 1.5) }
+    pierce(mut s, s.zx[i], s.zz[i], c, n, dmg)
     if s.rnd() < 0.12 { s.event(1.0, x, z, 0.0) }
 }
 
@@ -117,6 +130,7 @@ fn fire_flame(mut s: Sim, b: u64, far: f32, dmg: f32) {
     let c = std.f32.cos(s.byaw[b])
     let n = std.f32.sin(s.byaw[b])
     s.bfire[b] = 0.2
+    if s.bk[b].to_u64() == FLAMER { scorch(mut s, x, z, c, n, far, dmg) }
     for i: u64 in 0..3 {
         let v = far * (1.5 + s.rnd() * 0.5)
         let w = s.jit() * 0.22
@@ -150,7 +164,9 @@ fn fire_mortar(mut s: Sim, b: u64, cc: u64, tx: f32, tz: f32, dmg: f32) {
     let i = pick_in(mut s, cc)
     let lx: f32 = if i < s.zn { s.zvx[i] * 1.2 } else { 0.0 }
     let lz: f32 = if i < s.zn { s.zvz[i] * 1.2 } else { 0.0 }
-    shell(mut s, tx + lx + s.jit() * 2.5, tz + lz + s.jit() * 2.5, 5.2, 62.0 * dmg, 1.3, 0.0)
+    let miss = mortar_miss(s)
+    shell(mut s, tx + lx + s.jit() * miss, tz + lz + s.jit() * miss, if s.blv[b] > 1 { 7.0 } else { 5.2 }, 62.0 * dmg, 1.3, 0.0)
+    if s.bk[b].to_u64() == MORTAR { twin(mut s, tx + lx, tz + lz, dmg) }
     for p: u64 in 0..5 { puff(mut s, 1, x, 2.0, z, s.jit() * 1.5, 4.0 + s.rnd() * 3.0, s.jit() * 1.5, 0.9 + s.rnd() * 0.6, 0.9 + s.rnd()) }
     flash(mut s, x, z, 11.0, 1.6, 0.12, 1.0)
     s.event(7.0, x, z, 0.0)
@@ -164,7 +180,8 @@ fn fire_tesla(mut s: Sim, b: u64, cc: u64, dmg: f32) {
     let py: f32 = 5.2
     let at = cc
     s.event(8.0, px, pz, 0.0)
-    for hop: u64 in 0..12 {
+    let leap = arc_leap(s)
+    for hop: u64 in 0..(arc_hops(s) + s.blv[b].to_u64() * 2) {
         let i = pick_in(mut s, at)
         if i >= s.zn { break }
         let x = s.zx[i]
@@ -183,7 +200,7 @@ fn fire_tesla(mut s: Sim, b: u64, cc: u64, dmg: f32) {
         px = x
         pz = z
         py = 1.0
-        at = coarse_of(x + s.jit() * 5.0, z + s.jit() * 5.0)
+        at = coarse_of(x + s.jit() * leap, z + s.jit() * leap)
         if s.coarse[at] == 0 { at = coarse_of(x, z) }
     }
 }
@@ -200,6 +217,8 @@ fn fire_cannon(mut s: Sim, b: u64, far: f32, dmg: f32) {
     s.event(10.0, x, z, 0.0)
     let d: f32 = 3.0
     let bolt = 150.0 * dmg
+    // Top level: the bolt goes through a whole column without losing force.
+    let keep: f32 = if s.blv[b] > 1 { 0.995 } else { 0.955 }
     while d < far {
         let ax = x + c * d
         let az = z + n * d
@@ -211,22 +230,81 @@ fn fire_cannon(mut s: Sim, b: u64, far: f32, dmg: f32) {
             }
         }
         d += 1.4
-        bolt *= 0.955
+        bolt *= keep
+    }
+    rail_burst(mut s, x, z, c, n, far, dmg)
+}
+
+/// A cone of freezing mist: nearly harmless, but whoever breathes it creeps for seconds. Top level: the ground stays frozen too.
+fn fire_cryo(mut s: Sim, b: u64, far: f32, cold: f32) {
+    s.bcool[b] = 0.1
+    s.bfire[b] = 0.2
+    let x = s.bx[b]
+    let z = s.bz[b]
+    let c = std.f32.cos(s.byaw[b])
+    let n = std.f32.sin(s.byaw[b])
+    if (s.tick & 7) < 3 { flash(mut s, x + c * far * 0.5, z + n * far * 0.5, far * 0.6, 0.45, 0.25, 2.0) }
+    if s.rnd() < 0.05 { s.event(34.0, x, z, 0.0) }
+    if s.blv[b] > 1 && s.rnd() < 0.09 { zone(mut s, 1, x + c * far * 0.72, z + n * far * 0.72, 3.6, 3.0, 0.0) }
+    let x0 = idx(x - far, 1.0, 255.0)
+    let x1 = idx(x + far, 1.0, 255.0)
+    for cz in idx(z - far, 1.0, 255.0)..=idx(z + far, 1.0, 255.0) {
+        for o in s.start[cz * F + x0].to_u64()..s.start[cz * F + x1 + 1].to_u64() {
+            let i = s.order[o].to_u64()
+            let dx = s.zx[i] - x
+            let dz = s.zz[i] - z
+            let d = std.f32.sqrt(dx * dx + dz * dz) + 0.01
+            if d > far || (dx * c + dz * n) / d < 0.88 { continue }
+            s.zcold[i] = std.f32.max(s.zcold[i], 2.4 * cold)
+            hurt(mut s, i, 0.8 * cold, c, n, 0.6)
+        }
     }
 }
 
-pub fn strike_cost(k: u64) -> f32 { match k { 0 => 40.0, 1 => 110.0, 2 => 200.0, 3 => 450.0, 4 => 160.0, _ => 240.0 } }
+/// A salvo of four rockets, one more per level, into the thickest crowd. Each salvo burns scrap. Top level: the ground they hit stays on fire.
+fn fire_rockets(mut s: Sim, b: u64, cc: u64, tx: f32, tz: f32, dmg: f32) {
+    if s.scrap < ROCKET_SCRAP {
+        s.bcool[b] = 0.5
+        return
+    }
+    s.scrap -= ROCKET_SCRAP
+    s.bcool[b] = 8.0
+    s.bfire[b] = 0.7
+    let x = s.bx[b]
+    let z = s.bz[b]
+    let c = std.f32.cos(s.byaw[b])
+    let n = std.f32.sin(s.byaw[b])
+    let i = pick_in(mut s, cc)
+    let lx: f32 = if i < s.zn { s.zvx[i] * 1.2 } else { 0.0 }
+    let lz: f32 = if i < s.zn { s.zvz[i] * 1.2 } else { 0.0 }
+    for r: u64 in 0..(4 + s.blv[b].to_u64()) {
+        let late = r.to_f32() * 0.13
+        let side = ((r % 3).to_f32() - 1.0) * 0.6
+        // The rockets walk through the crowd instead of all landing on one spot.
+        let gx = tx + lx + s.jit() * 5.0
+        let gz = tz + lz + s.jit() * 5.0
+        shell(mut s, gx, gz, 4.6, 95.0 * dmg, 1.1 + late, if s.blv[b] > 1 { 5.0 } else { 4.0 })
+        trace(mut s, 4, x + c * 1.6 - n * side, 3.0, z + n * 1.6 + c * side, gx, 0.3, gz, 1.1 + late)
+    }
+    for p: u64 in 0..9 { puff(mut s, 1, x - c * 2.0, 1.6, z - n * 2.0, -c * (3.0 + s.rnd() * 5.0) + s.jit() * 2.0, 0.6 + s.rnd() * 1.5, -n * (3.0 + s.rnd() * 5.0) + s.jit() * 2.0, 0.9 + s.rnd() * 0.8, 1.1 + s.rnd()) }
+    flash(mut s, x, z, 15.0, 2.0, 0.6, 0.0)
+    s.event(36.0, x, z, 0.0)
+}
+/// Scrap one salvo burns.
+const ROCKET_SCRAP: f32 = 2.0
+
+pub fn strike_cost(s: Sim, k: u64) -> f32 { (match k { 0 => 40.0, 1 => 110.0, 2 => 200.0, 3 => 450.0, 4 => 160.0, _ => 240.0 }) * post_strike(s) }
 pub fn strike_wait(s: Sim, k: u64) -> f32 {
     let base: f32 = match k { 0 => 16.0, 1 => 38.0, 2 => 62.0, 3 => 140.0, 4 => 45.0, _ => 70.0 }
-    base * (1.0 - s.up[5].to_f32() * 0.15)
+    base * (1.0 - s.up[5].to_f32() * 0.15) * post_strike(s) * perk_wait(s)
 }
 
-/// Calls a strike at (x, z); (dx, dz) is the airstrike's heading. 0 ok, 1 too poor, 5 not ready.
+/// Calls a strike at (x, z); (dx, dz) is the heading of the airstrike and the napalm run. 0 ok, 1 too poor, 5 not ready.
 pub fn strike(mut s: Sim, k: u64, x: f32, z: f32, dx: f32, dz: f32) -> i32 {
     if !strike_open(s, k) { return 2 }
     if s.cool[k] > 0.0 { return 5 }
-    if s.sup < strike_cost(k) { return 1 }
-    s.sup -= strike_cost(k)
+    if s.sup < strike_cost(s, k) { return 1 }
+    s.sup -= strike_cost(s, k)
     s.cool[k] = strike_wait(s, k)
     let p = 1.0 + s.up[5].to_f32() * 0.2
     match k {
@@ -248,8 +326,10 @@ pub fn strike(mut s: Sim, k: u64, x: f32, z: f32, dx: f32, dz: f32) -> i32 {
             }
         },
         3 => shell(mut s, x, z, 25.0, 1400.0 * p, 2.0, 3.0),
-        _ => shell(mut s, x, z, 10.0, 200.0 * p, 1.0, 0.0),
+        4 => napalm(mut s, x, z, dx, dz, p),
+        _ => shell(mut s, x, z, 3.0, 300.0 * p, 0.9, 9.0),
     }
+    burn_strike(mut s, k, x, z, dx, dz)
     s.event(11.0, x, z, k.to_f32())
     0
 }

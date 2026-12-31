@@ -47,6 +47,7 @@ pub const STRIKES: u64 = 6
 pub const PERKS: u64 = 32
 pub const MAXTRAP: u64 = 400
 pub const MAXZONE: u64 = 120
+pub const MAXSPIT: u64 = 90
 
 // Horde kinds.
 pub const WALKER: u8 = 0
@@ -94,10 +95,10 @@ pub fn kind(k: u64) -> Kind {
         13 => Kind { size: 2, hp: 700.0, sup: 210.0, scrap: 25.0, crew: -3.0, power: 0.0, range: 62.0 },
         14 => Kind { size: 2, hp: 700.0, sup: 260.0, scrap: 45.0, crew: -1.0, power: -6.0, range: 22.0 },
         15 => Kind { size: 2, hp: 800.0, sup: 340.0, scrap: 70.0, crew: -3.0, power: -4.0, range: 48.0 },
-        16 => Kind { size: 1, hp: 1.0, sup: 22.0, scrap: 2.0, crew: 0.0, power: 0.0, range: 0.0 },
+        16 => Kind { size: 1, hp: 1.0, sup: 18.0, scrap: 2.0, crew: 0.0, power: 0.0, range: 0.0 },
         17 => Kind { size: 1, hp: 260.0, sup: 7.0, scrap: 1.0, crew: 0.0, power: 0.0, range: 0.0 },
         18 => Kind { size: 2, hp: 700.0, sup: 190.0, scrap: 30.0, crew: -2.0, power: -3.0, range: 18.0 },
-        _ => Kind { size: 2, hp: 700.0, sup: 420.0, scrap: 95.0, crew: -4.0, power: -2.0, range: 56.0 },
+        _ => Kind { size: 2, hp: 700.0, sup: 420.0, scrap: 95.0, crew: -4.0, power: -4.0, range: 56.0 },
     }
 }
 
@@ -267,6 +268,32 @@ pub struct Sim {
     pub alarm: Vec<f32>
     pub tick: u32
     pub rng: u32
+    /// What a special body is after, plus 1: the building a spitter aims at or a climber runs for; 1 while a screamer screams.
+    pub zgoal: Vec<u32>
+    /// Acid in the air: from x, z, to x, z, seconds left, seconds in all.
+    pub vn: u64
+    pub va: Vec<f32>
+    /// The boss's body this tick, what it is doing (0 walking, 1 arms up, 2 charging, 3 lifting wreckage, 4 roaring) and for how much longer.
+    pub boss_i: u64
+    pub boss_act: u32
+    pub boss_t: f32
+    /// Seconds until its next charge or throw, and how many times it has roared.
+    pub boss_rush: f32
+    pub boss_rage: u32
+    /// Seconds the horde holds back after a boss falls.
+    pub hush: f32
+    /// The decoy: place, seconds left and the force of its last blast (arsenal.blood).
+    pub flare_x: f32
+    pub flare_z: f32
+    pub flare_t: f32
+    pub flare_hit: f32
+    /// Trap in each build cell, its place in the list plus 1. Old entries are not cleared: trap_at checks them.
+    pub mgrid: Vec<u32>
+    /// Perks: picks waiting behind the open offer, kills already counted for strikes, and walls that fell tonight (x, z, kind).
+    pub owed: u32
+    pub pkill: u64
+    pub dn: u64
+    pub da: Vec<f32>
 }
 
 pub fn Sim.new(cap: u64) -> Sim {
@@ -408,6 +435,24 @@ pub fn Sim.new(cap: u64) -> Sim {
         alarm: Vec.filled(8, 0.0)
         tick: 0
         rng: 0x9e3779b9
+        zgoal: Vec.filled(cap, 0)
+        vn: 0
+        va: Vec.filled(MAXSPIT * 6, 0.0)
+        boss_i: 0
+        boss_act: 0
+        boss_t: 0.0
+        boss_rush: 0.0
+        boss_rage: 0
+        hush: 0.0
+        flare_x: 0.0
+        flare_z: 0.0
+        flare_t: 0.0
+        flare_hit: 0.0
+        mgrid: Vec.filled(GG, 0)
+        owed: 0
+        pkill: 0
+        dn: 0
+        da: Vec.filled(900, 0.0)
     }
 }
 

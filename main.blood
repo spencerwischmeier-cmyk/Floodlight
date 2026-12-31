@@ -28,7 +28,8 @@ pub fn fl_setup(h: u64, diff: u32, post: u32, open: u32) {
     let _ = std.hot.try_box_put<Sim>(h, move s)
 }
 
-/// op 0 build, 1 sell, 2 strike, 4 start night, 5 test a spot, 6 keep playing after a win, 7 raise a gun's level, 8 keep perk k of the offer.
+/// op 0 build, 1 sell, 2 strike, 4 start night, 5 test a spot, 6 keep playing after a win, 7 raise a gun's level, 8 keep perk k of the offer,
+/// 9 ask about the gun at x,z: k = number + 8 * level, see gun_stat.
 @export("fl_cmd")
 pub fn fl_cmd(h: u64, op: u32, k: u32, x: f32, z: f32, dx: f32, dz: f32) -> i32 {
     let .Some(s) = std.hot.try_box_take<Sim>(h) else { return -1 }
@@ -38,9 +39,10 @@ pub fn fl_cmd(h: u64, op: u32, k: u32, x: f32, z: f32, dx: f32, dz: f32) -> i32 
         2 => if k < 6 { strike(mut s, k.to_u64(), x, z, dx, dz) } else { 2 },
         4 => { begin_night(mut s)
             0 },
-        5 => if k >= 20 { 2 } else if is_trap(k.to_u64()) { trap_fits(s, x, z) } else { fits(s, k.to_u64(), x, z) },
+        5 => if k >= 20 { 2 } else if is_trap(k.to_u64()) { trap_fits(s, k.to_u64(), x, z) } else { fits(s, k.to_u64(), x, z) },
         7 => upgrade(mut s, x, z),
         8 => take_perk(mut s, k.to_u64()),
+        9 => gun_stat(s, x, z, k % 8, (k / 8).to_u8()),
         _ => { if s.over == 2 { s.over = 0 }
             0 },
     }
@@ -51,7 +53,7 @@ pub fn fl_cmd(h: u64, op: u32, k: u32, x: f32, z: f32, dx: f32, dz: f32) -> i32 
 /// Draw buffers. `what`: 0 horde (6 floats: x z sin cos phase look), 1 corpses, 2 particles,
 /// 3 tracers, 4 lights, 5 buildings, 6 props, 7 stats, 8 events, 9 splats, 10 save, 11 shells,
 /// 12 kinds, 13 minimap, 14 traps (x z kind health), 15 level of every building in the order of 5,
-/// 16 zones (x z radius seconds kind). `view` holds four frustum planes then the frame fraction.
+/// 16 zones (x z radius seconds kind), 17 acid in the air (from x z, to x z, seconds left, seconds in all). `view` holds four frustum planes then the frame fraction.
 @export("fl_pack")
 pub fn fl_pack(h: u64, what: u32, view: [f32], mut out: [f32]) -> u32 {
     let .Some(s) = std.hot.try_box_take<Sim>(h) else { return 0 }
@@ -80,7 +82,7 @@ pub fn fl_pack(h: u64, what: u32, view: [f32], mut out: [f32]) -> u32 {
                 out[i * 4] = s.mx[i]
                 out[i * 4 + 1] = s.mz[i]
                 out[i * 4 + 2] = s.mk[i].to_f32()
-                out[i * 4 + 3] = s.mhp[i] / kind(s.mk[i].to_u64()).hp
+                out[i * 4 + 3] = std.f32.min(1.0, s.mhp[i] / kind(s.mk[i].to_u64()).hp)
             }
             s.mn },
         15 => { let n: u64 = 0
@@ -92,6 +94,8 @@ pub fn fl_pack(h: u64, what: u32, view: [f32], mut out: [f32]) -> u32 {
                 out[i * 5 + 4] = s.gk[i].to_f32()
             }
             s.gn },
+        17 => { for i in 0..s.vn * 6 { out[i] = s.va[i] }
+            s.vn },
         _ => { for i in 0..CC { out[i] = s.coarse[i].to_f32() }
             CC },
     }
@@ -141,8 +145,9 @@ fn pack_horde(s: Sim, v: [f32], mut out: [f32]) -> u64 {
         out[o + 2] = dx / l
         out[o + 3] = dz / l
         out[o + 4] = s.zseed[i]
-        // Look packs into one number: kind 0-15, then 16 chewing, 32 burning, 64 stunned, 128 furious, 256 climbing, 512 cold.
-        out[o + 5] = s.zt[i].to_f32() + (if s.zatk[i] > 0 { 16.0 } else { 0.0 }) + (if s.zburn[i] > 0.0 { 32.0 } else { 0.0 }) + (if s.zstun[i] > 0.0 { 64.0 } else { 0.0 }) + (if s.zrage[i] > 0.0 { 128.0 } else { 0.0 }) + (if s.zclimb[i] > 0.0 { 256.0 } else { 0.0 }) + (if s.zcold[i] > 0.0 { 512.0 } else { 0.0 })
+        // Look packs into one number: kind 0-15, then 16 chewing, 32 burning, 64 stunned, 128 furious, 256 climbing, 512 cold,
+        // 1024 standing at its trick (spitter, screamer), and from 2048 up how far a climb has come, 1 to 63.
+        out[o + 5] = s.zt[i].to_f32() + (if s.zatk[i] > 0 { 16.0 } else { 0.0 }) + (if s.zburn[i] > 0.0 { 32.0 } else { 0.0 }) + (if s.zstun[i] > 0.0 { 64.0 } else { 0.0 }) + (if s.zrage[i] > 0.0 { 128.0 } else { 0.0 }) + (if s.zclimb[i] > 0.0 { 256.0 } else { 0.0 }) + (if s.zcold[i] > 0.25 { 512.0 } else { 0.0 }) + trick_bits(s, i)
         n += 1
     }
     n
@@ -276,7 +281,7 @@ fn pack_stats(s: Sim, mut out: [f32]) -> u64 {
     for i: u64 in 0..4 {
         out[21 + i] = s.cool[i]
         out[25 + i] = strike_wait(s, i)
-        out[29 + i] = strike_cost(i)
+        out[29 + i] = strike_cost(s, i)
     }
     for i: u64 in 0..6 {
         out[33 + i] = s.up[i].to_f32()
@@ -292,7 +297,7 @@ fn pack_stats(s: Sim, mut out: [f32]) -> u64 {
     for i: u64 in 0..2 {
         out[69 + i] = s.cool[4 + i]
         out[71 + i] = strike_wait(s, 4 + i)
-        out[73 + i] = strike_cost(4 + i)
+        out[73 + i] = strike_cost(s, 4 + i)
     }
     for i: u64 in 0..3 { out[75 + i] = s.offer[i].to_f32() }
     out[78] = if s.offer_open { 1.0 } else { 0.0 }
@@ -305,6 +310,8 @@ fn pack_stats(s: Sim, mut out: [f32]) -> u64 {
     out[85] = s.mn.to_f32()
     out[86] = s.mver.to_f32()
     out[87] = s.open.to_f32()
+    out[89] = if s.mode == 1 { 0.0 } else { night_plan(s.day).to_f32() }
+    out[88] = s.owed.to_f32()
     for i in 0..PERKS { out[90 + i] = s.perk[i].to_f32() }
     122
 }
@@ -345,6 +352,7 @@ fn save(s: Sim, mut out: [f32]) -> u64 {
     out[17] = s.open.to_f32()
     out[18] = if s.offer_open { 1.0 } else { 0.0 }
     for i: u64 in 0..3 { out[19 + i] = s.offer[i].to_f32() }
+    out[22] = s.owed.to_f32()
     for i in 0..PERKS { out[24 + i] = s.perk[i].to_f32() }
     let w = HEAD
     let props: u64 = 0
@@ -440,6 +448,7 @@ fn load(mut s: Sim, d: [f32]) -> i32 {
     if old { offer_perks(mut s) } else {
         for i: u64 in 0..3 { s.offer[i] = std.num.min(d[19 + i].to_u32_sat(), 31) }
         s.offer_open = d[18] > 0.5
+        s.owed = std.f32.clamp(d[22], 0.0, 9.0).to_u32_sat()
     }
     tally(mut s)
     relight(mut s)
