@@ -32,16 +32,16 @@ R = rng.random; J = lambda c, k=.3: np.array(c)*(1-k/2+k*R())*(1+(R(3)-.5)*.16)
 def needles(g, a, b, n, l, col, z=0):
     a, b = np.array(a), np.array(b); t = (b-a)/np.linalg.norm(b-a); th = math.atan2(t[1], t[0])
     for i in range(n):
-        u = R(); p = a+(b-a)*u; sd = 1 if R() < .5 else -1; an = th+sd*(.55+.5*R()); q = [p[0]+math.cos(an)*l*(.7+.5*R()), p[1]+math.sin(an)*l*(.7+.5*R()), p[2]+(R()-.35)*l*.9]; g.blade(p, q, .0032, J(col, .7))
+        u = R(); p = a+(b-a)*u; sd = 1 if R() < .5 else -1; an = th+sd*(.55+.5*R()); q = [p[0]+math.cos(an)*l*(.7+.5*R()), p[1]+math.sin(an)*l*(.7+.5*R()), p[2]+(R()-.35)*l*.9]; g.blade(p, q, .0036, J(col, .7))
 # pine bough from above: root at the left edge, tip at the right
 g = G(); brown = [.10, .062, .038]; g.blade([-.5, 0, 0], [.46, 0, 0], .012, brown, [0, .03, .03]); GR = [.105, .150, .062]
-for i in range(30):
-    s = -.44+.86*(i/29); L = (.44*(1-((s+.5)/1.02))**.75+.05)*(.8+.35*R()); 
+for i in range(24):
+    s = -.44+.86*(i/23); L = (.44*(1-((s+.5)/1.02))**.75+.05)*(.62+.5*R())
     if s < -.38: L *= .55
-    sd = 1 if i % 2 else -1; an = sd*(.95-.25*R()); e = [s+math.cos(an)*L, math.sin(an)*L, -.02*R()]; g.blade([s, 0, .01], e, .005, brown); needles(g, [s, 0, .01], e, int(900*L), .046, GR)
-    for j in range(int(L*22)):
-        u = .25+.7*R(); p = [s+math.cos(an)*L*u, math.sin(an)*L*u, .01]; a2 = an+(.7 if R() < .5 else -.7); l2 = L*(1-u)*.8+.03; needles(g, p, [p[0]+math.cos(a2)*l2, p[1]+math.sin(a2)*l2, .015], int(800*l2), .04, GR)
-needles(g, [-.1, 0, 0], [.46, 0, 0], 500, .05, GR); g.render('pine', 512)
+    sd = 1 if i % 2 else -1; an = sd*(.95-.25*R()); e = [s+math.cos(an)*L, math.sin(an)*L, -.02*R()]; g.blade([s, 0, .01], e, .005, brown); needles(g, [s, 0, .01], e, int(430*L)+20, .036, GR)
+    for j in range(int(L*11)):
+        u = .25+.7*R(); p = [s+math.cos(an)*L*u, math.sin(an)*L*u, .01]; a2 = an+(.7 if R() < .5 else -.7); l2 = L*(1-u)*.8+.03; needles(g, p, [p[0]+math.cos(a2)*l2, p[1]+math.sin(a2)*l2, .015], int(420*l2)+8, .034, GR)
+needles(g, [-.1, 0, 0], [.46, 0, 0], 240, .036, GR); g.render('pine', 512)
 # leafy autumn clump, nearly round; pale so that the shader can tint it
 g = G()
 for i in range(26):
@@ -79,6 +79,6 @@ g.render('litter', 256)
 g = G()
 for x, h, wd, z in [(-.36, .62, .11, -.2), (-.12, .74, .12, -.2), (.14, .66, .11, -.2), (.37, .72, .115, -.2), (-.26, .86, .125, 0), (.02, .97, .13, 0), (.27, .82, .12, 0), (-.42, .45, .08, .1), (.42, .5, .08, .1), (.13, .42, .08, .15)]:
     g.blade([x, -.5, z], [x, -.5+h, z], .012, [.09, .065, .05])
-    for i in range(1000):
-        u = R()**.8; y = -.5+h*(1-u*.9); sd = R()*2-1; r = wd*u*(.55+.45*math.sin(u*46+x*9)**2)*(.75+.4*R()); g.blade([x+sd*r*.15, y, z], [x+sd*r, y-r*.45*abs(sd)-.012, z+(1-abs(sd))*.06], .008, J([.085, .115, .062], .8))
+    for i in range(1900):
+        u = R()**.8; y = -.5+h*(1-u*.9); sd = R()*2-1; r = wd*1.75*u*(.55+.45*math.sin(u*46+x*9)**2)*(.75+.4*R()); g.blade([x+sd*r*.15, y, z], [x+sd*r, y-r*.45*abs(sd)-.012, z+(1-abs(sd))*.06], .008, J([.085, .115, .062], .8))
 g.render('firs', 512)
