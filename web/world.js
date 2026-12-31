@@ -92,7 +92,7 @@ uniform mat4 uSh; void main(){ vec3 p, n; float h; place(p, n, h); gl_Position =
   function run(u, k, m, b, from, n) { if (!n) return; kind(u, k); gl.bindVertexArray(m.vao); attach(b, [4, 4], from * 32); gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, m.i, n); }
   // Keeps only what the camera sees, near models first and the light far versions behind them.
   function sift(list, src, rs, base, o) {
-    const { pl, vp, e } = view.cam, ppm = gl.drawingBufferHeight * .5 * Math.hypot(vp[1], vp[5], vp[9]) / 17, q2 = ppm * ppm;
+    const { pl, vp, e } = view.cam, ppm = view.h * .5 * Math.hypot(vp[1], vp[5], vp[9]) / 17, q2 = ppm * ppm;
     rs.forEach(([from, n], j) => { const k = base + j, r = REACH[k]; for (let pass = 0; pass < 2; pass++) { const start = o; let hurt = false; for (let i = from; i < from + n; i++) { const a = i * 8, x = src[a], y = src[a+1] + 2.5, z = src[a+2], d = (x-e[0])**2 + (y-e[1])**2 + (z-e[2])**2; if ((d > q2) !== (pass > 0)) continue;
       let ok = true; for (let c = 0; c < 16 && ok; c += 4) ok = pl[c]*x + pl[c+1]*y + pl[c+2]*z + pl[c+3] > -r; if (!ok) continue; if (k < 16 && src[a+4] < .55) hurt = true; for (let c = 0; c < 8; c++) vis[o*8+c] = src[a+c]; o++; } if (o > start) list.push([k, pass ? far[k] : all[k], start, o - start, hurt]); } });
     return o; }

@@ -50,11 +50,18 @@ vec3 dress(float m, float h, float h2, float h3){ // Shirt and trousers by hash,
   if (m > 4.5) return mix(mix(vec3(1.0), c * 0.45, 0.30) * (0.72 + 0.5 * h), mix(vec3(0.90,0.98,0.86), vec3(1.0,0.93,0.86), h2) * (0.60 + 0.38 * h3), aV.z);
   c = m < 1.5 ? c : m < 2.5 ? mix(vec3(0.50), c * 0.36, 0.55) : m < 3.5 ? vec3(0.92,0.94,0.90) * (0.8 + 0.35 * h) : vec3(0.70,0.73,0.58) * (0.72 + 0.4 * h);
   return mix(c, m > 3.5 ? vec3(0.78,0.82,0.68) : m > 2.5 ? vec3(0.82,0.88,0.80) : s, aV.z); }
-void pack(vec3 c, vec3 e, vec3 w){ vec3 f = fog(vec3(0), w); float k = fog(vec3(1), w).g - f.g; vL = c * k; vE = e * k + f; }
-void shine(vec3 n, vec3 w, float sh, float wet){ // Wet blood catches the moon and the lamps; eyes throw lamp light back.
-  vec3 v = normalize(uEye - w), l = lamp(w + vec3(0, 1, 0)); float s = max(dot(n, normalize(v + L)), 0.0); s *= s; s *= s; s *= s; float g = 1.0 - max(dot(n, v), 0.0);
+// fog() and lit() of render.js, sharing one look at the lamps: haze() gives what the air adds, and in w how much of the colour is left.
+vec4 haze(vec3 p, vec3 l){ float d = distance(p, uEye), far = length(p.xz - 128.0); vec4 q = vec4(0, 0, 0, 1);
+  if (uWx.z > ${C.lite ? '0.2' : '0.03'}) { float k = min(uWx.z * exp(-max(p.y - 0.2, 0.0) * 0.85) * smoothstep(14.0, 84.0, far) * mix(0.42, 1.0, smoothstep(22.0, 90.0, d)) * (0.18 + 1.25 * smoothstep(0.26, 0.76, textureLod(uNoise, p.xz * 0.0085 + uTime * vec2(0.0042, 0.0017), 0.0).r)), 0.80); q = vec4((uAir * 1.7 + uTop * 0.35 + uSun * 0.05 + l * 0.055) * k, 1.0 - k); }
+  float k = max(1.0 - exp(-max(d - 30.0, 0.0) * uWx.w), max(smoothstep(120.0, 420.0, d) * 0.8, smoothstep(100.0, 172.0, far))); return vec4(mix(q.rgb, uAir, k), q.a * (1.0 - k)); }
+vec3 shone(vec3 n, vec3 p, float sh, vec3 l){ vec3 g = vec3(0.0); float a = 1.0;
+  if (uWx.x > 0.02) { float w = uWx.x * smoothstep(0.35, 0.95, n.y); a = 1.0 - 0.30 * uWx.x; float f = 0.10 + 0.6 * pow(1.0 - max(dot(n, normalize(uEye - p)), 0.0), 4.0); g = w * f * (uTop * 1.6 + l * 0.35 + uSun * sh * 0.25); }
+  return a * (sky(n) + uSun * max(dot(n, L), 0.0) * sh + l * (0.5 + 0.5 * n.y)) + g; }
+void pack(vec3 c, vec3 e, vec3 w, vec3 l){ vec4 q = haze(w, l); vL = c * q.a; vE = e * q.a + q.rgb; }
+void shine(vec3 n, vec3 w, float sh, float wet, vec3 l){ // Wet blood catches the moon and the lamps; eyes throw lamp light back.
+  vec3 v = normalize(uEye - w); float s = max(dot(n, normalize(v + L)), 0.0); s *= s; s *= s; s *= s; float g = 1.0 - max(dot(n, v), 0.0);
   g *= g; vS = (moonc() * s * sh * 0.14 + l * (0.02 * s + 0.16 * g * g)) * wet; vY = (0.55 + 3.4 * min(l.g, 0.8)) * (1.0 - uDay) * smoothstep(0.0, 0.5, dot(n, v)); }
-`, FRAG = `uniform sampler2D uAtlas; in vec2 vUV; in vec3 vL, vE, vS; in float vY; out vec4 o; void main(){ vec4 t = texture(uAtlas, vUV, -0.7); float y = smoothstep(0.38, 0.2, t.a); vec3 c = t.rgb * vL + vE + vS * (1.0 - t.a) * (1.0 - y) + vec3(1.0, 0.80, 0.45) * max(vY, 0.0) * y;
+`, FRAG = `uniform sampler2D uAtlas; in vec2 vUV; in vec3 vL, vE, vS; in float vY; uniform float uBias; out vec4 o; void main(){ vec4 t = texture(uAtlas, vUV, uBias); float y = smoothstep(0.38, 0.2, t.a); vec3 c = t.rgb * vL + vE + vS * (1.0 - t.a) * (1.0 - y) + vec3(1.0, 0.80, 0.45) * max(vY, 0.0) * y;
   if (vY < 0.0) { float n = textureLod(uNoise, vUV * vec2(5.0, 9.0) - vec2(0.0, uTime * 0.05), 1.0).r + 0.35 * textureLod(uNoise, vUV * vec2(17.0, 31.0) + vec2(uTime * 0.13, 0.0), 0.0).r - 0.17; c += vec3(1.35, 0.30, 0.035) * -vY * smoothstep(0.56, 0.90, n); } // embers in cracks of charred cloth
   o = vec4(c, 1.0); }`;
   // uKind: body, loops a second of gait A and B, height. uGait: share of gait B, is far, heavy walker.
@@ -72,13 +79,13 @@ void main(){ float look = iB.z, stun = step(16.0, look); look -= stun * 16.0; fl
   p.xz += stun * sin(uTime * vec2(71.0, 83.0) + seed * 90.0 + p.y * 9.0) * 0.045 * up1;
   float q = (h - 0.5) * 0.5 + sin(uTime * 0.7 + seed * 60.0) * 0.12; vec2 d = vec2(iA.z, iB.x); d = vec2(d.x * cos(q) + d.y * sin(q), d.y * cos(q) - d.x * sin(q));
   vec3 w = vec3(p.x * d.y + p.z * d.x + iA.x, p.y, -p.x * d.x + p.z * d.y + iA.y); n = vec3(n.x * d.y + n.z * d.x, n.y, -n.x * d.x + n.z * d.y);
-  float sh = moon1(vec3(iA.x, 0.9, iA.y)), rim = 1.0 - max(dot(n, normalize(uEye - w)), 0.0); rim *= rim;
-  vec3 c = lit(vec3(1), n, w, sh) * (mix(1.75, 1.08, uDay) + mix(2.1, 0.6, uDay) * rim) + rim * vec3(0.20,0.27,0.42) * (0.45 + 0.55 * sh) * max(n.y + 0.45, 0.0) * (1.0 - uDay);
+  vec3 lm = lamp(w); float sh = moon1(vec3(iA.x, 0.9, iA.y)), rim = 1.0 - max(dot(n, normalize(uEye - w)), 0.0); rim *= rim;
+  vec3 c = shone(n, w, sh, lm) * (mix(1.75, 1.08, uDay) + mix(2.1, 0.6, uDay) * rim) * mix(0.86, 1.42, smoothstep(0.25, 0.95, up1)) + rim * vec3(0.20,0.27,0.42) * (0.45 + 0.55 * sh) * max(n.y + 0.45, 0.0) * (1.0 - uDay);
   vec3 tint = dress(uKind.x, h, h2, h3);
   c *= tint * mix(0.35, 1.0, aV.w) * (0.62 + 0.38 * smoothstep(0.0, 0.55, up1)) * mix(1.0, 0.13, fire);
   float fl = 0.5 + 0.5 * sin(uTime * 17.0 + seed * 60.0 - p.y * 9.0 + p.x * 15.0) * sin(uTime * 9.0 + p.z * 17.0 - p.y * 5.0 + seed * 20.0);
   vec3 e = fire * vec3(1.0,0.24,0.03) * fl * fl * fl * (0.15 + 0.85 * up1) * (0.10 + 1.15 * rim) + stun * vec3(0.05,0.17,0.40) * step(0.55, fract(uTime * 13.0 + seed * 9.0 + p.y * 0.7)) * (0.08 + 0.8 * rim) + bloat * vec3(0.006,0.009,0.002) * (0.6 + 0.4 * sin(uTime * 2.3 + seed * 30.0)) * smoothstep(0.3, 0.55, up1) * smoothstep(0.85, 0.6, up1);
-  vUV = aV.xy; vS = vec3(0.0); vY = 0.0; if (uGait.y < 0.5) { shine(n, w, sh, 1.0); if (fire > 0.5) { vY = -0.35 - 0.9 * fl; e *= 0.22; } } e += rim * vec3(0.030,0.046,0.080) * (0.35 + 0.65 * max(n.y + 0.35, 0.0)) * (0.55 + 0.45 * sh) * (1.0 - uDay) / (1.0 + 9.0 * lamp(w).g); pack(c, e, w); gl_Position = uVP * vec4(w, 1.0); }`, FRAG);
+  vUV = aV.xy; vS = vec3(0.0); vY = 0.0; if (uGait.y < 0.5) { shine(n, w, sh, 1.0, lm); if (fire > 0.5) { vY = -0.35 - 0.9 * fl; e *= 0.22; } } e += rim * vec3(0.030,0.046,0.080) * (0.35 + 0.65 * max(n.y + 0.35, 0.0)) * (0.55 + 0.45 * sh) * (1.0 - uDay) / (1.0 + 9.0 * lm.g); pack(c, e, w, lm); gl_Position = uVP * vec4(w, 1.0); }`, FRAG);
   // The fallen. iC: seed of the living body, the way it faced, progress of the fall (plus 2 when it goes forward), how much it tumbles.
   P.corpse = prog(`${HEAD}
 layout(location=6) in vec4 iC;
@@ -90,8 +97,8 @@ void main(){ float seed = iC.x, h = fract(seed * 13.7), h2 = fract(seed * 29.3),
     float S = uKind.w / 1.75, mid = uKind.w * 0.5; vec3 p = at(A), m = nrm(A.w); p.y -= mid; p *= tall; p = vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c); m = vec3(m.x, m.y * c - m.z * s, m.y * s + m.z * c);
     p.y *= mix(0.85, 1.0, abs(c)); float c2 = cos(iB.x), s2 = sin(iB.x); vec3 q = vec3(p.x * c2 + p.z * s2, p.y, -p.x * s2 + p.z * c2) + vec3(0, abs(c) * mid + (1.0 - abs(c)) * (k == 2 ? 0.19 : 0.13) * S, 0); w = mix(w, q, iC.w); n = mix(n, vec3(m.x * c2 + m.z * s2, m.y, -m.x * s2 + m.z * c2), iC.w); }
   n = normalize(n + vec3(0, 0.001, 0)); w += iA; w.y = max(w.y, 0.03);
-  float sh = moon1(vec3(iA.x, 0.9, iA.z)), rim = 1.0 - max(dot(n, normalize(uEye - w)), 0.0); rim *= rim; vec3 tint = dress(uKind.x, h, h2, h3) * mix(vec3(1), vec3(0.50,0.20,0.16), 0.75 * min(g + iC.w, 1.0) * smoothstep(0.45, 0.95, fract(h * 5.0 + aV.y * 9.0 + aV.x * 5.0))); if (uKind.x > 3.5 && uKind.x < 4.5) tint = mix(tint, vec3(0.42,0.13,0.09), 0.8 * min(g + iC.w, 1.0));
-  vUV = aV.xy; vS = vec3(0.0); vY = 0.0; if (uGait.y < 0.5) { shine(n, w, sh, 1.3); vY = 0.0; } pack(lit(vec3(1), n, w, sh) * tint * (mix(1.3, 0.85, uDay) + 0.9 * rim) * mix(0.55, 1.0, aV.w), vec3(0), w); gl_Position = uVP * vec4(w, 1.0); }`, FRAG);
+  vec3 lm = lamp(w); float sh = moon1(vec3(iA.x, 0.9, iA.z)), rim = 1.0 - max(dot(n, normalize(uEye - w)), 0.0); rim *= rim; vec3 tint = dress(uKind.x, h, h2, h3) * mix(vec3(1), vec3(0.50,0.20,0.16), 0.75 * min(g + iC.w, 1.0) * smoothstep(0.45, 0.95, fract(h * 5.0 + aV.y * 9.0 + aV.x * 5.0))); if (uKind.x > 3.5 && uKind.x < 4.5) tint = mix(tint, vec3(0.42,0.13,0.09), 0.8 * min(g + iC.w, 1.0));
+  vUV = aV.xy; vS = vec3(0.0); vY = 0.0; if (uGait.y < 0.5) { shine(n, w, sh, 1.3, lm); vY = 0.0; } float gone = min(g + iC.w, 1.0); tint = mix(tint, vec3(dot(tint, vec3(0.3, 0.59, 0.11))) * vec3(0.92, 0.72, 0.64), 0.45 * gone); pack(shone(n, w, sh, lm) * tint * (mix(1.3, 0.85, uDay) + 0.9 * rim) * mix(1.0, mix(0.64, 0.72, uDay), gone) * mix(0.55, 1.0, aV.w), vec3(0), w, lm); gl_Position = uVP * vec4(w, 1.0); }`, FRAG);
   P.gib = prog(`layout(location=0) in vec3 aP; layout(location=4) in vec3 iA; layout(location=5) in vec3 iB; out vec2 vUV; out vec3 vL, vE, vS; out float vY;
 void main(){ float h = fract(iB.x * 3.17 + iA.x * 0.37), h2 = fract(iB.x * 9.7); vec3 p = aP * vec3(0.05 + 0.05 * h, 0.04 + 0.03 * h2, 0.07 + 0.10 * h2), n = normalize(aP); float c = cos(iB.y), s = sin(iB.y); p = vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c); n = vec3(n.x, n.y * c - n.z * s, n.y * s + n.z * c);
   float c2 = cos(iB.x), s2 = sin(iB.x); vec3 w = vec3(p.x * c2 + p.z * s2, p.y, -p.x * s2 + p.z * c2) + iA + vec3(0, 0.04, 0); n = vec3(n.x * c2 + n.z * s2, n.y, -n.x * s2 + n.z * c2);
@@ -101,19 +108,24 @@ void main(){ float h = fract(iB.x * 3.17 + iA.x * 0.37), h2 = fract(iB.x * 9.7);
 uniform float uDead; void main(){ float k = mod(iB.z, 4.0), s = k > 1.5 && k < 2.5 ? 2.1 : k > 2.5 ? 1.35 : 1.0; if (uDead > 0.5 && iB.z > 7.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   float fw = step(1.5, iC.z), g = (iC.z - 2.0 * fw); g *= g; vec2 a = vec2(0.7071, -0.7071), q = aP * vec2(0.78, 0.40) * s + vec2(0.42 * s, 0), o = iA.xy;
   if (uDead > 0.5) { vec2 u = vec2(sin(iC.y), cos(iC.y)); o = iA.xz + u * (fw * 1.25 - 0.85) * s * g * (1.0 - iC.w); a = iC.w > 0.5 ? vec2(sin(iB.x), cos(iB.x)) : u; q = aP * mix(vec2(0.5, 0.45), vec2(1.12, 0.68), max(g, iC.w)) * s; }
-  vec3 w = vec3(o.x + q.x * a.x - q.y * a.y, 0.05, o.y + q.x * a.y + q.y * a.x); vP = aP; vS = uDead > 0.5 ? 0.70 * exp(-iA.y * 1.5) : 0.62; vC = vec3(0.0); if (uDead > 0.5 && iC.x < 2.0) vC = lit(vec3(0.026,0.0032,0.0024), vec3(0,1,0), w, 1.0) * max(g, iC.w); gl_Position = uVP * vec4(w, 1.0); }`, `in vec2 vP; in float vS; in vec3 vC; out vec4 o; void main(){ float d = max(0.0, 1.0 - dot(vP, vP)), a = vS * d * (1.0 - 0.45 * smoothstep(-0.4, 1.0, vP.x)); o = vec4(vC * a, a); }`); // a pool of blood spreads with it
+  vec3 w = vec3(o.x + q.x * a.x - q.y * a.y, 0.05, o.y + q.x * a.y + q.y * a.x); vP = aP; vS = uDead > 0.5 ? 0.70 * exp(-iA.y * 1.5) : 0.78; vC = vec3(0.0); if (uDead > 0.5 && iC.x < 2.0) vC = lit(vec3(0.026,0.0032,0.0024), vec3(0,1,0), w, 1.0) * max(g, iC.w); gl_Position = uVP * vec4(w, 1.0); }`, `in vec2 vP; in float vS; in vec3 vC; out vec4 o; void main(){ float d = max(0.0, 1.0 - dot(vP, vP)), a = vS * d * (1.0 - 0.45 * smoothstep(-0.4, 1.0, vP.x)); o = vec4(vC * a, a); }`); // a pool of blood spreads with it
 
   // One vertex buffer and one index buffer hold every mesh. gl_VertexID finds the column in the pose table.
+  // Four models of each body: near and middle share one set of points, far and tiny another (middle and tiny index lists come from tools/bake_mid.mjs).
+  const mid = H.mid || H.m.map(m => [m[0], m[1]]), tiny = H.tiny || H.m.map(m => [m[4], m[5]]), extra = H.mid ? new Uint16Array(Art.bytes(ART_HORDE_MID)) : new Uint16Array(0), all = new Uint16Array(rig.idx.length + extra.length); all.set(rig.idx); all.set(extra, rig.idx.length);
   const I = { z: dyn(), c: dyn() }, SZ = [3, 3], SC = [3, 3, 4], vb = buf(rig.uvs); gl.bindVertexArray(null); const ib = gl.createBuffer();
   const body = (inst, sz) => { const v = gl.createVertexArray(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.UNSIGNED_SHORT, true, 8, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); attach(inst, sz); return v; };
-  const vZ = body(I.z, SZ); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, rig.idx, gl.STATIC_DRAW); const vC = body(I.c, SC), vB = sprite(I.z, SZ), vD = sprite(I.c, SC);
+  const vZ = body(I.z, SZ); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, all, gl.STATIC_DRAW); const vC = body(I.c, SC), vB = sprite(I.z, SZ), vD = sprite(I.c, SC);
   const vG = gl.createVertexArray(), gd = [], cv = i => [0, 1, 2].map(a => (i >> a & 1 ? 1 : -1) * (.62 + .38 * Math.sin(i * 5.3 + a * 2.1)));
   for (const f of ['1375', '0462', '2673', '0154', '4576', '0231']) for (const i of [0, 1, 2, 0, 2, 3]) gd.push(...cv(+f[i]));
   gl.bindVertexArray(vG); buf(new Float32Array(gd)); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); attach(I.c, SC);
   const anim = rig.table(8), atlas = rig.atlas(5, Art.img.horde); gl.activeTexture(gl.TEXTURE0);
 
-  const NK = NB * 2 + 1, CS = 10; // groups: near and far of each body, then gibs. Floats per corpse.
-  let cap = 0, zs, cs, key, nPrev = 0, clock = 0; const cnt = new Int32Array(NK), at = new Int32Array(NK), stats = { near: 0, far: 0, tris: 0 }; let R2 = 9025;
+  const NK = NB * 4 + 1, CS = 10; // groups: near, middle, far and tiny of each body, then gibs. Floats per corpse.
+  let cap = 0, zs, cs, key, nPrev = 0, clock = 0; const cnt = new Int32Array(NK), at = new Int32Array(NK), stats = { near: 0, mid: 0, far: 0, tris: 0 };
+  // Which model a body gets goes by its height on the screen in pixels; crowd tightens that when very many are close. Small bodies in fine models only cost time and flicker.
+  const FINE = C.lite ? [[52, 19, 12], [66, 25, 17], [90, 36, 23]] : [[30, 12, 7], [44, 17, 10], [60, 22, 14]], N2 = new Float32Array(NB), M2 = new Float32Array(NB), T2 = new Float32Array(NB); let crowd = 1;
+  function reach() { const vp = view.cam.vp, k = view.h * .5 * Math.hypot(vp[1], vp[5], vp[9]), [a, b, c] = FINE[view.detail]; for (let m = 0; m < NB; m++) { const q = k * H.tall[m]; N2[m] = (q / a) ** 2 * crowd; M2[m] = (q / b) ** 2 * Math.min(1, crowd * 1.6); T2[m] = (q / c) ** 2; } }
   const room = n => { if (n <= cap) return; cap = Math.max(n, 4096, cap * 2); zs = new Float32Array(cap * 6); cs = new Float32Array(Math.min(cap, 6000) * CS); key = new Uint8Array(cap); next = new Int32Array(cap); nPrev = 0; };
   // Counting sort: groups instances by key so that each group is one draw.
   const starts = () => { let s = 0; for (let b = 0; b < NK; b++) { at[b] = s; s += cnt[b]; } }, back = () => { for (let b = 0; b < NK; b++) at[b] -= cnt[b]; };
@@ -133,21 +145,21 @@ uniform float uDead; void main(){ float k = mod(iB.z, 4.0), s = k > 1.5 && k < 2
     const b = bodyOf(kind, seed), crawl = (b === 1 || b === 10) && fr(seed * 101.3) >= 1 - SHARE[b], along = Math.cos(yaw - face); mSeed[m] = seed; mFace[m] = face; mFw[m] = crawl || along > .3 || (!bite && along > -.97 && fr(seed * 211.7) < .4) ? 1 : 0; mBorn[m] = old ? -99 : clock - Math.min(rot, 2) * .22 - (crawl ? .75 : 0); mThrow[m] = old && fr(seed * 7) < .5 ? -99 : 0; }
   function point(first, st) { const o = first * st * 4; gl.vertexAttribPointer(4, 3, gl.FLOAT, false, st * 4, o); gl.vertexAttribPointer(5, 3, gl.FLOAT, false, st * 4, o + 12); if (st > 6) gl.vertexAttribPointer(6, 4, gl.FLOAT, false, st * 4, o + 24); }
   function bodies(u, inst, st) { gl.uniform1i(u.uAtlas, 5); gl.uniform1i(u.uAnim, 8); gl.bindBuffer(gl.ARRAY_BUFFER, inst);
-    for (let l = 0; l < 2; l++) for (let m = 0; m < NB; m++) { const b = m * 2 + l, n = cnt[b]; if (!n) continue; const g = H.m[m], a = l * 4; point(at[b], st); gl.uniform4f(u.uKind, m, H.rate[m][0], H.rate[m][1], H.tall[m]); gl.uniform4f(u.uGait, SHARE[m], l, m === 1 || m === 10 ? 1 : 0, 0); gl.drawElementsInstanced(gl.TRIANGLES, g[a+1], gl.UNSIGNED_SHORT, g[a] * 2, n); stats.tris += g[a+1] / 3 * n; } }
+    for (let l = 0; l < 4; l++) { gl.uniform1f(u.uBias, [-.7, -.35, -.1, 0][l]); for (let m = 0; m < NB; m++) { const b = m * 4 + l, n = cnt[b]; if (!n) continue; const g = l === 1 ? mid[m] : l > 2 ? tiny[m] : H.m[m], a = l === 2 ? 4 : 0; point(at[b], st); gl.uniform4f(u.uKind, m, H.rate[m][0], H.rate[m][1], H.tall[m]); gl.uniform4f(u.uGait, SHARE[m], l > 1 || l && C.lite ? 1 : 0, m === 1 || m === 10 ? 1 : 0, 0); gl.drawElementsInstanced(gl.TRIANGLES, g[a+1], gl.UNSIGNED_SHORT, g[a] * 2, n); stats.tris += g[a+1] / 3 * n; } } }
   let lastTime = 0;
   function draw(F) {
-    const nZ = F.nZ, nC = Math.min(F.nC, 6000), e = view.cam.e, y2 = e[1] * e[1]; clock += F.dt || 0; stats.tris = 0; if (!nZ && !nC) { nPrev = 0; return; } room(Math.max(nZ, nC)); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, atlas); gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, anim);
-    if (nC) { const d = F.corpses; cnt.fill(0); gridded = false; const close = Math.min(R2, 1600); // Before the horde: it still needs last frame's bodies.
-      for (let i = 0, o = 0; i < nC; i++, o += 6) { const k = d[o+5]; if (k > 7.5) { key[i] = NK - 1; cnt[NK-1]++; continue; } let m = find(d[o+3]); if (m < 0) { m = -1 - m; meet(m, d, o); } if (d[o+1] > .62 && !mThrow[m]) mThrow[m] = clock; slot[i] = m; const x = d[o] - e[0], z = d[o+2] - e[2], b = bodyOf(k, mSeed[m]) * 2 + (x * x + z * z + y2 < close ? 0 : 1); key[i] = b; cnt[b]++; }
+    const nZ = F.nZ, nC = Math.min(F.nC, 6000), e = view.cam.e, y2 = e[1] * e[1]; clock += F.dt || 0; stats.tris = 0; if (!nZ && !nC) { nPrev = 0; return; } room(Math.max(nZ, nC)); reach(); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, atlas); gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, anim);
+    if (nC) { const d = F.corpses; cnt.fill(0); gridded = false; // Before the horde: it still needs last frame's bodies.
+      for (let i = 0, o = 0; i < nC; i++, o += 6) { const k = d[o+5]; if (k > 7.5) { key[i] = NK - 1; cnt[NK-1]++; continue; } let m = find(d[o+3]); if (m < 0) { m = -1 - m; meet(m, d, o); } if (d[o+1] > .62 && !mThrow[m]) mThrow[m] = clock; slot[i] = m; const x = d[o] - e[0], z = d[o+2] - e[2], w = bodyOf(k, mSeed[m]), r = (x * x + z * z + y2) * 5, b = w * 4 + (r < N2[w] ? 0 : r < M2[w] ? 1 : r < T2[w] ? 2 : 3); key[i] = b; cnt[b]++; }
       starts(); for (let i = 0, o = 0; i < nC; i++, o += 6) { let q = at[key[i]]++ * CS; const g = key[i] === NK - 1, m = slot[i]; for (let j = 0; j < 6; j++) cs[q+j] = d[o+j]; if (g) { cs[q+6] = cs[q+7] = cs[q+8] = 0; cs[q+9] = 1; continue; }
         const t = Math.min(1, (clock - mBorn[m]) / (d[o+5] === 2 ? 1.7 : mFw[m] ? 1.2 : 1.1)); cs[q+6] = mSeed[m]; cs[q+7] = mFace[m]; cs[q+8] = t + mFw[m] * 2; cs[q+9] = mThrow[m] ? Math.min(1, (clock - mThrow[m]) * 7) : 0; }
       back(); up(I.c, cs, nC * CS); let u = common(P.corpse, F); gl.bindVertexArray(vC); bodies(u, I.c, CS);
-      if (cnt[NK-1]) { u = common(P.gib, F); gl.uniform1i(u.uAtlas, 5); gl.bindVertexArray(vG); gl.bindBuffer(gl.ARRAY_BUFFER, I.c); point(at[NK-1], CS); gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, cnt[NK-1]); } }
-    if (nZ) { const d = F.horde; cnt.fill(0); let near = 0;
-      for (let i = 0, o = 0; i < nZ; i++, o += 6) { const k = d[o+5] & 3, x = d[o] - e[0], z = d[o+1] - e[2], q = x * x + z * z + y2 < R2 ? 0 : 1; let s = d[o+4] * 57.3; s -= Math.floor(s); const b = (k > 1 ? k + 1 : k ? RUNNERS[s * 5 | 0] : WALKERS[s * 13 | 0]) * 2 + q; near += 1 - q; key[i] = b; cnt[b]++; }
-      group(d, nZ, zs); up(I.z, zs, nZ * 6); stats.near = near; stats.far = nZ - near;
-      // Only the closest bodies get the fine mesh; the radius follows the crowd.
-      const most = nZ > 9000 ? 1000 : 1600; if (near > most) R2 *= Math.max(.5, most / near); else if (near < most * .8) R2 = Math.min(R2 * 1.03 + 1, 9025);
+      if (cnt[NK-1]) { u = common(P.gib, F); gl.uniform1i(u.uAtlas, 5); gl.uniform1f(u.uBias, -.5); gl.bindVertexArray(vG); gl.bindBuffer(gl.ARRAY_BUFFER, I.c); point(at[NK-1], CS); gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, cnt[NK-1]); } }
+    if (nZ) { const d = F.horde; cnt.fill(0); let near = 0, half = 0;
+      for (let i = 0, o = 0; i < nZ; i++, o += 6) { const k = d[o+5] & 3, x = d[o] - e[0], z = d[o+1] - e[2], r = x * x + z * z + y2; let s = d[o+4] * 57.3; s -= Math.floor(s); const w = k > 1 ? k + 1 : k ? RUNNERS[s * 5 | 0] : WALKERS[s * 13 | 0], q = r < N2[w] ? 0 : r < M2[w] ? 1 : r < T2[w] ? 2 : 3, b = w * 4 + q; if (q < 1) near++; else if (q < 2) half++; key[i] = b; cnt[b]++; }
+      group(d, nZ, zs); up(I.z, zs, nZ * 6); stats.near = near; stats.mid = half; stats.far = nZ - near - half;
+      // A budget in thousands of triangles for the close ones, by detail.
+      const load = near * .6 + half * .23, most = (C.lite ? [620, 420, 260] : [1000, 640, 420])[view.detail]; if (load > most) crowd = Math.max(.08, crowd * Math.max(.7, most / load)); else if (load < most * .8 && crowd < 1) crowd = Math.min(1, crowd * 1.03);
       const u = common(P.horde, F); gl.bindVertexArray(vZ); bodies(u, I.z, 6); }
     nPrev = nZ; lastTime = F.time; gl.activeTexture(gl.TEXTURE0);
   }

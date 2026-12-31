@@ -26,7 +26,7 @@ const KIND = (() => { const [, d] = pack(12); return NAMES.map((n, k) => { const
 // ── Renderer ────────────────────────────────────────────────────────────────
 // Graphics setting: auto picks by device, high forces the full shaders, low the phone shaders at a lower resolution.
 const GFX = ['auto', 'high', 'low']; let gfx = store.get('graphics'); if (!GFX.includes(gfx)) gfx = 'auto';
-const plain = () => gfx === 'auto' ? undefined : gfx === 'low', dpr = () => devicePixelRatio || 1, most = () => gfx === 'low' ? Math.min(dpr(), 1) : Math.min(dpr(), 2), least = () => gfx === 'low' ? .55 : .7;
+const plain = () => gfx === 'auto' ? undefined : gfx === 'low', dpr = () => devicePixelRatio || 1, most = () => gfx === 'low' ? Math.min(dpr(), 1) : Math.min(dpr(), 2), least = () => gfx === 'low' ? .7 : Math.min(dpr(), 1.15);
 let swap = false; // A chosen change of graphics goes through the same rebuild as a lost context.
 function graphics(to) { gfx = GFX.includes(to) ? to : GFX[(GFX.indexOf(gfx) + 1) % 3]; store.set('graphics', gfx); scale = most(); slow = 0; const x = R.gl.getExtension('WEBGL_lose_context'), was = R.lite, want = plain() ?? (matchMedia('(pointer:coarse)').matches || /[?&]lite\b/.test(location.search)); if (was === want || !x || gone) return; swap = true; x.loseContext(); setTimeout(() => x.restoreContext(), 60); }
 const canvas = $('#view'); let R, gone = false, goneT;
@@ -156,7 +156,7 @@ function events() {
 let aimDir = [1, 0];
 
 // ── Frame ───────────────────────────────────────────────────────────────────
-let scale = most(), slow = 0, lights = new Float32Array(1800 * 8), frames = 0, lastSplat = 0;
+let scale = most(), slow = 0, trial = null, holdOff = 0, misses = 0, lights = new Float32Array(1800 * 8), frames = 0, lastSplat = 0;
 function look(sx = 0, sz = 0) { const l = lift(); R.camera(cam.x, cam.z, cam.d * (1 + l * .16), cam.yaw + (cine ? cine.up * l * .10 : 0), pitch(), vw / vh, sx, sz); }
 let tracers = [0, null]; const trails = [];
 const TINT = [[1.95,.78,.20],[1.9,1.25,.62],[.55,1.15,2.5],[.14,.22,.05]], WARM = { 0:[13,.95], 1:[6,.5], 2:[8,.7], 3:[6,.4], 5:[7,.4], 7:[7,.55], 12:[5,.4] };
@@ -209,7 +209,7 @@ let prev = performance.now();
 function loop(now) {
   requestAnimationFrame(loop); const raw = (now - prev) / 1000; prev = now; if (document.hidden || gone) return; const dt = Math.max(0, Math.min(.1, raw)); time += dt;
   try {
-    measure(); const w = Math.max(2, Math.round(vw * scale)), h = Math.max(2, Math.round(vh * scale)); R.size(w, h);
+    measure(); const w = Math.max(2, Math.round(vw * scale)), h = Math.max(2, Math.round(vh * scale)); const o = scale < least() - .01 ? scale : most(); R.size(w, h, Math.max(2, Math.round(vw * o)), Math.max(2, Math.round(vh * o)));
     gamepad(dt);
     if (playing && !paused) { const c = Math.cos(cam.yaw), s = Math.sin(cam.yaw), kx = (held.has('d') || held.has('arrowright')) - (held.has('a') || held.has('arrowleft')), kz = (held.has('s') || held.has('arrowdown')) - (held.has('w') || held.has('arrowup')); cam.x += (kx * c + kz * s) * cam.d * dt; cam.z += (-kx * s + kz * c) * cam.d * dt; cam.yaw += (held.has('q') - held.has('e')) * dt * 1.6; if (!drag) { cam.x += cam.vx * dt; cam.z += cam.vz * dt; const f = Math.exp(-dt * 6); cam.vx *= f; cam.vz *= f; } bound(); }
     if (cine) { cine.t += dt; if (cine.out) cine.k -= dt * 4; if (cine.t > 3.4 || cine.k <= 0) cine = null; }
@@ -226,7 +226,12 @@ function loop(now) {
     [F.nZ, F.horde] = pack(0); [F.nC, F.corpses] = pack(1); [F.nQ, F.puffs] = pack(2); R.frame(F);
     if (playing) { if (frames % 6 === 0) hud(); if (time - mapT > .2) { drawMap(); mapT = time; } drawMarks(); if (frames % 10 === 0 && !paused) { let hits = 0, steel = 0; for (let i = 0; i < bd[0]; i++) { const o = i * 8; if (bd[1][o+6] > 0 && Math.hypot(bd[1][o] - cam.x, bd[1][o+1] - cam.z) < cam.d * .7) { hits++; if (bd[1][o+2] === 9) steel++; } } if (!ended) Sound.mood({ steel: hits ? steel / hits : 0, wall: clamp(hits / 9, 0, 1) * clamp(75 / cam.d, .35, 1), crowd: clamp(Math.sqrt(F.nZ / 2600), 0, 1) * clamp(80 / cam.d, .4, 1), near: F.nZ, brutes: S[8] > 3, night: !!S[9], zoom: cam.d, S }); } }
     // Trade resolution for frame rate when the phone cannot keep up.
-    frames++; if (raw < .2) { slow += (raw - slow) * .04; if (frames % 90 === 0) { if (slow > 1 / 42 && scale > least()) scale *= .86; else if (slow < 1 / 57 && scale < most() && !document.hidden) scale = Math.min(scale * 1.06, most()); } }
+    // First the horde gets plainer models, then the world fewer pixels. A cut in pixels that does not speed things up is taken back: then something else holds the frame rate, such as a phone's power saving.
+    frames++; if (raw < .2 && scale >= least() - .01) { slow += (raw - slow) * .04; if (frames % 90 === 0 && !document.hidden) {
+      if (trial) { if (slow > trial.slow * .94) { scale = trial.scale; holdOff = misses = Math.min(120, misses * 2 + 14); } else misses = 0; trial = null; }
+      else if (holdOff > 0) holdOff--;
+      else if (slow > 1 / 42) { if (R.detail < 2) R.detail++; else if (scale > least()) { trial = { slow, scale }; scale = Math.max(least(), scale * .86); } }
+      else if (slow < 1 / 57) { if (scale < most()) scale = Math.min(scale * 1.06, most()); else if (R.detail > 0) { R.detail--; holdOff = 4; } } } }
   } catch (e) { crash(e); }
 }
 let lock = null; const awake = async () => { try { if (playing && !document.hidden && !lock) { lock = await navigator.wakeLock?.request('screen') || null; lock?.addEventListener('release', () => { lock = null; }); } else if (!playing && lock) { await lock.release(); lock = null; } } catch {} }; setInterval(awake, 5000);

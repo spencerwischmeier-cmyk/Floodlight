@@ -88,10 +88,12 @@ vec3 lit(vec3 a, vec3 n, vec3 p, float sh){ vec3 l = lamp(p), g = vec3(0.0);
   const shF = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, shF); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shT, 0); gl.drawBuffers([gl.NONE]);
   const uSh = new Float32Array(16), wx = Weather.now, sunAt = [0, 0, 0]; let sunT = -9; // The matrix array stays the same object: every part keeps a reference to it.
   const turn = () => { const d = wx.dir; for (let i = 0; i < 3; i++) sunAt[i] = d[i]; uSh.set(M4.mul(M4.ortho(270, 270, 10, 420), M4.look([128 + d[0] * 200, d[1] * 200, 128 + d[2] * 200], [128, 0, 128]))); }; turn();
-  const view = { cam: {} };
+  const view = { cam: {}, w: 1, h: 1, detail: lite ? 1 : 0 }; // detail: 0 fine horde, 1 plain, 2 plainest
   let scene, W = 0, H = 0, bloom = [];
-  function size(w, h) {
-    if (w === W && h === H) return; W = w; H = h; canvas.width = w; canvas.height = h;
+  // The world is drawn at w x h and sharpened up to the canvas, ow x oh, which stays as fine as the screen allows.
+  function size(w, h, ow = w, oh = h) {
+    if (canvas.width !== ow || canvas.height !== oh) { canvas.width = ow; canvas.height = oh; }
+    if (w === W && h === H) return; W = view.w = w; H = view.h = h;
     if (scene) { gl.deleteFramebuffer(scene.ms); gl.deleteRenderbuffer(scene.rc); gl.deleteRenderbuffer(scene.rd); gl.deleteTexture(scene.r.t); gl.deleteFramebuffer(scene.r.fb); bloom.forEach(b => { gl.deleteTexture(b.t); gl.deleteFramebuffer(b.fb); }); }
     const n = Math.min(4, gl.getInternalformatParameter(gl.RENDERBUFFER, HD[0], gl.SAMPLES)[0] || 0), ms = gl.createFramebuffer(), rc = gl.createRenderbuffer(), rd = gl.createRenderbuffer();
     gl.bindFramebuffer(gl.FRAMEBUFFER, ms); gl.bindRenderbuffer(gl.RENDERBUFFER, rc); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, HD[0], w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, rc);
@@ -125,7 +127,7 @@ vec3 lit(vec3 a, vec3 n, vec3 p, float sh){ vec3 l = lamp(p), g = vec3(0.0);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); safe(scenery, 'over', F); fx.over(F, world.one);
     gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, scene.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, scene.r.fb); gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT, gl.NEAREST);
-    fx.grade(F, scene, bloom, W, H);
+    fx.grade(F, scene, bloom, W, H, canvas.width, canvas.height);
   }
   // Portraits of each building for the build menu: the same models under a studio light, cut out of their background.
   function icons() {
@@ -140,5 +142,5 @@ vec3 lit(vec3 a, vec3 n, vec3 p, float sh){ vec3 l = lamp(p), g = vec3(0.0);
       const v = document.createElement('canvas'); v.width = v.height = S; v.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(px), S, S), 0, 0); list[k] = v; }
     gl.clearColor(0, 0, 0, 1); gl.deleteTexture(pic.t); gl.deleteFramebuffer(pic.fb); Object.assign(wx, old); for (let i = 0; i < 3; i++) sunAt[i] = at[i]; W = 0; return list;
   }
-  return { gl, size, buildings: (d, n) => tell('buildings', d, n), props: (d, n) => tell('props', d, n), shadows: () => tell('shadows'), event: (t, x, z, v) => tell('event', t, x, z, v), reset: () => { Weather.reset(); sunT = -9; tell('reset'); }, glow: fx.glow, lite, splats: fx.splats, camera, ground, project, ribbon: fx.ribbon, frame, icons, get cam() { return view.cam; } };
+  return { gl, size, buildings: (d, n) => tell('buildings', d, n), props: (d, n) => tell('props', d, n), shadows: () => tell('shadows'), event: (t, x, z, v) => tell('event', t, x, z, v), reset: () => { Weather.reset(); sunT = -9; tell('reset'); }, glow: fx.glow, lite, splats: fx.splats, camera, ground, project, ribbon: fx.ribbon, frame, icons, get cam() { return view.cam; }, get detail() { return view.detail; }, set detail(v) { view.detail = v; } };
 }

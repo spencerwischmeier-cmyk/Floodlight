@@ -183,7 +183,7 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
     const cx = F.at ? F.at[0] : 0, cz = F.at ? F.at[1] : 0, look = view.cam.dist < 60 && F.playing ? .5 : 0; for (let c = 0; c < 1024; c++) { const x = (c & 31) * 8 + 4, z = (c >> 5) * 8 + 4, near = look && Math.hypot(x - cx, z - cz) < 15 ? look : 0, w = Math.max(near, Math.min(.72, thick[c] * .12)); clear8[c] += (w - clear8[c]) * .05; } }
   const vis = new Float32Array(9000 * 8); let list = [];
   function sift(set, o) {
-    const { pl, vp, e } = view.cam, ppm = gl.drawingBufferHeight * .5 * Math.hypot(vp[1], vp[5], vp[9]) / 15, q2 = ppm * ppm;
+    const { pl, vp, e } = view.cam, ppm = view.h * .5 * Math.hypot(vp[1], vp[5], vp[9]) / 15, q2 = ppm * ppm;
     for (const k in set) { const src = set[k], fk = M[FAR[k]] ? FAR[k] : 0, m = M[k], lim = FINE[k] ? (ppm * 15 / FINE[k] / (lite ? 1.6 : 1)) ** 2 : 1e9; if (!m) continue; for (let pass = 0; pass < (fk ? 2 : 1); pass++) { const start = o; for (let a = 0; a < src.length; a += 8) { const x = src[a], z = src[a+2], s = src[a+4], r = m.r * s, y = src[a+1] + Math.min(r * .5, 5);
         let ok = true; for (let c = 0; c < 16 && ok; c += 4) ok = pl[c]*x + pl[c+1]*y + pl[c+2]*z + pl[c+3] > -r; if (!ok || o >= 8999 || lim < 1e9 && (x-e[0])**2 + (y-e[1])**2 + (z-e[2])**2 > lim) continue; if (fk && ((x-e[0])**2 + (y-e[1])**2 + (z-e[2])**2 > q2) !== (pass > 0)) continue; for (let c = 0; c < 8; c++) vis[o*8+c] = src[a+c]; if (TREE[k]) vis[o*8+7] = x > 0 && z > 0 && x < 256 && z < 256 ? clear8[(z >> 3) * 32 + (x >> 3)] : 0; o++; } if (o > start) list.push([M[pass ? fk : k], start, o - start]); } }
     return o;
@@ -207,7 +207,7 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
   function over(F) {
     let m = marks.length; markBuf.set(marks); const add = (...v) => { if (m + 8 <= markBuf.length) { markBuf.set(v, m); m += 8; } }; for (const w of wreck) { const f = w.life < 0 ? 1 : Math.min(1, w.life / 9), s = w.k === 0 ? 8 : w.k === 8 || w.k === 9 || w.k === 11 ? 2.3 : 4.2; add(w.x, w.z, w.h * 6.28, 0, s, s, .9 * f, w.h); } if (F.jet) { const h = F.jet[1], l = typeof Weather === 'object' ? Weather.now.dir : [-.555, .62, .555], q = h / Math.max(.35, l[1]); add(F.jet[0] - l[0] * q, F.jet[2] - l[2] * q, F.jet[3], 3, 9, 7, .5, 0); }
     if (m) { common(P.mark, F); up(I.m, markBuf, m); gl.bindVertexArray(vMark); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, m / 8); }
-    if (nWire + nCable) { const u = common(P.wire, F); gl.uniform2f(u.uPx, gl.drawingBufferWidth * .5, gl.drawingBufferHeight * .5); if (nCable) { gl.bindVertexArray(vCable); gl.drawArrays(gl.TRIANGLES, 0, nCable); } gl.bindVertexArray(vWire); gl.drawArrays(gl.TRIANGLES, 0, nWire); }
+    if (nWire + nCable) { const u = common(P.wire, F); gl.uniform2f(u.uPx, view.w * .5, view.h * .5); if (nCable) { gl.bindVertexArray(vCable); gl.drawArrays(gl.TRIANGLES, 0, nCable); } gl.bindVertexArray(vWire); gl.drawArrays(gl.TRIANGLES, 0, nWire); }
   }
   return { props, buildings, event, reset() { wreck = []; ruin = {}; sig = -1; }, shadows, draw, over };
 }

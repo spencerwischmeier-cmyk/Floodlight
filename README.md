@@ -44,7 +44,7 @@ The whole simulation is written in [Blood](https://github.com/anomalyco/blood) a
 | `web/horde.js`, `web/crew.js` | The animated dead; the survivors at their posts |
 | `web/hud.js`, `web/menus.js`, `web/css/` | The panels in the fight; title, settings, upgrades, debriefs and help |
 | `web/fx.js`, `web/weather.js` | Ground, fire, light and the final grade; the weather and light of each day and night |
-| `web/art/`, `web/art-*.js` | Baked models and textures. Made with Higgsfield, packed by `tools/bake_*.py` (the second set of ruins and wrecks by `bake_more.py`) |
+| `web/art/`, `web/art-*.js` | Baked models and textures. Made with Higgsfield, packed by `tools/bake_*.py` (the second set of ruins and wrecks by `bake_more.py`, the lighter horde models by `bake_mid.mjs`, which runs after `bake_horde.py`) |
 | `web/sound.js`, `web/sfx.js`, `web/music.js`, `web/radio.js` | Sound engine; battle and ambience; the score that follows the fight; the radio cast |
 | `audio/` | ElevenLabs recordings, their prompts, every radio line (`lines.md`) and the `bake_*.py` scripts that mix them |
 | `web/pwa.js`, `tools/pwa.mjs` | Install button, offline copy, updates |
