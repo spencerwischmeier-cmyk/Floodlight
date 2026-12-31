@@ -2,9 +2,9 @@
 namespace floodlight
 
 // Blows that wait in the shell list: a thrown wreck, two fists, the falling body. The page draws their warning rings from there.
-pub const THROWN: f32 = 8.0
-pub const FISTS: f32 = 9.0
-pub const TOPPLE: f32 = 10.0
+pub const THROWN: f32 = 20.0
+pub const FISTS: f32 = 21.0
+pub const TOPPLE: f32 = 22.0
 /// Seconds a wreck is in the air, after LIFT seconds of picking it up. The fists hang for RAISE seconds.
 const FLIGHT: f32 = 2.2
 const LIFT: f32 = 1.0

@@ -105,7 +105,7 @@ pub fn run_shells(mut s: Sim) {
 }
 
 pub fn blast(mut s: Sim, x: f32, z: f32, r: f32, dmg: f32, k: f32) {
-    // The bosses' own blows, 8 and up, are in boss.blood.
+    // The bosses' own blows, 20 and up, are in boss.blood.
     if k >= THROWN { return boss_blow(mut s, x, z, r, dmg, k) }
     let gas = k == 2.0
     let x0 = idx(x - r, 1.0, 255.0)

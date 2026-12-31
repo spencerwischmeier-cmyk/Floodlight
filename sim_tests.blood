@@ -87,3 +87,63 @@ test "the siege runs a minute without a trap" {
     for t: u64 in 0..1800 { tick(mut s) }
     assert s.kills > 500
 }
+
+test "a boss comes on night 5, shrugs off bullets, and the night waits for it" {
+    let s = fresh(0)
+    s.day = 5
+    plan_night(mut s)
+    assert s.boss_next == BUTCHER.to_u32() + 1
+    begin_night(mut s)
+    s.left = 0
+    tick(mut s)
+    assert s.boss == BUTCHER.to_u32() + 1
+    let i = s.boss_i
+    let full = s.zhp[i]
+    hurt(mut s, i, 1000.0, 0.0, 0.0, 0.0)
+    assert s.zhp[i] > full - 250.0
+    smash(mut s, i, 1000.0, 0.0, 0.0, 0.0)
+    assert s.zhp[i] < full - 1500.0
+    for t: u64 in 0..3000 { if s.boss != 0 { s.bhp[s.hq] = 5000.0
+        tick(mut s) } }
+    assert s.night
+}
+
+test "a falling boss pays, takes its raised fists back and lets the night end" {
+    let s = fresh(0)
+    s.day = 5
+    plan_night(mut s)
+    begin_night(mut s)
+    s.left = 0
+    tick(mut s)
+    let sup = s.sup
+    shell(mut s, 100.0, 100.0, 6.0, 430.0, 1.2, FISTS)
+    let i = s.boss_i
+    smash(mut s, i, 90000.0, 0.0, 0.0, 0.0)
+    assert s.boss == 0
+    assert s.sup >= sup + 400.0
+    for k in 0..s.sn { assert s.sh[k * 7 + 5] != FISTS }
+    for t: u64 in 0..900 { tick(mut s) }
+    assert !s.night
+    assert s.day == 6
+}
+
+test "the Colossus throws at the guns and roars twice on its way down" {
+    let s = fresh(0)
+    s.day = 10
+    plan_night(mut s)
+    begin_night(mut s)
+    s.left = 0
+    tick(mut s)
+    assert s.boss == COLOSSUS.to_u32() + 1
+    let threw = false
+    for t: u64 in 0..2400 {
+        tick(mut s)
+        s.bhp[s.hq] = 5000.0
+        for k in 0..s.sn { if s.sh[k * 7 + 5] == THROWN { threw = true } }
+    }
+    assert threw
+    s.zhp[s.boss_i] = s.boss_max * 0.2
+    for t: u64 in 0..200 { s.bhp[s.hq] = 5000.0
+        tick(mut s) }
+    assert s.boss_rage == 2
+}
