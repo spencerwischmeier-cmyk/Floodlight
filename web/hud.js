@@ -90,7 +90,7 @@ function hud() {
 // What the controller's sight is on: the building to be placed and whether it fits, or the building under it.
 function hudReticle() { const e = $('#reticle'); if (e.hidden) return; const o = R.ground(0, 0); let t = '', c = ''; if (build >= 0 && o) { const i = KIND[build], r = S[0] < i.sup ? 1 : S[1] < i.scrap ? 6 : lockOf(i) === 'crew' ? 7 : lockOf(i) === 'power' ? 8 : cmd(5, build, ...snap(build, ...o)); c = r ? 'no' : 'ok'; t = r ? WHY[r] || 'Not there' : NAMES[build]; } else if (strike >= 0) { c = S[0] < S[29 + strike] ? 'no' : 'aim'; t = c === 'no' ? WHY[1] : STRIKES[strike][0]; } else if (o) { const [n, d] = bd; for (let i = 0; i < n; i++) { const q = i * 8, h = KIND[d[q+2]].size + .1; if (Math.abs(d[q] - o[0]) < h && Math.abs(d[q+1] - o[1]) < h) t = `${NAMES[d[q+2]]}${d[q+4] < .995 ? ` ${Math.ceil(d[q+4] * 100)}%` : ''}`; } } if (e.className !== c) e.className = c; hTxt(e.lastElementChild, t); }
 // The line of controller hints: [button, words] pairs; the ones marked 1 go first when the screen is narrow.
-function hints(list) { hHtml($('#keys'), list.map(([g, t, opt]) => `<span class="${opt ? 'opt' : ''}">${g.split(' ').map(glyph).join('')}${t}</span>`).join('')); }
+function hints(list) { hHtml($('#keys'), list.map(([g, t, opt]) => `<span class="${opt ? 'extra' : ''}">${g.split(' ').map(glyph).join('')}${t}</span>`).join('')); }
 
 // Markers for walls under attack, and for where tonight's horde will come from.
 const marks = {}, lastAt = {}; let hudBox = [];

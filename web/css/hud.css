@@ -195,7 +195,7 @@
 #keys span{display:flex;align-items:center;gap:5px}
 body.pad #hud{padding-bottom:calc(36px + var(--b))}
 body.pad #tabs .gl,body.pad #go .gl{display:block}
-@media(max-width:560px){#keys .opt{display:none}#keys{gap:11px}}
+@media(max-width:560px){#keys .extra{display:none}#keys{gap:11px}}
 
 /* Landscape phone and desktop: one strip on top, map and strikes left, dock right */
 @media(orientation:landscape) and (max-height:620px),(min-width:900px){
