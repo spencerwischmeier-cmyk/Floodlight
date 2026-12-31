@@ -79,7 +79,7 @@ pub fn sell(mut s: Sim, x: f32, z: f32) -> i32 {
         let t = trap_at(s, x, z)
         if t >= s.mn { return 2 }
         let tk = s.mk[t].to_u64()
-        s.sup += kind(tk).sup * 0.6 * (if tk == WIRE { s.mhp[t] / kind(WIRE).hp } else { 1.0 })
+        if has(s, P_RIGGED) == 0.0 { s.sup += kind(tk).sup * 0.6 * (if tk == WIRE { s.mhp[t] / kind(WIRE).hp } else { 1.0 }) }
         drop_trap(mut s, t)
         s.event(13.0, x, z, tk.to_f32())
         return 0
