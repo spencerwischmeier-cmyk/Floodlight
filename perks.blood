@@ -64,7 +64,8 @@ fn laid(s: Sim, k: u64) -> u64 {
 fn perk_open(s: Sim, p: u64) -> bool {
     if s.perk[p] >= perk_max(p) { return false }
     if p >= 24 && !unlocked(s, (p - 16).to_u32()) { return false }
-    // Nothing for a gun this player cannot build, and nothing about days in a siege that has none.
+    // Nothing for lamps where there can be none, and nothing about days in a siege that has none.
+    if (p == P_HOTLAMPS || p == P_BRIGHT) && !kind_open(s, LAMP) { return false }
     if s.mode == 1 && (p == P_MASONS || p == P_DAYSHIFT) { return false }
     true
 }
@@ -73,7 +74,7 @@ fn perk_open(s: Sim, p: u64) -> bool {
 fn perk_fits(s: Sim, p: u64) -> bool {
     if !perk_open(s, p) { return false }
     match p {
-        6 => standing(s, FLAMER) > 0,
+        6 => standing(s, FLAMER) + standing(s, ROCKET) > 0,
         7 => standing(s, TESLA) > 0,
         8 => standing(s, GUN) > 1,
         9 => standing(s, CANNON) > 0,
@@ -91,7 +92,7 @@ fn perk_fits(s: Sim, p: u64) -> bool {
         23 => laid(s, MINE) > 1,
         27 => standing(s, GENERATOR) + standing(s, FUEL) > 1,
         29 => standing(s, CRYO) > 0 || laid(s, WIRE) > 3,
-        30 => standing(s, FLAMER) + standing(s, MORTAR) > 0,
+        30 => standing(s, FLAMER) + standing(s, MORTAR) + standing(s, ROCKET) > 0,
         31 => s.day > 3,
         _ => true,
     }
@@ -266,8 +267,8 @@ pub fn scorch(mut s: Sim, x: f32, z: f32, c: f32, n: f32, far: f32, dmg: f32) {
 }
 /// Mortar pit: a second shell with each shot. `wide` is how far either of them strays.
 pub fn mortar_miss(s: Sim) -> f32 { if has(s, P_TWIN) > 0.0 { 6.0 } else { 2.5 } }
-pub fn twin(mut s: Sim, tx: f32, tz: f32, dmg: f32) {
-    if has(s, P_TWIN) > 0.0 { shell(mut s, tx + s.jit() * 6.0, tz + s.jit() * 6.0, 5.2, 62.0 * dmg, 1.5, 0.0) }
+pub fn twin(mut s: Sim, tx: f32, tz: f32, r: f32, dmg: f32) {
+    if has(s, P_TWIN) > 0.0 { shell(mut s, tx + s.jit() * 6.0, tz + s.jit() * 6.0, r, 62.0 * dmg, 1.5, 0.0) }
 }
 /// Tesla coil: how many bodies the arc runs through, and how far it leaps.
 pub fn arc_hops(s: Sim) -> u64 { if has(s, P_ARCS) > 0.0 { 22 } else { 12 } }
@@ -347,6 +348,8 @@ pub fn perk_dawn(mut s: Sim) {
             if raise(mut s, k, x, z) < MAXB { n += 1 }
         }
     }
+    // They stretch the worn wire again too.
+    if has(s, P_MASONS) > 0.0 && standing(s, REPAIR) > 0 { for i in 0..s.mn { if s.mk[i].to_u64() == WIRE { s.mhp[i] = kind(WIRE).hp } } }
     s.dn = 0
     if n > 0 { s.event(30.0, MID, MID, n.to_f32()) }
 }

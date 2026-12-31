@@ -2,14 +2,14 @@
 // By number, as in perks.blood: name, what it does, and the catch if there is one. 24 and up have to be earned first (unlocks.js).
 const PERK = [
   ['Heavy rounds', 'All guns hit 20% harder.'], ['Faster feeds', 'All guns fire 12% faster.'], ['Long sights', 'All guns reach 10% farther.'], ['Armour plate', 'Walls get 40% tougher, everything else 15%.'], ['Supply lines', '30% more supplies and scrap.'], ['Direct line', 'Strikes hit 20% harder and come back 15% sooner.'],
-  ['Burning ground', 'Flamethrowers set the ground alight. It burns on for 5 seconds.', 'Their flames reach 10% less far.'],
+  ['Burning ground', 'Flamethrowers and rockets leave the ground burning.', 'Flames reach 10% less far.'],
   ['Long arcs', 'Tesla coils jump twice as far and hit almost twice as many.', 'Coils use double the power.'],
   ['Through and through', 'Gun nest rounds fly on through whoever stands behind.', 'Gun nests fire 12% slower.'],
   ['Bursting rail', 'Rail shots set off three blasts along their line.', 'Rail cannons fire 15% slower.'],
   ['Twin shells', 'Mortar pits fire two shells at a time.', 'Shells land twice as wide, and pits fire 15% slower.'],
   ['Spiked walls', 'Walls wound everything that claws at them.', 'Walls have 10% less health.'],
   ['Live wire', 'Razor wire shocks and stops whoever steps in it.', 'Takes 1 power for every 5 pieces.'],
-  ['Night masons', 'At dawn, repair bays put back the walls that fell near them, for free.', 'Repair bays mend 40% slower.'],
+  ['Night masons', 'At dawn, repair bays put back fallen walls near them and mend all razor wire, for free.', 'Repair bays mend 40% slower.'],
   ['Overcharge', 'Generators and fuel plants make 50% more power.', 'They explode far bigger when they fall.'],
   ['Trophy hunters', 'Brutes, armoured dead and bosses leave scrap behind.', 'Every night is 10% bigger.'],
   ['Nothing to lose', 'Guns fire faster the more damaged they are, up to 80%.', 'Guns have 25% less health.'],
@@ -100,25 +100,32 @@ function pickPerk(i) {
 // Keys 1, 2 and 3 pick a card too: see the key handler in menus.js.
 
 // ── In play ─────────────────────────────────────────────────────────────────
-$('#bLab').insertAdjacentHTML('beforeend', '<span>Pick an upgrade</span>');
+// The words stand with the other notes under the strip, so that they never lie over the boss warning or tonight's list.
+const pickNote = document.createElement('button'); pickNote.id = 'pickNote'; pickNote.hidden = true; pickNote.innerHTML = `${svg('<path d="M12 20V6M5.500 12L12 5.500l6.500 6.500M7 20h10"/>')}Pick an upgrade`; pickNote.onclick = () => { Sound.play('tap'); lab(true); }; $('#notes').prepend(pickNote);
+let notesWere = '';
 // At dawn the sheet opens by itself, once, and only while the hands are empty; otherwise the button glows until it is wanted.
+// `dawnPick` is the time until which it may do so, 0 when it may not.
 const handsFree = () => build < 0 && strike < 0 && !picked && !drag && !pts.size && !held.size && !padPaint && !was.some(Boolean) && !(dockOpen && !roomy());
 let labelTill = 0;
-MORE.begin.push((mode, resumed) => { perkSum = ''; perkKinds(); drawItems(); labBusy = 0; labelTill = 0; dawnPick = mode === 0 && resumed && S[78] ? 60 : 0; });
+MORE.begin.push((mode, resumed) => { perkSum = ''; perkKinds(); drawItems(); labBusy = 0; labelTill = 0; dawnPick = mode === 0 && resumed && S[78] ? time + 6.5 : 0; });
 MORE.event.push((t, x, z, v) => {
-  if (t === 16) dawnPick = 75; else if (t === 15) dawnPick = 0;
+  if (t === 16) dawnPick = time + 7.5; else if (t === 15) dawnPick = 0;
   else if (t === 20) { labelTill = time + 7; if (S[16]) toast(pad ? 'An upgrade is waiting: press the touchpad' : 'An upgrade is waiting', false, 3); }
   else if (t === 29) toast('The command post is back up. Second chance used.', true, 5);
   else if (t === 30) toast(`Repair bays put back ${plural(v, 'wall section')}`, false, 3);
 });
 MORE.hud.push(() => {
-  perkKinds(); const on = S[78] > 0 && !ended, b = $('#bLab'); hCls(b, 'due', on); hCls(b, 'say', on && ((!S[9] && !S[16]) || time < labelTill)); hVar(b, '--n', S[88] ? `"${S[88] + 1}"` : '""');
-  if (!dawnPick || paused || ended) return; dawnPick--; if (S[9] || !on) { dawnPick = 0; return; }
-  if (dawnPick < 52 && $('#card').hidden && handsFree() && !topSheet()) { guard = performance.now() + 450; lab(true); }
+  perkKinds(); const on = S[78] > 0 && !ended, b = $('#bLab'); hCls(b, 'due', on); hHide(pickNote, !(on && ((!S[9] && !S[16]) || time < labelTill))); hVar(b, '--n', S[88] ? `"${S[88] + 1}"` : '""');
+  // Whenever a note comes or goes, the card and the messages find their new place below them.
+  let q = ''; for (const e of $('#notes').children) if (!e.hidden) q += e.id + (e.className.includes('open') ? 1 : 0); if (q !== notesWere) { notesWere = q; hudBox = []; toastTop(); }
+  if (!dawnPick || ended) return; if (paused) { dawnPick = Math.max(dawnPick, time + 3); return; } if (S[9] || !on || time > dawnPick) { dawnPick = 0; return; }
+  if (time > dawnPick - 5.3 && $('#card').hidden && handsFree() && !topSheet()) { guard = performance.now() + 450; lab(true); }
 });
-// What two of them look like: spikes on the outer face of every wall, and the gun on the roof of the command post, which follows its own tracers.
-const pkA = [0, 0, 0], pkB = [0, 0, 0], pkC = [0, 0, 0, 1], pkD = [0, 0, 0, 1]; let roofYaw = 0;
+// What three of them look like: spikes on the outer face of every wall, sparks in live wire, and the gun on the roof of the command post, which follows its own tracers.
+const PKHOT = [1.6, 3.4, 6, 0], PKDIM = [.3, .8, 1.8, 0], pkA = [0, 0, 0], pkB = [0, 0, 0], pkC = [0, 0, 0, 1], pkD = [0, 0, 0, 1]; let roofYaw = 0;
 MORE.over.push(F => {
+  // Live wire spits a small blue spark here and there, as long as there is power.
+  if (owns(12) && F.nTraps && S[5] <= S[4] && F.dt && cam.d < 110) for (let q = R.lite ? 1 : 2; q--;) { const o = (Math.random() * F.nTraps | 0) * 4, x = F.traps[o], z = F.traps[o+1]; if (F.traps[o+2] !== 17 || Math.random() > .5 || !inView(x, z, 2)) continue; pkA[0] = x + Math.random() * 1.6 - .8; pkA[1] = .5 + Math.random() * .4; pkA[2] = z + Math.random() * 1.6 - .8; pkB[0] = pkA[0] + Math.random() - .5; pkB[1] = pkA[1] + Math.random() * .7; pkB[2] = pkA[2] + Math.random() - .5; R.ribbon(pkA, pkB, .09, .03, PKHOT, PKDIM, 0); }
   const spikes = owns(11), gun = owns(18); if (!spikes && !gun) return; const day = F.day, v = .07 + .20 * day;
   if (gun && inView(128, 128, 8)) { const [n, d] = tracers; for (let i = 0; i < n; i++) { const o = i * 8; if (d[o+7] === 0 && d[o+1] > 7.5 && d[o+1] < 7.7) roofYaw = Math.atan2(d[o+5] - 128, d[o+3] - 128); }
     const c = Math.cos(roofYaw), s = Math.sin(roofYaw), put = (x0, y0, x1, y1, w0, w1, side, k) => { pkA[0] = 128 + c * x0 - s * side; pkA[1] = y0; pkA[2] = 128 + s * x0 + c * side; pkB[0] = 128 + c * x1 - s * side; pkB[1] = y1; pkB[2] = 128 + s * x1 + c * side; pkC[0] = v * k; pkC[1] = v * k * 1.04; pkC[2] = v * k; R.ribbon(pkA, pkB, w0, w1, pkC, pkC, 2); };
