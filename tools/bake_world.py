@@ -101,21 +101,25 @@ put('pad', np.dstack([pd, np.ones((256, 256))]))
 # container sides and armour plate, painted here so that they stay sharp up close. Grey is paint for the shader to tint, brown is rust. Upper half: first side, lower half: second side.
 def rows(n, f): return np.asarray(Image.fromarray(rng.random((max(2, n//f[0]), max(2, n//f[1]))).astype(np.float32)).resize((n, n), Image.BICUBIC))
 def rusty(c, m, k=1): r = np.array([.24, .115, .055])*(.55+.9*rows(512, (4, 4)))[..., None]; return c*(1-m[..., None]*k)+r*m[..., None]*k
+def drips(k, long, w0=1.5, w1=5):  # single rust runs that start at a chip and fade downwards, inside each half
+    o = np.zeros((512, 512)); Y, X = np.mgrid[0:512, 0:512]
+    for _ in range(k): h = rng.integers(0, 2)*256; y0 = h+rng.random()**1.6*190; x0 = rng.random()*512; l = min(long*(.25+rng.random()), h+254-y0); w = w0+(w1-w0)*rng.random()**2; t = (Y-y0)/l; o = np.maximum(o, np.where((t >= 0) & (t <= 1), (1-t)**1.4*np.exp(-((X-x0-2*np.sin(Y*.05+x0))/w/(1-.5*np.clip(t, 0, 1)))**2), 0)*(.45+.55*rng.random()))
+    return o
 def text(d, xy, t, size, col):
     from PIL import ImageFont
     d.text(xy, t, fill=col, font=ImageFont.load_default(size))
-yy, xx = np.mgrid[0:512, 0:512]; v = (yy % 256)/256; n1, n2, n3 = noise(512, 6), noise(512, 40), rows(512, (128, 3))
-c = np.full((512, 512, 3), .56)*(.80+.18*n1+.16*n2)[..., None]*(.93+.10*n3)[..., None]; im = Image.fromarray((np.clip(c, 0, 1)*255).astype(np.uint8)); d = ImageDraw.Draw(im); text(d, (300, 276), 'FLDU 407 113', 27, (214, 214, 206)); text(d, (402, 306), '22G1', 22, (214, 214, 206)); text(d, (36, 306), 'NORTHLINE', 54, (205, 205, 198)); d.rectangle((36, 372, 270, 377), fill=(205, 205, 198)); [text(d, (300, 420+i*13), t, 11, (200, 200, 195)) for i, t in enumerate(('MAX GROSS 30480 KG', 'TARE 2230 KG', 'CU CAP 33.2 M3'))]
-c = np.asarray(im).astype(float)/255*(.86+.2*n2)[..., None]; streak = np.clip((rows(512, (170, 5))-.55)*3.2, 0, 1)*np.clip(1.15-v*1.1, 0, 1)*(.4+.8*n1); low = np.clip((v-.80)*5+(n1-.5)*1.6, 0, 1); chip = np.clip((n2-.68)*14, 0, 1)*np.clip((n1-.40)*5, 0, 1); top = np.clip((.07-v)*14+(n2-.5), 0, 1)
-c = rusty(c, np.clip(streak*.75+low*.85+chip*.95+top*.8, 0, 1)); scr = np.clip((rows(512, (3, 90))-.86)*9, 0, 1)*(n1 > .5); c = c*(1-scr[..., None]*.5)+scr[..., None]*.34; c *= (1-.45*np.clip((v-.7)*2.4, 0, 1)*n1)[..., None]; put('b8', np.dstack([c, np.ones((512, 512))]))
-c = np.array([.40, .425, .445])*(.62+.35*n1+.32*n2)[..., None]; seams = np.zeros((512, 512)); bolts = np.zeros((512, 512)); shade = np.ones((512, 512))
+yy, xx = np.mgrid[0:512, 0:512]; v = (yy % 256)/256; n1, n2 = noise(512, 6), noise(512, 40)
+c = np.full((512, 512, 3), .56)*(.84+.16*n1+.08*n2)[..., None]; im = Image.fromarray((np.clip(c, 0, 1)*255).astype(np.uint8)); d = ImageDraw.Draw(im); text(d, (300, 276), 'FLDU 407 113', 27, (214, 214, 206)); text(d, (402, 306), '22G1', 22, (214, 214, 206)); text(d, (36, 306), 'NORTHLINE', 54, (205, 205, 198)); d.rectangle((36, 372, 270, 377), fill=(205, 205, 198)); [text(d, (300, 420+i*13), t, 11, (200, 200, 195)) for i, t in enumerate(('MAX GROSS 30480 KG', 'TARE 2230 KG', 'CU CAP 33.2 M3'))]
+c = np.asarray(im).astype(float)/255*(.94+.08*n2)[..., None]; streak = drips(46, 130); low = np.clip((v-.86)*6+(n1-.5)*1.5, 0, 1)*.8; chip = np.clip((n2-.70)*14, 0, 1)*np.clip((n1-.52)*6, 0, 1); top = np.clip((.07-v)*14+(n2-.5), 0, 1)
+c = rusty(c, np.clip(streak*.8+low*.85+chip*.9+top*.7, 0, 1)); scr = np.clip((rows(512, (3, 90))-.86)*9, 0, 1)*(n1 > .5); c = c*(1-scr[..., None]*.5)+scr[..., None]*.34; c *= (1-.45*np.clip((v-.7)*2.4, 0, 1)*n1)[..., None]; put('b8', np.dstack([c, np.ones((512, 512))]))
+c = np.array([.40, .425, .445])*(.80+.22*n1+.14*n2)[..., None]; seams = np.zeros((512, 512)); bolts = np.zeros((512, 512)); shade = np.ones((512, 512))
 for y0, x0, x1, y1 in ((0, 0, 250, 118), (0, 250, 512, 150), (118, 0, 190, 256), (150, 190, 400, 256), (118, 190, 250, 150), (150, 400, 512, 256), (256, 0, 330, 380), (256, 330, 512, 340), (380, 0, 150, 512), (380, 150, 330, 512), (340, 330, 512, 512)):
-    k = .78+.42*rng.random(); shade[y0:y1, x0:x1] *= k; seams[y0:y1, x0:x0+3] = seams[y0:y0+3, x0:x1] = 1; seams[y1-1:y1, x0:x1] = .5
+    k = .84+.30*rng.random(); shade[y0:y1, x0:x1] *= k; seams[y0:y1, x0:x0+3] = seams[y0:y0+3, x0:x1] = 1; seams[y1-1:y1, x0:x1] = .5
     for bx in range(x0+12, x1-6, 26):
         for by in (y0+11, y1-11): bolts = np.maximum(bolts, np.clip(4.4-np.hypot(xx-bx, yy-by), 0, 1.5)); shade[max(by, 0):by+34, bx-2:bx+3] *= .84
     for by in range(y0+37, y1-24, 26):
         for bx in (x0+11, x1-11): bolts = np.maximum(bolts, np.clip(4.4-np.hypot(xx-bx, yy-by), 0, 1.5))
-c *= shade[..., None]; c *= (1-.72*seams)[..., None]; streak = np.clip((rows(512, (120, 7))-.52)*3, 0, 1)*n1; c = rusty(c, np.clip(streak*.9+np.clip((v-.72)*3+(n1-.5)*2, 0, 1)*.8+np.clip((n2-.70)*10, 0, 1)*.8, 0, 1)); c = c*(1-.55*np.clip(bolts, 0, 1)[..., None])+np.array([.46, .45, .43])*(np.clip(bolts-.5, 0, 1)*.9)[..., None]
+c *= shade[..., None]; c *= (1-.72*seams)[..., None]; streak = drips(60, 110, 1.5, 4); c = rusty(c, np.clip(streak*.75+np.clip((v-.84)*4+(n1-.5)*1.4, 0, 1)*.7+np.clip((n2-.72)*12, 0, 1)*np.clip((n1-.5)*6, 0, 1)*.8, 0, 1)); c = c*(1-.55*np.clip(bolts, 0, 1)[..., None])+np.array([.46, .45, .43])*(np.clip(bolts-.5, 0, 1)*.9)[..., None]
 for i in range(9): a = rng.integers(60, 440); b = rng.integers(270, 440); [c.__setitem__((slice(b+j, b+j+1), slice(max(0, a+int(j*.22)+q*9), a+int(j*.22)+q*9+2)), np.array([.62, .60, .56])) for j in range(int(rng.integers(20, 60))) for q in range(3)]
 hz = (yy > 470) & (yy < 500); st = ((xx+yy)//17 % 2 == 0); c[hz & st] = c[hz & st]*.35+np.array([.52, .38, .10])*.6; c[hz & ~st] *= .4; put('b9', np.dstack([c, np.ones((512, 512))]))
 

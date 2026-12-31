@@ -9,7 +9,7 @@ void place(out vec3 p, out vec3 n, float t){ p = spin(aP * 0.001 * iB.xyx, iA.w)
   if (t >= 0.0 && aN.w > 0.0) { float g = sin(t * 0.9 + p.x * 0.05 + p.z * 0.035) * 0.6 + sin(t * 2.3 + p.x * 0.21 + p.z * 0.17 + iB.z * 6.0) * 0.4, f = sin(t * 5.1 + p.x * 2.3 + p.y * 1.9 + p.z * 2.7); float w = aN.w * (uKind == 1 || uKind == 2 ? 0.16 * smoothstep(0.0, 7.0, p.y) + 0.03 : 0.20 * smoothstep(0.0, 1.2, p.y - iA.y)); p += vec3(g + 0.45, f * 0.25, g * 0.6 + f * 0.2) * w; } }
 `;
   const VS = `${PLACE} out vec3 vN, vW, vM; out vec2 vU; out float vG, vO, vC; void main(){ place(vW, vN, uTime); vU = aU; vG = aA.x; vO = aA.y; vC = iB.w; float h = iB.z, h2 = fract(h * 57.31); vM = vec3(0.80 + 0.35 * h); if (uKind == 10) vM = vec3(0.52,0.50,0.50) * (0.7 + 0.4 * h);
-  if (uKind == 1) vM = mix(vec3(0.80,0.86,0.92), vec3(1.02,0.92,0.72), h2 * h2) * (0.72 + 0.5 * h);
+  if (uKind == 1) vM = mix(vec3(0.84,0.84,0.95), vec3(1.05,0.90,0.75), h2 * h2) * (0.58 + 0.4 * h);
   else if (uKind == 2) vM = (h < 0.22 ? vec3(0.44,0.27,0.17) : h < 0.48 ? vec3(0.42,0.35,0.20) : h < 0.78 ? vec3(0.27,0.29,0.18) : vec3(0.31,0.24,0.17)) * (0.62 + 0.4 * h2);
   else if (uKind == 3) vM = mix(vec3(0.36,0.34,0.30), vec3(0.27,0.30,0.21), h2) * (0.72 + 0.45 * h);
   else if (uKind == 4) vM = mix(vec3(0.58,0.50,0.42), vec3(0.42,0.46,0.34), h2) * (0.65 + 0.4 * h);
@@ -31,7 +31,7 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
   // Marks on the ground: 0 scorch, 1 wheel tracks, 2 trodden dirt, 3 the jet's shadow.
   P.mark = prog(`layout(location=0) in vec2 aP; layout(location=4) in vec4 iA; layout(location=5) in vec4 iB; out vec2 vQ; out vec3 vW; flat out vec4 vB; void main(){ vQ = aP; vB = vec4(iA.w, iB.zw, iB.y); vec2 q = aP * iB.xy; float c = cos(iA.z), s = sin(iA.z); vW = vec3(iA.x + q.x*c - q.y*s, 0.045 + 0.004 * iA.w, iA.y + q.x*s + q.y*c); gl_Position = uVP * vec4(vW, 1.0); }`,
 `in vec2 vQ; in vec3 vW; flat in vec4 vB; out vec4 o; void main(){ float n = texture(uNoise, vW.xz * 0.13 + vB.z).r, m = texture(uNoise, vW.xz * 0.55 + vB.z).r, r = length(vQ), a; vec3 c = vec3(0.010,0.009,0.009);
-  if (vB.x < 0.5) a = smoothstep(1.0, 0.25, r + (n - 0.5) * 1.1) * (0.62 + 0.4 * m);
+  if (vB.x < 0.5) a = smoothstep(1.0, 0.25, r + (n - 0.5) * 1.1) * (0.85 + 0.3 * m);
   else if (vB.x < 1.5) { float e = abs(abs(vQ.y) - 0.62); a = smoothstep(0.30, 0.10, e) * smoothstep(1.0, 0.75, abs(vQ.x)) * smoothstep(0.25, 0.6, m * 0.6 + n * 0.5) * (0.6 + 0.4 * step(0.5, fract(vQ.x * 40.0))); c = vec3(0.028,0.022,0.016) * (sky(vec3(0,1,0)) * 3.0 + lamp(vW)); }
   else if (vB.x < 2.5) { vec2 q = max(abs(vQ) - 0.55, 0.0) / 0.45; a = smoothstep(1.0, 0.0, length(q) + (n - 0.5) * 0.8) * (0.55 + 0.45 * m); c = vec3(0.018,0.014,0.010) * (sky(vec3(0,1,0)) * 3.0 + lamp(vW)); }
   else { float w = abs(vQ.y); a = max(smoothstep(0.16, 0.05, w) * smoothstep(1.0, 0.8, abs(vQ.x)), smoothstep(1.0, 0.85, w) * smoothstep(0.20, 0.06, abs(vQ.x + w * 0.45 - 0.05))) ; }
@@ -117,7 +117,7 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
   }
   function wreckage(dt) { const L = {}; for (let i = wreck.length; i--;) { const w = wreck[i]; w.age += dt; if (w.life >= 0 && (w.life -= dt) < 0) { wreck.splice(i, 1); continue; } const f = w.life < 0 ? 1 : Math.min(1, w.life / 9), r = Math.min(1, w.age * 5), y = -(1 - f) * 1.7, a = w.h * 6.28, k = w.k, s = k === 0 ? 2 : 1;
       if (k === 8) put(L, 'crush', w.x, w.z, (w.h > .5 ? 1.57 : 0) + (w.h - .5) * .7, 1, r * (.8 + .4 * w.h), w.h, y, .5); else if (k === 9) put(L, 'torn', w.x, w.z, a, 1.05, r, w.h, y, .45);
-      else { put(L, 'rubble', w.x, w.z, a, (k === 11 ? .5 : k > 9 ? .8 : 1) * s, r * (k > 9 ? .7 : 1) * s * .95, w.h, y, .62); if (k > 9) put(L, 'torn', w.x + .3, w.z, a + 2, .8, r * .8, w.h, y, .6); } } return pack(L); }
+      else { put(L, 'rubble', w.x, w.z, a, (k === 11 ? .5 : k > 9 ? .8 : 1) * s, r * (k > 9 ? .7 : 1) * s * .95, w.h, y, .22); if (k > 9) put(L, 'torn', w.x + .3, w.z, a + 2, .8, r * .8, w.h, y, .4); } } return pack(L); }
   let ruin = {};
   // ---- Drawing ----
   const vis = new Float32Array(9000 * 8); let list = [];
