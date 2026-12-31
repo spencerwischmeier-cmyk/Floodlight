@@ -22,7 +22,7 @@ try:
     for t in range(60):
         if g.evaluate('(()=>{const [n,d]=__game.things;for(let i=0;i<n;i++){const o=i*8;if(d[o+2]===12&&d[o+5]>0&&Math.hypot(d[o]-__game.cam.x,d[o+1]-__game.cam.z)<9)return 1}return 0})()'): break
         g.wait_for_timeout(200)
-    g.wait_for_timeout(300);snap()
+    snap();g.wait_for_timeout(500);snap()
     g.evaluate('__game.play(0);__game.cam.d=60;__game.choose(10)');g.wait_for_timeout(2500);g.mouse.move(700,560);g.wait_for_timeout(300);snap()
     g.evaluate('__game.choose(-1);__game.title()');g.wait_for_timeout(3000);snap()
     b.close()
