@@ -152,7 +152,7 @@ setInterval(() => {
 function advice() {
   const guns = count(k => k >= 10 && k !== 11), worst = run.broke.indexOf(Math.max(...run.broke)), n = run.broke[worst];
   if (run.dim > 6) return `Power ran short: ${run.need} needed, ${run.made} made. Build another generator before the next big gun.`;
-  if (S[0] > 700) return `${fmt(S[0])} supplies were left unspent. Turn them into guns, or call strikes when a wall starts to go.`;
+  if (S[0] > (S[16] ? 2500 : 700)) return `${fmt(S[0])} supplies were left unspent. Turn them into guns, or call strikes when a wall starts to go.`;
   if (!count(k => k === 5) && !run.gone[5]) return `Nothing was mending the wall. A repair bay fixes everything within 26\u00a0m, even at night.`;
   if (n > 2) return `The ${sideName(worst)} wall broke first, with ${plural(n, 'section')} gone. Double it up and put a mortar pit well behind it.`;
   if (guns < 6) return `Only ${plural(guns, 'gun was', 'guns were')} left standing. Build more on the side the moon marker shows.`;
