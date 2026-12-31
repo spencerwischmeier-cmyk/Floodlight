@@ -55,6 +55,7 @@ void main(){ vec3 n = normalize(vN);
     float run = smoothstep(0.50, 0.76, s) * (1.0 - upw); a = mix(a, metal ? vec3(0.085, 0.036, 0.018) * (0.5 + l * 2.0) : a * vec3(0.34, 0.30, 0.25), run * (metal ? 0.50 : 0.42));
     if (uKind == 8 && vT.a > 0.5 && upw > 0.0) { // Container roofs: pressed ribs, faded paint, rust and standing water.
       float rf = 1.0 - smoothstep(0.07, 0.20, fwidth(vP.x)), rb = sin(vP.x * 21.99); a = mix(a, vec3(dot(a, vec3(0.33))), 0.30) * (0.62 + 0.30 * rb * rf); a = mix(a, vec3(0.105, 0.043, 0.020) * (0.55 + 0.9 * g + 0.25 * rb * rf), smoothstep(0.47, 0.62, s) * 0.85); wet = smoothstep(0.30, 0.24, s + 0.03 * rb * rf); a *= 1.0 - 0.72 * wet; }
+    if (uKind != 8) a *= mix(1.0, 0.50 + 0.85 * smoothstep(0.30, 0.66, s), upw);
     a = mix(a, vec3(0.118, 0.096, 0.070) * (0.35 + 0.95 * g), upw * (uKind == 8 ? 0.5 : 1.0) * (0.24 + 0.36 * smoothstep(0.35, 0.65, g)) * (1.0 - wet)); }
   float low = 1.0 - smoothstep(0.0, 0.5 + 1.5 * s, vW.y); a = mix(a, vec3(0.050, 0.039, 0.027) * (0.6 + g), low * (uKind == 16 ? 0.15 : 0.62)); if (town) a *= mix(1.0, mix(0.34, 1.0, smoothstep(0.0, 0.85, vW.y)), 1.0 - upw);
   float hurt = 1.0 - smoothstep(0.05, 0.95, vH); a *= 1.0 - hurt * (0.22 + 0.62 * smoothstep(0.40, 0.72, g + hurt * 0.22)); if (uKind == 8 || uKind == 9) a = mix(a, vec3(0.085, 0.007, 0.005), min(hurt * 1.6, 1.0) * smoothstep(0.50, 0.62, s) * (1.0 - upw) * 0.8); a *= town ? 0.20 + 0.80 * vO : 0.4 + 0.6 * vO; ${holes ? 'a = mix(a, vec3(0.010, 0.009, 0.008), max(rim * 0.92, back ? 0.8 : 0.0)); c0 = vec3(1.1, 0.24, 0.035) * smoothstep(0.022, 0.0, edge) * smoothstep(0.62, 0.80, texture(uNoise, vW.xy * 0.4 + uTime * 0.05).r) * gone;' : ''}
@@ -66,7 +67,7 @@ void main(){ vec3 n = normalize(vN);
   c += moonc() * 0.7 * sp * vO * (1.0 + 1.6 * uWx.x) + vec3(0.030, 0.042, 0.075) * pow(1.0 - nv, 3.0) * vO * (1.0 + uDay);
   if (vH > 0.0) c += (uGlow * (1.0 - t.a) * 2.0 * (0.35 + 0.8 * g + min(l * 2.0, 0.5)) + t.rgb * vG * 7.0) * (1.0 - uDay * 0.985);
   c += vec3(0.9, 0.12, 0.05) * max(vI, 0.0) * 0.16 + c0;
-  c += vec3(1.5, 0.20, 0.02) * vF * vF * (0.35 + l * 1.5) * (1.0 - 0.6 * uDay) + wet * vO * uTop * 0.10;
+  c += vec3(0.80, 0.10, 0.012) * vF * vF * (0.35 + l * 1.5) * (1.0 - 0.6 * uDay) + wet * vO * uTop * 0.10;
   // The light map's slope says where a lamp stands: faces turned to it brighten, the others fall dark, and metal glints.
   if (town) { vec3 lm = lamp(vW); float s0 = dot(lm, vec3(0.33)); if (s0 > 0.03) { vec2 g2 = vec2(dot(lamp(vW + vec3(2.5, 0, 0)), vec3(0.33)), dot(lamp(vW + vec3(0, 0, 2.5)), vec3(0.33))) - s0; g2 /= length(g2) + 0.05 * s0 + 0.004; vec3 ld = normalize(vec3(g2.x, 0.55, g2.y));
     c += a * lm * (max(dot(n, ld), 0.0) * 1.5 - 0.5 - 0.5 * n.y) * 0.75 * dot(g2, g2);

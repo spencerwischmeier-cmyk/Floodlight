@@ -245,14 +245,14 @@ def build():
     s.pipe([[-3.0, 5.9, -3.0], [-2.95, 11.2, -3.0]], .07, 'steel', 5, r2=.03); s.box([-2.95, 11.15, -3.0], [.2, .2, .2], 'lampred', glow=1); [s.box([-2.97, 8.4+i*.8, -3.0], [1.5-i*.35, .05, .05], 'steel', ry=.6) for i in range(3)]; s.pipe([[-2.95, 10.2, -3.0], [-.4, 6.1, -2.9]], .016, 'dark', 3, cap=False); s.pipe([[-2.95, 10.2, -3.0], [-3.0, 6.1, .4]], .016, 'dark', 3, cap=False)
     g = [[-4.5+i*.62, 2.55-j*.30-.10*math.sin(i*1.9+j), 3.30+j*.42] for i in range(4) for j in range(3)]
     for i in range(3):
-        for j in range(2): s.quad(g[i*3+j], g[i*3+j+1], g[i*3+j+4], g[i*3+j+3], 'tarp'); s.quad(g[i*3+j+3], g[i*3+j+4], g[i*3+j+1], g[i*3+j], 'olive')
+        for j in range(2): s.quad(g[i*3+j], g[i*3+j+1], g[i*3+j+4], g[i*3+j+3], 'olive'); s.quad(g[i*3+j+3], g[i*3+j+4], g[i*3+j+1], g[i*3+j], 'olive')
     for x in (-4.45, -2.68): s.pipe([[x, .09, 4.1], [x, 1.98, 4.1]], .045, 'wood', 4)
     for x, y, z, w, h, k, a in ((-3.9, .09, 3.75, .8, .5, 'crate', .1), (-3.0, .09, 3.7, .7, .55, 'olive', -.15), (-3.85, .59, 3.72, .6, .38, 'olive', .3), (3.3, .09, 3.7, .75, .5, 'crate', .2), (4.05, .09, 3.65, .55, .7, 'olive', 0)): s.box([x, y, z], [w, h, .55], k, ry=a)
     for x, z in ((3.55, 3.2), (4.2, .3), (-4.25, -.4)): s.pipe([[x, .09, z], [x, .98, z]], .30, 'rust' if x > 4 else 'olive', 8)
     s.box([2.55, 3.05, 3.33], [1.15, .95, .07], 'plate', rz=.06); s.box([-.15, 2.95, 3.33], [.8, 1.1, .06], 'rust', rz=-.08); s.box([-2.75, 2.9, 3.33], [.7, .85, .06], 'plate', rz=.05)
     n = 8 if LOD == 1 else 4  # a torn flag on the mast: part 1 of a post is cloth, the shader waves it
     for i in range(n):
-        for y0, y1, k in ((10.98, 10.52, 'red'), (10.52, 10.30, 'bag'), (10.30, 9.84+.10*math.sin(i*2.6), 'red')):
+        for y0, y1, k in ((10.98, 10.50, 'olive'), (10.50, 10.28, 'mark'), (10.28, 9.84+.10*math.sin(i*2.6), 'olive')):
             a, b = -2.92+i*2.2/n, -2.92+(i+1)*2.2/n; q = [[a, y1, -3.0], [b, y1, -3.0], [b, y0, -3.0], [a, y0, -3.0]]; s.quad(*q, k, part=1); s.quad(*q[::-1], k, part=1)
     for sg in (1, -1): s.box([sg*3.62, 3.0, -.8*sg], [.07, 1.1, 1.5], 'plate', rz=0); s.box([sg*3.62, 1.0, 1.3], [.06, 1.3, 1.1], 'rust')
     M.append(s)
