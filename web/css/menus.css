@@ -131,6 +131,7 @@ label.opt>span{flex:0 0 4.2em}
 .hands dt{color:var(--dim)}
 .hands dd{margin:0;display:flex;align-items:center;gap:4px;text-align:right}
 #how header{flex-wrap:wrap}
+#howTabs button{flex:1 1 auto;padding:0 14px}
 
 /* Upgrades */
 .purse{display:flex;gap:14px;font-size:calc(19px*var(--k));font-weight:700}
@@ -183,6 +184,7 @@ body:has(#card:not([hidden])) .mark{visibility:hidden}
  #howTabs{order:3;flex:1 0 100%}
  #lab .plate{display:grid;grid-template-columns:auto 1fr;align-items:center}
  #lab header{display:contents}
+ #ups .poor q{display:none}#ups s{margin:0 4px 1px}#ups .txt{letter-spacing:-.005em}
  #lab .purse{justify-content:flex-end}
  #ups{grid-column:1/3;margin:12px 0}
  #labX{grid-column:1/3;order:3;margin:0!important}
