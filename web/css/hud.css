@@ -101,6 +101,9 @@
 #strikes em{font-style:normal;font-size:13px;line-height:13px;color:var(--dim)}
 #strikes i{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;background:conic-gradient(from calc(360deg - var(--c,1)*360deg),#0b0e0cb4 calc(var(--c,1)*360deg),#ffc04d3d 0)}
 #strikes i b{font-size:22px;text-shadow:0 0 5px #000,0 0 5px #000}
+/* A green edge means ready to fire. */
+#strikes button::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--good);transition:opacity .2s}
+#strikes .cool::before,#strikes .poor::before,#strikes .on::before{opacity:0}
 #strikes .cool em,#strikes .cool span{visibility:hidden}
 #strikes .cool .ic{position:absolute;inset:0;margin:auto;width:36px;height:36px;opacity:.55}
 #strikes .poor .ic{color:var(--dim)}
@@ -109,7 +112,7 @@
 #strikes .on{--panel:var(--sodium);color:#1d1604}
 #strikes .on .ic,#strikes .on em{color:#1d1604}
 #strikes .ready{animation:ready .65s ease-out}
-@keyframes ready{0%{box-shadow:0 0 0 0 var(--sodium)}100%{box-shadow:0 0 0 12px #ffc04d00}}
+@keyframes ready{0%{box-shadow:0 0 0 0 #9fd66b;filter:brightness(2)}40%{filter:brightness(1.5)}100%{box-shadow:0 0 0 14px #9fd66b00;filter:none}}
 
 /* Build dock */
 #right{grid-area:6/1/7/3;display:grid;gap:6px}
