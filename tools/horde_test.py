@@ -23,7 +23,7 @@ try:
     if not want or 'line' in want:
         shot('front',dict(d=20,yaw=0,time=1.0));shot('side',dict(d=20,yaw=90,time=1.0));shot('back',dict(d=20,yaw=180,time=1.0,day=1))
     if 'near' in want:
-        for i,y in enumerate((0,75)):shot(f'near{i}',dict(d=11,yaw=y,time=1.3,day=.6))
+        for i,y in enumerate((0,75)):shot(f'near{i}',dict(d=11,yaw=y,time=1.3,day=i))
     if 'seq' in want:
         for i in range(6):shot(f'seq{i}',dict(d=20,yaw=70,time=1+i*.12))
     if 'far' in want:shot('far',dict(d=64,yaw=20,time=1.0))
