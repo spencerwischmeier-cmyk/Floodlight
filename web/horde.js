@@ -54,7 +54,7 @@ void shine(vec3 n, vec3 w, float sh, float wet){ // Wet blood catches the moon a
   vec3 v = normalize(uEye - w), l = lamp(w + vec3(0, 1, 0)); float s = max(dot(n, normalize(v + L)), 0.0); s *= s; s *= s; s *= s; float g = 1.0 - max(dot(n, v), 0.0);
   g *= g; vS = (moonc() * s * sh * 0.14 + l * (0.02 * s + 0.16 * g * g)) * wet; vY = (0.55 + 3.4 * min(l.g, 0.8)) * (1.0 - uDay) * smoothstep(0.0, 0.5, dot(n, v)); }
 `, FRAG = `uniform sampler2D uAtlas; in vec2 vUV; in vec3 vL, vE, vS; in float vY; out vec4 o; void main(){ vec4 t = texture(uAtlas, vUV, -0.7); float y = smoothstep(0.38, 0.2, t.a); vec3 c = t.rgb * vL + vE + vS * (1.0 - t.a) * (1.0 - y) + vec3(1.0, 0.80, 0.45) * max(vY, 0.0) * y;
-  if (vY < 0.0) { float n = textureLod(uNoise, vUV * vec2(5.0, 9.0) - vec2(0.0, uTime * 0.05), 1.0).r + 0.35 * textureLod(uNoise, vUV * vec2(17.0, 31.0) + vec2(uTime * 0.13, 0.0), 0.0).r - 0.17; c += vec3(1.9, 0.42, 0.05) * -vY * smoothstep(0.52, 0.80, n); } // embers in cracks of charred cloth
+  if (vY < 0.0) { float n = textureLod(uNoise, vUV * vec2(5.0, 9.0) - vec2(0.0, uTime * 0.05), 1.0).r + 0.35 * textureLod(uNoise, vUV * vec2(17.0, 31.0) + vec2(uTime * 0.13, 0.0), 0.0).r - 0.17; c += vec3(1.35, 0.30, 0.035) * -vY * smoothstep(0.56, 0.90, n); } // embers in cracks of charred cloth
   o = vec4(c, 1.0); }`;
   // uKind: body, loops a second of gait A and B, height. uGait: share of gait B, is far, heavy walker.
   P.horde = prog(`${HEAD}
