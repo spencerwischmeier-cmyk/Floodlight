@@ -2,7 +2,7 @@
 Art.want('fx', 'art/fx.webp'); Art.want('ground', 'art/ground.webp');
 function Effects(C) {
   const { gl, hdr, lite, LS, P, VERT, prog, buf, mesh, attach, sprite, dyn, up, tex, target, common, noise, light, decal, shT, shF, uSh, view } = C;
-  // Ground: four baked materials (dirt, gravel, dead grass, asphalt) blended by height, plus frost, tracks, puddles and stains.
+  // Ground: four baked materials (dirt, gravel, dead grass, asphalt) blended by height, plus frost, snow, tracks, puddles, stains and the shade at the foot of buildings.
   P.ground = prog(`layout(location=0) in vec2 aP; out vec3 vW; void main(){ vW = vec3(aP.x, 0.0, aP.y); gl_Position = uVP * vec4(vW, 1.0); }`,
 `in vec3 vW; out vec4 o; uniform vec4 uGrid; uniform highp sampler2DArray uGr;
 ${lite ? 'uniform sampler2D uMap;' : ''} vec3 a, nn; float ht;
@@ -15,30 +15,38 @@ void main(){ vec2 p = vW.xz; vec4 t0 = texture(uGr, vec3(p / 11.0, 0.0)); ${lite
   ${lite ? 'float wh = road > 0.5 ? 3.0 : mg > ms ? 2.0 : 1.0; vec4 t3 = texture(uGr, vec3(p / 11.0, wh));' : 'vec4 t1 = texture(uGr, vec3(p.yx / 8.0 + 0.37, 1.0)), t2 = texture(uGr, vec3(mat2(0.8, 0.6, -0.6, 0.8) * p / 7.0, 2.0)), t3 = texture(uGr, vec3(p / 13.0, 3.0));'}
   a = mix(vec3(0.082,0.070,0.055), vec3(0.128,0.106,0.082), town) * pow(t0.r * 2.0, 1.7) * (0.72 + 0.56 * n2); nn = vec3((0.5 - t0.gb) * 2.6, 1.0); ht = t0.a;
   ${lite ? 'lay(t3, wh > 2.5 ? cr : wh > 1.5 ? cg : cs, wh > 2.5 ? 1.0 : max(mg, ms), 2.0);' : 'lay(t2, cg, mg, 1.7); lay(t1, cs, ms, 2.4); lay(t3, cr, road, 1.8);'}
+  // Broad patches of colour: rust and ochre against ash and moss, so that the land has depth from high up.
+  float mac = ${lite ? 'M.b * 0.55 + M.r * 0.45' : 'texture(uNoise, p * 0.0031 + 0.21).r'}; a *= mix(mix(vec3(0.66,0.76,0.86), vec3(0.80,0.86,0.70), n4), mix(vec3(1.30,1.10,0.84), vec3(1.20,1.02,0.90), n1), smoothstep(0.26, 0.74, mac));
   // Faded centre line, then two worn wheel tracks.
   float along = rx < rz ? p.y : p.x; a = mix(a, vec3(0.30,0.25,0.13), (1.0 - smoothstep(0.09, 0.16, rr)) * step(0.5, fract(along * 0.14)) * smoothstep(0.42, 0.56, t3.r + n2 * 0.12) * road * 0.8);
   float tr = smoothstep(0.42, 0.12, abs(abs(rr - 1.75) - 0.62)) * smoothstep(0.32, 0.6, n4 + n3 * 0.15); a *= 1.0 - tr * 0.34;
   // Frost lies in the hollows away from the town.
-  float frost = smoothstep(0.54, 0.80, n1 * 0.62 + n4 * 0.36 + (1.0 - ht) * 0.13) * (1.0 - town * 0.85) * (1.0 - road * 0.55); a = mix(a, vec3(0.21,0.23,0.26) * (0.72 + 0.5 * n3), frost * mix(0.34, 0.5, uDay)); nn.xy *= 1.0 - frost * 0.45;
-  vec2 d = texture(uDecal, p / 256.0).rg; float gore = smoothstep(0.28, 0.64, d.r * (0.45 + n3 * 0.8 + (0.5 - ht) * 0.6)), burn = smoothstep(0.08, 0.85, d.g * (0.55 + n2 * 0.5 + ht * 0.35));
+  float frost = smoothstep(0.54, 0.80, n1 * 0.62 + n4 * 0.36 + (1.0 - ht) * 0.13) * (1.0 - town * 0.85) * (1.0 - road * 0.55); a = mix(a, vec3(0.21,0.23,0.26) * (0.72 + 0.5 * n3), frost * mix(0.34, 0.10, uDay)); nn.xy *= 1.0 - frost * 0.45;
+  float lie = 0.0; if (uWx.y > 0.02) { lie = smoothstep(0.62, 0.92, uWx.y * 0.80 + n1 * 0.22 + n4 * 0.20 + (0.5 - ht) * 0.34 - tr * 0.24 - road * 0.10 - town * 0.13 * n3) * min(uWx.y * 1.4, 1.0); a = mix(a, vec3(0.36,0.40,0.47) * (0.72 + 0.36 * ht + 0.2 * n3), lie * 0.92); nn.xy *= 1.0 - lie * 0.55; }
+  vec4 d = texture(uDecal, p / 256.0); float gore = smoothstep(0.28, 0.64, d.r * (0.45 + n3 * 0.8 + (0.5 - ht) * 0.6)), burn = smoothstep(0.08, 0.85, d.g * (0.55 + n2 * 0.5 + ht * 0.35));
   a = mix(a, vec3(0.012,0.011,0.011) * (0.6 + t0.r), burn * 0.9); a = mix(a, vec3(0.024,0.0040,0.003), gore * 0.80);
-  float pud = smoothstep(0.60, 0.68, ${lite ? 'M.a' : 'texture(uNoise, p * 0.027 + 0.17).r'} * 0.75 + (1.0 - ht) * 0.28) * max(road, town * 0.7) * (1.0 - burn), wet = max(pud, gore * 0.55); a *= 1.0 - pud * 0.55;
-  vec3 n = normalize(vec3(nn.x * (1.0 - pud), 1.0, nn.y * (1.0 - pud)));
+  float soak = uWx.x * (1.0 - lie), pud = smoothstep(0.60 - 0.13 * soak, 0.68 - 0.11 * soak, ${lite ? 'M.a' : 'texture(uNoise, p * 0.027 + 0.17).r'} * 0.75 + (1.0 - ht) * 0.28) * max(max(road, town * 0.7), soak * 0.85) * (1.0 - burn) * (1.0 - lie), wet = max(max(pud, gore * 0.55), soak * 0.30); a *= (1.0 - pud * 0.55) * (1.0 - soak * 0.34);
+  vec3 n = normalize(vec3(nn.x * (1.0 - pud), 1.0, nn.y * (1.0 - pud))); float ao = 1.0 - d.b;
   // The light map's slope says where the light comes from, so lamps rake across the bumps.
   vec3 raw = textureLod(uLight, p / 256.0, 0.0).rgb * ${(1 / LS).toFixed(1)}, lp = raw / (1.0 + max(raw.r, max(raw.g, raw.b)) * 0.34); float s0 = dot(raw, vec3(1));
   ${lite ? 'vec2 px = dFdx(p), py = dFdy(p), ds = vec2(dFdx(s0), dFdy(s0)); float dt = px.x * py.y - px.y * py.x; vec2 g = 2.5 * vec2(ds.x * py.y - ds.y * px.y, ds.y * px.x - ds.x * py.x) / (abs(dt) < 1e-7 ? 1e-7 : dt);' : `float s1 = dot(textureLod(uLight, (p + vec2(2.5, 0)) / 256.0, 0.0).rgb, vec3(${(1 / LS).toFixed(1)})), s2 = dot(textureLod(uLight, (p + vec2(0, 2.5)) / 256.0, 0.0).rgb, vec3(${(1 / LS).toFixed(1)})); vec2 g = vec2(s1 - s0, s2 - s0);`} g /= length(g) + 0.04 * s0 + 0.01;
   float sh = moonlit(vW + vec3(0,0.05,0)); vec3 V = normalize(uEye - vW);
-  float dim = mix(0.52, 1.0, uDay); vec3 c = a * ((sky(n) * (0.62 + 0.55 * ht) + moonc() * max(dot(n, L), 0.0) * sh) * dim + lp * clamp(n.y + dot(n.xz, g) * 1.25, 0.12, 2.2));
-  vec3 rf = reflect(-V, normalize(vec3(n.x * 0.4 + (n3 - 0.5) * 0.05, 1.0, n.z * 0.4 + (n2 - 0.5) * 0.05))); float fr = 0.05 + 0.5 * pow(1.0 - max(V.y, 0.0), 3.0);
-  c += wet * (sky(vec3(0,1,0)) * fr * 1.5 + moonc() * sh * pow(max(dot(rf, L), 0.0), 48.0) * 0.8 + lp * (0.035 + fr * 0.35));
+  float dim = mix(0.52, 1.0, uDay); vec3 c = a * ((sky(n) * (0.62 + 0.55 * ht) * ao * ao + moonc() * max(dot(n, L), 0.0) * sh * (0.5 + 0.5 * ao)) * dim + lp * clamp(n.y + dot(n.xz, g) * 1.25, 0.12, 2.2) * (0.25 + 0.75 * ao));
+  vec2 rip = vec2(n3 - 0.5, n2 - 0.5) * 0.05;${lite ? '' : ' if (uWx.x > 0.5) rip += (vec2(texture(uNoise, p * 0.62 + vec2(uTime * 0.9, uTime * 0.33)).r, texture(uNoise, p.yx * 0.71 - vec2(uTime * 0.41, uTime * 0.8)).r) - 0.5) * 0.10 * pud;'}
+  vec3 rf = reflect(-V, normalize(vec3(n.x * 0.4 + rip.x, 1.0, n.z * 0.4 + rip.y))); float fr = 0.05 + 0.5 * pow(1.0 - max(V.y, 0.0), 3.0);
+  c += wet * (sky(vec3(0,1,0)) * fr * 1.5 + moonc() * sh * pow(max(dot(rf, L), 0.0), 48.0) * 0.8 + lp * (0.035 + fr * 0.35)) * ao;
+  // Wet ground mirrors the lamps behind it as long smears.
+  if (soak > 0.02) { vec3 m = textureLod(uLight, (p + rf.xz / max(rf.y, 0.3) * 5.0) / 256.0, 0.0).rgb * ${(1 / LS).toFixed(1)}; m /= 1.0 + max(m.r, max(m.g, m.b)) * 0.30; c += wet * m * (0.05 + fr * 0.55) * (0.5 + pud); }
+  // Fresh scorches still glow in their cracks.
+  if (d.a > 0.01) { float e = d.a * d.a * smoothstep(0.35, 0.8, n3 * 0.5 + (1.0 - ht) * 0.5 + d.a * 0.25); c += vec3(2.6,0.42,0.05) * e + vec3(1.6,1.0,0.35) * e * e * e; }
   // Low mist drifts in from the tree line; only the ground takes it, so things stand up out of it.
-  float mi = smoothstep(46.0, 112.0, far) * smoothstep(0.34, 0.80, ${lite ? 'n4 * 0.6 + n1 * 0.5' : 'texture(uNoise, p * 0.0075 + uTime * vec2(0.0035, 0.0016)).r * 0.75 + texture(uNoise, p * 0.021 - uTime * vec2(0.004, 0.002)).r * 0.4'}) * mix(0.34, 0.20, uDay); c = mix(c, (sky(vec3(0,1,0)) * 0.62 + moonc() * 0.10) * mix(0.42, 1.0, uDay) + lp * 0.10, mi);
+  float mi = smoothstep(46.0, 112.0, far) * smoothstep(0.34, 0.80, ${lite ? 'n4 * 0.6 + n1 * 0.5' : 'texture(uNoise, p * 0.0075 + uTime * vec2(0.0035, 0.0016)).r * 0.75 + texture(uNoise, p * 0.021 - uTime * vec2(0.004, 0.002)).r * 0.4'}) * mix(0.22, 0.04, uDay); c = mix(c, (sky(vec3(0,1,0)) * 0.62 + moonc() * 0.10) * mix(0.42, 1.0, uDay) + lp * 0.10, mi);
   if (uGrid.w > 0.0) { vec2 q = abs(fract(p * 0.5) - 0.5); float w = fwidth(p.x) * 0.55; float line = smoothstep(0.5 - w, 0.5, max(q.x, q.y)), m = 1.0 - smoothstep(4.0, 17.0, distance(p, uGrid.xy)); c += vec3(0.42,0.52,0.58) * line * m * step(length(p - 128.0), 78.0) * mix(0.075, 0.15, uDay); }
   o = vec4(fog(c, vW), 1.0); }`);
   // Particles. Fire, smoke, dust and gas play frames of the baked gas simulation: heat in red, cover in green, light from above in blue.
   P.puff = prog(`layout(location=0) in vec2 aP; layout(location=4) in vec3 iA; layout(location=5) in vec3 iB; uniform vec3 uR, uU; out vec2 vQ; out vec3 vF; flat out vec3 vK; out vec4 vL;
 void main(){ float k = iB.z, t = iB.y, s = iB.x, h = fract(s * 91.7), h2 = fract(s * 417.3), a = 0.0, lift = 0.0, fr = 0.0, m = k; vec2 q = aP;
-  if (k < 0.5 && s < 0.75) { m = 8.0; fr = 32.0 + fract(h + uTime * 1.5) * 16.0; s *= 1.9 * smoothstep(0.0, 0.2, t) * (1.0 - t * 0.35); q.x *= 0.6; lift = 0.62; }
+  if ((k < 0.5 && s < 0.75) || k > 7.5) { m = 8.0; fr = 32.0 + fract(h + uTime * 1.5) * 16.0; s *= 1.9 * smoothstep(0.0, 0.2, t) * (1.0 - t * 0.35); q.x *= 0.6; lift = 0.62; }
   else if (k < 0.5) { fr = pow(t, 1.1) * 27.0; s *= 0.95 + t * 0.7; a = (h - 0.5) * 2.4; lift = 0.4; }
   else if (k < 1.5) { fr = 48.0 + t * 15.0; s *= (0.7 + t * 1.3) * min(1.0, 2.0 / s + 0.35); a = h * 6.28 + t * 0.5; lift = 0.5; }
   else if (k < 2.5) { q *= vec2(0.55, 2.2 - t); }
@@ -46,7 +54,7 @@ void main(){ float k = iB.z, t = iB.y, s = iB.x, h = fract(s * 91.7), h2 = fract
   else if (k > 5.5 && k < 6.5) { fr = 1.0 + t * 23.0; s *= 0.35 + t * 1.35; a = h * 6.28 + t; }
   else a = h * 6.28 + t * 9.0;
   vec2 r = vec2(q.x * cos(a) - q.y * sin(a), q.x * sin(a) + q.y * cos(a)); vec3 w = iA + (uR * r.x + uU * r.y) * s; w.y += s * lift; vQ = vec2(h2 > 0.5 && m != 8.0 ? -aP.x : aP.x, aP.y); vF = vec3(fr, w.y / (s * 0.45 + 0.05), t); vK = vec3(m, h, h2);
-  vec3 lp = lamp(iA); vL = vec4(lp + mix(vec3(0.13,0.155,0.20), vec3(0.62,0.58,0.54), uDay), clamp(2.6 / iB.x, 0.22, 1.0)); if (k > 5.5 && k < 6.5) w.y += 2.6 * sin(min(t * 1.4, 1.0) * 3.14); gl_Position = uVP * vec4(w, 1.0); }`,
+  vec3 lp = lamp(iA); vL = vec4(lp + mix(uTop + uSun * 0.22, uTop + uSun * 0.22, uDay), clamp(2.6 / iB.x, 0.22, 1.0)); if (k > 5.5 && k < 6.5) w.y += 2.6 * sin(min(t * 1.4, 1.0) * 3.14); gl_Position = uVP * vec4(w, 1.0); }`,
 `in vec2 vQ; in vec3 vF; flat in vec3 vK; in vec4 vL; out vec4 o; uniform sampler2D uFx;
 vec3 cell(float f){ vec2 c = vec2(mod(f, 8.0), floor(f / 8.0)); return texture(uFx, (c + clamp(vQ * vec2(0.5, -0.5) + 0.5, 0.012, 0.988)) / 8.0).rgb; }
 vec3 burnc(float h){ return vec3(1.0,0.20,0.028) * h * h * 2.0 + vec3(1.0,0.43,0.085) * smoothstep(0.30, 0.85, h) * 1.25 + vec3(0.70,0.72,0.50) * smoothstep(0.74, 1.0, h) * 1.15; }
@@ -71,25 +79,43 @@ void main(){ if (vU.y > 2.5) { float u = vC.a, sd = vC.r, n = texture(uNoise, ve
   float b = max(1.0 - vU.x * vU.x, 0.0), e = 1.0; if (vU.y < 0.5) e = b * b * b * 0.30 + pow(b, 22.0); else if (vU.y < 1.5) e = b * b * (0.72 + 0.56 * texture(uNoise, vW.xz * 0.018 + vec2(uTime * 0.012, vW.y * 0.05)).r); o = vC * e; }`);
   P.ring = prog(`layout(location=0) in vec2 aP; uniform vec4 uAt; out vec2 vQ; void main(){ vQ = aP; gl_Position = uVP * vec4(uAt.x + aP.x * uAt.z, 0.12, uAt.y + aP.y * uAt.z, 1.0); }`,
 `in vec2 vQ; out vec4 o; uniform vec4 uCol, uAt; void main(){ float r = length(vQ) * uAt.z; if (r > uAt.z) discard; float w = max(fwidth(r) * 0.9, 0.05); float edge = smoothstep(uAt.z - w * 2.4, uAt.z - w * 1.2, r) * smoothstep(uAt.z, uAt.z - w * 0.8, r); float in1 = pow(r / uAt.z, 7.0); float hatch = smoothstep(0.42, 0.58, abs(fract((vQ.x + vQ.y) * uAt.z * 0.2 + uTime * 0.25) - 0.5) * 2.0); float a = edge * mix(0.42, 0.8, uAt.w) + in1 * mix(0.028, 0.12, uAt.w) + uAt.w * (0.018 + hatch * 0.028); o = vec4(uCol.rgb * a, a * 0.3) * uCol.a; }`);
-  // Ash and thin snow falling around the camera; needs no buffers.
-  P.ash = prog(`uniform vec4 uC; uniform float uPt; out float vA; out vec3 vL; float h(float n){ return fract(sin(n * 127.1) * 43758.5453); }
-void main(){ float i = float(gl_VertexID), sp = 0.6 + h(i + 7.0); vec3 b = vec3(uC.z, 26.0, uC.z), q = vec3(h(i), h(i + 1000.0), h(i + 2000.0)) * b + vec3(uTime * (1.1 + sp * 0.8) + sin(uTime * 0.7 * sp + i) * 0.6, -uTime * sp * 1.5, uTime * 0.5 + cos(uTime * 0.6 * sp + i * 2.0) * 0.6), o = vec3(uC.x, 0.0, uC.y) - b * vec3(0.5, 0.0, 0.5); q = o + mod(q - o, b);
-  vL = lamp(q) * 0.8 + mix(vec3(0.10,0.13,0.19), vec3(0.5), uDay); vec2 e = abs(q.xz - uC.xy) / b.xz * 2.0; vA = (0.35 + 0.4 * h(i + 3000.0)) * smoothstep(1.0, 0.7, max(e.x, e.y)) * smoothstep(0.0, 2.0, q.y) * smoothstep(26.0, 20.0, q.y); gl_Position = uVP * vec4(q, 1.0); gl_PointSize = clamp(uPt * (0.05 + 0.06 * h(i + 4000.0)) / gl_Position.w, 1.0, 9.0); }`,
-`in float vA; in vec3 vL; out vec4 o; void main(){ float a = smoothstep(1.0, 0.2, length(gl_PointCoord * 2.0 - 1.0)) * vA * mix(1.0, 0.35, uDay); o = vec4(vL * 0.62 * a, a * 0.4); }`);
-  P.light = prog(`layout(location=0) in vec2 aP; layout(location=4) in vec4 iA; layout(location=5) in vec4 iB; out vec2 vQ; out vec4 vB; void main(){ vQ = aP; vB = iB; vec2 p = iA.xy + aP * iA.z; gl_Position = vec4(p / 128.0 - 1.0, 0.0, 1.0); }`,
-`in vec2 vQ; in vec4 vB; out vec4 o; void main(){ float r = length(vQ), q = max(1.0 - r * r, 0.0), f = q * q * (0.45 + 1.0 / (1.0 + 14.0 * r * r)); if (vB.w > -9.0) { float a = atan(vQ.y, vQ.x) - vB.w; a = abs(mod(a + 3.14159, 6.28318) - 3.14159); float beam = smoothstep(0.44, 0.10, a) * smoothstep(0.03, 0.22, r) * smoothstep(1.0, 0.5, r); f = beam * (0.72 + 0.35 * r) + q * q * q * 0.08; } o = vec4(vB.rgb * f, 1.0); }`, true);
+  // Ash and snow falling around the camera; needs no buffers. uK: fall speed, size, light, wind.
+  P.ash = prog(`uniform vec4 uC, uK; uniform float uPt; out float vA; out vec3 vL; float h(float n){ return fract(sin(n * 127.1) * 43758.5453); }
+void main(){ float i = float(gl_VertexID), sp = 0.6 + h(i + 7.0); vec3 b = vec3(uC.z, 26.0, uC.z), q = vec3(h(i), h(i + 1000.0), h(i + 2000.0)) * b + vec3(uTime * uK.w * (1.1 + sp * 0.8) + sin(uTime * 0.7 * sp + i) * 0.6, -uTime * sp * uK.x, uTime * 0.5 * uK.w + cos(uTime * 0.6 * sp + i * 2.0) * 0.6), o = vec3(uC.x, 0.0, uC.y) - b * vec3(0.5, 0.0, 0.5); q = o + mod(q - o, b);
+  vL = (lamp(q) * 0.8 + uTop + uSun * 0.2) * uK.z; vec2 e = abs(q.xz - uC.xy) / b.xz * 2.0; vA = (0.35 + 0.4 * h(i + 3000.0)) * smoothstep(1.0, 0.7, max(e.x, e.y)) * smoothstep(0.0, 1.0, q.y) * smoothstep(26.0, 20.0, q.y); gl_Position = uVP * vec4(q, 1.0); gl_PointSize = clamp(uPt * uK.y * (0.05 + 0.06 * h(i + 4000.0)) / gl_Position.w, 1.0, 12.0); }`,
+`in float vA; in vec3 vL; out vec4 o; uniform vec4 uK; void main(){ float a = smoothstep(1.0, 0.2, length(gl_PointCoord * 2.0 - 1.0)) * vA * mix(1.0, 0.45, uDay); o = vec4(vL * 0.62 * a, a * 0.4 * min(uK.z, 1.6)); }`);
+  // Rain: slanted streaks lit by the lamps they fall through, and rings where drops hit ground or roofs. No buffers: six corners per drop.
+  P.rain = prog(`uniform vec4 uC; uniform sampler2D uHt; out vec2 vQ; out vec4 vL; float h(float n){ return fract(sin(n * 91.17) * 43758.5453); }
+void main(){ int c = gl_VertexID % 6; float i = float(gl_VertexID / 6); vec2 q = vec2(c == 1 || c == 2 || c == 4 ? 1.0 : -1.0, c == 2 || c == 4 || c == 5 ? 1.0 : -1.0); vec3 p; float near = clamp(uC.w / 60.0, 0.6, 3.0), a;
+  if (gl_VertexID / 6 % 5 < 2) { float t = uTime * (2.4 + h(i + 5.0)) + h(i) * 9.0, n = floor(t), f = t - n; vec2 g = uC.xy + (vec2(h(i + n * 7.13), h(i * 1.7 + n * 3.31)) - 0.5) * uC.z * 0.8; float y = textureLod(uHt, g / 256.0, 0.0).r * 12.0, r = (0.08 + 0.30 * f) * near; p = vec3(g.x + q.x * r, y + 0.10, g.y + q.y * r); a = -(1.0 - f) * 0.55; }
+  else { float s = 0.8 + h(i + 3.0) * 0.5; vec3 b = vec3(uC.z, 30.0, uC.z), o = vec3(uC.x, 0.0, uC.y) - b * vec3(0.5, 0.0, 0.5), w = vec3(0.22, -1.0, 0.09); p = vec3(h(i), h(i + 500.0), h(i + 900.0)) * b + w * uTime * 27.0 * s; p = o + mod(p - o, b); vec2 e = abs(p.xz - uC.xy) / b.xz * 2.0; a = (0.10 + 0.13 * h(i + 11.0)) * smoothstep(1.0, 0.7, max(e.x, e.y)) * smoothstep(30.0, 24.0, p.y);
+    vec3 v = normalize(uEye - p), sd = normalize(cross(w, v)); p += w * q.y * 0.75 * near + sd * q.x * max(0.012 * near, distance(uEye, p) * 0.00042); }
+  vQ = q; vL = vec4(lamp(p) * 0.55 + uTop * 1.5 + uSun * 0.5, a); gl_Position = uVP * vec4(p, 1.0); }`,
+`in vec2 vQ; in vec4 vL; out vec4 o; void main(){ float a = vL.a; if (a < 0.0) { float r = length(vQ); a = -a * smoothstep(1.0, 0.86, r) * smoothstep(0.55, 0.86, r); } else a *= (1.0 - vQ.x * vQ.x) * (1.0 - vQ.y * vQ.y); o = vec4(vL.rgb * a, a * 0.25); }`);
+  // The pressure wave of a blast, racing out over the ground.
+  P.wave = prog(`layout(location=0) in vec2 aP; layout(location=4) in vec4 iA; out vec2 vQ; out float vA; out vec3 vW; void main(){ vQ = aP; vA = iA.w; vW = vec3(iA.x + aP.x * iA.z, 0.35, iA.y + aP.y * iA.z); gl_Position = uVP * vec4(vW, 1.0); }`,
+`in vec2 vQ; in float vA; in vec3 vW; out vec4 o; void main(){ float r = length(vQ), n = texture(uNoise, vW.xz * 0.06).r, k = smoothstep(0.62, 0.93, r) * smoothstep(1.0, 0.95, r) * (0.4 + 0.9 * n), a = k * vA; o = vec4((vec3(0.34,0.30,0.26) * (lamp(vW) + uTop) + vec3(1.6,0.62,0.18) * vA * vA) * a, a * 0.45); }`);
+  P.light = prog(`layout(location=0) in vec2 aP; layout(location=4) in vec4 iA; layout(location=5) in vec4 iB; out vec2 vQ, vP; out vec4 vB; flat out vec3 vC; void main(){ vQ = aP; vB = iB; vec2 p = iA.xy + aP * iA.z; vP = p; vC = iA.xyw; gl_Position = vec4(p / 128.0 - 1.0, 0.0, 1.0); }`,
+`in vec2 vQ, vP; in vec4 vB; flat in vec3 vC; out vec4 o; uniform sampler2D uHt; void main(){ float r = length(vQ), q = max(1.0 - r * r, 0.0), f = q * q * (0.45 + 1.0 / (1.0 + 14.0 * r * r)); if (vB.w > -9.0) { float a = atan(vQ.y, vQ.x) - vB.w; a = abs(mod(a + 3.14159, 6.28318) - 3.14159); float beam = smoothstep(0.44, 0.10, a) * smoothstep(0.03, 0.22, r) * smoothstep(1.0, 0.5, r); f = beam * (0.72 + 0.35 * r) + q * q * q * 0.08; }
+  // Flood towers and big blasts (vC.z: height of the source) are walked back to over a coarse map of heights: what stands between throws a soft shadow.
+  if (vC.z > 0.0 && f > 0.004) { vec2 d = vC.xy - vP; float h0 = max(0.5, textureLod(uHt, vP / 256.0, 0.0).r * 12.0), k = 0.0; for (int i = 1; i <= ${lite ? 7 : 14}; i++) { float s = float(i) * ${lite ? '0.105' : '0.053'}; k = max(k, smoothstep(0.0, 1.1, textureLod(uHt, (vP + d * s) / 256.0, 1.0).r * 12.0 - mix(h0, vC.z, s))); } f *= 1.0 - 0.72 * k; }
+  o = vec4(vB.rgb * f, 1.0); }`, true);
+  // Shade where ground meets building, taken from the same map of heights and kept in the stain map's blue.
+  P.foot = prog(`layout(location=0) in vec2 aP; out vec2 vU; void main(){ vU = aP * 0.5 + 0.5; gl_Position = vec4(aP, 0.0, 1.0); }`, `in vec2 vU; out vec4 o; uniform sampler2D uHt; void main(){ float k = 0.0; for (int i = 0; i < 24; i++) { float a = float(i) * 2.39996, r = 0.35 + 0.72 * sqrt(float(i)); k += min(textureLod(uHt, vU + vec2(cos(a), sin(a)) * r / 256.0, 0.0).r * 12.0 / (0.7 + r * 0.55), 1.0); } o = vec4(0.0, 0.0, min(k / 24.0 * 1.25, 0.78), 0.0); }`, true);
   P.decal = prog(`layout(location=0) in vec2 aP; layout(location=4) in vec4 iA; out vec2 vQ; out float vK; void main(){ vQ = aP; vK = iA.w; gl_Position = vec4((iA.xy + aP * iA.z * 1.25) / 128.0 - 1.0, 0.0, 1.0); }`,
-`in vec2 vQ; in float vK; out vec4 o; uniform sampler2D uNoise; void main(){ float n = texture(uNoise, gl_FragCoord.xy * 0.021 + vQ * 0.13).r, ang = texture(uNoise, vec2(atan(vQ.y, vQ.x) * 0.32, 0.37)).r; float r = length(vQ) + (n - 0.5) * 1.2, a = smoothstep(1.0, 0.25, r + (ang - 0.5) * (vK > 0.5 ? 0.9 : 0.4)); o = vK > 0.5 ? vec4(0.0, a * 0.7, 0.0, 1.0) : vec4(a * 0.30, 0.0, 0.0, 1.0); }`, true);
+`in vec2 vQ; in float vK; out vec4 o; uniform sampler2D uNoise; void main(){ float n = texture(uNoise, gl_FragCoord.xy * 0.021 + vQ * 0.13).r, ang = texture(uNoise, vec2(atan(vQ.y, vQ.x) * 0.32, 0.37)).r; float r = length(vQ) + (n - 0.5) * 1.2, a = smoothstep(1.0, 0.25, r + (ang - 0.5) * (vK > 0.5 ? 0.9 : 0.4)); o = vK > 0.5 ? vec4(0.0, a * 0.7, 0.0, a) : vec4(a * 0.30, 0.0, 0.0, 0.0); }`, true);
   const FULL = `layout(location=0) in vec2 aP; out vec2 vU; void main(){ vU = aP * 0.5 + 0.5; gl_Position = vec4(aP, 0.0, 1.0); }`;
   P.down = prog(FULL, `in vec2 vU; out vec4 o; uniform sampler2D uT; uniform vec2 uPx; uniform float uCut; void main(){ vec3 c = vec3(0); for (int i = 0; i < 4; i++) { vec3 s = min(texture(uT, vU + vec2(i % 2 == 0 ? -1.0 : 1.0, i < 2 ? -1.0 : 1.0) * uPx).rgb, vec3(8.0)); c += s; } c *= 0.25; if (uCut > 0.0) { float l = max(c.r, max(c.g, c.b)); c *= smoothstep(uCut, uCut * 3.0, l); c /= 1.0 + max(l - 1.0, 0.0) * 0.35; } o = vec4(c, 1.0); }`, true);
   P.up = prog(FULL, `in vec2 vU; out vec4 o; uniform sampler2D uT; uniform vec2 uPx; void main(){ vec3 c = texture(uT, vU).rgb * 2.0; for (int i = 0; i < 4; i++) c += texture(uT, vU + vec2(i % 2 == 0 ? -1.0 : 1.0, i < 2 ? -1.0 : 1.0) * uPx * 1.5).rgb; o = vec4(c / 6.0, 1.0); }`, true);
-  P.post = prog(FULL, `in vec2 vU; out vec4 o; uniform sampler2D uT, uB; uniform float uTime, uRed, uDay;
+  P.post = prog(FULL, `in vec2 vU; out vec4 o; uniform sampler2D uT, uB; uniform float uTime, uRed, uDay; uniform vec3 uCold, uWarm; uniform vec4 uTone; ${lite ? '' : 'uniform vec4 uWave[4]; uniform float uAsp;'}
 vec3 film(vec3 c){ return (c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14); }
-void main(){ vec3 c = texture(uT, vU).rgb + texture(uB, vU).rgb * mix(0.24, 0.12, uDay); c *= mix(1.55, 1.12, uDay); float m = max(c.r, max(c.g, c.b)) + 1e-4; c = mix(film(c), c / m * film(vec3(m)), 0.38); c = clamp(c, 0.0, 1.0); c = pow(c, vec3(1.0 / 2.2));
-  float l = dot(c, vec3(0.3, 0.59, 0.11)); c *= mix(mix(vec3(0.90,0.985,1.10), vec3(1.0), uDay), mix(vec3(1.035,1.0,0.95), vec3(1.03,1.0,0.955), uDay), smoothstep(0.05, 0.65, l)); c = mix(c, c * c * (3.0 - 2.0 * c), 0.42);
-  vec2 q = (vU - 0.5) * 2.0; float v = dot(q * q, vec2(0.5)); c *= 1.0 - v * v * mix(0.42, 0.20, uDay); float e = smoothstep(0.80, 1.04, max(abs(q.x), abs(q.y))); c = mix(c, vec3(0.42,0.025,0.018), e * e * uRed * 0.42); float g = fract(sin(dot(gl_FragCoord.xy + uTime * 61.0, vec2(12.9898, 78.233))) * 43758.5453); o = vec4(c + (g - 0.5) * 0.011, 1.0); }`, true);
+void main(){ vec2 at = vU; ${lite ? '' : 'for (int i = 0; i < 4; i++) if (uWave[i].w > 0.0) { vec2 q = (vU - uWave[i].xy) * vec2(uAsp, 1.45); float l = length(q) + 1e-4, k = (l - uWave[i].z) / (uWave[i].z * 0.16 + 0.004); at -= q / l * exp(-k * k) * uWave[i].w * vec2(1.0 / uAsp, 0.7); }'}
+  vec3 c = texture(uT, at).rgb + texture(uB, at).rgb * mix(0.24, 0.10, uDay); c *= uTone.z; float m = max(c.r, max(c.g, c.b)) + 1e-4; c = mix(film(c), c / m * film(vec3(m)), 0.38); c = clamp(c, 0.0, 1.0); c = pow(c, vec3(1.0 / 2.2));
+  float l = dot(c, vec3(0.3, 0.59, 0.11)); c *= mix(uCold, uWarm, smoothstep(0.05, 0.65, l)); c = max(mix(vec3(l), c, uTone.y), 0.0); c = min(c, 1.0); c = mix(c, c * c * (3.0 - 2.0 * c), uTone.x);
+  vec2 q = (vU - 0.5) * 2.0; float v = dot(q * q, vec2(0.5)); c *= 1.0 - v * v * mix(0.42, 0.22, uDay); float e = smoothstep(0.86, 1.06, max(abs(q.x), abs(q.y))); c = mix(c, vec3(0.40,0.025,0.018), e * e * uRed * 0.22);
+  float g = fract(sin(dot(gl_FragCoord.xy + uTime * 61.0, vec2(12.9898, 78.233))) * 43758.5453) + fract(sin(dot(gl_FragCoord.xy - uTime * 37.0, vec2(39.346, 11.135))) * 24634.6345); o = vec4(c + (g - 1.0) * mix(0.013, 0.008, l), 1.0); }`, true);
 
-  P.fade = prog(FULL, `out vec4 o; void main(){ o = vec4(0.0); }`, true);
+  P.fade = prog(FULL, `out vec4 o; void main(){ o = vec4(0.0, 0.0, 0.0, 0.022); }`, true);
 
   // Baked art: the gas flipbook on unit 6, ground materials on unit 7 as brightness, slope and height.
   const mips = (t, lod) => { const x = gl.getExtension('EXT_texture_filter_anisotropic'); gl.generateMipmap(t); gl.texParameteri(t, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(t, gl.TEXTURE_MAG_FILTER, gl.LINEAR); if (lod) gl.texParameteri(t, gl.TEXTURE_MAX_LEVEL, lod); else if (x) gl.texParameterf(t, x.TEXTURE_MAX_ANISOTROPY_EXT, 4); };
@@ -105,8 +131,8 @@ void main(){ vec3 c = texture(uT, vU).rgb + texture(uB, vU).rgb * mix(0.24, 0.12
   let map = null; if (lite) { map = target(1024, 1024, [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE]); const m = prog(FULL, `in vec2 vU; out vec4 o; uniform sampler2D uNoise; void main(){ vec2 p = vU * 384.0 - 64.0; o = vec4(texture(uNoise, p * 0.006).r, texture(uNoise, p * 0.043 + 0.3).r, texture(uNoise, p.yx * 0.017 + 0.6).r, texture(uNoise, p * 0.027 + 0.17).r); }`, true);
     gl.bindFramebuffer(gl.FRAMEBUFFER, map.fb); gl.viewport(0, 0, 1024, 1024); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.useProgram(m.p); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, noise); gl.uniform1i(m.u.uNoise, 1); gl.bindVertexArray(sprite()); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, map.t); mips(gl.TEXTURE_2D); }
   const vNone = gl.createVertexArray();
-  const I = { q: dyn(), l: dyn(), d: dyn() };
-  const vPuff = sprite(I.q, [3, 3]), vLight = sprite(I.l, [4, 4]), vDecal = sprite(I.d, [4]), vQuad = sprite();
+  const I = { q: dyn(), l: dyn(), d: dyn(), x: dyn(), w: dyn() }, wx = Weather.now, hash = Weather.hash;
+  const vPuff = sprite(I.q, [3, 3]), vLight = sprite(I.l, [4, 4]), vDecal = sprite(I.d, [4]), vQuad = sprite(), vMore = sprite(I.x, [3, 3]), vWave = sprite(I.w, [4]);
   const vGround = gl.createVertexArray(); gl.bindVertexArray(vGround); buf(new Float32Array([-260,-260, 520,-260, -260,520, 520,520])); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   const vLine = gl.createVertexArray(), lineB = dyn(), LMAX = 5000, line = new Float32Array(LMAX * 6 * 9); let ln = 0;
   gl.bindVertexArray(vLine); gl.bindBuffer(gl.ARRAY_BUFFER, lineB); [[0,3,0],[1,4,12],[2,2,28]].forEach(([l, n, o]) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 36, o); });
@@ -118,14 +144,27 @@ void main(){ vec3 c = texture(uT, vU).rgb + texture(uB, vU).rgb * mix(0.24, 0.12
   }
   function splats(d, n, fade) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, decal.fb); gl.viewport(0, 0, 1024, 1024); gl.disable(gl.DEPTH_TEST);
-    if (fade < 0) { gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }
-    if (fade > 0) { gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 1024, 1024); gl.enable(gl.BLEND); gl.blendColor(0.96, 0.96, 0.96, 1); gl.blendFunc(gl.ZERO, gl.CONSTANT_COLOR); gl.useProgram(P.fade.p); gl.bindVertexArray(vQuad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disable(gl.BLEND); gl.disable(gl.SCISSOR_TEST); }
-    if (!n) return; gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.useProgram(P.decal.p); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, noise); gl.uniform1i(P.decal.u.uNoise, 1); up(I.d, d, n * 4); gl.bindVertexArray(vDecal); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); gl.disable(gl.BLEND);
+    if (fade < 0) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.clearColor(0, 0, 0, 1); dirty = true; return; }
+    if (fade > 0) { gl.enable(gl.BLEND); gl.colorMask(true, true, false, false); gl.blendColor(0.96, 0.96, 0.96, 1); gl.blendFunc(gl.ZERO, gl.CONSTANT_COLOR); gl.useProgram(P.fade.p); gl.bindVertexArray(vQuad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.colorMask(true, true, true, true); gl.disable(gl.BLEND); }
+    if (!n) return; for (let i = 0; i < n; i++) if (d[i*4+3] > .5) hotT = 7;
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.useProgram(P.decal.p); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, noise); gl.uniform1i(P.decal.u.uNoise, 1); up(I.d, d, n * 4); gl.bindVertexArray(vDecal); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); gl.disable(gl.BLEND);
+  }
+  // A coarse map of how high things stand (one metre a cell, 12 m at most), for lamp shadows, shade at the foot of walls and rain on roofs.
+  const TALL = [8.4, 2.4, 3.5, 3.8, 3.2, 3.8, 2.3, 4.4, 3.4, 4.0, .9, .5, 1.4, 1.0, 3.2, 2.4], HALF = [3.6, 1.6, 1.7, 1.7, 1.6, 1.7, 1.6, 1.8, 1, 1, 1.9, .6, 1.6, 1.7, 1.3, 1.6], tall = new Uint8Array(65536);
+  const htT = tex(256, 256, [gl.R8, gl.RED, gl.UNSIGNED_BYTE], tall, gl.LINEAR_MIPMAP_LINEAR); let things = [null, 0], plants = [null, 0], dirty = true, sig = 0, hotT = 0, coolT = 0;
+  function heights() {
+    dirty = false; tall.fill(0); const stamp = (x, z, h, y) => { const v = y / 12 * 255; for (let j = Math.max(0, Math.round(z - h)); j < Math.min(256, Math.round(z + h)); j++) for (let i = Math.max(0, Math.round(x - h)); i < Math.min(256, Math.round(x + h)); i++) if (tall[j*256+i] < v) tall[j*256+i] = v; };
+    const [d, n] = things, [q, m] = plants; for (let i = 0; i < n; i++) stamp(d[i*8], d[i*8+1], HALF[d[i*8+2]] || 1.6, TALL[d[i*8+2]] || 3); for (let i = 0; i < m; i++) if (q[i*6+5] || q[i*6+2] < 1) stamp(q[i*6], q[i*6+1], [1.3, 1.2, 1.4, 1.7][q[i*6+2]] * (q[i*6+2] > 1 ? 1 : q[i*6+4]), [1.4, 1.6, 1.4, 2.4][q[i*6+2]]);
+    gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D, htT); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 256, 256, gl.RED, gl.UNSIGNED_BYTE, tall); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.generateMipmap(gl.TEXTURE_2D);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, decal.fb); gl.viewport(0, 0, 1024, 1024); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.colorMask(false, false, true, false); gl.useProgram(P.foot.p); gl.uniform1i(P.foot.u.uHt, 10); gl.bindVertexArray(vQuad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.colorMask(true, true, true, true); gl.activeTexture(gl.TEXTURE0);
   }
   // World-space light map: every lamp, fire and blast adds into it.
   function lightmap(F) {
-    gl.bindFramebuffer(gl.FRAMEBUFFER, light.fb); gl.viewport(0, 0, 384, 384); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.useProgram(P.light.p);
-    if (!hdr) for (let i = 0; i < F.lights.length / 8; i++) for (let j = 4; j < 7; j++) F.lights[i*8+j] *= LS; up(I.l, F.lights, F.nLights * 8); gl.bindVertexArray(vLight); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, F.nLights);
+    if (dirty) heights(); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND);
+    // Scorch marks cool: the stain map's alpha runs down in small steps while anything still glows.
+    if (hotT > 0 && F.dt) { hotT -= F.dt; coolT += F.dt; if (coolT > .12) { coolT = 0; gl.bindFramebuffer(gl.FRAMEBUFFER, decal.fb); gl.viewport(0, 0, 1024, 1024); gl.colorMask(false, false, false, true); gl.blendEquation(gl.FUNC_REVERSE_SUBTRACT); gl.blendFunc(gl.ONE, gl.ONE); gl.useProgram(P.fade.p); gl.bindVertexArray(vQuad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.blendEquation(gl.FUNC_ADD); gl.colorMask(true, true, true, true); } }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, light.fb); gl.viewport(0, 0, 384, 384); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.blendFunc(gl.ONE, gl.ONE); gl.useProgram(P.light.p); gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D, htT); gl.uniform1i(P.light.u.uHt, 10); gl.activeTexture(gl.TEXTURE0);
+    if (!hdr) for (let i = 0; i < F.nLights; i++) for (let j = 4; j < 7; j++) F.lights[i*8+j] *= LS; up(I.l, F.lights, F.nLights * 8); gl.bindVertexArray(vLight); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, F.nLights);
   }
   function ground(F) {
     const u = common(P.ground, F), g = F.grid; g ? gl.uniform4f(u.uGrid, g[0], g[1], 0, 1) : gl.uniform4f(u.uGrid, 0, 0, 0, 0); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D_ARRAY, land); gl.uniform1i(u.uGr, 7); if (map) { gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, map.t); gl.uniform1i(u.uMap, 6); } gl.bindVertexArray(vGround); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -134,16 +173,61 @@ void main(){ vec3 c = texture(uT, vU).rgb + texture(uB, vU).rgb * mix(0.24, 0.12
   function over(F, one) {
     let u = common(P.ring, F); gl.bindVertexArray(vQuad); for (const r of F.rings) { gl.uniform4f(u.uAt, r.x, r.z, r.r, r.fill ? 1 : 0); gl.uniform4fv(u.uCol, r.c); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
     for (const g of F.ghosts) one(g.k, g.x, 0, g.z, g.yaw || 0, 1, F, g.c);
-    if (F.nQ) { u = common(P.puff, F); gl.uniform3fv(u.uR, view.cam.R); gl.uniform3fv(u.uU, view.cam.U); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, book); gl.uniform1i(u.uFx, 6); up(I.q, F.puffs, F.nQ * 6); gl.bindVertexArray(vPuff); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, F.nQ); }
+    more(F); if (nw) { common(P.wave, F); up(I.w, waves, nw * 4); gl.bindVertexArray(vWave); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nw); }
+    if (F.nQ + nx) { u = common(P.puff, F); gl.uniform3fv(u.uR, view.cam.R); gl.uniform3fv(u.uU, view.cam.U); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, book); gl.uniform1i(u.uFx, 6); if (nx) { up(I.x, extra, nx * 6); gl.bindVertexArray(vMore); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nx); } if (F.nQ) { up(I.q, F.puffs, F.nQ * 6); gl.bindVertexArray(vPuff); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, F.nQ); } }
+    if (wx.strike) bolt(...wx.strike);
     if (ln) { common(P.line, F); up(lineB, line, ln * 9); gl.bindVertexArray(vLine); gl.drawArrays(gl.TRIANGLES, 0, ln); ln = 0; }
-    if (F.at) { u = common(P.ash, F); gl.uniform4f(u.uC, F.at[0], F.at[1], Math.min(170, view.cam.dist * 1.5 + 20), 0); gl.uniform1f(u.uPt, gl.drawingBufferHeight * 1.5); gl.bindVertexArray(vNone); gl.drawArrays(gl.POINTS, 0, 420); }
+    if (F.at) { const box = Math.min(170, view.cam.dist * 1.5 + 20); gl.bindVertexArray(vNone);
+      const sn = wx.snow, cold = sn > .05, n = Math.round((lite ? 300 : 420) * (1 - Math.min(1, wx.rain * 2)) + sn * (lite ? 900 : 2600)); if (n > 9) { u = common(P.ash, F); gl.uniform4f(u.uC, F.at[0], F.at[1], box, 0); gl.uniform4f(u.uK, cold ? 2.6 : 1.5, cold ? 1.5 : 1, cold ? 2.4 : 1 + wx.ash, cold ? 1.9 : 1); gl.uniform1f(u.uPt, gl.drawingBufferHeight * 1.5); gl.drawArrays(gl.POINTS, 0, n); }
+      if (wx.rain > .03) { u = common(P.rain, F); gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D, htT); gl.uniform1i(u.uHt, 10); gl.uniform4f(u.uC, F.at[0], F.at[1], box, view.cam.dist); gl.drawArrays(gl.TRIANGLES, 0, 6 * Math.round((lite ? 850 : 2600) * wx.rain)); } }
   }
+  // Extra smoke, flames and debris. Nothing is stored per particle: a short list of blasts is kept and every piece is worked out from its age, so pausing and slow phones cost nothing.
+  const XMAX = 1300, extra = new Float32Array(XMAX * 6), waves = new Float32Array(24 * 4), booms = []; let nx = 0, nw = 0, T = 0, run = -9, bi = 0; for (let i = 0; i < 36; i++) booms.push({ x: 0, z: 0, r: 0, t: -99, s: 0, fire: 0 });
+  const put = (x, y, z, s, t, k) => { if (nx >= XMAX) return; const o = nx++ * 6; extra[o] = x; extra[o+1] = y; extra[o+2] = z; extra[o+3] = s; extra[o+4] = t; extra[o+5] = k; };
+  function event(t, x, z, v) {
+    if (t === 5) { const b = booms[bi]; bi = (bi + 1) % 36; b.x = x; b.z = z; b.r = v; b.t = T; b.s = hash(x * 3.1 + z * 7.7 + T) * 900; b.fire = T - run < 5 ? 1 : v > 20 ? 2 : 0; }
+    else if (t === 11 && v === 2) run = T; else if (t === 4 && v !== 8 && v !== 9) { const b = booms[bi]; bi = (bi + 1) % 36; b.x = x; b.z = z; b.r = v ? 5 : 11; b.t = T; b.s = x + z; b.fire = 1; }
+  }
+  const seen = (x, z, r) => { const p = view.cam.pl; for (let c = 0; c < 16; c += 4) if (p[c]*x + p[c+1]*3 + p[c+2]*z + p[c+3] < -r) return false; return true; };
+  const HOT = [0,0,0,0], DIM = [0,0,0,0], pa = [0,0,0], pb = [0,0,0];
+  function more(F) {
+    nx = nw = 0; T += F.dt || 0; if (!F.at) return; const zoom = Math.max(.6, Math.min(2.4, view.cam.dist / 60)), few = lite ? .5 : 1;
+    for (const b of booms) { const a = T - b.t, r = b.r; if (a < 0 || a > 11 || !r || !seen(b.x, b.z, r * 2.4)) continue; const big = r > 20, sz = Math.sqrt(r / 8);
+      const wl = .30 + r * .016; if (a < wl && nw < 24) { const u = a / wl, o = nw++ * 4; waves[o] = b.x; waves[o+1] = b.z; waves[o+2] = r * (.35 + 2.0 * (1 - (1 - u) ** 2.4)); waves[o+3] = (1 - u) ** 1.5 * .9; }
+      if (a < 1.5) { const n = Math.min(big ? 20 : 10, r * 1.1) * few | 0; for (let i = 0; i < n; i++) { const g = (i + hash(b.s + i) * .8) / n * 6.283, q = r * (.35 + 1.15 * (1 - Math.exp(-a * 3.2))); put(b.x + Math.cos(g) * q, .5, b.z + Math.sin(g) * q, 1.1 + r * .10, a / 1.5, 4); } }
+      // Burning pieces fly out and drop, each drawn as the streak it leaves; the largest trail smoke.
+      if (a < 2.4) { const n = Math.min(30, 5 + r * 1.3) * (lite ? .6 : 1) | 0; for (let i = 0; i < n; i++) { const h1 = hash(b.s + i * 1.7), h2 = hash(b.s + i * 2.9 + 5), g = h1 * 6.283 + i * 2.4, v = r * (.5 + 1.5 * h2) / sz * .9, w = (6 + 11 * hash(b.s + i * 4.3)) * sz, end = w / 9.5; if (a > end) continue;
+          const f = 1 - a / end, tb = Math.max(0, a - .055 - .03 * h2), c = Math.cos(g) * v, s = Math.sin(g) * v; pa[0] = b.x + c * a; pa[1] = .4 + w * a - 9.5 * a * a; pa[2] = b.z + s * a; pb[0] = b.x + c * tb; pb[1] = .4 + w * tb - 9.5 * tb * tb; pb[2] = b.z + s * tb; const k = .35 + f; HOT[0] = 4.6 * k; HOT[1] = 1.75 * k * k; HOT[2] = .42 * k * k; ribbon(pb, pa, .015, (.07 + .05 * h1) * zoom, DIM, HOT, 0);
+          if (i < 5 * few * sz) for (let j = 1; j < 6; j++) { const q = a - j * .085; if (q < 0) break; put(b.x + c * q, .4 + w * q - 9.5 * q * q, b.z + s * q, .30 + j * .13, .22 + j * .12, 1); } } }
+      // Smoke stands over the place for a while and leans with the wind.
+      const life = 4.2 + r * .16; if (!big && r > (lite ? 6 : 4.5)) { const n = Math.min(6, 2 + r * .35) * (lite ? .6 : 1) | 0; for (let j = 0; j < n; j++) { const q = a - .25 - j * .38; if (q < 0 || q > life) continue; const u = q / life; put(b.x + (hash(b.s + j) - .5) * r * .4 + q * 1.1, 1.5 + r * .7 * (1 - Math.exp(-q * .8)) + q * .55, b.z + (hash(b.s + j + 9) - .5) * r * .4 + q * .5, r * (.20 + .10 * hash(b.s + j + 4)), .1 + u * .9, 1); } }
+      // Hellfire: a stem that keeps pulling fire upwards and a cap that rolls outwards as it climbs.
+      if (big && a < 9) { const u = a / 9, top = 4 + 27 * (1 - Math.exp(-a * .72)), rad = 3 + 11 * (1 - Math.exp(-a * .62)); for (let i = 0; i < (lite ? 9 : 16); i++) { const g = i * 2.399 + a * .12, lay = i % 2, q = rad * (lay ? 1 : .5), cold = Math.min(1, a / 4.6); put(b.x + Math.cos(g) * q + a * .5, top + (lay ? -1.5 : 2.2) + Math.sin(i * 1.7) * 1.2, b.z + Math.sin(g) * q + a * .2, 5.2 + 1.8 * hash(b.s + i), cold < 1 ? .10 + cold * .72 : .25 + u * .74, cold < 1 ? 0 : 1); if (a > 2 && cold < 1) put(b.x + Math.cos(g + .4) * q * 1.08 + a * .5, top - .5, b.z + Math.sin(g + .4) * q * 1.08, 5.2, Math.min(.42, (a - 2) * .16), 1); }
+        for (let j = 0; j < (lite ? 5 : 9); j++) { const q = (a * .45 + j / 9) % 1, y = q * top; put(b.x + a * .5 * q + (hash(j + b.s) - .5) * 2, y, b.z + (hash(j * 3 + b.s) - .5) * 2, 3.2 + 1.6 * (1 - q), a < 3.4 ? .12 + a * .13 + q * .12 : .2 + u * .78, a < 3.4 ? 0 : 1); } }
+      // Fire keeps burning where the airstrike and hellfire fell.
+      if (b.fire && a > .12) { const end = b.fire > 1 ? 8 : 5.5, n = (b.fire > 1 ? 26 : 9) * (lite ? .6 : 1) | 0; if (a < end) for (let i = 0; i < n; i++) { const g = i * 2.399, q = Math.sqrt((i + .5) / n) * r * (b.fire > 1 ? .8 : .72), k = Math.min(1, (a - .12) * 3) * Math.min(1, (end - a) / (1.2 + 2 * hash(i + b.s))); if (k > .05) put(b.x + Math.cos(g) * q, .1, b.z + Math.sin(g) * q, (1.0 + 1.5 * hash(i * 3 + b.s)) * k * (b.fire > 1 ? 1.35 : 1), (i * .37 + b.s) % .3 + .3, 8); } }
+    }
+    // Buildings that are nearly lost burn: flames on the roof and a dark column leaning with the wind.
+    const [d, m] = things; let left = lite ? 10 : 26; for (let i = 0; i < m && left; i++) { const o = i * 8, k = d[o+2], hp = d[o+4]; if (hp > .5 || (k > 7 && k < 10 && hp > .3) || !seen(d[o], d[o+1], 9)) continue; left--; const x = d[o], z = d[o+1], y = TALL[k] * .72, h = HALF[k], sd = d[o+7] * 1.37, bad = 1 - hp * 1.6;
+      for (let j = 0; j < 1 + bad * 3; j++) put(x + (hash(sd + j) - .5) * h * 1.3, y, z + (hash(sd + j + 7) - .5) * h * 1.3, (.55 + .6 * hash(sd + j * 3)) * (.6 + bad), .3 + hash(sd + j) * .3, 8);
+      const n = lite ? 3 : 6; for (let j = 0; j < n; j++) { const q = (F.time * .16 + j / n + hash(sd)) % 1; put(x + q * 5 + Math.sin(q * 6 + sd), y + .8 + q * 11, z + q * 2.4, .9 + bad * .8, .06 + q * .94, 1); } }
+  }
+  // Light from what burns; game.js asks for it while it fills the light list.
+  function glow(add) {
+    for (const b of booms) { const a = T - b.t; if (b.fire && a > .3 && a < (b.fire > 1 ? 8 : 5.5)) add(b.x, b.z, b.r * (b.fire > 1 ? 2.2 : 2.6), -10, [1.9,.74,.18], (b.fire > 1 ? 1.5 : .85) * Math.min(1, ((b.fire > 1 ? 8 : 5.5) - a) / 2) * (.85 + .15 * Math.sin(T * 17 + b.s))); }
+    const [d, m] = things; let left = 24; for (let i = 0; i < m && left; i++) { const o = i * 8, k = d[o+2]; if (d[o+4] < .5 && (k < 8 || k > 9)) { left--; add(d[o], d[o+1], 11, -10, [1.9,.74,.18], (.8 - d[o+4]) * (.8 + .2 * Math.sin(T * 13 + d[o+7] * 2)) * (.8 + .2 * Math.sin(T * 31 + d[o+7]))); } }
+    if (wx.strike) add(wx.strike[0], wx.strike[1], 46, -10, [.8,1.1,1.9], 3.2 * Math.max(0, 1 - wx.strike[3] * 3));
+  }
+  function bolt(x, z, sd, t) { const f = Math.max(0, 1 - t * 3.1), n = 13; let p = [x + 14 * (hash(sd + 3) - .5), 78, z + 14 * (hash(sd + 4) - .5)]; for (let i = 1; i <= n; i++) { const u = i / n, w = i === n ? [x, 0, z] : [p[0] + (x - p[0]) / (n - i + 1) + (hash(sd + i * 7) - .5) * 8, 78 * (1 - u), p[2] + (z - p[2]) / (n - i + 1) + (hash(sd + i * 11) - .5) * 8]; ribbon(p, w, .55, .5, [5*f,6.5*f,10*f,0], [5*f,6.5*f,10*f,0], 0); if (i % 4 === 2) ribbon(w, [w[0] + (hash(sd + i) - .5) * 22, w[1] - 11, w[2] + (hash(sd + i + 2) - .5) * 22], .3, .04, [2.5*f,3.4*f,5.6*f,0], [0,0,0,0], 0); p = w; } }
   // Bloom, tone and lens.
+  const bend = new Float32Array(16);
   function grade(F, scene, bloom, W, H) {
     gl.bindVertexArray(vQuad); gl.activeTexture(gl.TEXTURE0); let src = scene.r; gl.useProgram(P.down.p); gl.uniform1i(P.down.u.uT, 0);
     bloom.forEach((b, i) => { gl.bindFramebuffer(gl.FRAMEBUFFER, b.fb); gl.viewport(0, 0, b.w, b.h); gl.bindTexture(gl.TEXTURE_2D, src.t); gl.uniform2f(P.down.u.uPx, .5 / src.w, .5 / src.h); gl.uniform1f(P.down.u.uCut, i ? 0 : (hdr ? .95 : .7)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); src = b; });
     gl.useProgram(P.up.p); gl.uniform1i(P.up.u.uT, 0); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); for (let i = bloom.length - 1; i > 0; i--) { const d = bloom[i-1], s = bloom[i]; gl.bindFramebuffer(gl.FRAMEBUFFER, d.fb); gl.viewport(0, 0, d.w, d.h); gl.bindTexture(gl.TEXTURE_2D, s.t); gl.uniform2f(P.up.u.uPx, 1 / s.w, 1 / s.h); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } gl.disable(gl.BLEND);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.useProgram(P.post.p); gl.bindTexture(gl.TEXTURE_2D, scene.r.t); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, bloom[0].t); gl.uniform1i(P.post.u.uT, 0); gl.uniform1i(P.post.u.uB, 1); gl.uniform1f(P.post.u.uTime, F.time % 10); gl.uniform1f(P.post.u.uRed, F.red); gl.uniform1f(P.post.u.uDay, F.day); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.useProgram(P.post.p); gl.bindTexture(gl.TEXTURE_2D, scene.r.t); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, bloom[0].t); gl.uniform1i(P.post.u.uT, 0); gl.uniform1i(P.post.u.uB, 1); gl.uniform1f(P.post.u.uTime, F.time % 10); gl.uniform1f(P.post.u.uRed, F.red); gl.uniform1f(P.post.u.uDay, F.day); gl.uniform3fv(P.post.u.uCold, wx.cold); gl.uniform3fv(P.post.u.uWarm, wx.warm); gl.uniform4f(P.post.u.uTone, wx.con, wx.sat, wx.exp, 0);
+    if (!lite) { let k = 0; bend.fill(0); for (let i = 0; i < 36 && k < 4; i++) { const b = booms[(bi + 35 - i) % 36], a = T - b.t, l = .32 + b.r * .014; if (b.r < 6 || a < 0 || a > l) continue; const u = a / l, m = view.cam.vp, w = m[3]*b.x + m[7] + m[11]*b.z + m[15]; if (w < 1) continue; const R = b.r * (.35 + 2.2 * (1 - (1 - u) ** 2.4)); bend[k*4] = (m[0]*b.x + m[4] + m[8]*b.z + m[12]) / w * .5 + .5; bend[k*4+1] = (m[1]*b.x + m[5] + m[9]*b.z + m[13]) / w * .5 + .5; bend[k*4+2] = R * 1.46 / w; bend[k*4+3] = .011 * (1 - u) * Math.min(1.6, b.r / 10); k++; } gl.uniform4fv(P.post.u['uWave[0]'], bend); gl.uniform1f(P.post.u.uAsp, W / H); }
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
-  return { splats, ribbon, lightmap, ground, over, grade, quad: vQuad };
+  return { splats, ribbon, lightmap, ground, over, grade, event, glow, quad: vQuad, buildings(d, n) { things = [d, n]; }, props(d, n) { plants = [d.slice(0, n * 6), n]; dirty = true; }, shadows() { const [d, n] = things; let q = n; for (let i = 0; i < n; i++) q = (q * 31 + d[i*8] * 517 + d[i*8+1] * 7 + d[i*8+2]) % 1e9; if (q !== sig) { sig = q; dirty = true; } }, reset() { T = 0; run = -9; for (const b of booms) b.t = -99; hotT = 0; dirty = true; } };
 }
