@@ -35,9 +35,9 @@ void main(){ vec2 p = vW.xz; vec4 t0 = texture(uGr, vec3(p / 11.0, 0.0), SHARP);
   // Stains in layers. Burnt: an ashen rim, soot, a black heart. Blood: a thin rusty film, then pools that fill the hollows and shine.
   float hole = 1.0 - ht, bl = d.r * (0.50 + n3 * 0.5 + hole * 0.75), film = smoothstep(0.12, 0.34, bl), gore = smoothstep(0.36, 0.62, bl), bg = d.g * (0.55 + n2 * 0.5 + ht * 0.35), burn = smoothstep(0.12, 0.95, bg);
   a = mix(a, vec3(0.105,0.100,0.096) * (0.4 + t0.r), smoothstep(0.03, 0.12, bg) * (1.0 - burn) * 0.55); a = mix(a, vec3(0.011,0.010,0.010) * (0.5 + 1.4 * t0.r * t0.r), burn * 0.93);
-  a = mix(a, a * vec3(0.44,0.11,0.08) + vec3(0.020,0.0016,0.0010), film * (1.0 - lie * 0.4) * 0.85); a = mix(a, vec3(0.030,0.0022,0.0018), gore * 0.90);
-  float soak = uWx.x * (1.0 - lie), pud = smoothstep(0.60 - 0.14 * soak, 0.68 - 0.03 * soak, ${lite ? 'M.a' : 'texture(uNoise, p * 0.027 + 0.17).r'} * 0.75 + (1.0 - ht) * 0.28) * max(max(max(road, mud), town * 0.7), soak * 0.85) * (1.0 - burn) * (1.0 - lie) * mix(0.55, 1.0, soak), wet = max(max(pud, gore * 0.85), soak * 0.30); a *= (1.0 - pud * 0.80) * (1.0 - soak * 0.34);
-  vec3 n = normalize(vec3(nn.x * (1.0 - max(pud, gore * 0.7)), 1.0, nn.y * (1.0 - max(pud, gore * 0.7)))); float ao = 1.0 - d.b;
+  a = mix(a, a * vec3(0.34,0.075,0.055) * (0.6 + 0.8 * ht) + vec3(0.016,0.0010,0.0007), film * 0.88); a = mix(a, vec3(0.030,0.0022,0.0018), gore * 0.90);
+  float soak = uWx.x * (1.0 - lie), pud = smoothstep(0.60 - 0.14 * soak, 0.68 - 0.03 * soak, ${lite ? 'M.a' : 'texture(uNoise, p * 0.027 + 0.17).r'} * 0.75 + (1.0 - ht) * 0.28) * max(max(max(road, mud), town * 0.7), soak * 0.85) * (1.0 - burn) * (1.0 - lie) * mix(0.55, 1.0, soak), wet = max(max(pud, gore * 0.40), soak * 0.30); a *= (1.0 - pud * 0.80) * (1.0 - soak * 0.34);
+  vec3 n = normalize(vec3(nn.x * (1.0 - max(pud, gore * 0.45)), 1.0, nn.y * (1.0 - max(pud, gore * 0.45)))); float ao = 1.0 - d.b;
   // The light map's slope says where the light comes from, so lamps rake across the bumps.
   vec3 raw = textureLod(uLight, p / 256.0, 0.0).rgb * ${(1 / LS).toFixed(1)}, lp = raw / (1.0 + max(raw.r, max(raw.g, raw.b)) * 0.34); float s0 = dot(raw, vec3(1));
   ${lite ? 'vec2 px = dFdx(p), py = dFdy(p), ds = vec2(dFdx(s0), dFdy(s0)); float dt = px.x * py.y - px.y * py.x; vec2 g = 2.5 * vec2(ds.x * py.y - ds.y * px.y, ds.y * px.x - ds.x * py.x) / (abs(dt) < 1e-7 ? 1e-7 : dt);' : `float s1 = dot(textureLod(uLight, (p + vec2(2.5, 0)) / 256.0, 0.0).rgb, vec3(${(1 / LS).toFixed(1)})), s2 = dot(textureLod(uLight, (p + vec2(0, 2.5)) / 256.0, 0.0).rgb, vec3(${(1 / LS).toFixed(1)})); vec2 g = vec2(s1 - s0, s2 - s0);`} g /= length(g) + 0.04 * s0 + 0.01;
@@ -45,9 +45,9 @@ void main(){ vec2 p = vW.xz; vec4 t0 = texture(uGr, vec3(p / 11.0, 0.0), SHARP);
   float dim = mix(0.60, 1.0, uDay); vec3 c = a * ((sky(n) * (0.62 + 0.55 * ht) * ao * ao + moonc() * max(dot(n, L), 0.0) * sh * (0.5 + 0.5 * ao)) * dim + lp * clamp(n.y + dot(n.xz, g) * 1.25, 0.12, 2.2) * (0.25 + 0.75 * ao));
   vec2 rip = vec2(n4 - 0.5, n2 - 0.5) * 0.06;${lite ? '' : ' if (uWx.x > 0.5) rip += (vec2(texture(uNoise, p * 0.113 + vec2(uTime * 0.17, uTime * 0.06)).r, texture(uNoise, p.yx * 0.137 - vec2(uTime * 0.08, uTime * 0.15)).r) - 0.5) * 0.12 * pud;'}
   vec3 rf = reflect(-V, normalize(vec3(n.x * 0.4 + rip.x, 1.0, n.z * 0.4 + rip.y))); float fr = 0.05 + 0.5 * pow(1.0 - max(V.y, 0.0), 3.0);
-  c += wet * (sky(vec3(0,1,0)) * fr * 1.5 + moonc() * sh * pow(max(dot(rf, L), 0.0), 140.0) * 0.8 + lp * fr * 0.16) * ao;
+  c += wet * (1.0 - vec3(0.2, 0.75, 0.75) * gore) * (sky(vec3(0,1,0)) * (fr * 1.5 + pud * 0.10) + moonc() * sh * pow(max(dot(rf, L), 0.0), 140.0) * 0.8 + lp * fr * 0.16) * ao;
   // Standing water is dark and only glints where a lamp lies opposite the eye.
-  if (wet > 0.35) { vec2 gd = g / (length(g) + 1e-4); float gl = max(dot(rf, normalize(vec3(gd.x, 0.62, gd.y))), 0.0); gl *= gl; gl *= gl; gl *= gl; c += wet * min(lp, vec3(1.3)) * (gl * 0.07 + gl * gl * gl * 0.30); }
+  if (max(pud, gore) > 0.2) { vec2 gd = g / (length(g) + 1e-4); float gl = max(dot(rf, normalize(vec3(gd.x, 0.62, gd.y))), 0.0); gl *= gl; gl *= gl; gl *= gl; c += max(pud, gore * 0.8) * min(lp, vec3(1.3)) * (gl * 0.07 + gl * gl * gl * 0.30); }
   // Wet ground mirrors the lamps behind it as long smears.
   if (soak + wet > 0.15) { vec3 m = textureLod(uLight, (p + rf.xz / max(rf.y, 0.3) * 5.0) / 256.0, 0.0).rgb * ${(1 / LS).toFixed(1)}; m /= 1.0 + max(m.r, max(m.g, m.b)) * 0.30; c += wet * min(m, vec3(1.3)) * (0.012 + fr * 0.34) * (0.4 + pud * 2.0); }
   // Fresh scorches still glow in their cracks.
