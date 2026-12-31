@@ -5,16 +5,16 @@ const Weather = (() => {
   // Grade: cold and warm tint dark and bright parts, con is contrast, sat colour strength, exp exposure.
   const N = {
     clear:  { sun: [.33,.46,.72], top: [.044,.064,.112], low: [.027,.032,.045], air: [.0050,.0080,.0145], mist: .10, haze: 0,     cold: [.88,.98,1.13], warm: [1.04,1.0,.94], con: .52, sat: 1.06, exp: 1.52, el: 40, az: 135 },
-    harvest:{ sun: [.62,.45,.25], top: [.044,.056,.092], low: [.036,.034,.038], air: [.0110,.0100,.0120], mist: .16, haze: .0002, cold: [.93,.97,1.07], warm: [1.07,1.0,.88], con: .50, sat: 1.05, exp: 1.52, el: 26, az: 205 },
+    harvest:{ sun: [.70,.52,.31], top: [.056,.069,.108], low: [.044,.042,.046], air: [.0110,.0100,.0120], mist: .16, haze: .0002, cold: [.93,.97,1.07], warm: [1.07,1.0,.88], con: .50, sat: 1.05, exp: 1.52, el: 26, az: 205 },
     fog:    { sun: [.19,.25,.34], top: [.062,.078,.102], low: [.040,.046,.056], air: [.0260,.0330,.0430], mist: .82, haze: .0011, cold: [.94,1.0,1.05], warm: [1.03,1.0,.95], con: .34, sat: .92, exp: 1.52, el: 46, az: 120 },
-    rain:   { sun: [.18,.25,.38], top: [.056,.074,.104], low: [.031,.038,.048], air: [.0110,.0160,.0230], mist: .16, haze: .0009, wet: 1, rain: .55, cold: [.86,1.0,1.08], warm: [1.05,1.0,.92], con: .48, sat: .98, exp: 1.58, el: 50, az: 150 },
-    storm:  { sun: [.15,.21,.34], top: [.052,.069,.102], low: [.032,.040,.052], air: [.0085,.0125,.0195], mist: .10, haze: .0011, wet: 1, rain: 1, bolt: 1, cold: [.84,1.0,1.10], warm: [1.05,1.0,.91], con: .56, sat: .98, exp: 1.60, el: 42, az: 165 },
+    rain:   { sun: [.21,.29,.44], top: [.060,.079,.110], low: [.031,.038,.048], air: [.0110,.0160,.0230], mist: .16, haze: .0009, wet: 1, rain: .55, cold: [.86,1.0,1.08], warm: [1.05,1.0,.92], con: .48, sat: .98, exp: 1.58, el: 50, az: 150 },
+    storm:  { sun: [.18,.25,.40], top: [.062,.081,.118], low: [.038,.047,.060], air: [.0085,.0125,.0195], mist: .10, haze: .0011, wet: 1, rain: 1, bolt: 1, cold: [.84,1.0,1.10], warm: [1.05,1.0,.91], con: .52, sat: .98, exp: 1.68, el: 42, az: 165 },
     snow:   { sun: [.24,.32,.46], top: [.060,.078,.114], low: [.044,.053,.070], air: [.0250,.0320,.0440], mist: .12, haze: .0011, snow: 1, cover: 1, cold: [.92,.99,1.09], warm: [1.04,1.0,.95], con: .42, sat: .96, exp: 1.42, el: 44, az: 110 },
     blood:  { sun: [.66,.125,.070], top: [.046,.030,.050], low: [.026,.020,.030], air: [.0170,.0050,.0062], mist: .30, haze: .0004, ash: 1, cold: [1.06,.93,.96], warm: [1.07,.98,.90], con: .56, sat: .98, exp: 1.52, el: 30, az: 190 }
   }, D = {
     clear:  { sun: [2.10,1.62,1.14], top: [.190,.265,.420], low: [.125,.108,.088], air: [.200,.225,.270], mist: .02, haze: .0004, cold: [.94,.99,1.07], warm: [1.035,1.0,.94], con: .62, sat: 1.04, exp: 1.04, el: 50 },
     golden: { sun: [2.10,1.62,1.12], top: [.220,.285,.420], low: [.140,.122,.100], air: [.250,.225,.205], mist: .06, haze: .0006, cold: [.97,.98,1.04], warm: [1.05,1.0,.90], con: .60, sat: .98, exp: 1.04, el: 44 },
-    hazy:   { sun: [1.55,1.22,.88],  top: [.270,.300,.350], low: [.165,.145,.125], air: [.290,.275,.255], mist: .34, haze: .0012, cold: [.98,.99,1.02], warm: [1.04,1.0,.94], con: .52, sat: 1.0, exp: 1.02, el: 44 },
+    hazy:   { sun: [1.55,1.22,.88],  top: [.270,.300,.350], low: [.165,.145,.125], air: [.280,.270,.255], mist: .22, haze: .0010, cold: [.98,.99,1.02], warm: [1.04,1.0,.94], con: .52, sat: 1.0, exp: 1.02, el: 44 },
     grey:   { sun: [.80,.79,.78],    top: [.470,.525,.600], low: [.260,.255,.240], air: [.225,.245,.270], mist: .10, haze: .0009, wet: .55, cold: [.94,1.0,1.05], warm: [1.0,1.0,.98], con: .58, sat: .94, exp: 1.02, el: 55 },
     drizzle:{ sun: [.52,.55,.60],    top: [.430,.495,.580], low: [.250,.255,.262], air: [.180,.205,.235], mist: .16, haze: .0013, wet: 1, rain: .35, cold: [.92,1.0,1.07], warm: [1.0,1.0,.98], con: .58, sat: .92, exp: 1.04, el: 55 },
     white:  { sun: [1.05,1.02,1.0],  top: [.330,.400,.520], low: [.260,.275,.300], air: [.330,.360,.410], mist: .08, haze: .0010, snow: .4, cover: .86, cold: [.94,.99,1.07], warm: [1.02,1.0,.97], con: .54, sat: .96, exp: .92, el: 40 },
@@ -22,6 +22,7 @@ const Weather = (() => {
   };
   // Night by night: the day that leads into it, then the night.
   const PLAN = [['golden','clear'],['hazy','fog'],['grey','rain'],['clear','harvest'],['drizzle','storm'],['white','snow'],['hazy','clear'],['grey','fog'],['drizzle','storm'],['dust','blood']], MORE = [['clear','clear'],['drizzle','storm'],['white','snow'],['hazy','fog'],['golden','harvest'],['grey','rain'],['dust','blood']], SIEGE = ['clear','rain','storm','fog','harvest','snow','blood'];
+  for (const k in N) for (let i = 0; i < 3; i++) { N[k].sun[i] *= 1.16; N[k].top[i] *= 1.24; N[k].low[i] *= 1.24; } // The horde must read against the ground outside the lamps too.
   const hash = n => { const x = Math.sin(n * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x); }, mix = (a, b, k) => a + (b - a) * k, step = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
   const pair = d => PLAN[d - 1] || MORE[(d * 5 + Math.floor(hash(d) * 3)) % MORE.length];
   const V3 = ['sun','top','low','air','cold','warm'], V1 = ['mist','haze','wet','rain','snow','cover','bolt','ash','con','sat','exp'];
@@ -39,10 +40,10 @@ const Weather = (() => {
     else { const p = pair(num); moon = N[p[1]]; sunny = D[p[0]]; blend(n, moon, moon, 0); w.name = p[1]; }
     // The sun climbs, crosses and sinks with the day's clock; near the ground its light turns gold and thin.
     const len = num === 1 ? 90 : 60, ph = S[9] || S[16] ? (day > .5 && !S[9] ? .3 : 1) : Math.min(1, (S[10] || 0) / len), up = Math.sin(Math.PI * Math.min(1, .10 + ph * .84)) ** .8, el = 15 + (sunny.el - 15) * up, gold = 1 - step(16, 40, el);
-    blend(d, sunny, sunny, 0); const thick = sunny.sun[0] > 1 ? 1 : .35; d.sun[0] *= mix(1, 1.12, gold * thick); d.sun[1] *= mix(1, .86, gold * thick); d.sun[2] *= mix(1, .56, gold * thick); d.top[0] *= mix(1, 1.06, gold); d.top[1] *= mix(1, .90, gold); d.top[2] *= mix(1, 1.02, gold); d.mist += gold * .16 * (ph < .5); d.air[1] *= 1 - gold * .16; d.air[2] *= 1 - gold * .28;
+    blend(d, sunny, sunny, 0); const thick = sunny.sun[0] > 1 ? 1 : .35; d.sun[0] *= mix(1, 1.12, gold * thick); d.sun[1] *= mix(1, .86, gold * thick); d.sun[2] *= mix(1, .56, gold * thick); d.top[0] *= mix(1, 1.06, gold); d.top[1] *= mix(1, .90, gold); d.top[2] *= mix(1, 1.02, gold); d.mist += gold * .09 * (ph < .5); d.air[1] *= 1 - gold * .16; d.air[2] *= 1 - gold * .28;
     blend(w, n, d, day);
     // Between the two the sun is gone and the moon not yet up: only a violet sky. That is also when the light changes sides unseen.
-    const sun = step(.46, 1, day), mn = step(.45, .05, day), dusk = 4 * day * (1 - day); for (let i = 0; i < 3; i++) w.sun[i] = d.sun[i] * sun + n.sun[i] * mn; w.top[0] += dusk * .088; w.top[1] += dusk * .064; w.top[2] += dusk * .118; w.low[0] += dusk * .050; w.low[1] += dusk * .022; w.low[2] += dusk * .035; w.air[0] += dusk * .035; w.air[2] += dusk * .02;
+    const sun = step(.46, 1, day), mn = step(.45, .05, day), dusk = 4 * day * (1 - day); for (let i = 0; i < 3; i++) w.sun[i] = d.sun[i] * sun + n.sun[i] * mn; w.top[0] += dusk * .140; w.top[1] += dusk * .105; w.top[2] += dusk * .180; w.low[0] += dusk * .080; w.low[1] += dusk * .045; w.low[2] += dusk * .060; w.air[0] += dusk * .035; w.air[2] += dusk * .02;
     if (day > .455) aim(98 + 84 * ph, el); else aim(moon.az, moon.el);
     // Snow lies and rain soaks in over time.
     if (cover < 0 || dt > 4) { cover = w.cover * (S[9] ? .6 : 1); wet = w.wet; } cover += Math.max(-dt * .025, Math.min(dt * .02, w.cover - cover)); wet += Math.max(-dt * .03, Math.min(dt * .14, w.wet - wet)); w.lying = cover; w.soaked = wet;
