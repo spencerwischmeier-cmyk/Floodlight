@@ -107,7 +107,7 @@ vec3 lit(vec3 a, vec3 n, vec3 p, float sh){ return a * (sky(n) + moonc() * max(d
     fx.lightmap(F); binds();
     gl.bindFramebuffer(gl.FRAMEBUFFER, scene.ms); gl.viewport(0, 0, W, H); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.enable(gl.CULL_FACE); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     world.draw(F); horde.draw(F);
-    gl.disable(gl.CULL_FACE); fx.ground(F);
+    gl.disable(gl.CULL_FACE); fx.ground(F); horde.shade(F);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); fx.over(F, world.one);
     gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, scene.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, scene.r.fb); gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT, gl.NEAREST);
