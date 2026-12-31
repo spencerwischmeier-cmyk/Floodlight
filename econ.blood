@@ -115,6 +115,7 @@ pub fn spawn_side(mut s: Sim, a: f32, wide: f32) {
 pub fn run_waves(mut s: Sim) {
     s.clock += DT
     s.time += DT
+    if s.hush > 0.0 { s.hush -= DT }
     if s.over == 1 { return }
     if s.mode == 1 && s.time % 90.0 < DT && s.time > 1.0 && !s.offer_open { offer_perks(mut s) }
     if s.mode == 1 {
@@ -136,7 +137,10 @@ pub fn run_waves(mut s: Sim) {
         if s.clock > wait { begin_night(mut s) }
         return
     }
+    if s.boss_next != 0 && s.left * 3 < s.wave * 2 { call_boss(mut s) }
     if s.left > 0 {
+        // A fallen boss buys a few quiet seconds.
+        if s.hush > 0.0 { return }
         s.spawn_acc += s.spawn_rate * DT
         while s.spawn_acc >= 1.0 && s.left > 0 {
             s.spawn_acc -= 1.0
@@ -145,7 +149,6 @@ pub fn run_waves(mut s: Sim) {
             spawn_side(mut s, s.sides[i + 1], 10.0 + std.f32.min(18.0, s.day.to_f32() * 2.5))
             s.left -= 1
         }
-        if s.boss_next != 0 && s.left * 3 < s.wave * 2 { call_boss(mut s) }
         return
     }
     // Daybreak finishes the last few stragglers.
@@ -227,6 +230,8 @@ pub fn new_game(mut s: Sim, mode: u32, seed: u32) {
     s.boss = 0
     s.boss_hp = 0.0
     s.boss_next = 0
+    s.boss_act = 0
+    s.hush = 0.0
     for i: u64 in 0..8 { s.alarm[i] = 0.0 }
     make_map(mut s)
     s.hq = raise(mut s, HQ, MID, MID)

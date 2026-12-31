@@ -1,41 +1,266 @@
 /// Boss nights: who comes, when, and what they do.
 namespace floodlight
 
+// Blows that wait in the shell list: a thrown wreck, two fists, the falling body. The page draws their warning rings from there.
+pub const THROWN: f32 = 20.0
+pub const FISTS: f32 = 21.0
+pub const TOPPLE: f32 = 22.0
+/// Seconds a wreck is in the air, after LIFT seconds of picking it up. The fists hang for RAISE seconds.
+const FLIGHT: f32 = 2.2
+const LIFT: f32 = 1.0
+const RAISE: f32 = 1.2
+
 /// Boss kind plus 1 for a night, 0 for none: the Butcher on 5, the Colossus on 10, then one every fifth night.
 pub fn boss_for(day: u32) -> u32 {
     if day == 0 || day % 5 != 0 { return 0 }
     if day % 10 == 0 { COLOSSUS.to_u32() + 1 } else { BUTCHER.to_u32() + 1 }
 }
 
-/// Puts the planned boss on the first heading. Called once a night by run_waves, when a third of the horde is out.
+/// Share of a hit that gets through a boss's hide: bullets, fire and arcs hardly count, shells and rail bolts hit all the harder.
+pub fn boss_soak(heavy: bool) -> f32 { if heavy { 2.0 } else { 0.16 } }
+
+pub fn heavy_gun(k: u64) -> bool { k == MORTAR || k == CANNON || k == ROCKET }
+
+pub fn boss_near(s: Sim, x: f32, z: f32, near: f32, far: f32) -> bool {
+    let d = std.f32.hypot(s.boss_x - x, s.boss_z - z)
+    d >= near && d <= far + 2.0
+}
+
+/// Puts the planned boss on the first heading. Called by run_waves from when a third of the horde is out, until it stands.
 pub fn call_boss(mut s: Sim) {
     if s.boss_next == 0 || s.boss != 0 { return }
-    let a = s.sides[1]
+    // A full field makes room for it.
+    if s.zn >= s.cap { s.zn = s.cap - 1 }
+    let a = s.sides[1] + s.jit() * 0.12
     let before = s.zn
     spawn(mut s, (s.boss_next - 1).to_u8(), MID + std.f32.cos(a) * 112.0, MID + std.f32.sin(a) * 112.0)
     if s.zn == before { return }
+    s.zseed[before] = 0.5
+    s.zwait[before] = 3.0
     s.boss = s.boss_next
     s.boss_next = 0
+    s.boss_i = before
+    s.boss_act = 0
+    s.boss_t = 0.0
+    s.boss_rush = 8.0
+    s.boss_rage = 0
     s.boss_max = s.zhp[before]
     s.boss_hp = s.boss_max
-    s.event(18.0, s.zx[before], s.zz[before], s.boss.to_f32())
+    s.boss_x = s.zx[before]
+    s.boss_z = s.zz[before]
+    s.event(18.0, s.boss_x, s.boss_z, s.boss.to_f32())
 }
 
 /// Runs once a tick for the boss body, before it moves. Returns true when it stands still this tick.
 pub fn run_boss(mut s: Sim, i: u64) -> bool {
+    let giant = s.zt[i] == COLOSSUS
+    let x = s.zx[i]
+    let z = s.zz[i]
+    s.boss_i = i
     s.boss_hp = s.zhp[i]
-    s.boss_x = s.zx[i]
-    s.boss_z = s.zz[i]
+    s.boss_x = x
+    s.boss_z = z
+    // Nothing stuns it and no scream drives it.
+    s.zstun[i] = 0.0
+    s.zrage[i] = 0.0
     if s.zwait[i] > 0.0 { s.zwait[i] -= DT }
+    if s.boss_rush > 0.0 { s.boss_rush -= DT }
+    let rushing = s.boss_act == 2
+    shoulder(mut s, i, if giant { 2.8 } else { 1.8 }, rushing)
+    if s.tick % 4 == 0 { crush(mut s, x, z, if giant { 2 } else { 1 }, (if giant { 260.0 } else { 90.0 }) * (if rushing { 2.5 } else { 1.0 }) * DT * 4.0) }
+    if s.boss_act != 0 {
+        s.boss_t -= DT
+        let c = cell_of(x, z)
+        if rushing {
+            s.zvx[i] = s.fx[c] * 6.6
+            s.zvz[i] = s.fz[c] * 6.6
+        } else {
+            s.zatk[i] = 12
+        }
+        if s.boss_t <= 0.0 {
+            if s.boss_act == 3 { s.event(27.0, x, z, 1.0) }
+            s.boss_act = 0
+        }
+        return !rushing
+    }
+    if giant { return colossus(mut s, x, z) }
+    // The Butcher: fists for whatever stands near, a charge over open ground.
+    if s.zwait[i] <= 0.0 {
+        let b = near_building(s, x, z)
+        if b < s.bn {
+            let d = std.f32.hypot(s.bx[b] - x, s.bz[b] - z) + 0.01
+            let l = std.f32.min(d, 3.5) / d
+            s.zwait[i] = 5.0 + s.rnd() * 1.5
+            s.boss_act = 1
+            s.boss_t = RAISE + 0.35
+            let tx = x + (s.bx[b] - x) * l
+            let tz = z + (s.bz[b] - z) * l
+            shell(mut s, tx, tz, 6.0, 430.0, RAISE, FISTS)
+            s.event(26.0, tx, tz, 0.0)
+            return true
+        }
+    }
+    if s.boss_rush <= 0.0 && std.f32.hypot(x - MID, z - MID) > 14.0 {
+        s.boss_rush = 13.0 + s.rnd() * 5.0
+        s.boss_act = 2
+        s.boss_t = 2.6
+        s.event(28.0, x, z, 1.0)
+    }
     false
 }
 
-/// The boss died at (x, z).
+/// The Colossus: roars at 60% and 30% of its health, and hurls wreckage at the guns.
+fn colossus(mut s: Sim, x: f32, z: f32) -> bool {
+    let share = s.boss_hp / s.boss_max
+    if (s.boss_rage == 0 && share < 0.6) || (s.boss_rage == 1 && share < 0.3) {
+        s.boss_rage += 1
+        s.boss_act = 4
+        s.boss_t = 1.8
+        for i in 0..s.zn { if std.f32.hypot(s.zx[i] - x, s.zz[i] - z) < 45.0 { s.zrage[i] = 9.0 } }
+        let fresh = std.num.min(s.wave / 60 + 60, 700)
+        for i in 0..fresh { spawn_side(mut s, s.sides[1], 24.0) }
+        s.event(28.0, x, z, s.boss_rage.to_f32() + 1.0)
+        return true
+    }
+    if s.boss_rush > 0.0 { return false }
+    // The gun nearest to a good throw, with some luck in it.
+    let best: f32 = 1000.0
+    let at = s.bn
+    for b in 0..s.bn {
+        if !s.balive[b] || !is_gun(s.bk[b].to_u64()) { continue }
+        let d = std.f32.hypot(s.bx[b] - x, s.bz[b] - z)
+        if d < 18.0 || d > 64.0 { continue }
+        let score = std.f32.max(d - 45.0, 45.0 - d) + s.rnd() * 22.0
+        if score < best {
+            best = score
+            at = b
+        }
+    }
+    if at == s.bn {
+        s.boss_rush = 1.0
+        return false
+    }
+    s.boss_rush = 9.0 + s.rnd() * 2.5
+    s.boss_act = 3
+    s.boss_t = LIFT
+    shell(mut s, s.bx[at], s.bz[at], 7.0, 760.0, LIFT + FLIGHT, THROWN)
+    s.event(27.0, x, z, 0.0)
+    true
+}
+
+/// The crowd makes way for the big body instead of blocking it. In a charge it is trampled.
+fn shoulder(mut s: Sim, me: u64, r: f32, hard: bool) {
+    let x = s.zx[me]
+    let z = s.zz[me]
+    let x0 = idx(x - r, 1.0, 255.0)
+    let x1 = idx(x + r, 1.0, 255.0)
+    for cz in idx(z - r, 1.0, 255.0)..=idx(z + r, 1.0, 255.0) {
+        for o in s.start[cz * F + x0].to_u64()..s.start[cz * F + x1 + 1].to_u64() {
+            let i = s.order[o].to_u64()
+            if i == me { continue }
+            let dx = s.zx[i] - x
+            let dz = s.zz[i] - z
+            let d = std.f32.sqrt(dx * dx + dz * dz) + 0.01
+            if d > r { continue }
+            let px = s.zx[i] + dx / d * (r - d) * 0.4
+            let pz = s.zz[i] + dz / d * (r - d) * 0.4
+            let c = cell_of(px, pz)
+            if s.grid[c] == 0 && s.rock[c] == 0 {
+                s.zx[i] = px
+                s.zz[i] = pz
+            }
+            if hard { hurt(mut s, i, 9.0, dx / d * 9.0, dz / d * 9.0, 6.5) }
+        }
+    }
+}
+
+/// Whatever the body leans on breaks: `dmg` for every build cell within n cells.
+fn crush(mut s: Sim, x: f32, z: f32, n: u64, dmg: f32) {
+    let cx = idx(x, 0.5, 124.0)
+    let cz = idx(z, 0.5, 124.0)
+    if cx < 3 || cz < 3 { return }
+    for j in cz - n..=cz + n {
+        for i in cx - n..=cx + n {
+            let g = s.grid[j * G + i]
+            if g != 0 { bite(mut s, (g - 1).to_u64(), dmg) }
+        }
+    }
+}
+
+/// The building closest to a point, within 5 m, or s.bn.
+fn near_building(s: Sim, x: f32, z: f32) -> u64 {
+    let cx = idx(x, 0.5, 123.0)
+    let cz = idx(z, 0.5, 123.0)
+    let best: f32 = 25.0
+    let at = s.bn
+    if cx < 3 || cz < 3 { return at }
+    for j in cz - 3..=cz + 3 {
+        for i in cx - 3..=cx + 3 {
+            let g = s.grid[j * G + i]
+            if g == 0 { continue }
+            let dx = i.to_f32() * 2.0 + 1.0 - x
+            let dz = j.to_f32() * 2.0 + 1.0 - z
+            if dx * dx + dz * dz < best {
+                best = dx * dx + dz * dz
+                at = (g - 1).to_u64()
+            }
+        }
+    }
+    at
+}
+
+/// A thrown wreck lands, fists come down, or the dead boss hits the ground.
+pub fn boss_blow(mut s: Sim, x: f32, z: f32, r: f32, dmg: f32, k: f32) {
+    if k != TOPPLE {
+        for b in 0..s.bn {
+            if !s.balive[b] { continue }
+            let d = std.f32.max(0.0, std.f32.hypot(s.bx[b] - x, s.bz[b] - z) - kind(s.bk[b].to_u64()).size.to_f32())
+            if d < r { bite(mut s, b, dmg * (1.0 - d / r * 0.6)) }
+        }
+    }
+    let x0 = idx(x - r, 1.0, 255.0)
+    let x1 = idx(x + r, 1.0, 255.0)
+    for cz in idx(z - r, 1.0, 255.0)..=idx(z + r, 1.0, 255.0) {
+        for o in s.start[cz * F + x0].to_u64()..s.start[cz * F + x1 + 1].to_u64() {
+            let i = s.order[o].to_u64()
+            let dx = s.zx[i] - x
+            let dz = s.zz[i] - z
+            let d = std.f32.sqrt(dx * dx + dz * dz) + 0.05
+            if d < r && !is_boss(s.zt[i]) { hurt(mut s, i, if k == TOPPLE { 400.0 } else { 60.0 }, dx / d * 10.0, dz / d * 10.0, 7.0) }
+        }
+    }
+    // Dust runs outward along the ground, and pieces fly.
+    for i: u64 in 0..34 {
+        let a = i.to_f32() * 0.1848 + s.rnd() * 0.1
+        let v = r * (1.5 + s.rnd() * 0.9)
+        puff(mut s, 4, x + std.f32.cos(a) * r * 0.25, 0.5, z + std.f32.sin(a) * r * 0.25, std.f32.cos(a) * v, 0.7 + s.rnd() * 1.4, std.f32.sin(a) * v, 0.8 + s.rnd() * 0.7, 1.3 + s.rnd() * 1.4)
+    }
+    for i: u64 in 0..22 {
+        let a = s.rnd() * std.f32.TAU
+        let v = 3.0 + s.rnd() * 8.0
+        puff(mut s, if i % 3 == 0 { 1 } else { 7 }, x + s.jit() * 1.5, 0.6 + s.rnd(), z + s.jit() * 1.5, std.f32.cos(a) * v, 4.0 + s.rnd() * 8.0, std.f32.sin(a) * v, 0.9 + s.rnd() * 0.9, 0.25 + s.rnd() * 0.5)
+    }
+    splat(mut s, x, z, r * 0.8, 1.0)
+    s.event(if k == THROWN { 27.0 } else { 26.0 }, x, z, if k == FISTS { 1.0 } else { 2.0 })
+}
+
+/// The boss died at (x, z): what it was about to do is off, and the horde holds back for a moment.
 pub fn boss_falls(mut s: Sim, x: f32, z: f32) {
     let k = s.boss
     s.boss = 0
     s.boss_hp = 0.0
+    s.boss_act = 0
+    s.hush = 6.0
     s.sup += 400.0
     s.scrap += 60.0
+    let i: u64 = 0
+    while i < s.sn {
+        let a = i * 7
+        if s.sh[a + 5] == FISTS || (s.sh[a + 5] == THROWN && s.sh[a + 4] > FLIGHT) {
+            for j: u64 in 0..7 { s.sh[a + j] = s.sh[(s.sn - 1) * 7 + j] }
+            s.sn -= 1
+        } else { i += 1 }
+    }
+    shell(mut s, x, z, if k == COLOSSUS.to_u32() + 1 { 11.0 } else { 7.0 }, 0.0, 1.1, TOPPLE)
     s.event(19.0, x, z, k.to_f32())
 }

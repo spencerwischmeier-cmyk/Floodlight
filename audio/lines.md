@@ -122,3 +122,38 @@ Two transcriptions of the finished files hear `night_c` as "It's getting dark. L
 - `r2_b` Rearmed and overhead, when you need me. (2.36 s)
 - `r3_a` Hellfire's ready again. Your call. (2.15 s)
 - `r3_b` Got another heavy one. Say when. (2.09 s)
+
+## Command: cmd_boss
+
+- `wb_a` Something big is coming tonight. They call it the Butcher. Bullets won't stop it. (4.85 s)
+- `wb_b` The Butcher's out there. Get cannons and mortars on that side. (3.12 s)
+- `wc_a` Scouts saw the Colossus heading our way. No wall will hold it. Save your strikes. (5.06 s)
+- `wc_b` It's the Colossus tonight. It throws wreckage at our guns. Hit it far out. (4.69 s)
+- `perk_a` You've earned something extra. Take your pick. (2.38 s)
+- `perk_b` Three offers on the table. Choose one. (2.37 s)
+- `new_a` New gear just came in. It's yours from now on. (3.19 s)
+- `new_b` You earned that one. It'll be here next time, too. (3.01 s)
+
+## Wall: wall_boss
+
+- `atb_a` It's the Butcher! It's coming for the wall! (2.41 s)
+- `atb_b` Eyes on the Butcher! Hit it with something heavy! (2.52 s)
+- `atc_a` Colossus! It's taller than the trees! (2.54 s)
+- `atc_b` There it is, the Colossus! Everything on it, now! (3.26 s)
+- `fell_a` It's down! The big one's down! (2.13 s)
+- `fell_b` That's a kill! Did you feel it fall? (2.3 s)
+- `spit_a` Spitter out there. That acid eats the walls. (2.98 s)
+- `spit_b` Yellow suit, spitting acid. Drop it! (2.53 s)
+- `over_a` Climbers! They're coming over the wall! (2.03 s)
+- `over_b` They're climbing it! Watch the inside! (2.12 s)
+- `wail_a` Screamer! Kill it before the rest go wild! (2.6 s)
+- `wail_b` That scream's setting them off. Find it! (2.29 s)
+- `riot_a` Riot gear in the crowd. Bullets just bounce off. (2.81 s)
+- `riot_b` Armoured ones coming. Use the heavy stuff. (2.36 s)
+
+## Strike: strike_new
+
+- `s4_a` Napalm's away. That'll burn a while. (2.21 s)
+- `s4_b` Fire on your line. Stay clear of it. (2.22 s)
+- `s5_a` Flare's out. Watch them turn. (1.82 s)
+- `s5_b` Decoy's down. That'll draw them off. (2.01 s)

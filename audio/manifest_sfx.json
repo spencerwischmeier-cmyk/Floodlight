@@ -502,5 +502,210 @@
   "prompt": "Heavy wooden crate set down on dirt, immediate solid woody thud",
   "model": "eleven_text_to_sound_v3",
   "credits": 1.3332000000000002
+ },
+ "x_roarA1": {
+  "generation_id": "DIWDktqvpoouc0K0eBcn",
+  "prompt": "Giant monster roar, immediate deep guttural bellow from an enormous chest, wet and furious, outdoors",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "x_scream2": {
+  "generation_id": "RprQWwVqo7bEtYGX8t3a",
+  "prompt": "Zombie woman screaming, immediate piercing shriek with a harsh raspy edge, outdoors, long echo",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "x_roarA2": {
+  "generation_id": "AWOVV9Dp2rKeBi8bvyCr",
+  "prompt": "Giant monster roar, immediate deep guttural bellow from an enormous chest, wet and furious, outdoors",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "x_flare1": {
+  "generation_id": "DLJ4WoMfFIUQXrqQ4WLJ",
+  "prompt": "Signal flare igniting, immediate sharp pop then fierce steady fizzing burn",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "x_charge1": {
+  "generation_id": "gQzNfh2U2wZNkxoUYkd8",
+  "prompt": "Huge beast charging, immediate angry snort then fast thundering footfalls on dirt",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "x_cryo3": {
+  "generation_id": "eH2m4UOwfqJpxLLd4321",
+  "prompt": "Continuous pressurised jet of freezing gas, steady icy hiss, close",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "x_step1": {
+  "generation_id": "iq72ZL1qAlds1lp0VJZG",
+  "prompt": "One single giant footstep, immediate very deep heavy impact on dirt, ground shaking",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "x_acid1": {
+  "generation_id": "YygGgrifie58iAFIgOPQ",
+  "prompt": "Acid splashing on metal, immediate wet splat then fierce sizzling and bubbling",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "x_roarB4": {
+  "generation_id": "fy3Gl1KeRhmt0SdG7CaW",
+  "prompt": "Colossal beast roar, extremely low rumbling bellow like a foghorn and an earthquake, long dying groan, vast open ground",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "x_climb2": {
+  "generation_id": "4QctGzTXrx9YLJMaEZIr",
+  "prompt": "Hands and boots scrambling up corrugated sheet metal, fast clawing scrapes and hollow bangs, close",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "x_bossdie2": {
+  "generation_id": "24ea9HAnVZvxiPEtfeJK",
+  "prompt": "Giant monster dying, immediate long gurgling agonised groan, then an enormous body crashing to the ground",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "x_perk1": {
+  "generation_id": "jlCo26qI6mpWQdSmLBQP",
+  "prompt": "Military field crate opened, immediate two metal latches snapping and a wooden lid thud, close and dry",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "x_ping1": {
+  "generation_id": "3ATKAapJgjlpvgk0me1M",
+  "prompt": "Single bullet ricochet off thick armour plate, immediate sharp metallic ping",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "x_acid3": {
+  "generation_id": "fx8JEjjc9U0pn8HEjkJW",
+  "prompt": "Acid splashing on metal, immediate wet splat then fierce sizzling and bubbling",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "x_climb1": {
+  "generation_id": "7ZWeDPBmUJlrXI0U2oQg",
+  "prompt": "Hands and boots scrambling up corrugated sheet metal, fast clawing scrapes and hollow bangs, close",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "x_spit4": {
+  "generation_id": "cWiesTp4EkXujvndlSwx",
+  "prompt": "Creature spitting a thick glob of acid, immediate wet throaty retch and spurt",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "x_charge2": {
+  "generation_id": "YqoduujnVcRb5cWUycz3",
+  "prompt": "Huge beast charging, immediate angry snort then fast thundering footfalls on dirt",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "x_wire4": {
+  "generation_id": "n73LvjMiypU8oRSJAgQt",
+  "prompt": "Coil of razor wire rattling and tearing cloth, immediate thin metallic scrape",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "x_napalm4": {
+  "generation_id": "nhvHDGW30VUQTE42SbQt",
+  "prompt": "Napalm strike, immediate deep whoosh of igniting fuel, rolling roaring wall of fire along the ground",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "x_slam4": {
+  "generation_id": "XKAhjEuwibsH543zbYtw",
+  "prompt": "Giant fists slamming the ground, immediate massive impact, sheet metal crushed, dirt and debris raining down",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "x_throw4": {
+  "generation_id": "18KCCUPX9ILIkocmafFy",
+  "prompt": "Huge creature grunting with effort as it hurls a car wreck, metal creak and a heavy whoosh through the air",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "x_rocket3": {
+  "generation_id": "dCaXdGZRkOZv0OBhMBRf",
+  "prompt": "Rocket artillery salvo, immediate rapid launch of several rockets one after another, fierce whooshing",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "x_raise2": {
+  "generation_id": "slzQ6avWvw2S9eIxkJuy",
+  "prompt": "Heavy machine gun part locked into place, immediate solid metal clank, short ratchet, final clunk, close and dry",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "x_ping4": {
+  "generation_id": "ONkSD9tQ4PaYyilwP4hd",
+  "prompt": "Single bullet ricochet off thick armour plate, immediate sharp metallic ping",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "x_wire3": {
+  "generation_id": "HcwBbgAm0bUatVrkGnWP",
+  "prompt": "Coil of razor wire rattling and tearing cloth, immediate thin metallic scrape",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "x_slam2": {
+  "generation_id": "UiMDxPv8mZ9GUqmY1K9i",
+  "prompt": "Giant fists slamming the ground, immediate massive impact, sheet metal crushed, dirt and debris raining down",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "x_napalm2": {
+  "generation_id": "JaesPdQBQfgNGsLRIdZ3",
+  "prompt": "Napalm strike, immediate deep whoosh of igniting fuel, rolling roaring wall of fire along the ground",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "x_rocket2": {
+  "generation_id": "2mzN8qRkDpGU54U47rNA",
+  "prompt": "Rocket artillery salvo, immediate rapid launch of several rockets one after another, fierce whooshing",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "x_raise3": {
+  "generation_id": "XQbPB11LwU59JxWsfdTe",
+  "prompt": "Heavy machine gun part locked into place, immediate solid metal clank, short ratchet, final clunk, close and dry",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "x_throw1": {
+  "generation_id": "urGVScxYkrewK75EQaA0",
+  "prompt": "Huge creature grunting with effort as it hurls a car wreck, metal creak and a heavy whoosh through the air",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "x_scream1": {
+  "generation_id": "Ds9ti916a4gPjkj7XIC7",
+  "prompt": "Zombie woman screaming, immediate piercing shriek with a harsh raspy edge, outdoors, long echo",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "x_perk4": {
+  "generation_id": "ScxjNSAPZ6lMHL1lWMJp",
+  "prompt": "Military field crate opened, immediate two metal latches snapping and a wooden lid thud, close and dry",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "x_spit1": {
+  "generation_id": "eaKHsOH73zXQiVCVUWn5",
+  "prompt": "Creature spitting a thick glob of acid, immediate wet throaty retch and spurt",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "x_roarB1": {
+  "generation_id": "Tm11xZ7yWTXM41J2s0DT",
+  "prompt": "Colossal beast roar, extremely low rumbling bellow like a foghorn and an earthquake, long dying groan, vast open ground",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "x_slam1": {
+  "generation_id": "Ap4b8F20UyqEbZKCjFnf",
+  "prompt": "Giant fists slamming the ground, immediate massive impact, sheet metal crushed, dirt and debris raining down",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "x_ping3": {
+  "generation_id": "xaTadXPWnfVFXlRS0tJa",
+  "prompt": "Single bullet ricochet off thick armour plate, immediate sharp metallic ping",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "x_step2": {
+  "generation_id": "3BUAfzEW7kOS4mEQTwXS",
+  "prompt": "One single giant footstep, immediate very deep heavy impact on dirt, ground shaking",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "x_roarA3": {
+  "generation_id": "YhVUEKkdqt6xDFLS1049",
+  "prompt": "Giant monster roar, immediate deep guttural bellow from an enormous chest, wet and furious, outdoors",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "x_bossdie1": {
+  "generation_id": "NrZnay913L20LpPkeSlK",
+  "prompt": "Giant monster dying, immediate long gurgling agonised groan, then an enormous body crashing to the ground",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "x_unlock1": {
+  "generation_id": "5KaOL2AAHIjvSOxzr3Bm",
+  "prompt": "Short military honour flourish, low brass swell with a snare drum tap, restrained and hopeful, D minor",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "x_step3": {
+  "generation_id": "fSSE0eULMMx9YdcQzTDX",
+  "prompt": "One single giant footstep, immediate very deep heavy impact on dirt, ground shaking",
+  "model": "eleven_text_to_sound_v3"
  }
 }
