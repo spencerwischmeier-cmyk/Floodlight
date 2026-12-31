@@ -1,12 +1,13 @@
 /* Title, loading, settings, how to play, pause, upgrades, cards and the ends of a run. Sizes go through --k, so Larger text scales them all. */
-:root{--ink:#f1efe2;--dim:#a9ad9c;--bg:#0b0e0c;--plate:#141913;--plate2:#1f271f;--edge:#3a4438;--sodium:#ffc04d;--alarm:#ff5a3c;--cold:#8fd0ff;--good:#9fd66b;--k:1}
+:root{--k:1}
 html.big{--k:1.13}
-html.big :is(#toast,#info,#keys){zoom:1.12}
+html.big :is(.msg,#info,#keys){zoom:1.12}
 .ic{width:1.25em;height:1.25em;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .chip{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .chip.bad{color:#ff9a84}
 body:has(.sheet:not([hidden])) #keys,body:has(#title:not([hidden])) #keys{display:none}
 #toast{z-index:9}
+.sheet .gl,#padhint .gl{display:block;height:24px;width:auto}
 
 /* Controls shared by every sheet */
 .btn{position:relative;flex:1 1 130px;min-height:46px;border-radius:3px;background:var(--plate2);box-shadow:inset 0 1px var(--edge);padding:0 16px;font-size:calc(18px*var(--k));font-weight:700;transition:background .14s,box-shadow .14s}
@@ -22,10 +23,7 @@ body:has(.sheet:not([hidden])) #keys,body:has(#title:not([hidden])) #keys{displa
 /* Focus: a sodium frame with a gap, the same on every control. */
 :is(#title,.sheet) .sel,:is(#title,.sheet,#fail) :is(button,input):focus-visible{outline:2px solid var(--sodium)!important;outline-offset:3px;z-index:1}
 :is(#title,.sheet) :is(.main,.go).sel{outline-color:#fff3d6!important}
-kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 6px;border-radius:3px;background:#2a332a;box-shadow:inset 0 -2px #0d110d,inset 0 1px #536050;font:700 calc(14px*var(--k))/1 "Saira Condensed",sans-serif;color:var(--ink)}
-kbd.ps{border-radius:50%;padding:0;width:26px;background:#1b211c;box-shadow:inset 0 0 0 1px #596355}
-kbd svg{width:17px;height:17px;fill:none;stroke-width:2.2;stroke:#a9c4f2}
-kbd.o svg{stroke:#ff9a8e}kbd.s svg{stroke:#f0a6d8}kbd.t svg{stroke:#8fe0c0}
+.sheet kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 6px;border-radius:3px;background:#2a332a;box-shadow:inset 0 -2px #0d110d,inset 0 1px #536050;font:700 calc(14px*var(--k))/1 "Saira Condensed",sans-serif;color:var(--ink)}
 #padhint{display:none;position:fixed;right:calc(14px + var(--r));bottom:calc(8px + var(--b));gap:16px;font-size:calc(15px*var(--k));pointer-events:none;text-shadow:0 1px 3px #000;z-index:8}
 #padhint span{display:flex;align-items:center;gap:6px}
 body.pad:is(:has(.sheet:not([hidden])),:has(#title:not([hidden]))):not(.loading) #padhint{display:flex}
@@ -78,7 +76,7 @@ body:not(:has(.sheet:not([hidden]))) #padhint .b{display:none}
 
 /* Sheets */
 .sheet{position:fixed;inset:0;display:grid;place-items:center;padding:calc(12px + var(--t)) calc(14px + var(--r)) calc(12px + var(--b)) calc(14px + var(--l));background:#060907b8;overflow:auto;touch-action:pan-y;animation:veil .16s ease-out}
-.sheet>.plate{position:relative;width:min(520px,100%);padding:18px 16px 16px;background:var(--plate);border-radius:3px;box-shadow:inset 0 1px var(--edge),0 18px 60px #000a;animation:rise .18s cubic-bezier(.2,.8,.3,1)}
+.sheet>.plate{--cut:16px;--panel:#141913fa;position:relative;width:min(520px,100%);padding:18px 16px 16px;border-radius:3px 0 3px 3px;background:linear-gradient(90deg,var(--lit),var(--edge) 60%) 0 0/calc(100% - var(--cut) + 1px) 1px no-repeat,linear-gradient(225deg,transparent calc(var(--cut)*.707),var(--lit) calc(var(--cut)*.707) calc(var(--cut)*.707 + 1px),var(--panel) calc(var(--cut)*.707 + 1.4px));animation:rise .18s cubic-bezier(.2,.8,.3,1)}
 @keyframes veil{from{opacity:0}}@keyframes rise{from{transform:translateY(12px)}}
 .sheet h2{margin:0;font-size:calc(28px*var(--k));line-height:1.05;font-weight:800}
 .sheet p{margin:4px 0 0;color:var(--dim);font-size:calc(16px*var(--k));font-weight:500;text-wrap:pretty}
@@ -87,7 +85,7 @@ body:not(:has(.sheet:not([hidden]))) #padhint .b{display:none}
 .row{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
 #ask{background:#060907d8}
 #ask .plate{width:min(430px,100%)}
-#ask .plate::before,.end.lost .plate::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;border-radius:3px 3px 0 0;background:repeating-linear-gradient(135deg,var(--sodium) 0 9px,#1b1a10 9px 18px)}
+#ask .plate::before,.end.lost .plate::before{content:"";position:absolute;left:0;right:15px;top:0;height:5px;border-radius:3px 0 0 0;background:repeating-linear-gradient(135deg,var(--sodium) 0 9px,#1b1a10 9px 18px)}
 #ask p{color:var(--ink);margin-top:8px}
 
 /* Pause and debrief */
@@ -238,7 +236,7 @@ label.opt>span{flex:0 0 4.2em}
  .step{min-height:74px;grid-template-columns:70px 1fr}
  .pic{height:66px}.pic canvas{width:84px;height:84px}
  .step b{font-size:calc(17px*var(--k))}.step p{line-height:1.16}
- .hands dl{margin-top:6px}.hands dl div{min-height:32px}
+ .hands dl{margin-top:4px}.hands dl div{min-height:29px}.hands .seg button{min-height:38px}
  .end h2{font-size:calc(36px*var(--k))}
  .end .tip{margin-top:9px!important}
  .facts{margin-top:9px}.facts div{padding:5px 10px}
