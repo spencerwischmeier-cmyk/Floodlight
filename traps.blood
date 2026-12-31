@@ -104,8 +104,8 @@ pub fn run_traps(mut s: Sim) {
         } else if s.mhp[i] < 1.0 {
             s.mhp[i] = std.f32.min(1.0, s.mhp[i] + 0.04)
         } else if s.mhp[i] > 1.5 || tripped(s, x, z) {
-            drop_trap(mut s, i)
-            shell(mut s, x, z, 5.5, 190.0, 0.0, 0.0)
+            if !mine_holds(mut s, i) { drop_trap(mut s, i) }
+            shell(mut s, x, z, 5.5, 190.0 * mine_blow(s), 0.0, 0.0)
             // One right beside it may go up too. The rest are only shaken, and wait two seconds for the next crowd.
             for j in 0..s.mn {
                 if s.mk[j].to_u64() != MINE { continue }

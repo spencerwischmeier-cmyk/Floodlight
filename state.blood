@@ -289,6 +289,11 @@ pub struct Sim {
     pub flare_hit: f32
     /// Trap in each build cell, its place in the list plus 1. Old entries are not cleared: trap_at checks them.
     pub mgrid: Vec<u32>
+    /// Perks: picks waiting behind the open offer, kills already counted for strikes, and walls that fell tonight (x, z, kind).
+    pub owed: u32
+    pub pkill: u64
+    pub dn: u64
+    pub da: Vec<f32>
 }
 
 pub fn Sim.new(cap: u64) -> Sim {
@@ -444,6 +449,10 @@ pub fn Sim.new(cap: u64) -> Sim {
         flare_t: 0.0
         flare_hit: 0.0
         mgrid: Vec.filled(GG, 0)
+        owed: 0
+        pkill: 0
+        dn: 0
+        da: Vec.filled(900, 0.0)
     }
 }
 
