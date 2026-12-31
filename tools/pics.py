@@ -1,0 +1,41 @@
+# One contact sheet of the game as a phone draws it (P) or as a computer does (D), without the HUD: python3 tools/pics.py out.jpg [name ...] (real GPU). W=webdir PORT=n HUD=1 HTML=1.
+import subprocess,sys,os
+from playwright.sync_api import sync_playwright
+from PIL import Image,ImageDraw
+R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));W=os.environ.get('W',R+'/web');out=sys.argv[1];want=sys.argv[2:];port=os.environ.get('PORT','8170')
+A=['--no-sandbox','--ignore-gpu-blocklist','--use-angle=vulkan','--enable-features=Vulkan','--disable-vulkan-surface','--enable-gpu']
+POST="const post=(day,sup=2600)=>{play(0);const d=[...pack(10)[1].slice(0,pack(10)[0])];d[1]=day;d[2]=sup;d[3]=400;d[4]=5000;d[5]=900;d[6]=2;d[9]=1;return d};"
+ARM="const arm=()=>{for(let a=0;a<6.28;a+=.35){const x=128+Math.cos(a)*24,z=128+Math.sin(a)*24;cmd(0,[10,13,12,14,15,11][Math.floor(a*3)%6],x,z);cmd(7,0,x,z);cmd(7,0,x,z)}for(let a=0;a<6.28;a+=.06)cmd(0,17,128+Math.cos(a)*46,128+Math.sin(a)*46);for(let a=0;a<6.28;a+=.1)cmd(0,16,128+Math.cos(a)*52,128+Math.sin(a)*52)};"
+AT="const a=S[52];cam.x=128+Math.cos(a)*38;cam.z=128+Math.sin(a)*38;cam.yaw=Math.atan2(-Math.cos(a),-Math.sin(a))";B="if(S[79]){cam.x=S[81];cam.z=S[82];}"
+def day(n,d,x=''):return POST+ARM+f"play(0,post({n},9000));S=[...pack(7)[1]];arm();{x};cam.d={d}"
+def night(n,secs,x='',d=60):return POST+ARM+f"play(0,post({n},9000));S=[...pack(7)[1]];arm();cmd(4);for(let i=0;i<{secs*2};i++){{X.fl_step(H,15);S=[...pack(7)[1]];events()}};{x};cam.d={d}"
+L,U,K=(844,390,1,2),(393,760,1,2),(1280,800,0,1)
+SI="play(1);for(let i=0;i<40;i++){X.fl_step(H,15);S=[...pack(7)[1]];events()};"
+V={'P_day':(L,day(2,55),4),'P_dayclose':(L,day(3,26),4),'P_dayup':(U,day(1,60),4),'P_night3':(L,night(3,30,AT),4),'P_wall':(L,night(6,35,AT,30),4),'P_snow':(L,"play(1);__game.weather('snow');cam.d=60",6),'P_rain':(L,"play(1);__game.weather('storm');cam.d=45",6),'P_siege':(L,SI+"cam.d=70",4),
+'P_siegeup':(U,SI+"cam.d=62",4),'P_far':(L,SI+"cam.d=130",4),'P_boss':(L,night(5,48,B,44),3),'P_strike':(L,SI+"cam.d=75;setTimeout(()=>{S[0]=9e9;cmd(2,2,cam.x+(cam.x-128)*.35,cam.z+(cam.z-128)*.35);cmd(2,1,cam.x+8,cam.z)},2600)",4.6),'P_title':(L,'title()',3),
+'D_day':(K,day(3,45),4),'D_night':(K,night(7,40,AT,48),4),'D_siege':(K,SI+"cam.d=70",4)}
+s=subprocess.Popen(['python3','-m','http.server',port,'-d',W],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);im=[]
+try:
+  with sync_playwright() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=A)
+    for n,((w,h,touch,ds),js,t) in V.items():
+        if want and n not in want:continue
+        c=b.new_context(viewport={'width':w,'height':h},device_scale_factor=ds,service_workers='block',has_touch=bool(touch),is_mobile=bool(touch));g=c.new_page();er=[]
+        g.on('pageerror',lambda e:er.append(str(e)[:300]));g.on('console',lambda m:m.type=='error' and er.append(m.text[:300]));g.goto(f'http://localhost:{port}/'+('?lite' if touch else ''),wait_until='commit');g.wait_for_function('window.__game',timeout=60000);g.wait_for_timeout(500)
+        if not os.environ.get('HUD') and 'title' not in n:g.add_style_tag(content='#hud,#marks,#toast,#card,#keys{display:none!important}')
+        try:g.evaluate('()=>{'+js+'}')
+        except Exception as e:er.append(str(e)[:300])
+        g.wait_for_timeout(int(t*1000));f=f'/tmp/pic{port}_{n}.png';g.screenshot(path=f);im.append((n,f,w,h));print(n,er[:3],flush=True);c.close()
+finally:s.terminate()
+# Landscape pictures two abreast at 1.5 x, upright ones in a last row.
+wide=[i for i in im if i[2]>i[3]];tall=[i for i in im if i[2]<=i[3]];cw=1000 if len(wide)>1 else 1600;x=y=rh=0;pl=[]
+for q in(wide,tall):
+    x=0
+    for n,f,w,h in q:
+        k=cw if w>h else 500;v=round(h*k/w)
+        if x+k>2000:x=0;y+=rh;rh=0
+        pl.append((n,f,x,y,k,v));x+=k;rh=max(rh,v)
+    y+=rh;rh=0
+S=Image.new('RGB',(max(a[2]+a[4] for a in pl),y))
+for n,f,x,y,k,v in pl:S.paste(Image.open(f).convert('RGB').resize((k,v),Image.LANCZOS),(x,y));ImageDraw.Draw(S).text((x+8,y+6),n,fill=(255,255,120))
+S.save(out,quality=88)
