@@ -122,8 +122,8 @@ MORE.over.push(F => {
   const spikes = owns(11), gun = owns(18); if (!spikes && !gun) return; const day = F.day, v = .07 + .20 * day;
   if (gun && inView(128, 128, 8)) { const [n, d] = tracers; for (let i = 0; i < n; i++) { const o = i * 8; if (d[o+7] === 0 && d[o+1] > 7.5 && d[o+1] < 7.7) roofYaw = Math.atan2(d[o+5] - 128, d[o+3] - 128); }
     const c = Math.cos(roofYaw), s = Math.sin(roofYaw), put = (x0, y0, x1, y1, w0, w1, side, k) => { pkA[0] = 128 + c * x0 - s * side; pkA[1] = y0; pkA[2] = 128 + s * x0 + c * side; pkB[0] = 128 + c * x1 - s * side; pkB[1] = y1; pkB[2] = 128 + s * x1 + c * side; pkC[0] = v * k; pkC[1] = v * k * 1.04; pkC[2] = v * k; R.ribbon(pkA, pkB, w0, w1, pkC, pkC, 2); };
-    put(0, 5.8, 0, 7.4, .5, .3, 0, .8); put(-.9, 7.6, .9, 7.6, .5, .42, 0, 1.3); for (let g = 0; g < gun; g++) { const o = gun > 1 ? g * .7 - .35 : 0; put(.6, 7.8, 3.8, 7.7, .17, .13, o, 1.5); } }
-  if (!spikes || cam.d > (R.lite ? 70 : 100)) return; const [n, d] = bd, each = R.lite ? 1 : 2; pkC[0] = pkC[1] = pkC[2] = v * .8; pkD[0] = v * 2.4; pkD[1] = v * 2.4; pkD[2] = v * 2.5;
+    put(0, 5.6, 0, 7.5, .20, .12, 0, .5); put(-1, 7.6, .8, 7.6, .26, .22, 0, .7); for (let g = 0; g < gun; g++) { const o = gun > 1 ? g * .7 - .35 : 0; put(.6, 7.7, 3.4, 7.6, .085, .07, o, 1.1); } }
+  if (!spikes || cam.d > (R.lite ? 70 : 100)) return; const [n, d] = bd, each = R.lite ? 1 : 2; pkC[0] = pkC[1] = pkC[2] = v * .35; pkD[0] = pkD[1] = v * 1.3; pkD[2] = v * 1.4;
   for (let i = 0; i < n; i++) { const o = i * 8, k = d[o+2], x = d[o], z = d[o+1]; if ((k !== 8 && k !== 9) || !inView(x, z, 3)) continue; const l = Math.hypot(x - 128, z - 128) || 1, ox = (x - 128) / l, oz = (z - 128) / l;
-    for (let j = 0; j < each * spikes; j++) { const e = ((j + .5) / (each * spikes) - .5) * 1.7, y = (k === 9 ? 3.5 : 2.9) - (j + i) % 2 * .5; pkA[0] = x + ox * .8 - oz * e; pkA[1] = y; pkA[2] = z + oz * .8 + ox * e; pkB[0] = pkA[0] + ox * 1.7; pkB[1] = y + .7; pkB[2] = pkA[2] + oz * 1.7; R.ribbon(pkA, pkB, .15, .02, pkC, pkD, 2); } }
+    for (let j = 0; j < each * spikes; j++) { const e = ((j + .5) / (each * spikes) - .5) * 1.7, y = (k === 9 ? 3.5 : 2.9) - (j + i) % 2 * .5; pkA[0] = x + ox * .8 - oz * e; pkA[1] = y; pkA[2] = z + oz * .8 + ox * e; pkB[0] = pkA[0] + ox * 1.35; pkB[1] = y + .55; pkB[2] = pkA[2] + oz * 1.35; R.ribbon(pkA, pkB, .10, .015, pkC, pkD, 2); } }
 });
