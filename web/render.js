@@ -17,25 +17,33 @@ const M4 = {
   }
 };
 
-function Renderer(canvas) {
+function Renderer(canvas, plain) {
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
   if (!gl) return null;
   const hdr = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
   gl.getExtension('OES_texture_float_linear');
   const HD = hdr ? [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT] : [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE];
-  const LS = hdr ? 1 : 0.25, lite = matchMedia('(pointer:coarse)').matches || /[?&]lite\b/.test(location.search); // Phones get shaders with fewer texture reads.
+  const LS = hdr ? 1 : 0.25, lite = plain ?? (matchMedia('(pointer:coarse)').matches || /[?&]lite\b/.test(location.search)); // Phones get shaders with fewer texture reads.
 
   const LIT = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2DShadow;
 uniform mat4 uVP, uSh; uniform sampler2DShadow uShadow; uniform sampler2D uLight, uNoise, uDecal; uniform vec3 uEye; uniform float uTime, uDay;
-const vec3 L = vec3(-0.555, 0.62, 0.555);
+uniform vec3 uL, uSun, uTop, uLow, uAir; uniform vec4 uWx; // Set by weather.js. uL: towards the sun or moon. uWx: wet, lying snow, ground fog, haze.
+#define L uL
 float moonlit(vec3 p){ vec4 s = uSh * vec4(p, 1.0); vec3 q = s.xyz * 0.5 + 0.5; q.z -= 0.0016;
   ${lite ? 'return textureLod(uShadow, q, 0.0); }' : `float t = 1.0 / 2048.0; return 0.25 * (textureLod(uShadow, q + vec3(-t,-t,0), 0.0) + textureLod(uShadow, q + vec3(t,-t,0), 0.0) + textureLod(uShadow, q + vec3(-t,t,0), 0.0) + textureLod(uShadow, q + vec3(t,t,0), 0.0)); }`}
 vec3 lamp(vec3 p){ vec3 l = textureLod(uLight, p.xz / 256.0, 0.0).rgb * ${(1 / LS).toFixed(1)} * exp(-max(p.y, 0.0) * 0.07); return l / (1.0 + max(l.r, max(l.g, l.b)) * 0.34); }
-vec3 fog(vec3 c, vec3 p){ float d = distance(p, uEye); float e = smoothstep(100.0, 172.0, length(p.xz - 128.0)); return mix(c, mix(vec3(0.0055,0.0085,0.0145), vec3(0.27,0.255,0.25), uDay), max(smoothstep(120.0, 420.0, d) * 0.9, e)); }
-vec3 sky(vec3 n){ return mix(mix(vec3(0.031,0.036,0.048), vec3(0.048,0.068,0.113), 0.5 + 0.5 * n.y), mix(vec3(0.17,0.14,0.11), vec3(0.25,0.31,0.42), 0.5 + 0.5 * n.y), uDay); }
-vec3 moonc(){ return mix(vec3(0.295,0.405,0.62), vec3(1.62,1.17,0.76), uDay); }
-vec3 lit(vec3 a, vec3 n, vec3 p, float sh){ return a * (sky(n) + moonc() * max(dot(n, L), 0.0) * sh + lamp(p) * (0.5 + 0.5 * n.y)); }
+vec3 sky(vec3 n){ return mix(uLow, uTop, 0.5 + 0.5 * n.y); }
+vec3 moonc(){ return uSun; }
+// Haze with distance, dark (or pale) beyond the map's edge, and a low layer of fog that drifts, thins out in town and takes the colour of the lamps.
+vec3 fog(vec3 c, vec3 p){ float d = distance(p, uEye), far = length(p.xz - 128.0);
+  if (uWx.z > 0.03) { float k = uWx.z * exp(-max(p.y - 0.2, 0.0) * 0.55) * smoothstep(14.0, 84.0, far) * mix(0.42, 1.0, smoothstep(22.0, 90.0, d)) * (0.18 + 1.25 * smoothstep(0.26, 0.76, textureLod(uNoise, p.xz * 0.0085 + uTime * vec2(0.0042, 0.0017), 0.0).r)); c = mix(c, uAir * 1.7 + uTop * 0.35 + uSun * 0.05 + lamp(p) * 0.055, min(k, 0.80)); }
+  return mix(c, uAir, max(1.0 - exp(-max(d - 30.0, 0.0) * uWx.w), max(smoothstep(120.0, 420.0, d) * 0.8, smoothstep(100.0, 172.0, far)))); }
+// Rain darkens things and puts a sheen on what faces up; snow settles there.
+vec3 lit(vec3 a, vec3 n, vec3 p, float sh){ vec3 l = lamp(p), g = vec3(0.0);
+  if (uWx.x > 0.02) { float w = uWx.x * smoothstep(0.35, 0.95, n.y); a *= 1.0 - 0.30 * uWx.x; vec3 v = normalize(uEye - p); float f = 0.10 + 0.6 * pow(1.0 - max(dot(n, v), 0.0), 4.0); g = w * f * (uTop * 1.6 + l * 0.35 + uSun * sh * 0.25); }
+  if (uWx.y > 0.02) a = mix(a, max(a, vec3(0.36,0.39,0.44)), smoothstep(0.50, 0.88, n.y) * uWx.y * 0.85);
+  return a * (sky(n) + uSun * max(dot(n, L), 0.0) * sh + l * (0.5 + 0.5 * n.y)) + g; }
 `;
   function prog(vs, fs, plain) {
     const p = gl.createProgram();
@@ -76,7 +84,8 @@ vec3 lit(vec3 a, vec3 n, vec3 p, float sh){ return a * (sky(n) + moonc() * max(d
   const light = target(384, 384, HD), decal = target(1024, 1024, [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE]);
   const shT = tex(2048, 2048, [gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT]); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
   const shF = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, shF); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shT, 0); gl.drawBuffers([gl.NONE]);
-  const uSh = M4.mul(M4.ortho(270, 270, 10, 420), M4.look([128 - 111, 124, 128 + 111], [128, 0, 128]));
+  const uSh = new Float32Array(16), wx = Weather.now, sunAt = [0, 0, 0]; let sunT = -9; // The matrix array stays the same object: every part keeps a reference to it.
+  const turn = () => { const d = wx.dir; for (let i = 0; i < 3; i++) sunAt[i] = d[i]; uSh.set(M4.mul(M4.ortho(270, 270, 10, 420), M4.look([128 + d[0] * 200, d[1] * 200, 128 + d[2] * 200], [128, 0, 128]))); }; turn();
   const view = { cam: {} };
   let scene, W = 0, H = 0, bloom = [];
   function size(w, h) {
@@ -96,14 +105,15 @@ vec3 lit(vec3 a, vec3 n, vec3 p, float sh){ return a * (sky(n) + moonc() * max(d
   }
   function ground(nx, ny) { const f = z => { const m = view.cam.iv, v = [0,1,2,3].map(r => m[r]*nx + m[4+r]*ny + m[8+r]*z + m[12+r]); return v.map(q => q / v[3]); }, a = f(-1), b = f(1), t = a[1] / (a[1] - b[1] || 1e-6); return t < 0 ? null : [a[0] + (b[0]-a[0])*t, a[2] + (b[2]-a[2])*t]; }
   function project(x, y, z) { const m = view.cam.vp, w = m[3]*x + m[7]*y + m[11]*z + m[15]; return [(m[0]*x + m[4]*y + m[8]*z + m[12]) / w, (m[1]*x + m[5]*y + m[9]*z + m[13]) / w, w]; }
-  function common(p, F) { gl.useProgram(p.p); const u = p.u; u.uVP && gl.uniformMatrix4fv(u.uVP, false, view.cam.vp); u.uSh && gl.uniformMatrix4fv(u.uSh, false, uSh); u.uEye && gl.uniform3fv(u.uEye, view.cam.e); u.uTime && gl.uniform1f(u.uTime, F.time); u.uDay && gl.uniform1f(u.uDay, F.day); u.uShadow && gl.uniform1i(u.uShadow, 0); u.uNoise && gl.uniform1i(u.uNoise, 1); u.uLight && gl.uniform1i(u.uLight, 2); u.uDecal && gl.uniform1i(u.uDecal, 3); return u; }
+  function common(p, F) { gl.useProgram(p.p); const u = p.u; u.uVP && gl.uniformMatrix4fv(u.uVP, false, view.cam.vp); u.uSh && gl.uniformMatrix4fv(u.uSh, false, uSh); u.uEye && gl.uniform3fv(u.uEye, view.cam.e); u.uTime && gl.uniform1f(u.uTime, F.time); u.uL && gl.uniform3fv(u.uL, sunAt); u.uSun && gl.uniform3fv(u.uSun, wx.sun); u.uTop && gl.uniform3fv(u.uTop, wx.top); u.uLow && gl.uniform3fv(u.uLow, wx.low); u.uAir && gl.uniform3fv(u.uAir, wx.air); u.uWx && gl.uniform4f(u.uWx, wx.soaked || 0, wx.lying || 0, wx.mist, wx.haze); u.uDay && gl.uniform1f(u.uDay, F.day); u.uShadow && gl.uniform1i(u.uShadow, 0); u.uNoise && gl.uniform1i(u.uNoise, 1); u.uLight && gl.uniform1i(u.uLight, 2); u.uDecal && gl.uniform1i(u.uDecal, 3); return u; }
 
   const binds = () => [[gl.TEXTURE0, shT], [gl.TEXTURE1, noise], [gl.TEXTURE2, light.t], [gl.TEXTURE3, decal.t]].forEach(([u, t]) => { gl.activeTexture(u); gl.bindTexture(gl.TEXTURE_2D, t); });
-  const C = { gl, hdr, lite, LS, P, VERT, prog, buf, mesh, attach, sprite, dyn, up, tex, target, common, noise, light, decal, shT, shF, uSh, view };
+  const C = { gl, hdr, lite, LS, P, VERT, prog, buf, mesh, attach, sprite, dyn, up, tex, target, common, noise, light, decal, shT, shF, uSh, view, wx };
   const keep = typeof ART_WORLD === 'object' && ART_WORLD.d; // World drops its text once it is on the GPU; a restored context needs it again.
   const world = World(C), horde = Horde(C), scenery = Scenery(C), crew = Crew(C), fx = Effects(C), parts = [world, horde, scenery, crew, fx], tell = (f, ...a) => { for (const p of parts) p[f]?.(...a); }; if (keep) ART_WORLD.d = keep;
 
   function frame(F) {
+    Weather.tick(F); const d = wx.dir, dot = d[0] * sunAt[0] + d[1] * sunAt[1] + d[2] * sunAt[2]; if (dot < .99996 && (F.time - sunT > (lite ? .6 : .3) || F.time < sunT || dot < .98)) { sunT = F.time; turn(); tell('shadows'); } // A moving sun means a new shadow map, a few times a second at most.
     fx.lightmap(F); binds();
     gl.bindFramebuffer(gl.FRAMEBUFFER, scene.ms); gl.viewport(0, 0, W, H); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.enable(gl.CULL_FACE); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     world.draw(F); scenery.draw(F); horde.draw(F); crew.draw(F);
@@ -113,17 +123,18 @@ vec3 lit(vec3 a, vec3 n, vec3 p, float sh){ return a * (sky(n) + moonc() * max(d
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, scene.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, scene.r.fb); gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT, gl.NEAREST);
     fx.grade(F, scene, bloom, W, H);
   }
-  // Portraits of each building for the build menu, drawn with the same models.
+  // Portraits of each building for the build menu: the same models under a studio light, cut out of their background.
   function icons() {
-    const S = 160, list = []; size(S, S); fx.lightmap({ lights: new Float32Array([128,128,30,0, .4,.36,.3,-10]), nLights: 1 }); gl.disable(gl.BLEND);
-    for (let k = 1; k < 16; k++) { const [r, ty] = { 8: [7.8, 1.3], 9: [9.5, 1.6], 11: [17, 3.9], 14: [14, 2.5] }[k] || [11.5, 1.35]; camera(0, 0, r, .7, .5, 1, 0, 0);
-      const cam = view.cam, e = cam.e, vp = M4.mul(M4.persp(.62, 1, .5, 100), M4.look([e[0]+128, e[1] + (k === 11 ? 2.6 : 1), e[2]+128], [128, ty, 128])); cam.vp = vp; cam.e = [e[0]+128, e[1], e[2]+128];
-      const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'); drawOne(k); x.drawImage(canvas, 0, 0); list[k] = c; }
-    W = 0; return list;
+    const S = 288, list = [], old = { sun: wx.sun, top: wx.top, low: wx.low, soaked: wx.soaked, lying: wx.lying, mist: wx.mist, haze: wx.haze }, at = [...sunAt]; size(S, S); wx.sun = [2.9,2.5,2.0]; wx.top = [.46,.56,.78]; wx.low = [.26,.22,.19]; wx.soaked = wx.lying = wx.mist = wx.haze = 0; sunAt[0] = .30; sunAt[1] = .72; sunAt[2] = .62;
+    const pic = target(S, S, [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE]), px = new Uint8Array(S * S * 4), cut = P.cut || (P.cut = prog(`layout(location=0) in vec2 aP; out vec2 vU; void main(){ vU = aP * vec2(0.5, -0.5) + 0.5; gl_Position = vec4(aP, 0.0, 1.0); }`, `in vec2 vU; out vec4 o; uniform sampler2D uT; void main(){ vec4 t = texture(uT, vU); vec3 c = t.rgb / max(t.a, 0.02) * 0.95; c = (c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14); c = pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2)); float l = dot(c, vec3(0.3, 0.59, 0.11)); c = mix(vec3(l), c, 1.12); o = vec4(mix(c, c * c * (3.0 - 2.0 * c), 0.35), t.a); }`, true));
+    fx.lightmap({ lights: new Float32Array(8), nLights: 0 }); gl.disable(gl.BLEND);
+    for (let k = 1; k < 16; k++) { const [r, ty] = { 1: [7.9, .9], 8: [6.9, 1.2], 9: [7.8, 1.5], 10: [7.4, .9], 11: [17.5, 3.6], 12: [7.3, 1.1], 13: [7.1, .7], 14: [9.4, 2.2], 15: [8.4, 1.6] }[k] || [8.8, 1.5], y = .72, h = .52, c = Math.cos(h), e = [128 + Math.sin(y) * c * r, ty + Math.sin(h) * r, 128 + Math.cos(y) * c * r]; camera(0, 0, r, .7, .5, 1);
+      view.cam.vp = M4.mul(M4.persp(.56, 1, .5, 100), M4.look(e, [128, ty, 128])); view.cam.e = e; const F = { time: 1, day: 1 }; binds();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, scene.ms); gl.viewport(0, 0, S, S); gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.depthMask(true); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); world.one(k, 128, 0, 128, k > 9 && k !== 11 ? 1.15 : .45, 1, F); gl.disable(gl.DEPTH_TEST);
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, scene.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, scene.r.fb); gl.blitFramebuffer(0, 0, S, S, 0, 0, S, S, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, pic.fb); gl.useProgram(cut.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, scene.r.t); gl.uniform1i(cut.u.uT, 0); gl.bindVertexArray(fx.quad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.readPixels(0, 0, S, S, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      const v = document.createElement('canvas'); v.width = v.height = S; v.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(px), S, S), 0, 0); list[k] = v; }
+    gl.clearColor(0, 0, 0, 1); gl.deleteTexture(pic.t); gl.deleteFramebuffer(pic.fb); Object.assign(wx, old); for (let i = 0; i < 3; i++) sunAt[i] = at[i]; W = 0; return list;
   }
-  function drawOne(k) { const F = { time: 1, day: .8 }; binds();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, scene.ms); gl.viewport(0, 0, W, H); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.clearColor(.028, .032, .03, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); world.one(k, 128, 0, 128, .45, 1, F); gl.disable(gl.DEPTH_TEST);
-    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, scene.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, scene.r.fb); gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT, gl.NEAREST);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.useProgram(P.post.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, scene.r.t); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, bloom[4].t); gl.uniform1i(P.post.u.uT, 0); gl.uniform1i(P.post.u.uB, 1); gl.uniform1f(P.post.u.uTime, 0); gl.uniform1f(P.post.u.uRed, 0); gl.uniform1f(P.post.u.uDay, 1); gl.bindVertexArray(fx.quad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
-  return { gl, size, buildings: (d, n) => tell('buildings', d, n), props: (d, n) => tell('props', d, n), shadows: () => tell('shadows'), event: (t, x, z, v) => tell('event', t, x, z, v), reset: () => tell('reset'), lite, splats: fx.splats, camera, ground, project, ribbon: fx.ribbon, frame, icons, get cam() { return view.cam; } };
+  return { gl, size, buildings: (d, n) => tell('buildings', d, n), props: (d, n) => tell('props', d, n), shadows: () => tell('shadows'), event: (t, x, z, v) => tell('event', t, x, z, v), reset: () => { Weather.reset(); sunT = -9; tell('reset'); }, glow: fx.glow, lite, splats: fx.splats, camera, ground, project, ribbon: fx.ribbon, frame, icons, get cam() { return view.cam; } };
 }
