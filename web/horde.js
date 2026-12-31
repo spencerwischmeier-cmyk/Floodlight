@@ -221,10 +221,10 @@ void main(){ vec4 t = texture(uAtlas, vUV, ${lite ? '-0.5' : '-0.8'}); vec3 n = 
 ${lite ? '' : `  { vec2 a = dFdx(vUV), b = dFdy(vUV); float l = dot(t.rgb, vec3(0.4)), hx = dot(texture(uAtlas, vUV + a).rgb, vec3(0.4)) - l, hy = dot(texture(uAtlas, vUV + b).rgb, vec3(0.4)) - l; vec3 dx = dFdx(vW), dy = dFdy(vW), r1 = cross(dy, n), r2 = cross(n, dx); float e = dot(dx, r1); n = normalize(abs(e) * n - sign(e) * (hx * r1 + hy * r2) * 0.05 * (1.0 - y)); }
 `}  float sh = moonlit(vW + n * 0.3), rim = 1.0 - max(dot(n, v), 0.0), dead = uFell.x; rim *= rim; vec3 lm = lamp(vW * vec3(1.0, 0.45, 1.0)); float dim = (1.0 - uDay) / (1.0 + 8.0 * max(lm.g, lm.r * 0.6)); vec3 a = t.rgb * mix(0.30, 1.0, vA) * mix(vec3(1.0), vec3(0.72,0.60,0.56), dead); a *= mix(1.0, 0.16, uMood.z);
   float ice = uMood.y * (0.35 + 0.65 * smoothstep(-0.2, 0.6, n.y + 0.8 * textureLod(uNoise, vUV * 7.0, 0.0).r - 0.4)); a = mix(a, vec3(0.42,0.56,0.70), ice * 0.7);
-  vec3 c = lit(a, n, vW, sh) * (mix(0.66, 1.05, uDay) + 0.75 * dim + (0.40 + 0.35 * dim) * rim) * mix(0.62, 1.12, up1);
+  float wet = uWx.x * smoothstep(0.35, 0.95, n.y); vec3 c = a * (1.0 - 0.3 * uWx.x) * (sky(n) + uSun * max(dot(n, L), 0.0) * sh + lm * (0.5 + 0.5 * n.y)) * (mix(0.66, 1.05, uDay) + 0.75 * dim + (0.40 + 0.35 * dim) * rim) * mix(0.62, 1.12, up1);
   c += a * lm * max(dot(n, normalize(vec3(0.0, -0.35, 0.0) + v)), 0.0) * 0.16; // lamps stand about its knees and light it from below
   c += rim * (vec3(0.045,0.065,0.11) * (1.0 + 1.0 * dim) * (0.35 + 0.65 * sh) * max(n.y + 0.55, 0.0) * (1.0 - uDay) + ice * vec3(0.05,0.10,0.16)) * (1.0 - 0.5 * dead);
-  float s = max(dot(n, normalize(v + L)), 0.0); s *= s; s *= s; s *= s; c += (uSun * s * s * sh * 0.5 + lm * (0.07 * s + 0.14 * rim * rim)) * (1.0 - t.a) * (1.0 - y);
+  c += wet * (0.03 + 0.4 * rim * rim) * (uTop + lm * 0.3); float s = max(dot(n, normalize(v + L)), 0.0); s *= s; s *= s; s *= s; c += (uSun * s * s * sh * 0.5 + lm * (0.07 * s + 0.14 * rim * rim)) * (1.0 - t.a) * (1.0 - y);
   vec3 g = t.rgb * vec3(1.0, 0.75, 0.55) * uMood.w * (0.80 + 0.20 * sin(uTime * 3.1 + vW.y * 1.3)) * (0.75 + 0.5 * textureLod(uNoise, vUV * 9.0 + uTime * 0.03, 0.0).r); g = mix(g, vec3(1.0,0.10,0.03) * uMood.w * 1.6, uMood.x * 0.75); c = mix(c, g + c * 0.3, y);
   c += uMood.x * vec3(0.30,0.02,0.008) * rim * up1;
   if (uMood.z > 0.0) { float f = textureLod(uNoise, vUV * vec2(9.0, 14.0) - vec2(0.0, uTime * 0.12), 0.0).r; c += uMood.z * vec3(1.6,0.42,0.06) * smoothstep(0.52, 0.86, f) * (0.35 + rim); }
