@@ -5,7 +5,7 @@ function World(C) {
   // Attributes and the per-instance placement shared by the colour and shadow passes. uKind: 8 container, 9 steel wall, 16 rock, 17 tree, 18 car, 19 tanker.
   const PLACE = `layout(location=0) in vec3 aP; layout(location=1) in vec4 aN; layout(location=2) in vec2 aU; layout(location=3) in vec4 aA; layout(location=4) in vec4 iA; layout(location=5) in vec4 iB; uniform float uSwap; uniform int uKind;
 // How far gone a building is: 0 above half health, 1 near its end. Walls buckle inwards, roofs sag, everything leans.
-float ruin(){ return uSwap > 0.5 || uKind == 0 ? 0.0 : smoothstep(0.58, 0.08, iB.x) * step(0.001, iB.x); }
+float ruin(){ return uSwap > 0.5 || uKind == 0 ? 0.0 : pow(clamp((0.55 - iB.x) * 2.0, 0.0, 1.0), 0.6) * step(0.001, iB.x); }
 void wreck(inout vec3 p, float h, float d){ vec2 a = vec2(cos(h * 40.0), sin(h * 40.0)); float w = float(uKind == 8 || uKind == 9), y = max(p.y, 0.0);
   p += vec3(sin(p.y * 2.9 + p.z * 2.3 + h * 9.0), 0.8 * sin(p.x * 2.1 + p.z * 1.7 + h * 17.0), sin(p.x * 2.7 + p.y * 1.9 + h * 5.0)) * d * min(y, 1.0) * 0.13; p.z -= w * d * 0.38 * sin(min(y / 2.6, 1.0) * 3.1416) * (0.4 + 0.6 * cos(p.x * 1.4));
   p.y *= 1.0 - d * (0.16 + 0.14 * sin(dot(p.xz, a) * 0.9 + h * 6.0)); p.xz += a * y * d * (w > 0.5 ? 0.06 : 0.11); }
@@ -36,7 +36,7 @@ void main(){ float h; place(vW, vN, h); float h2 = fract(h * 91.7), h3 = fract(h
 void main(){ vec3 n = normalize(vN);
   if (uGhost.a > 0.0) { float f = (0.45 + 0.35 * n.y) * (0.6 + 1.6 * dot(texture(uAtlas, vU).rgb, vec3(0.4))); o = vec4(uGhost.rgb * f * uGhost.a, uGhost.a * 0.75); return; }
   vec4 t = texture(uAtlas, vU); float g = texture(uNoise, vW.xz * 0.11 + vW.y * 0.17).r, l = dot(t.rgb, vec3(0.3, 0.59, 0.11)), k = vT.a, rust = smoothstep(0.16, 0.42, (t.r - t.g) / (t.r + 0.004)); vec3 c0 = vec3(0.0); float rim = 0.0;
-  ${holes ? 'float gone = smoothstep(0.55, 0.02, vH), hn = texture(uNoise, vec2(vL, vW.y) * 0.17).r * 0.72 + g * 0.28, edge = hn - mix(0.0, 0.40, gone) * smoothstep(0.25, 1.0, vW.y); if (edge < 0.0) discard; rim = smoothstep(0.13, 0.0, edge); bool back = !gl_FrontFacing; if (back) n = -n;' : ''}
+  ${holes ? 'float gone = pow(clamp((0.52 - vH) * 1.95, 0.0, 1.0), 0.65), hn = texture(uNoise, vec2(vL, vW.y) * 0.17).r * 0.72 + g * 0.28, edge = hn - mix(0.0, 0.40, gone) * smoothstep(0.25, 1.0, vW.y); if (edge < 0.0) discard; rim = smoothstep(0.13, 0.0, edge); bool back = !gl_FrontFacing; if (back) n = -n;' : ''}
   if (uKind == 8) k *= 1.0 - rust; else k *= smoothstep(0.18, 0.55, (t.r - t.g) / (t.r + 0.004)) * 0.94;
   vec3 a = mix(t.rgb, vT.rgb * (uKind == 8 ? l * 3.0 : l * 6.0 + 0.25), k) * vM * (0.66 + 0.6 * g);
   if (uKind == 8 || uKind == 9) a = mix(a, vec3(0.10, 0.042, 0.020) * (0.4 + l * 3.0), smoothstep(0.60, 0.88, g) * 0.35);
