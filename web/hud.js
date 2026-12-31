@@ -25,12 +25,12 @@ function toast(t, bad, secs = 2.6) {
 function hushToasts() { sayNext = []; for (const m of [...said]) m.end(); }
 function toastTop() { if (!playing) return; let y = 0; for (const q of ['#state', '#hq', '#warn']) { const e = $(q); if (!e.hidden) y = Math.max(y, e.getBoundingClientRect().bottom); } hVar($('#toast'), '--y', `${Math.round(y + 8)}px`); }
 
-$('#tabs').innerHTML = glyph('L1') + TABS.map((t, i) => `<button data-t="${i}">${hSvg(hP(TABI[i]))}<span>${t[0]}</span></button>`).join('') + glyph('R1');
+$('#go').insertAdjacentHTML('beforeend', glyph('t')); $('#tabs').innerHTML = TABS.map((t, i) => `<button data-t="${i}">${hSvg(hP(TABI[i]))}<span>${t[0]}</span></button>`).join('') + glyph('L1') + glyph('R1');
 $('#strikes').innerHTML = STRIKES.map((s, i) => `<button class="panel" data-k="${i}" aria-label="${s[0]}">${hSvg(s[2])}<span>${s[0]}</span><em></em><i hidden><b></b></i></button>`).join('');
 // The build dock folds to its tabs when nothing is being built. Where there is room it stays open by day.
 let dockOpen = false, wasNight = null; const roomy = () => vh > 620 && !S[16];
 function dock(open) { if (dockOpen === open && $('#dock').classList.contains('shut') === !open) return; dockOpen = open; hCls($('#dock'), 'shut', !open); drawTabs(); hudBox = []; }
-function layHud() { wasNight = null; hushToasts(); for (const e of $$('#res b')) e.__n = null; $('#sKill').__n = null; dock(roomy() && !S[9]); }
+function layHud() { wasNight = null; hushToasts(); for (const e of $$('#res b')) e.__n = null; const kb = $('#sKill b'); if (kb) kb.__n = null; coolWas.fill(0); coolMax.fill(0); attackAt = {}; dock(roomy() && !S[9]); }
 const drawTabs = () => $$('#tabs button').forEach((b, i) => { hCls(b, 'on', dockOpen && i === tab); hCls(b, 'was', i === tab); });
 // Portraits are cut to what is drawn in them, so that every building fills its card.
 let cutFor = null, cuts = []; function portrait(k) { if (cutFor !== icons) { cutFor = icons; cuts = []; }
@@ -73,7 +73,7 @@ function hud() {
   const st = $('#state'), siege = !!S[16], night = !!S[9] && !siege, left = S[11] + S[12], dayLen = S[8] === 1 ? 90 : 60, mode = siege ? 'siege' : night ? 'night' : 'day';
   if (st.dataset.m !== mode) st.dataset.m = mode; const p = st.querySelector('b'), kill = $('#sKill');
   hTxt(p, siege ? 'Siege' : `${night ? 'Night' : 'Day'} ${S[8]}`); hTxt($('#sTime'), siege ? clock(S[17]) : night ? '' : clock(Math.max(0, dayLen - S[10])));
-  if (night || siege) { hTxt($('#sInfo'), siege ? `${fmt(S[11])} out there` : `${fmt(left)} left`); if (!kill.firstChild) kill.innerHTML = `${hSvg(IC.kill)}<b></b>`; roll(kill.lastChild, S[14], fmt); } else { const n = S[51], from = Array.from({ length: n }, (_, i) => SIDES[side(S[52 + i])].toLowerCase()).filter((a, i, l) => l.indexOf(a) === i).join(', '); hTxt($('#sInfo'), `${fmt(S[13])} from ${n > 2 ? `${n} sides` : `the ${from}`}`); const w = Weather.night(S[8]); hHtml($('#sSky'), `${hSvg(IC[w])}<span>${SKY[w]}</span>`); }
+  if (night || siege) { hHtml($('#sInfo'), siege ? `${fmt(S[11])} out there` : `${fmt(left)} left`); if (!kill.firstChild) kill.innerHTML = `${hSvg(IC.kill)}<b></b>`; roll(kill.lastChild, S[14], fmt); } else { const n = S[51], from = Array.from({ length: n }, (_, i) => SIDES[side(S[52 + i])].toLowerCase()).filter((a, i, l) => l.indexOf(a) === i).join(', '); hHtml($('#sInfo'), `${fmt(S[13])} <s>from </s>${n > 2 ? `${n} sides` : `<s>the </s>${from}`}`); const w = Weather.night(S[8]); hHtml($('#sSky'), `${hSvg(IC[w])}<span>${SKY[w]}</span>`); }
   const f = siege ? (best.siege ? clamp(S[17] / best.siege, 0, 1) : 0) : night ? clamp(left / Math.max(1, S[13]), 0, 1) : clamp(S[10] / dayLen, 0, 1); hVar($('#bar'), '--f', f.toFixed(3)); hHide($('#bar'), siege && !best.siege); hHide($('#go'), S[9] || siege);
   if (wasNight !== !!S[9] && !siege) { if (S[9]) { if (build < 0) dock(false); } else if (wasNight && roomy()) dock(true); } wasNight = !!S[9];
   // Strikes: a sweep that uncovers the button, then one pulse.
@@ -99,7 +99,7 @@ function drawMarks() {
   // At most three: the worst first, close ones folded into one, all kept clear of the panels.
   const w = vw, h = vh, top = frames % 15 && hudBox.length ? 0 : (hudBox = ['#res', '#util', '#state', '#hq', '#warn', '#info', '#mapBox', '#strikes', '#dock', '#toast', '#keys'].map(q => $(q)).filter(e => !e.hidden && e.childNodes.length).map(e => e.getBoundingClientRect())), shown = [];
   const all = Object.keys(want).map(k => { const [a, , , soon] = want[k]; let r = soon ? 84 : 40, at = null; if (!soon) { const [n, d] = bd; let m = 0, x = 0, z = 0; for (let i = 0; i < n; i++) { const o = i * 8; if (d[o+6] > 0 && side(Math.atan2(d[o+1]-128, d[o]-128)) === +k[1]) { x += d[o]; z += d[o+1]; m++; } } if (m) lastAt[k] = [x / m, z / m]; at = lastAt[k]; }
-    at = at || [128 + Math.cos(a) * r, 128 + Math.sin(a) * r]; const [px, py, pw] = R.project(at[0], 3, at[1]); let sx = px, sy = py; if (pw < 0) { sx = -px * 9; sy = -Math.abs(py) * 9 - 1; } sx = clamp((sx * .5 + .5) * w, 52, w - 52); sy = clamp((.5 - sy * .5) * h - 14, 30, h - 44);
+    at = at || [128 + Math.cos(a) * r, 128 + Math.sin(a) * r]; const [px, py, pw] = R.project(at[0], 3, at[1]); let sx = px, sy = py; if (pw < 0) { sx = -px * 9; sy = -Math.abs(py) * 9 - 1; } sx = clamp((sx * .5 + .5) * w, 58, w - 58); sy = clamp((.5 - sy * .5) * h - 14, 30, h - 44);
     for (let q = 0; q < 2; q++) for (const b of hudBox) if (sx + 42 > b.left && sx - 42 < b.right && sy + 34 > b.top && sy - 16 < b.bottom) sy = b.top + b.bottom < h ? b.bottom + 18 : b.top - 36; return { k, at, sx, sy, soon, n: 1, rank: (want[k][4] ?? 1) - (marks[k] ? .15 : 0) }; }).sort((p, q) => p.rank - q.rank);
   for (const m of all) { const near = shown.find(o => Math.abs(o.sx - m.sx) < 120 && Math.abs(o.sy - m.sy) < 90); if (near) near.n++; else if (shown.length < 3) shown.push(m); }
   for (const k in marks) if (!shown.some(m => m.k === k)) { marks[k].remove(); delete marks[k]; }
@@ -111,7 +111,7 @@ function drawMap() {
   const css = mapC.clientWidth || 96, D = Math.round(css * Math.min(3, Math.max(1.5, dpr()))); if (mapC.width !== D) mapC.width = mapC.height = D; const u = D / css, k = D / 200, P = v => (v - 28) * k, M = D / 2;
   mx.globalAlpha = 1; mx.fillStyle = '#0b0e0c'; mx.fillRect(0, 0, D, D); mx.fillStyle = '#1b221b'; mx.beginPath(); mx.arc(M, M, 84 * k, 0, 7); mx.fill(); mx.strokeStyle = '#2b352a'; mx.lineWidth = u; mx.beginPath(); mx.arc(M, M, 42 * k, 0, 7); mx.stroke();
   // The horde as heat: thin crowds dark red, packed ones white hot.
-  const [, c] = pack(13), q = heatI.data; for (let i = 0; i < 4096; i++) { const v = c[i], o = i * 4; if (v > 0) { const t = Math.min(1, v / 16); q[o] = 190 + 65 * Math.min(1, t * 3); q[o+1] = 30 + 200 * t * t; q[o+2] = 24 + 130 * t * t * t; q[o+3] = 130 + 125 * Math.min(1, t * 2.500); } else q[o+3] = 0; } heatX.putImageData(heatI, 0, 0); mx.imageSmoothingEnabled = true; mx.drawImage(heatC, P(0), P(0), 256 * k, 256 * k);
+  const [, c] = pack(13), q = heatI.data; for (let i = 0; i < 4096; i++) { const v = c[i], o = i * 4; if (v > 0) { const t = Math.min(1, v / 7); q[o] = 190 + 65 * Math.min(1, t * 3); q[o+1] = 30 + 200 * t * t; q[o+2] = 24 + 130 * t * t * t; q[o+3] = 130 + 125 * Math.min(1, t * 2.500); } else q[o+3] = 0; } heatX.putImageData(heatI, 0, 0); mx.imageSmoothingEnabled = true; mx.drawImage(heatC, P(0), P(0), 256 * k, 256 * k);
   const [n, d] = bd; for (let i = 0; i < n; i++) { const o = i * 8, b = d[o+2], wall = b === 8 || b === 9, s = Math.max(wall ? 1.6 * u : 2 * u, KIND[b].size * 2 * k - (wall ? 0 : .5 * u)); mx.fillStyle = d[o+6] > 0 && Math.sin(time * 14) > -.3 ? '#ff5a3c' : b === 0 ? '#ffc04d' : wall ? '#a9ad9c' : b >= 10 ? '#f1efe2' : '#7a8a72'; mx.fillRect(P(d[o]) - s / 2, P(d[o+1]) - s / 2, s, s); }
   // Sides under attack flash on the rim; tonight's sides are marked there by day.
   for (let i = 0; i < 8; i++) if (S[59 + i] > 0) { const a = i / 8 * 6.28318; mx.strokeStyle = Math.sin(time * 9) > -.2 || still ? '#ff5a3c' : '#ff5a3c55'; mx.lineWidth = 4 * u; mx.beginPath(); mx.arc(M, M, M - 3.500 * u, a - .36, a + .36); mx.stroke(); }

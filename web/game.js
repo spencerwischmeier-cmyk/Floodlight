@@ -58,7 +58,7 @@ function title(msg) {
 }
 function play(mode, data) { Sound.start(); begin(mode, data); playing = true; paused = false; setSpeed(1); $('#title').hidden = true; $('#hud').hidden = false; $('#pause').hidden = true; cam.x = 128; cam.z = 128; cam.d = mode === 1 ? 96 : 66; cam.yaw = 0; if (mode === 1) { const a = S[52]; cam.d = 84; cam.x = 128 + Math.cos(a) * 60; cam.z = 128 + Math.sin(a) * 60; cam.yaw = Math.atan2(-Math.cos(a), -Math.sin(a)); }
   Sound.dim(false); Sound.scene(mode === 1 ? 'siege' : data ? 'resume' : 'intro');
-  if (mode === 0 && !data) { const a = S[52]; toast(`First attack comes from the ${SIDES[side(a)].toLowerCase()}. Put guns behind that wall.`, false, 6); } }
+  if (mode === 0 && !data) { const a = S[52]; toast(`First attack from the ${SIDES[side(a)].toLowerCase()}. Put guns on that side.`, false, 6); } }
 const side = a => Math.floor((((a / 6.28318 + 1.0625) % 1) + 1) % 1 * 8) % 8;
 function crash(e) { console.error(e); boot(); title('The simulation stopped unexpectedly. Your last dawn save is safe.'); }
 

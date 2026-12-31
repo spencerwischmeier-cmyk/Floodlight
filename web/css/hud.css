@@ -37,7 +37,9 @@
 #state[data-m=day] #sKill,#state:not([data-m=day]) #sSky{display:none}
 #state:not([data-m=day]) p>b{color:var(--sodium)}
 #state[data-m=siege] #sTime{color:var(--ink)}
-@container(max-width:215px){#sSky span{display:none}#st p{gap:7px}}
+#st s{text-decoration:none}
+#st p>b,#sTime{flex:none}
+@container(max-width:270px){#sSky span,#st s{display:none}#st p{gap:7px}}
 #bar{position:relative;height:5px;background:#000a}
 #bar i{position:absolute;inset:0;transform-origin:left;transform:scaleX(var(--f,0));background:var(--alarm);transition:transform .3s linear}
 #bar u{display:none}
@@ -91,9 +93,10 @@
 #strikes button{--cut:7px;position:relative;height:66px;overflow:hidden;display:grid;justify-items:center;align-content:center;gap:1px;font-size:14px;line-height:15px}
 #strikes .ic{width:24px;height:24px;color:var(--sodium)}
 #strikes em{font-style:normal;font-size:13px;line-height:13px;color:var(--dim)}
-#strikes i{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;background:conic-gradient(#0b0e0ce0 calc(var(--c,1)*360deg),#0b0e0c60 0)}
+#strikes i{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;background:conic-gradient(from calc(360deg - var(--c,1)*360deg),#0b0e0cb4 calc(var(--c,1)*360deg),#ffc04d3d 0)}
 #strikes i b{font-size:22px;text-shadow:0 0 5px #000,0 0 5px #000}
-#strikes .cool .ic{opacity:.45}
+#strikes .cool em,#strikes .cool span{visibility:hidden}
+#strikes .cool .ic{position:absolute;inset:0;margin:auto;width:36px;height:36px;opacity:.55}
 #strikes .poor .ic{color:var(--dim)}
 #strikes .poor em{color:#ff8a72}
 #strikes .poor span{color:var(--dim)}
@@ -113,11 +116,13 @@
 #tabs .on{color:var(--ink)}
 #tabs .on .ic{color:var(--sodium)}
 #tabs .on::after,#items .on::after{content:"";position:absolute;left:22%;right:22%;bottom:0;height:3px;background:var(--sodium)}
-#tabs .gl{display:none;margin:0 4px}
+#tabs .gl,#go .gl{display:none}
+#tabs .gl{margin:0 4px}
+#tabs .gl:nth-last-child(2){order:-1}
 #items{display:flex;gap:4px;overflow-x:auto;padding-top:4px;touch-action:pan-x;scrollbar-width:none;animation:open .16s ease-out}
 #items::-webkit-scrollbar{display:none}
 @keyframes open{from{opacity:0;transform:translateY(10px)}}
-#items button{position:relative;flex:1 0 84px;max-width:170px;border-radius:var(--rad);background:linear-gradient(#303b30,#1a211a 62%);box-shadow:inset 0 1px #ffffff14;padding:5px 3px 7px;display:grid;justify-items:center;align-content:start}
+#items button{position:relative;flex:1 0 84px;max-width:128px;border-radius:var(--rad);background:linear-gradient(#303b30,#1a211a 62%);box-shadow:inset 0 1px #ffffff14;padding:5px 3px 7px;display:grid;justify-items:center;align-content:start}
 #items canvas{width:100%;height:56px;object-fit:contain;margin-bottom:4px}
 #items span{font-size:15px;line-height:17px;white-space:nowrap}
 #items em,#info em{font-style:normal;display:flex;gap:8px;white-space:nowrap}
@@ -165,6 +170,7 @@
 #reticle{position:fixed;left:50%;top:50%;width:0;height:0;pointer-events:none;color:#f1efe2c0}
 #reticle i{position:absolute;left:-19px;top:-19px;width:38px;height:38px;--g:linear-gradient(currentColor,currentColor);background:var(--g) 0 0/10px 2px,var(--g) 0 0/2px 10px,var(--g) 100% 0/10px 2px,var(--g) 100% 0/2px 10px,var(--g) 0 100%/10px 2px,var(--g) 0 100%/2px 10px,var(--g) 100% 100%/10px 2px,var(--g) 100% 100%/2px 10px,var(--g) 50% 50%/4px 4px;background-repeat:no-repeat;filter:drop-shadow(0 0 2px #000)}
 #reticle span{position:absolute;left:0;top:27px;transform:translateX(-50%);white-space:nowrap;font-size:15px;color:var(--ink);text-shadow:0 1px 2px #000,0 0 5px #000,0 0 5px #000}
+@media(orientation:landscape) and (max-height:620px){#reticle.ok span,#reticle.no span{left:auto;right:-19px;transform:none}}
 #reticle.ok{color:var(--good)}
 #reticle.aim{color:var(--sodium)}
 #reticle.no{color:var(--alarm)}
@@ -177,7 +183,7 @@
 #keys[hidden]{display:none}
 #keys span{display:flex;align-items:center;gap:5px}
 body.pad #hud{padding-bottom:calc(36px + var(--b))}
-body.pad #tabs .gl{display:block}
+body.pad #tabs .gl,body.pad #go .gl{display:block}
 @media(max-width:560px){#keys .opt{display:none}#keys{gap:11px}}
 
 /* Landscape phone and desktop: one strip on top, map and strikes left, dock right */
@@ -208,7 +214,7 @@ body.pad #tabs .gl{display:block}
  #st{padding:4px 10px;gap:5px}
  #st p>b,#sTime,#sKill b{font-size:17px}
  .icon{min-height:42px}
- #right{width:min(404px,46vw)}
+ #right{width:min(394px,46vw)}
  #tabs button{height:44px}
  #items button{flex-basis:72px;padding:4px 2px 6px}
  #items canvas{height:46px;margin-bottom:2px}
@@ -234,4 +240,16 @@ body.pad #tabs .gl{display:block}
  #res b{font-size:16px}
  #go{padding:0 9px;font-size:16px}
  #speed{width:42px}
+}
+/* With a controller on a phone held sideways the sight is mid-screen, so the dock keeps below it. */
+@media(orientation:landscape) and (max-height:620px){
+ .pad #tabs button{height:28px}
+ .pad #tabs .ic{display:none}
+ .pad #info{min-height:28px}
+ .pad #info p{padding:3px 8px 3px 10px}
+ .pad #info p b{font-size:16px}
+ .pad #info small{display:none;flex-basis:auto}
+ .pad #info small.no{display:block}
+ .pad #act:not(.sell){display:none}
+ .pad #act.sell{grid-auto-flow:column;gap:6px;align-content:center}
 }
