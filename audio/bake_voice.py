@@ -76,6 +76,6 @@ if __name__=='__main__':
             y=radio(x,who);m=pack(y);i=int(n.split('_')[0] in LATER);tab[n]=[i,len(blob[i]),len(m),round(len(y)/SR,2)];blob[i]+=m;tot+=len(y)/SR
     for i,n in enumerate(['voice','voice2']):open(f'{OUT}/{n}.mp3','wb').write(blob[i])
     table('voice',tab,'File (0 core, 1 later), first byte, bytes, seconds.')
-    md=['# Radio lines, as spoken','','Made with eleven_v4. Command: Marina Parrish. Wall: Jacob L. Strike: David, Airline Captain.','']
+    md=['# Radio lines, as spoken','','Made with eleven_v4. Command: Marina Parrish. Wall: Jacob L. Strike: David, Airline Captain.','','Two transcriptions of the finished files hear `night_c` as "It\'s getting dark. Lamps on, eyes open." and `siege_b` ending in "the wall".','']
     for b,(who,ls) in LINES.items():md+=[f'## {who.title()}: {b}','']+[f'- `{n}` {s} ({tab[n][3]} s)' for n,s in ls.items()]+['']
     open('lines.md','w').write('\n'.join(md));print(len(tab),'lines',round(tot,1),'s',[len(x) for x in blob])

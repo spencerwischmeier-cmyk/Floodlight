@@ -2,6 +2,8 @@
 
 Made with eleven_v4. Command: Marina Parrish. Wall: Jacob L. Strike: David, Airline Captain.
 
+Two transcriptions of the finished files hear `night_c` as "It's getting dark. Lamps on, eyes open." and `siege_b` ending in "the wall".
+
 ## Command: cmd_story
 
 - `intro_a` This is Floodlight. You've got daylight and a few good people. Build while you can. (5.12 s)
