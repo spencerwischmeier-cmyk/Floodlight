@@ -2,12 +2,12 @@
 // By number, as in perks.blood: name, what it does, and the catch if there is one. 24 and up have to be earned first (unlocks.js).
 const PERK = [
   ['Heavy rounds', 'All guns hit 20% harder.'], ['Faster feeds', 'All guns fire 12% faster.'], ['Long sights', 'All guns reach 10% farther.'], ['Armour plate', 'Walls get 40% tougher, everything else 15%.'], ['Supply lines', '30% more supplies and scrap.'], ['Direct line', 'Strikes hit 20% harder and come back 15% sooner.'],
-  ['Burning ground', 'Flamethrowers set the ground alight. It burns on for 5 seconds.', 'Their flames reach 15% less far.'],
+  ['Burning ground', 'Flamethrowers set the ground alight. It burns on for 5 seconds.', 'Their flames reach 10% less far.'],
   ['Long arcs', 'Tesla coils jump twice as far and hit almost twice as many.', 'Coils use double the power.'],
   ['Through and through', 'Gun nest rounds fly on through whoever stands behind.', 'Gun nests fire 12% slower.'],
-  ['Bursting rail', 'Rail shots set off three blasts along their line.', 'Rail cannons fire 28% less often.'],
+  ['Bursting rail', 'Rail shots set off three blasts along their line.', 'Rail cannons fire 15% slower.'],
   ['Twin shells', 'Mortar pits fire two shells at a time.', 'Shells land twice as wide, and pits fire 15% slower.'],
-  ['Spiked walls', 'Walls wound everything that claws at them.', 'Walls have 12% less health.'],
+  ['Spiked walls', 'Walls wound everything that claws at them.', 'Walls have 10% less health.'],
   ['Live wire', 'Razor wire shocks and stops whoever steps in it.', 'Takes 1 power for every 5 pieces.'],
   ['Night masons', 'At dawn, repair bays put back the walls that fell near them, for free.', 'Repair bays mend 40% slower.'],
   ['Overcharge', 'Generators and fuel plants make 50% more power.', 'They explode far bigger when they fall.'],
@@ -22,12 +22,12 @@ const PERK = [
   ['Hop mines', 'Every mine goes off three times.', 'Each blast is 25% weaker.'],
   ['Second chance', 'When the command post falls, it gets back up once at half health, and a blast clears the ground around it.', 'Works once.'],
   ['Burning strikes', 'Every strike leaves the ground burning for 9 seconds.', 'Strikes take 20% longer to come back.'],
-  ['Backs to the wall', 'All guns fire 60% faster while the command post is under half health.', 'The command post has 25% less health.'],
-  ['Spare current', 'Every 10 power left over makes all guns fire 10% faster, up to 40%.', 'When power runs short, powered guns stop.'],
+  ['Backs to the wall', 'All guns fire 60% faster while the command post is under 70% health.', 'The command post has 15% less health.'],
+  ['Spare current', 'Every 10 power left over makes all guns fire 10% faster, up to 30%.', 'When power runs short, powered guns stop.'],
   ['Rigged to blow', 'Everything you lose explodes among the horde.', 'Selling pays nothing back.'],
   ['Shatter', 'Cold bodies burst into ice when they die and cut those around them.', 'Until then they take 15% less damage.'],
-  ['Wildfire', 'Burning bodies set their neighbours alight.', 'They run 25% faster while they burn.'],
-  ['Big game', 'Guns, traps and strikes hit brutes, armoured dead and bosses 80% harder.', 'They hit everything else 8% weaker.'],
+  ['Wildfire', 'Burning bodies set their neighbours alight.', 'They run 12% faster while they burn.'],
+  ['Big game', 'Guns, traps and strikes hit brutes, armoured dead and bosses 60% harder.', 'They hit everything else 10% weaker.'],
 ];
 const UPI = [
   '<path d="M8 21V9c0-3 2-5 4-6 2 1 4 3 4 6v12zM8 16h8M8 19h8"/>', '<path d="M5 7h3v10H5zM10.500 7h3v10h-3zM16 7h3v10h-3zM3 20.500h18M3 4h13M13 1.500L16 4l-3 2.500"/>', '<path d="M12 19a7 7 0 100-14 7 7 0 000 14zM12 2v6M12 16v6M2 12h6M16 12h6"/>', '<path d="M4 5h16v14H4zM4 12h16M12 5v7M8 12v7M16 12v7"/>', '<path d="M2 7h11v9H2zM13 10h4.500L21 13v3h-8M6 19.500a2 2 0 100-4 2 2 0 000 4zM17 19.500a2 2 0 100-4 2 2 0 000 4z"/>', '<path d="M8 10a4 4 0 118 0M5 10a7 7 0 1114 0M12 10v5M9 21v-4a3 3 0 016 0v4z"/>',
@@ -58,6 +58,8 @@ const UPI = [
   '<path d="M6.500 21C4.300 21 3 19.600 3 17.800c0-2.100 2-3 2.300-5.800 2.700 1.300 4.700 3.200 4.700 5.800 0 1.800-1.300 3.200-3.500 3.200zM17.500 21c-2.200 0-3.500-1.400-3.500-3.200 0-2.100 2-3 2.300-5.800 2.700 1.300 4.700 3.200 4.700 5.800 0 1.800-1.300 3.200-3.500 3.200zM6.500 8c2.500-3.500 7-4.500 10.500-1.500M17.500 2.500v4.300h-4"/>',
   '<circle cx="12" cy="12" r="7.500"/><path d="M12 1.500V6M12 18v4.500M1.500 12H6M18 12h4.500M9 10l1.800 1.200M15 10l-1.800 1.200M9.500 15c1.500-1 3.500-1 5 0"/>',
 ];
+// Perks whose strength moves: what they give at this moment, for the list of kept ones.
+const PERKNOW = { 26: () => S[20] < .7 ? 'working' : 'waiting', 27: () => S[5] > S[4] ? 'power is short' : `${Math.min(30, Math.floor(S[4] - S[5]))}% faster` };
 const perkMax = p => p < 6 ? 3 : p === 11 || p === 18 ? 2 : 1, owns = p => S[90 + p] || 0;
 
 // ── What the kept perks change in the numbers the panels show ───────────────
@@ -68,7 +70,7 @@ function perkKinds() {
   KIND.forEach((k, i) => { const w = kindWas[i], gun = i === 10 || i > 11 && i < 16 || i === 18 || i === 19;
     k.crew = i === 0 ? w.crew - owns(18) * 4 : gun && w.crew < -1 && owns(20) ? w.crew + 1 : w.crew;
     k.power = (i === 14 && owns(7)) || (i === 11 && owns(17)) ? w.power * 2 : (i === 6 || i === 7) && owns(14) ? w.power * 1.5 : w.power;
-    k.range = i === 0 ? owns(18) ? 40 : 0 : i === 12 && owns(6) ? w.range * .85 : w.range; });
+    k.range = i === 0 ? owns(18) ? 40 : 0 : i === 12 && owns(6) ? w.range * .9 : w.range; });
   BLURB[11] = `${owns(17) ? 'Sets fire to whoever it shines on within 24 m. ' : ''}${owns(22) ? lampWas.replace('30%', '60%') : lampWas}`; BLURB[0] = owns(18) ? `${postWas} It has a gun on the roof.` : postWas;
 }
 
@@ -85,7 +87,7 @@ function drawLab() {
   $('#lab').classList.toggle('offer', !labKept); $('#lab h2').textContent = on ? 'Pick an upgrade' : 'Upgrades'; $('#labX').textContent = on ? 'Later' : 'Done';
   $('#labTabs').hidden = !on; $('#labTabs').innerHTML = `<button data-l="0" class="${labKept ? '' : 'on'}">On offer</button><button data-l="1" class="${labKept ? 'on' : ''}">Kept ${kept.length}</button>`;
   $('#labFoot').textContent = labKept ? on ? '' : S[16] ? 'You pick one more every 90 seconds.' : 'You pick one more at every dawn.' : more ? `${more} more ${more === 1 ? 'pick' : 'picks'} after this one.` : 'Keep one. It lasts until this run ends.';
-  $('#ups').innerHTML = labKept ? kept.map(p => { const [n, w, c] = PERK[p], spent = p === 24 && owns(p) > 1; return `<button class="kept${spent ? ' spent' : ''}">${svg(UPI[p])}<span><b>${n}${perkPips(p, owns(p))}</b><em>${spent ? 'Used. It will not get up again.' : w}</em>${c && !spent ? `<em class="catch">${c}</em>` : ''}</span></button>`; }).join('') || '<p class="none">Nothing kept yet.</p>'
+  $('#ups').innerHTML = labKept ? kept.map(p => { const [n, w, c] = PERK[p], spent = p === 24 && owns(p) > 1; return `<button class="kept${spent ? ' spent' : ''}">${svg(UPI[p])}<span><b>${n}${perkPips(p, owns(p))}</b><em>${spent ? 'Used. It will not get up again.' : w}${PERKNOW[p] ? ` <strong>Now: ${PERKNOW[p]()}.</strong>` : ''}</em>${c && !spent ? `<em class="catch">${c}</em>` : ''}</span></button>`; }).join('') || '<p class="none">Nothing kept yet.</p>'
     : [0, 1, 2].map(i => { const p = S[75 + i], [n, w, c] = PERK[p], have = owns(p); return `<button data-u="${i}" class="pickme" aria-label="${n}. ${w} ${c ? `Catch: ${c}` : ''}"><span class="art">${svg(UPI[p])}<kbd>${i + 1}</kbd></span><b>${n}</b><em>${w}</em>${perkMax(p) > 1 ? `<small>${perkPips(p, have)}You have ${have || 'none'}</small>` : ''}${c ? `<em class="catch"><strong>Catch</strong>${c}</em>` : ''}</button>`; }).join('');
 }
 $('#labTabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; labKept = b.dataset.l === '1'; Sound.play('tap'); drawLab(); hold($('#ups button') || $('#labX')); };

@@ -43,6 +43,7 @@
 .kept span{display:grid;gap:1px}
 .kept b{display:flex;align-items:center;gap:9px;font-size:calc(18px*var(--k));line-height:1.1}
 .kept em{font-style:normal;font-size:calc(15px*var(--k));line-height:1.2;font-weight:600;color:#c4c7b5}
+.kept strong{font-weight:700;color:var(--good)}
 .kept .catch{color:var(--catch)}
 .kept.spent{opacity:.55}
 #ups .none{margin:6px 0 10px}

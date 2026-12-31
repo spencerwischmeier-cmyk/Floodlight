@@ -173,27 +173,27 @@ pub fn wire_power(s: Sim) -> f32 { if has(s, P_LIVEWIRE) > 0.0 { std.f32.ceil(la
 /// Income by the hour: a day shift earns it all in daylight.
 pub fn shift_pay(s: Sim) -> f32 { if has(s, P_DAYSHIFT) == 0.0 { 1.0 } else if s.night { 0.0 } else { 3.0 } }
 pub fn perk_hp(s: Sim, k: u64) -> f32 {
-    if is_wall(k) { 1.0 - has(s, P_SPIKES) * 0.12 }
-    else if k == HQ { 1.0 - has(s, P_BACKS) * 0.25 }
+    if is_wall(k) { 1.0 - has(s, P_SPIKES) * 0.1 }
+    else if k == HQ { 1.0 - has(s, P_BACKS) * 0.15 }
     else if is_gun(k) { 1.0 - has(s, P_HOTGUNS) * 0.25 }
     else { 1.0 }
 }
 /// How much bigger a night is for a base the dead have heard of.
 pub fn perk_horde(s: Sim) -> f32 { 1.0 + has(s, P_BOUNTY) * 0.1 }
 pub fn perk_wait(s: Sim) -> f32 { (1.0 + has(s, P_CLOCK) * 0.5) * (1.0 + has(s, P_NAPALM) * 0.2) }
-pub fn perk_reach(s: Sim, k: u64) -> f32 { if k == FLAMER && has(s, P_SCORCH) > 0.0 { 0.85 } else { 1.0 } }
+pub fn perk_reach(s: Sim, k: u64) -> f32 { if k == FLAMER && has(s, P_SCORCH) > 0.0 { 0.9 } else { 1.0 } }
 
 /// Fire rate of one gun.
 pub fn gun_pace(s: Sim, b: u64, k: u64) -> f32 {
     let v: f32 = 1.0
     if k == GUN && has(s, P_PIERCE) > 0.0 { v *= 0.88 }
-    if k == CANNON && has(s, P_RAIL) > 0.0 { v *= 0.72 }
+    if k == CANNON && has(s, P_RAIL) > 0.0 { v *= 0.85 }
     if k == MORTAR && has(s, P_TWIN) > 0.0 { v *= 0.85 }
     if has(s, P_WATCH) > 0.0 { v *= 0.9 }
     if has(s, P_HOTGUNS) > 0.0 { v *= 1.0 + 0.8 * std.f32.clamp(1.0 - s.bhp[b] / max_hp(s, k), 0.0, 1.0) }
-    if has(s, P_BACKS) > 0.0 && s.bhp[s.hq] < max_hp(s, HQ) * 0.5 { v *= 1.6 }
+    if has(s, P_BACKS) > 0.0 && s.bhp[s.hq] < max_hp(s, HQ) * 0.7 { v *= 1.6 }
     if has(s, P_SPARE) > 0.0 {
-        if s.power_used <= s.power { v *= 1.0 + std.f32.min(0.4, (s.power - s.power_used) * 0.01) } else if kind(k).power < 0.0 { v = 0.0 }
+        if s.power_used <= s.power { v *= 1.0 + std.f32.min(0.3, (s.power - s.power_used) * 0.01) } else if kind(k).power < 0.0 { v = 0.0 }
     }
     v
 }
@@ -203,7 +203,7 @@ pub fn gun_pace(s: Sim, b: u64, k: u64) -> f32 {
 pub fn perk_hit(s: Sim, i: u64, lit: bool) -> f32 {
     let v: f32 = 1.0
     if s.perk[P_BRIGHT] != 0 { v *= if lit { 1.23 } else { 0.85 } }
-    if s.perk[P_BIGGAME] != 0 { v *= if s.zt[i] == BRUTE || s.zt[i] == ARMORED || is_boss(s.zt[i]) { 1.8 } else { 0.92 } }
+    if s.perk[P_BIGGAME] != 0 { v *= if s.zt[i] == BRUTE || s.zt[i] == ARMORED || is_boss(s.zt[i]) { 1.6 } else { 0.9 } }
     if s.perk[P_SHATTER] != 0 && s.zcold[i] > 0.0 { v *= 0.85 }
     v
 }
@@ -262,7 +262,7 @@ pub fn pierce(mut s: Sim, x: f32, z: f32, c: f32, n: f32, dmg: f32) {
 pub fn scorch(mut s: Sim, x: f32, z: f32, c: f32, n: f32, far: f32, dmg: f32) {
     if has(s, P_SCORCH) == 0.0 || s.gn >= 70 || s.rnd() > 0.045 { return }
     let d = far * (0.55 + s.rnd() * 0.5)
-    zone(mut s, 0, x + c * d + s.jit(), z + n * d + s.jit(), 2.4, 5.0, 14.0 * dmg)
+    zone(mut s, 0, x + c * d + s.jit(), z + n * d + s.jit(), 2.8, 5.0, 22.0 * dmg)
 }
 /// Mortar pit: a second shell with each shot. `wide` is how far either of them strays.
 pub fn mortar_miss(s: Sim) -> f32 { if has(s, P_TWIN) > 0.0 { 6.0 } else { 2.5 } }
@@ -278,7 +278,7 @@ pub fn rail_burst(mut s: Sim, x: f32, z: f32, c: f32, n: f32, far: f32, dmg: f32
     for q: u64 in 1..4 {
         let d = far * (0.2 + q.to_f32() * 0.22 + s.rnd() * 0.08)
         let f = coarse_of(x + c * d, z + n * d)
-        if s.coarse[f] > 0 { shell(mut s, x + c * d, z + n * d, 3.6, 55.0 * dmg, q.to_f32() * 0.07, 0.0) }
+        if s.coarse[f] > 0 { shell(mut s, x + c * d, z + n * d, 3.8, 75.0 * dmg, q.to_f32() * 0.07, 0.0) }
     }
 }
 /// Strikes: jellied fuel after the shells.
@@ -329,7 +329,7 @@ pub fn perk_fall(mut s: Sim, k: u64, x: f32, z: f32) {
         s.dn += 1
     }
     if has(s, P_OVERCHARGE) > 0.0 && (k == GENERATOR || k == FUEL) { shell(mut s, x, z, if k == FUEL { 24.0 } else { 15.0 }, 260.0, 0.25, 1.0) }
-    if has(s, P_RIGGED) > 0.0 && k != HQ && s.sn < 300 { shell(mut s, x, z, if is_wall(k) { 4.0 } else { 9.0 }, if is_wall(k) { 90.0 } else { 320.0 }, 0.15, 0.0) }
+    if has(s, P_RIGGED) > 0.0 && k != HQ && s.sn < 300 { shell(mut s, x, z, if is_wall(k) { 4.0 } else { 9.0 }, if is_wall(k) { 140.0 } else { 320.0 }, 0.15, 0.0) }
 }
 
 /// First thing at dawn, before the page saves: the repair crews put back walls that fell near them.
@@ -419,7 +419,7 @@ fn post_gun(mut s: Sim) {
 pub fn spread_fire(mut s: Sim, i: u64) {
     if s.zburn[i] < 0.5 { return }
     let f = fine_of(s.zx[i] + s.jit(), s.zz[i] + s.jit())
-    let give = s.zburn[i] * 0.6
+    let give = s.zburn[i] * 0.75
     for o in s.start[f].to_u64()..s.start[f + 1].to_u64() {
         let j = s.order[o].to_u64()
         if s.zburn[j] <= 0.0 { s.zburn[j] = give }

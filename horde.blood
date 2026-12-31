@@ -47,7 +47,7 @@ pub fn sort_crowd(mut s: Sim) {
 pub fn move_horde(mut s: Sim) {
     let odd = (s.tick & 1).to_u64()
     let hurry: f32 = if s.night && s.left == 0 && s.zn < 60 { 1.8 } else { 1.0 }
-    let spikes = has(s, P_SPIKES) * 9.0 * DT
+    let spikes = has(s, P_SPIKES) * 15.0 * DT
     for i in 0..s.zn {
         let x = s.zx[i]
         let z = s.zz[i]
