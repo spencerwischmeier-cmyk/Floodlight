@@ -161,6 +161,13 @@ function events() {
     else if (t === 16) { Sound.hush(); glance(-1); S = [...pack(7)[1]]; keep(); hushToasts(); dawnCard(v); if (v >= 1) floatUp('#rSup', `+${fmt(v)}`); } else if (t === 17) finish(true);
   }
 }
+// Which machine guns are firing now, for their sound: a dozen times a second. A gun counts for a moment after its last round, so a slow one does not stutter. The command post is one when it has the gun on its roof.
+let gunT = 0; const firedAt = new Map();
+function gunfire() {
+  if (time - gunT < .08) return; gunT = time; const [n, d] = bd, [rx, rz] = right(), kSize = clamp(70 / cam.d, .4, 1), l = [];
+  for (let i = 0; i < n; i++) { const o = i * 8, k = d[o+2]; if (k !== 10 && k !== 0) continue; const id = d[o+7]; if (d[o+5] > 0) firedAt.set(id, time); else if (!(time - firedAt.get(id) < .25)) continue; const dx = d[o] - cam.x, dz = d[o+1] - cam.z; l.push([id, clamp(1.25 - Math.hypot(dx, dz) / (cam.d * 1.6 + 30), .04, 1) * kSize, (dx * rx + dz * rz) / (cam.d * .55 + 12)]); }
+  Sound.guns(l);
+}
 // Acid and climbers reach past the wall, so the warning says which it is.
 const wallAt = (x, z) => { const [n, d] = bd; for (let i = 0; i < n; i++) if (d[i*8] === x && d[i*8+1] === z) return isWall(d[i*8+2]); return true; };
 let aimDir = [1, 0];
@@ -230,6 +237,7 @@ function loop(now) {
     S = [...pack(7)[1].subarray(0, 122)]; events(); shake *= Math.exp(-dt * 5); const q = cam.d * .011 * shake; look(q * .5 * (Math.sin(time * 47) + Math.sin(time * 71 + 1)) * .5, q * .5 * (Math.sin(time * 53 + 2) + Math.sin(time * 83)) * .5);
     const v = mem(view, 17); v.set(R.cam.pl); v[16] = paused ? 0 : clamp(acc / DT, 0, 1);
     bd = pack(5); bd[1] = bd[1].slice(0, bd[0] * 8); levels = pack(15)[1].slice(0, bd[0]); R.buildings(bd[1], bd[0], levels); let sh = S[18] !== bver; if (S[19] !== pver) { const [n, d] = pack(6); R.props(d, n); pver = S[19]; sh = true; } if (sh) { R.shadows(); bver = S[18]; }
+    if (playing && !paused && !ended) gunfire();
     const [ns, sp] = pack(9); if (ns || time - lastSplat > 9) { const f = time - lastSplat > 9; if (f) lastSplat = time; R.splats(sp, ns, f ? 1 : 0); }
     if (!paused) day = clamp(day + (S[9] ? -dt : dt) / 6.5 * (playing ? Math.min(speed, 2) : 1), 0, 1); let hot = 0; for (let i = 0; i < 8; i++) hot = Math.max(hot, S[59+i]); red += ((playing && !ended ? hot && S[20] < .6 ? .35 + clamp((.6 - S[20]) / .45, 0, 1) * .65 : 0 : 0) - red) * Math.min(1, dt * 2);
     const F = { time, day: day * day * (3 - 2 * day), red: red * (.72 + .28 * Math.sin(time * 4)), at: [cam.x, cam.z], S, dt: paused ? 0 : dt * (playing ? speed : 1), playing }; gather(F); ribbons(F); overlays(F);

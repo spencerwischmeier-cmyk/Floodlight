@@ -408,6 +408,7 @@ fn post_gun(mut s: Sim) {
     if s.btgt[b] == 0 || s.tick % 3 != 0 { return }
     let i = pick_in(mut s, (s.btgt[b] - 1).to_u64())
     if i >= s.zn { return }
+    s.bfire[b] = 0.1
     let l = std.f32.hypot(s.zx[i] - x, s.zz[i] - z) + 0.01
     let c = (s.zx[i] - x) / l
     let n = (s.zz[i] - z) / l

@@ -36,7 +36,7 @@ const Sound = (() => {
     music.start();
   }
   const all = (f, ...a) => { for (const p of [sfx, music, radio]) p[f]?.(...a); };
-  return { start, vol, play: sfx.play, say: radio.say,
+  return { start, vol, play: sfx.play, guns: sfx.guns, say: radio.say,
     on(t, v, at) { all('on', t, v, at); },       // an event from the simulation
     mood(m) { all('mood', m); },                 // how things stand, about six times a second
     scene(n) { all('scene', n); }, // title, intro, resume, siege, won, lost
