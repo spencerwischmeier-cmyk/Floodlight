@@ -42,6 +42,7 @@ The whole simulation is written in [Blood](https://github.com/anomalyco/blood) a
 | `web/render.js` | WebGL2 renderer: camera, shared lighting, frame order |
 | `web/world.js`, `web/scenery.js` | Buildings, walls and damage; ruins, trees, camp clutter and wreckage |
 | `web/horde.js`, `web/crew.js` | The animated dead; the survivors at their posts |
+| `web/hud.js`, `web/menus.js`, `web/css/` | The panels in the fight; title, settings, upgrades, debriefs and help |
 | `web/fx.js`, `web/weather.js` | Ground, fire, light and the final grade; the weather and light of each day and night |
 | `web/art/`, `web/art-*.js` | Baked models and textures. Made with Higgsfield, packed by `tools/bake_*.py` |
 | `web/sound.js`, `web/sfx.js`, `web/music.js`, `web/radio.js` | Sound engine; battle and ambience; the score that follows the fight; the radio cast |
@@ -56,6 +57,7 @@ blood test                       # the rules
 python3 -m http.server -d web    # then open http://localhost:8000
 node tools/bot.mjs 1,2,3         # bots play whole campaigns, to check balance
 python3 tools/look.py /tmp/look   # pictures of the running game from fixed views
+python3 tools/shots.py /tmp/ui    # pictures of every menu and panel
 ```
 
 Every push to `main` goes live by itself. Editing only files in `web/` needs no build. If you edit a `.blood` file, run `build.sh` and commit `web/sim.js` too.
