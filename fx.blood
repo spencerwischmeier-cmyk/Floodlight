@@ -108,8 +108,8 @@ pub fn run_shells(mut s: Sim) {
 
 pub fn blast(mut s: Sim, x: f32, z: f32, r: f32, dmg: f32, k: f32) {
     // The bosses' own blows, 20 and up, are in boss.blood.
-    if k >= THROWN { return boss_blow(mut s, x, z, r, dmg, k) }
     if k >= ICE { return perk_blast(mut s, x, z, r, dmg, k) }
+    if k >= THROWN { return boss_blow(mut s, x, z, r, dmg, k) }
     let gas = k == 2.0
     if k == 5.0 { zone(mut s, 0, x, z, 3.2, 3.5, 7.0) }
     let x0 = idx(x - r, 1.0, 255.0)

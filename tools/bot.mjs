@@ -3,9 +3,9 @@
 import {open} from './sim.mjs';
 const E=process.env,DIFF=+(E.DIFF??1),POST=+(E.POST||0),OPEN=+(E.OPEN||0),TILL=+(E.TILL||10),GOOD=+(E.GOOD||0),cost=(S,k)=>k<4?S[29+k]:S[69+k],wait=(S,k)=>k<4?S[21+k]:S[65+k];
 // PICK=old|new|none chooses which kind of perk it takes, GIVE=6,11 starts it with perks, OPEN=65280 unlocks the earned ones, TRAPS=1 lays wire and mines.
-const PICK=process.env.PICK||'',GIVE=(process.env.GIVE||'').split(',').filter(Boolean).map(Number),OPEN=+(process.env.OPEN||0),TRAPS=!!process.env.TRAPS;
+const PICK=process.env.PICK||'',GIVE=(process.env.GIVE||'').split(',').filter(Boolean).map(Number),TRAPS=!!process.env.TRAPS;
 const SLOW=+(process.argv[4]||2),NOSTR=process.argv[5]==="x";const seeds=(process.argv[2]||'1,2,3').split(',').map(Number),skill=+(process.argv[3]||1);
-for(const seed of seeds){const g=open(26000);g.e.fl_setup(g.h,DIFF,POST,OPEN),got=[];g.e.fl_setup(g.h,1,0,OPEN);g.e.fl_new(g.h,0,seed);if(GIVE.length){const [n,d]=g.pack(10);for(const p of GIVE)d[24+p]++;const b=g.e.blood_alloc(n*4,16)>>>0;new Float32Array(g.e.memory.buffer,b,n).set(d.subarray(0,n));g.e.fl_load(g.h,b,n)}let rng=seed*7919;const rnd=()=>(rng=(rng*16807)%2147483647)/2147483647;let pk=0,log=[],prevDay=1,minHq=1,rep={},nightT=0,worst=0;
+for(const seed of seeds){const g=open(26000),got=[];g.e.fl_setup(g.h,DIFF,POST,OPEN);g.e.fl_new(g.h,0,seed);if(GIVE.length){const [n,d]=g.pack(10);for(const p of GIVE)d[24+p]++;const b=g.e.blood_alloc(n*4,16)>>>0;new Float32Array(g.e.memory.buffer,b,n).set(d.subarray(0,n));g.e.fl_load(g.h,b,n)}let rng=seed*7919;const rnd=()=>(rng=(rng*16807)%2147483647)/2147483647;let pk=0,log=[],prevDay=1,minHq=1,rep={},nightT=0,worst=0;
 const cnt=k=>{const [n,d]=g.pack(5);let c=0;for(let i=0;i<n;i++)if(d[i*8+2]===k)c++;return c};
 const spot=(k,r0,r1,a=null,w=.5)=>{for(let i=0;i<14;i++){const an=a===null?rnd()*6.283:a+(rnd()-.5)*2*w,r=r0+rnd()*(r1-r0);const c=g.cmd(0,k,128+Math.cos(an)*r,128+Math.sin(an)*r);if(c===0)return 0;if(c!==2&&c!==4)return c}return 9};
 for(let step=0;step<2400*(TILL>10?12:2);step++){const t0=performance.now();g.e.fl_step(g.h,15);worst=Math.max(worst,(performance.now()-t0)/15);const S=g.pack(7)[1];if(S[15]===1)break;minHq=Math.min(minHq,S[20]);pk=Math.max(pk,S[11]);

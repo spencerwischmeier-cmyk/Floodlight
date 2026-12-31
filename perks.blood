@@ -38,8 +38,8 @@ pub const P_WILDFIRE: u64 = 30
 pub const P_BIGGAME: u64 = 31
 
 // Shell kinds of our own, see perk_blast.
-const ICE: f32 = 20.0
-const NAPALM: f32 = 21.0
+const ICE: f32 = 30.0
+const NAPALM: f32 = 31.0
 const MAXFALLEN: u64 = 300
 
 /// How often a perk can be taken.
