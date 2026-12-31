@@ -36,13 +36,33 @@ pub const FLAMER: u64 = 12
 pub const MORTAR: u64 = 13
 pub const TESLA: u64 = 14
 pub const CANNON: u64 = 15
-pub const KINDS: u64 = 16
+// Traps lie on the ground: the horde walks over them, so they live outside the build grid (traps.blood).
+pub const MINE: u64 = 16
+pub const WIRE: u64 = 17
+// Guns that have to be unlocked first.
+pub const CRYO: u64 = 18
+pub const ROCKET: u64 = 19
+pub const KINDS: u64 = 20
+pub const STRIKES: u64 = 6
+pub const PERKS: u64 = 32
+pub const MAXTRAP: u64 = 400
+pub const MAXZONE: u64 = 120
 
 // Horde kinds.
 pub const WALKER: u8 = 0
 pub const RUNNER: u8 = 1
 pub const BRUTE: u8 = 2
 pub const BLOATER: u8 = 3
+pub const SPITTER: u8 = 4
+pub const CLIMBER: u8 = 5
+pub const SCREAMER: u8 = 6
+pub const ARMORED: u8 = 7
+pub const BUTCHER: u8 = 8
+pub const COLOSSUS: u8 = 9
+/// Corpse kind of a loose limb.
+pub const GIB: u8 = 15
+
+pub fn is_boss(t: u8) -> bool { t >= BUTCHER }
 
 /// What one building kind costs and does. `crew` and `power` are positive when provided.
 @derive(Copy)
@@ -73,12 +93,17 @@ pub fn kind(k: u64) -> Kind {
         12 => Kind { size: 2, hp: 900.0, sup: 150.0, scrap: 15.0, crew: -2.0, power: 0.0, range: 14.0 },
         13 => Kind { size: 2, hp: 700.0, sup: 210.0, scrap: 25.0, crew: -3.0, power: 0.0, range: 62.0 },
         14 => Kind { size: 2, hp: 700.0, sup: 260.0, scrap: 45.0, crew: -1.0, power: -6.0, range: 22.0 },
-        _ => Kind { size: 2, hp: 800.0, sup: 340.0, scrap: 70.0, crew: -3.0, power: -4.0, range: 48.0 },
+        15 => Kind { size: 2, hp: 800.0, sup: 340.0, scrap: 70.0, crew: -3.0, power: -4.0, range: 48.0 },
+        16 => Kind { size: 1, hp: 1.0, sup: 22.0, scrap: 2.0, crew: 0.0, power: 0.0, range: 0.0 },
+        17 => Kind { size: 1, hp: 260.0, sup: 7.0, scrap: 1.0, crew: 0.0, power: 0.0, range: 0.0 },
+        18 => Kind { size: 2, hp: 700.0, sup: 190.0, scrap: 30.0, crew: -2.0, power: -3.0, range: 18.0 },
+        _ => Kind { size: 2, hp: 700.0, sup: 420.0, scrap: 95.0, crew: -4.0, power: -2.0, range: 56.0 },
     }
 }
 
 pub fn is_wall(k: u64) -> bool { k == WALL || k == STEEL }
-pub fn is_gun(k: u64) -> bool { k == GUN || k >= FLAMER }
+pub fn is_gun(k: u64) -> bool { k == GUN || (k >= FLAMER && k <= CANNON) || k == CRYO || k == ROCKET }
+pub fn is_trap(k: u64) -> bool { k == MINE || k == WIRE }
 
 pub struct Sim {
     // Horde, structure of arrays.
@@ -91,6 +116,12 @@ pub struct Sim {
     pub zburn: Vec<f32>
     pub zstun: Vec<f32>
     pub zseed: Vec<f32>
+    /// Seconds of fury left from a screamer, of cold (cryo, frost, wire), and of climbing over a wall.
+    pub zrage: Vec<f32>
+    pub zcold: Vec<f32>
+    pub zclimb: Vec<f32>
+    /// Seconds until a special body's next trick.
+    pub zwait: Vec<f32>
     pub zt: Vec<u8>
     pub zatk: Vec<u8>
     // Crowd grids.
@@ -123,9 +154,22 @@ pub struct Sim {
     pub bfire: Vec<f32>
     pub bhurt: Vec<f32>
     pub btgt: Vec<u32>
+    /// Upgrade level of a gun, 0 to 2.
+    pub blv: Vec<u8>
     pub balive: Vec<bool>
     pub bver: u32
     pub hq: u64
+    // Traps: a dense list, kind MINE or WIRE.
+    pub mn: u64
+    pub mx: Vec<f32>
+    pub mz: Vec<f32>
+    pub mk: Vec<u8>
+    pub mhp: Vec<f32>
+    pub mver: u32
+    // Patches of ground that act on whoever stands there: x, z, radius, seconds left, strength. Kinds: 0 fire, 1 frost, 2 acid.
+    pub gn: u64
+    pub ga: Vec<f32>
+    pub gk: Vec<u8>
     // Props: kind 0 rock, 1 tree, 2 wreck, 3 fuel tanker.
     pub pn: u64
     pub pk: Vec<u8>
@@ -186,6 +230,25 @@ pub struct Sim {
     pub sup_rate: f32
     pub scrap_rate: f32
     pub up: Vec<u32>
+    /// How many of each perk is owned, and the three on offer. `offer_open` while a pick is waiting.
+    pub perk: Vec<u32>
+    pub offer: Vec<u32>
+    pub offer_open: bool
+    /// 0 easy, 1 normal, 2 hard, 3 nightmare.
+    pub diff: u32
+    /// Starting post, 0 the plain one.
+    pub post: u32
+    /// What this player has unlocked, one bit each: 0 CRYO, 1 ROCKET, 2 strike 4, 3 strike 5, 8 and up: perks from arsenal.blood.
+    pub open: u32
+    /// The boss on the field: its kind plus 1 (0 for none), health, full health and place.
+    pub boss: u32
+    pub boss_hp: f32
+    pub boss_max: f32
+    pub boss_x: f32
+    pub boss_z: f32
+    /// Boss kind plus 1 planned for the coming night, and which horde kinds it brings, one bit each.
+    pub boss_next: u32
+    pub mix: u32
     pub cool: Vec<f32>
     // Waves.
     pub mode: u32
@@ -217,6 +280,10 @@ pub fn Sim.new(cap: u64) -> Sim {
         zburn: Vec.filled(cap, 0.0)
         zstun: Vec.filled(cap, 0.0)
         zseed: Vec.filled(cap, 0.0)
+        zrage: Vec.filled(cap, 0.0)
+        zcold: Vec.filled(cap, 0.0)
+        zclimb: Vec.filled(cap, 0.0)
+        zwait: Vec.filled(cap, 0.0)
         zt: Vec.filled(cap, 0)
         zatk: Vec.filled(cap, 0)
         cell: Vec.filled(cap, 0)
@@ -246,9 +313,19 @@ pub fn Sim.new(cap: u64) -> Sim {
         bfire: Vec.filled(MAXB, 0.0)
         bhurt: Vec.filled(MAXB, 0.0)
         btgt: Vec.filled(MAXB, 0)
+        blv: Vec.filled(MAXB, 0)
         balive: Vec.filled(MAXB, false)
         bver: 0
         hq: 0
+        mn: 0
+        mx: Vec.filled(MAXTRAP, 0.0)
+        mz: Vec.filled(MAXTRAP, 0.0)
+        mk: Vec.filled(MAXTRAP, 0)
+        mhp: Vec.filled(MAXTRAP, 0.0)
+        mver: 0
+        gn: 0
+        ga: Vec.filled(MAXZONE * 5, 0.0)
+        gk: Vec.filled(MAXZONE, 0)
         pn: 0
         pk: Vec.filled(600, 0)
         px: Vec.filled(600, 0.0)
@@ -301,7 +378,20 @@ pub fn Sim.new(cap: u64) -> Sim {
         sup_rate: 0.0
         scrap_rate: 0.0
         up: Vec.filled(6, 0)
-        cool: Vec.filled(4, 0.0)
+        perk: Vec.filled(PERKS, 0)
+        offer: Vec.filled(3, 0)
+        offer_open: false
+        diff: 1
+        post: 0
+        open: 0
+        boss: 0
+        boss_hp: 0.0
+        boss_max: 1.0
+        boss_x: 0.0
+        boss_z: 0.0
+        boss_next: 0
+        mix: 0
+        cool: Vec.filled(STRIKES, 0.0)
         mode: 0
         day: 1
         night: false

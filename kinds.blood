@@ -1,0 +1,76 @@
+/// What each kind of body is like, and the tricks of the special ones.
+namespace floodlight
+
+pub fn zombie_hp(t: u8) -> f32 {
+    match t { 0 => 30.0, 1 => 18.0, 2 => 460.0, 3 => 75.0, 4 => 60.0, 5 => 34.0, 6 => 70.0, 7 => 210.0, 8 => 9000.0, _ => 42000.0 }
+}
+pub fn zombie_speed(t: u8) -> f32 {
+    match t { 0 => 3.2, 1 => 6.4, 2 => 2.3, 3 => 2.7, 4 => 2.6, 5 => 4.4, 6 => 3.4, 7 => 2.5, 8 => 2.0, _ => 1.5 }
+}
+pub fn zombie_bite(t: u8) -> f32 {
+    match t { 0 => 10.0, 1 => 9.0, 2 => 95.0, 3 => 12.0, 4 => 8.0, 5 => 11.0, 6 => 8.0, 7 => 22.0, 8 => 420.0, _ => 1100.0 }
+}
+/// How far a body keeps others away, m.
+pub fn zombie_girth(t: u8) -> f32 { match t { 2 => 1.5, 8 => 2.4, 9 => 3.4, _ => 0.85 } }
+
+/// Speed now, after fury and cold.
+pub fn pace(s: Sim, i: u64) -> f32 {
+    let v: f32 = if s.zrage[i] > 0.0 { 1.6 } else { 1.0 }
+    if s.zcold[i] > 0.0 { v * (if is_boss(s.zt[i]) { 0.8 } else { 0.45 }) } else { v }
+}
+
+/// Share of a hit that gets through. `heavy` is true for cannon, rockets, blasts and other big blows.
+pub fn soak(s: Sim, i: u64, heavy: bool) -> f32 {
+    if s.zt[i] == ARMORED && !heavy { return 0.22 }
+    1.0
+}
+
+/// Runs once a tick for every body of kind SPITTER to ARMORED, before it moves. Returns true when it stands still this tick.
+pub fn special(mut s: Sim, i: u64) -> bool {
+    if s.zwait[i] > 0.0 { s.zwait[i] -= DT }
+    false
+}
+
+/// A body of kind CLIMBER pushes into building `b` (always a wall here). Returns true when it goes over instead of chewing.
+pub fn climb(mut s: Sim, i: u64, b: u64) -> bool { false }
+
+/// Kinds a night brings, as bits: used for the roll and for the warning by day.
+pub fn mix_of(s: Sim) -> u32 {
+    let d = if s.mode == 1 { 7 } else { s.day }
+    let m: u32 = 1
+    if d >= 2 { m |= 2 }
+    if d >= 4 { m |= 4 }
+    if d >= 3 { m |= 8 }
+    if d >= 4 { m |= 16 }
+    if d >= 5 { m |= 32 }
+    if d >= 6 { m |= 64 }
+    if d >= 7 { m |= 128 }
+    m
+}
+
+pub fn roll_kind(mut s: Sim) -> u8 {
+    let r = s.rnd()
+    let d: f32 = if s.mode == 1 { 7.0 } else { s.day.to_f32() }
+    let m = s.mix
+    let brute: f32 = if m & 4 == 0 { 0.0 } else { std.f32.min(0.022, 0.0035 * (d - 3.0)) }
+    let bloat: f32 = if m & 8 == 0 { 0.0 } else { 0.022 }
+    let spit: f32 = if m & 16 == 0 { 0.0 } else { 0.012 }
+    let climber: f32 = if m & 32 == 0 { 0.0 } else { 0.02 }
+    let scream: f32 = if m & 64 == 0 { 0.0 } else { 0.004 }
+    let armor: f32 = if m & 128 == 0 { 0.0 } else { 0.02 }
+    let run: f32 = if m & 2 == 0 { 0.0 } else { std.f32.min(0.24, 0.06 * (d - 1.0)) }
+    let a = brute
+    if r < a { return BRUTE }
+    a += bloat
+    if r < a { return BLOATER }
+    a += spit
+    if r < a { return SPITTER }
+    a += climber
+    if r < a { return CLIMBER }
+    a += scream
+    if r < a { return SCREAMER }
+    a += armor
+    if r < a { return ARMORED }
+    a += run
+    if r < a { RUNNER } else { WALKER }
+}

@@ -1,8 +1,8 @@
 // The page around the Blood module: rules, input, camera and the frame loop. hud.js and menus.js share its names; start.js sets it going.
 const $ = q => document.querySelector(q), $$ = q => [...document.querySelectorAll(q)];
-const DT = 1 / 30, NAMES = ['Command post','Tents','Cabins','Depot','Scrapyard','Repair bay','Generator','Fuel plant','Container wall','Steel wall','Gun nest','Floodlight','Flamethrower','Mortar pit','Tesla coil','Rail cannon'];
-const BLURB = ['Lose this and it is over.','Room for 6 crew.','Room for 18 crew.','Brings in supplies.','Brings in scrap.','Mends everything within 26 m, even at night.','Makes 8 power. Burns when it falls.','Makes 32 power. Explodes when it falls.','Drag to lay a line.','Drag to lay a line, or over container walls to upgrade them.','Fast, cheap, reliable.','Anything in its light takes 30% more damage.','Short cone of fire. Keep it on the wall.','Long range splash. Cannot hit close up.','Chains through packed crowds and stuns them.','Punches a line through everything.'];
-const TABS = [['Homes',[1,2]],['Works',[3,4,5]],['Power',[6,7]],['Walls',[8,9,11]],['Guns',[10,12,13,14,15]]];
+const DT = 1 / 30, NAMES = ['Command post','Tents','Cabins','Depot','Scrapyard','Repair bay','Generator','Fuel plant','Container wall','Steel wall','Gun nest','Floodlight','Flamethrower','Mortar pit','Tesla coil','Rail cannon','Mine','Razor wire','Cryo sprayer','Rocket battery'];
+const BLURB = ['Lose this and it is over.','Room for 6 crew.','Room for 18 crew.','Brings in supplies.','Brings in scrap.','Mends everything within 26 m, even at night.','Makes 8 power. Burns when it falls.','Makes 32 power. Explodes when it falls.','Drag to lay a line.','Drag to lay a line, or over container walls to upgrade them.','Fast, cheap, reliable.','Anything in its light takes 30% more damage.','Short cone of fire. Keep it on the wall.','Long range splash. Cannot hit close up.','Chains through packed crowds and stuns them.','Punches a line through everything.','Blows up under the first foot that lands on it.','Slows and cuts whoever walks through it.','Freezes a crowd so that everything else can finish it.','Salvos of rockets into the thick of them.'];
+const TABS = [['Homes',[1,2]],['Works',[3,4,5]],['Power',[6,7]],['Walls',[8,9,11,16,17]],['Guns',[10,12,13,14,15]]];
 const STRIKES = [['Mortar',6.5+4.5,'<path d="M12 3c3 3 4 6 4 9v4H8v-4c0-3 1-6 4-9zM8 16l-3 4h14l-3-4"/>'],['Cluster',16,'<circle cx="7" cy="8" r="2.6"/><circle cx="16" cy="7" r="2.6"/><circle cx="12" cy="13" r="2.6"/><circle cx="6" cy="18" r="2.6"/><circle cx="18" cy="17" r="2.6"/>'],['Airstrike',9,'<path d="M12 2l2 8 8 5v2l-8-2-1 5 3 2H8l3-2-1-5-8 2v-2l8-5z"/>'],['Hellfire',25,'<path d="M20 4c-6 0-11 4-13 9l4 4c5-2 9-7 9-13zM7 13l-4 1 3-5 4-1M11 17l-1 4 5-3 1-4M5 19l-2 2"/>']];
 const UPS = [['Heavy rounds','Turrets hit 20% harder'],['Faster feeds','Turrets fire 12% faster'],['Long sights','Turrets reach 10% farther'],['Armour plate','Walls get 40% tougher'],['Supply lines','30% more supplies and scrap'],['Direct line','Strikes hit harder, ready sooner']];
 const SIDES = ['East','South-east','South','South-west','West','North-west','North','North-east'];
@@ -11,12 +11,14 @@ const fmt = n => Math.floor(n).toLocaleString('en-US'), clock = s => `${Math.flo
 const store = { get(k) { try { return JSON.parse(localStorage.getItem('floodlight-' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('floodlight-' + k, JSON.stringify(v)); } catch {} } };
 
 // ── The Blood module ────────────────────────────────────────────────────────
-const CAP = matchMedia('(pointer:coarse)').matches ? 26000 : 40000, SIZE = [CAP * 6, 30000, 42000, 4000, 600, 11200, 3600, 80, 1024, 6000, 12000, 2800, 112, 4096];
+const CAP = matchMedia('(pointer:coarse)').matches ? 26000 : 40000, SIZE = [CAP * 6, 30000, 42000, 4000, 600, 11200, 3600, 160, 1024, 6000, 14000, 2800, 200, 4096, 1600, 1400, 600];
 let X, H, ptr, view;
 const fail = t => { if ($('#fail').hidden) { $('#fail').hidden = false; $('#fail p').textContent = t; } throw new Error(t); };
 let mod; try { mod = new WebAssembly.Module(Uint8Array.from(atob(SIM_WASM), c => c.charCodeAt(0))); } catch (e) { fail('This browser blocked WebAssembly, which runs the simulation. Try a current Safari or Chrome.'); }
 function boot() { X = new WebAssembly.Instance(mod, {}).exports; X.__wasm_call_ctors?.(); H = X.fl_open(CAP); view = X.blood_alloc(68, 16) >>> 0; ptr = SIZE.map(n => X.blood_alloc(n * 4, 16) >>> 0); }
 const mem = (p, n) => new Float32Array(X.memory.buffer, p, n);
+// Hooks for the parts in their own files (boss.js, perks.js, unlocks.js, arms.js): begin() for a new or loaded game, event(t,x,z,v) in play, hud() ten times a second in play, over(F) for rings and ghosts each frame.
+const MORE = { begin: [], event: [], hud: [], over: [] }, tell = (w, ...a) => { for (const f of MORE[w]) f(...a); };
 const pack = w => { const n = X.fl_pack(H, w, view, 17, ptr[w], SIZE[w]); return [n, mem(ptr[w], SIZE[w])]; };
 const cmd = (op, k = 0, x = 0, z = 0, dx = 0, dz = 0) => X.fl_cmd(H, op, k, x, z, dx, dz);
 boot();
@@ -48,6 +50,8 @@ const lift = () => { if (!cine) return 0; const u = cine.t / 3.4; return Math.si
 const pitch = () => (playing ? .74 + clamp((cam.d - 24) / 140, 0, 1) * .34 : vw < vh ? .60 : .47) - lift() * .20;
 
 function begin(mode, data) {
+  // What the player chose and has unlocked goes in before the game is made; the title's siege is always the plain one.
+  const g = playing || starting ? game : {}; X.fl_setup(H, g.diff ?? 1, g.post ?? 0, g.open ?? 0); if (!data) tellOpen(g.open ?? 0);
   try { if (data) { const p = X.blood_alloc(data.length * 4, 16) >>> 0; mem(p, data.length).set(data); const r = X.fl_load(H, p, data.length); X.blood_free(p, data.length * 4); if (r) { store.set('save', null); saved = null; return title('That save could not be read, so it was cleared.'); } } else X.fl_new(H, mode, (Math.random() * 2 ** 31) | 0); } catch (e) { return crash(e); }
   R.splats(null, 0, -1); R.reset(); bver = pver = -1; S = [...pack(7)[1]]; day = S[9] || S[16] ? 0 : 1; cine = null; trails.length = 0; acc = 0; ended = false; jet = null; red = 0; choose(-1); aimAt(-1); info(null); layHud();
 }
@@ -56,8 +60,10 @@ function title(msg) {
   drawTitle(msg);
   window.dispatchEvent(new Event('floodlight:title')); focusFirst('#menu'); if (msg) toast(msg, true);
 }
-function play(mode, data) { Sound.start(); begin(mode, data); playing = true; paused = false; setSpeed(1); $('#title').hidden = true; $('#hud').hidden = false; $('#pause').hidden = true; cam.x = 128; cam.z = 128; cam.d = mode === 1 ? 96 : 66; cam.yaw = 0; if (mode === 1) { const a = S[52]; cam.d = 84; cam.x = 128 + Math.cos(a) * 60; cam.z = 128 + Math.sin(a) * 60; cam.yaw = Math.atan2(-Math.cos(a), -Math.sin(a)); }
-  newRun(mode, !!data); Sound.dim(false); Sound.scene(mode === 1 ? 'siege' : data ? 'resume' : 'intro');
+// The next run's settings: difficulty 0-3, starting post, unlock bits. menus.js fills them in.
+let starting = false; const game = { diff: 1, post: 0, open: 0 }, tellOpen = bits => { TABS[4][1] = [10,12,13,14,15, ...(bits & 1 ? [18] : []), ...(bits & 2 ? [19] : [])]; };
+function play(mode, data) { Sound.start(); starting = true; begin(mode, data); starting = false; tellOpen(S[87]); playing = true; paused = false; setSpeed(1); $('#title').hidden = true; $('#hud').hidden = false; $('#pause').hidden = true; cam.x = 128; cam.z = 128; cam.d = mode === 1 ? 96 : 66; cam.yaw = 0; if (mode === 1) { const a = S[52]; cam.d = 84; cam.x = 128 + Math.cos(a) * 60; cam.z = 128 + Math.sin(a) * 60; cam.yaw = Math.atan2(-Math.cos(a), -Math.sin(a)); }
+  newRun(mode, !!data); tell('begin', mode, !!data); Sound.dim(false); Sound.scene(mode === 1 ? 'siege' : data ? 'resume' : 'intro');
   if (mode === 0 && !data) { const a = S[52]; toast(`First attack from the ${SIDES[side(a)].toLowerCase()}. Put guns on that side.`, false, 6); } }
 const side = a => Math.floor((((a / 6.28318 + 1.0625) % 1) + 1) % 1 * 8) % 8;
 function crash(e) { console.error(e); boot(); title('The simulation stopped unexpectedly. Your last dawn save is safe.'); }
@@ -143,7 +149,7 @@ function events() {
   const [n, d] = pack(8), [rx, rz] = right(), kSize = clamp(70 / cam.d, .4, 1);
   for (let i = 0; i < n; i++) {
     const [t, x, z, v] = d.slice(i * 4, i * 4 + 4), dx = x - cam.x, dz = z - cam.z, far = Math.hypot(dx, dz), vol = playing ? clamp(1.25 - far / (cam.d * 1.6 + 30), .04, 1) * kSize : 0, pan = (dx * rx + dz * rz) / (cam.d * .55 + 12); if (t === 16) S = [...pack(7)[1]]; Sound.on(t, v, { vol, pan, S, playing }); R.event(t, x, z, v);
-    if (playing) story(t, v, x, z);
+    if (playing) { story(t, v, x, z); tell('event', t, x, z, v); }
     if (t === 5) { if (playing && opts.shake) shake = Math.min(1.6, shake + v * .035 * clamp(1.2 - far / 90, 0, 1)); }
     else if (!playing) { if (t === 9) setTimeout(() => !playing && begin(1), 4000); }
     else if (t === 3) { if (!S[16] && !(time - attackAt[v] < 25) && $('#card').hidden) toast(`${SIDES[v]} wall under attack`, true); attackAt[v] = time; }
@@ -216,15 +222,15 @@ function loop(now) {
     // Title: along the inside of the wall at head height of the towers, looking out at what is coming.
     if (!playing) { const a = 2.2 + time * .022, up = vw < vh; cam.d = (up ? 66 : 47) + Math.sin(time * .11) * 5; cam.yaw = Math.atan2(-Math.cos(a), -Math.sin(a)) + (up ? 0 : .42) + Math.sin(time * .07) * .12; const r = up ? 60 : 63, s = up ? 0 : -9; cam.x = 128 + Math.cos(a) * r + Math.cos(cam.yaw) * s; cam.z = 128 + Math.sin(a) * r - Math.sin(cam.yaw) * s; }
     if (!paused) { acc += dt * (playing ? speed : 1); let n = Math.min(speed > 1 ? 5 : 3, Math.floor(acc / DT)); acc = Math.min(acc - n * DT, DT); if (n) X.fl_step(H, n); }
-    S = [...pack(7)[1].subarray(0, 67)]; events(); shake *= Math.exp(-dt * 5); const q = cam.d * .011 * shake; look(q * .5 * (Math.sin(time * 47) + Math.sin(time * 71 + 1)) * .5, q * .5 * (Math.sin(time * 53 + 2) + Math.sin(time * 83)) * .5);
+    S = [...pack(7)[1].subarray(0, 122)]; events(); shake *= Math.exp(-dt * 5); const q = cam.d * .011 * shake; look(q * .5 * (Math.sin(time * 47) + Math.sin(time * 71 + 1)) * .5, q * .5 * (Math.sin(time * 53 + 2) + Math.sin(time * 83)) * .5);
     const v = mem(view, 17); v.set(R.cam.pl); v[16] = paused ? 0 : clamp(acc / DT, 0, 1);
     bd = pack(5); bd[1] = bd[1].slice(0, bd[0] * 8); R.buildings(bd[1], bd[0]); let sh = S[18] !== bver; if (S[19] !== pver) { const [n, d] = pack(6); R.props(d, n); pver = S[19]; sh = true; } if (sh) { R.shadows(); bver = S[18]; }
     const [ns, sp] = pack(9); if (ns || time - lastSplat > 9) { const f = time - lastSplat > 9; if (f) lastSplat = time; R.splats(sp, ns, f ? 1 : 0); }
     if (!paused) day = clamp(day + (S[9] ? -dt : dt) / 6.5 * (playing ? Math.min(speed, 2) : 1), 0, 1); let hot = 0; for (let i = 0; i < 8; i++) hot = Math.max(hot, S[59+i]); red += ((playing && !ended ? hot && S[20] < .6 ? .35 + clamp((.6 - S[20]) / .45, 0, 1) * .65 : 0 : 0) - red) * Math.min(1, dt * 2);
     const F = { time, day: day * day * (3 - 2 * day), red: red * (.72 + .28 * Math.sin(time * 4)), at: [cam.x, cam.z], S, dt: paused ? 0 : dt * (playing ? speed : 1), playing }; gather(F); ribbons(F); overlays(F);
     if (jet) { jet.t += dt; const u = (jet.t - 1.9) * 95; F.jet = [jet.x + jet.dx * u, 26, jet.z + jet.dz * u, Math.atan2(jet.dz, jet.dx)]; if (jet.t > 4.4) jet = null; }
-    [F.nZ, F.horde] = pack(0); [F.nC, F.corpses] = pack(1); [F.nQ, F.puffs] = pack(2); R.frame(F);
-    if (playing) { if (frames % 6 === 0) hud(); if (time - mapT > .2) { drawMap(); mapT = time; } drawMarks(); if (frames % 10 === 0 && !paused) { let hits = 0, steel = 0; for (let i = 0; i < bd[0]; i++) { const o = i * 8; if (bd[1][o+6] > 0 && Math.hypot(bd[1][o] - cam.x, bd[1][o+1] - cam.z) < cam.d * .7) { hits++; if (bd[1][o+2] === 9) steel++; } } if (!ended) Sound.mood({ steel: hits ? steel / hits : 0, wall: clamp(hits / 9, 0, 1) * clamp(75 / cam.d, .35, 1), crowd: clamp(Math.sqrt(F.nZ / 2600), 0, 1) * clamp(80 / cam.d, .4, 1), near: F.nZ, brutes: S[8] > 3, night: !!S[9], zoom: cam.d, S }); } }
+    [F.nZ, F.horde] = pack(0); [F.nC, F.corpses] = pack(1); [F.nQ, F.puffs] = pack(2); [F.nTraps, F.traps] = pack(14); [F.nLevels, F.levels] = pack(15); [F.nZones, F.zones] = pack(16); if (playing) tell('over', F); R.frame(F);
+    if (playing) { if (frames % 6 === 0) { hud(); tell('hud'); } if (time - mapT > .2) { drawMap(); mapT = time; } drawMarks(); if (frames % 10 === 0 && !paused) { let hits = 0, steel = 0; for (let i = 0; i < bd[0]; i++) { const o = i * 8; if (bd[1][o+6] > 0 && Math.hypot(bd[1][o] - cam.x, bd[1][o+1] - cam.z) < cam.d * .7) { hits++; if (bd[1][o+2] === 9) steel++; } } if (!ended) Sound.mood({ steel: hits ? steel / hits : 0, wall: clamp(hits / 9, 0, 1) * clamp(75 / cam.d, .35, 1), crowd: clamp(Math.sqrt(F.nZ / 2600), 0, 1) * clamp(80 / cam.d, .4, 1), near: F.nZ, brutes: S[8] > 3, night: !!S[9], zoom: cam.d, S }); } }
     // Trade resolution for frame rate when the phone cannot keep up.
     // First the horde gets plainer models, then the world fewer pixels. A cut in pixels that does not speed things up is taken back: then something else holds the frame rate, such as a phone's power saving.
     frames++; if (raw < .2 && scale >= least() - .01) { slow += (raw - slow) * .04; if (frames % 90 === 0 && !document.hidden) {

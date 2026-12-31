@@ -1,0 +1,10 @@
+/// What a player unlocks between runs: two guns, two strikes and other starting posts.
+namespace floodlight
+
+/// Bits of `s.open`.
+pub fn unlocked(s: Sim, bit: u32) -> bool { (s.open >> bit) & 1 == 1 }
+pub fn kind_open(s: Sim, k: u64) -> bool { if k == CRYO { unlocked(s, 0) } else if k == ROCKET { unlocked(s, 1) } else { true } }
+pub fn strike_open(s: Sim, k: u64) -> bool { if k == 4 { unlocked(s, 2) } else if k == 5 { unlocked(s, 3) } else { true } }
+
+/// Changes the campaign's opening base and purse for the chosen starting post. Runs after the plain base is up.
+pub fn open_post(mut s: Sim) { }

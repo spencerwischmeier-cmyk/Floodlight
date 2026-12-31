@@ -18,7 +18,8 @@ if(step%SLOW===0&&skill>0){let c;const crewFree=S[2]-S[3],pw=S[4]-S[5];
   if(S[1]>40+S[8]*5){for(let q=0;q<4;q++){const an=a+(rnd()-.5);const rr=28/Math.max(Math.abs(Math.cos(an)),Math.abs(Math.sin(an)),(Math.abs(Math.cos(an))+Math.abs(Math.sin(an)))*.7071);g.cmd(0,9,128+Math.cos(an)*rr,128+Math.sin(an)*rr)}}
   for(let q=0;q<2;q++){const an=a+(rnd()-.5)*1.2;const rr=28/Math.max(Math.abs(Math.cos(an)),Math.abs(Math.sin(an)),(Math.abs(Math.cos(an))+Math.abs(Math.sin(an)))*.7071);g.cmd(0,8,128+Math.cos(an)*rr,128+Math.sin(an)*rr)}
  }
- if(rnd()<.05*skill&&S[8]>2)g.cmd(3,(rnd()*6)|0)}
+ }
+if(S[78])g.cmd(8,(rnd()*3)|0);
 if(S[9]&&skill>0&&S[11]>80){const m=g.pack(13)[1];let b=0,bi=0;for(let i=0;i<4096;i++)if(m[i]>b){b=m[i];bi=i}const x=(bi%64)*4+2,z=(bi/64|0)*4+2;if(b>5&&S[0]>150&&step%(SLOW*4)===0&&!NOSTR)for(const k of [0,1,2,3])if(S[21+k]<=0&&S[0]>S[29+k]*1.6&&(k<2||S[11]>400*k)){g.cmd(2,k,x,z,-(z-128),x-128);break}}
 }
 const S=g.pack(7)[1];console.log(`seed ${seed}: ${S[15]===1?'LOST on':S[15]===2?'WON':'at'} night ${S[8]} t=${S[17]|0}s kills=${S[14]} | ${log.join(' | ')}`)}

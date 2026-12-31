@@ -1,0 +1,54 @@
+/// Perks: three on offer at every dawn, one to keep.
+namespace floodlight
+
+// 0 to 5 raise the old research levels (s.up), so every formula that reads them keeps working.
+pub const P_ROUNDS: u64 = 0
+pub const P_FEEDS: u64 = 1
+pub const P_SIGHTS: u64 = 2
+pub const P_ARMOUR: u64 = 3
+pub const P_SUPPLY: u64 = 4
+pub const P_DIRECT: u64 = 5
+
+/// How often a perk can be taken; 0 when it does not exist.
+pub fn perk_max(p: u64) -> u32 { if p < 6 { 3 } else { 0 } }
+
+/// Whether a perk may be offered now.
+fn perk_fits(s: Sim, p: u64) -> bool { s.perk[p] < perk_max(p) }
+
+/// Owned copies of a perk, for use in formulas.
+@inline
+pub fn has(s: Sim, p: u64) -> f32 { s.perk[p].to_f32() }
+
+/// Puts three different perks on offer. Called at every dawn, and every 90 s of a siege.
+pub fn offer_perks(mut s: Sim) {
+    let got: u64 = 0
+    let tries: u64 = 0
+    while got < 3 && tries < 400 {
+        tries += 1
+        let p = (s.rnd() * PERKS.to_f32()).to_u64()
+        if p >= PERKS || !perk_fits(s, p) { continue }
+        let twice = false
+        for j in 0..got { if s.offer[j] == p.to_u32() { twice = true } }
+        if twice { continue }
+        s.offer[got] = p.to_u32()
+        got += 1
+    }
+    s.offer_open = got == 3
+    if s.offer_open { s.event(20.0, MID, MID, 0.0) }
+}
+
+/// Keeps perk number `n` (0 to 2) of the offer. 0 ok, 2 nothing on offer.
+pub fn take_perk(mut s: Sim, n: u64) -> i32 {
+    if !s.offer_open || n > 2 { return 2 }
+    let p = s.offer[n].to_u64()
+    s.offer_open = false
+    s.perk[p] += 1
+    if p < 6 {
+        s.up[p] = std.num.min(s.up[p] + 1, 3)
+        // Armour also tops up what already stands.
+        if p == P_ARMOUR { for b in 0..s.bn { if s.balive[b] { s.bhp[b] *= 1.12 } } }
+    }
+    tally(mut s)
+    s.event(14.0, MID, MID, p.to_f32())
+    0
+}

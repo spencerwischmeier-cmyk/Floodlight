@@ -1,0 +1,41 @@
+/// Boss nights: who comes, when, and what they do.
+namespace floodlight
+
+/// Boss kind plus 1 for a night, 0 for none: the Butcher on 5, the Colossus on 10, then one every fifth night.
+pub fn boss_for(day: u32) -> u32 {
+    if day == 0 || day % 5 != 0 { return 0 }
+    if day % 10 == 0 { COLOSSUS.to_u32() + 1 } else { BUTCHER.to_u32() + 1 }
+}
+
+/// Puts the planned boss on the first heading. Called once a night by run_waves, when a third of the horde is out.
+pub fn call_boss(mut s: Sim) {
+    if s.boss_next == 0 || s.boss != 0 { return }
+    let a = s.sides[1]
+    let before = s.zn
+    spawn(mut s, (s.boss_next - 1).to_u8(), MID + std.f32.cos(a) * 112.0, MID + std.f32.sin(a) * 112.0)
+    if s.zn == before { return }
+    s.boss = s.boss_next
+    s.boss_next = 0
+    s.boss_max = s.zhp[before]
+    s.boss_hp = s.boss_max
+    s.event(18.0, s.zx[before], s.zz[before], s.boss.to_f32())
+}
+
+/// Runs once a tick for the boss body, before it moves. Returns true when it stands still this tick.
+pub fn run_boss(mut s: Sim, i: u64) -> bool {
+    s.boss_hp = s.zhp[i]
+    s.boss_x = s.zx[i]
+    s.boss_z = s.zz[i]
+    if s.zwait[i] > 0.0 { s.zwait[i] -= DT }
+    false
+}
+
+/// The boss died at (x, z).
+pub fn boss_falls(mut s: Sim, x: f32, z: f32) {
+    let k = s.boss
+    s.boss = 0
+    s.boss_hp = 0.0
+    s.sup += 400.0
+    s.scrap += 60.0
+    s.event(19.0, x, z, k.to_f32())
+}

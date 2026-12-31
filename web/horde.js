@@ -40,7 +40,9 @@ function Horde(C) {
   const WK = H.walk, AT = H.atk, FL = H.fall, R_ATK = WK * 2, R_FALL = R_ATK + AT * 2, R_DEAD = R_FALL + FL * 2;
   // Bodies: 0 jacket, 1 office, 2 hoodie, 3 brute, 4 bloater, 5 road worker, 6 soldier, 7 woman, 8 firefighter, 9 farmer, 10 doctor, 11 jogger.
   const WALKERS = [0, 1, 5, 6, 7, 8, 9, 10, 11, 0, 1, 6, 9], RUNNERS = [2, 11, 2, 6, 7], SHARE = [.5, .12, .5, .4, .4, .5, 0, 0, .45, .45, .12, 0], fr = x => x - Math.floor(x);
-  const bodyOf = (kind, seed) => kind > 1 ? kind + 1 : kind ? RUNNERS[fr(seed * 57.3) * 5 | 0] : WALKERS[fr(seed * 57.3) * 13 | 0];
+  // Which body each of the special kinds wears: brute, bloater, spitter, climber, screamer, armoured, butcher, colossus.
+  const WEAR = [0, 0, 3, 4, 10, 11, 7, 6, 3, 3];
+  const bodyOf = (kind, seed) => kind > 1 ? WEAR[kind] : kind ? RUNNERS[fr(seed * 57.3) * 5 | 0] : WALKERS[fr(seed * 57.3) * 13 | 0];
   // Shared by the living and the fallen: pack light and fog so that the pixel only reads the atlas.
   const HEAD = `layout(location=0) in vec4 aV; layout(location=4) in vec3 iA; layout(location=5) in vec3 iB; uniform vec4 uKind; uniform vec4 uGait; out vec2 vUV; out vec3 vL, vE, vS; out float vY;
 ${rig.GLSL}
@@ -66,7 +68,7 @@ void shine(vec3 n, vec3 w, float sh, float wet, vec3 l){ // Wet blood catches th
   o = vec4(c, 1.0); }`;
   // uKind: body, loops a second of gait A and B, height. uGait: share of gait B, is far, heavy walker.
   P.horde = prog(`${HEAD}
-void main(){ float look = iB.z, stun = step(16.0, look); look -= stun * 16.0; float fire = step(8.0, look); look -= fire * 8.0; float bite = step(4.0, look); look -= bite * 4.0;
+void main(){ float look = iB.z, cold = step(512.0, look); look -= cold * 512.0; float over = step(256.0, look); look -= over * 256.0; float fury = step(128.0, look); look -= fury * 128.0; float stun = step(64.0, look); look -= stun * 64.0; float fire = step(32.0, look); look -= fire * 32.0; float bite = step(16.0, look); look -= bite * 16.0;
   float seed = iB.y, h = fract(seed * 13.7), h2 = fract(seed * 29.3), h3 = fract(seed * 71.9), h4 = fract(seed * 101.3), h5 = fract(seed * 151.7), brute = step(2.5, uKind.x) * step(uKind.x, 3.5), bloat = step(3.5, uKind.x) * step(uKind.x, 4.5);
   float run = step(0.5, look) * step(look, 1.5), gB = uKind.x > 5.5 ? max(run, step(1.0 - uGait.x, h4)) : step(1.0 - uGait.x, h4), crawl = gB * uGait.z, high = step(0.55, h5) * (1.0 - brute); bite *= 1.0 - crawl;
   float t = uTime * (1.0 - stun) * (0.8 + seed * 0.4), n0 = bite > 0.5 ? ${AT}.0 : ${WK}.0, f = fract(t * (bite > 0.5 ? mix(1.5 + 0.4 * h, 1.0, brute) : gB > 0.5 ? uKind.z : uKind.y) + seed * 40.0) * n0, a = min(floor(f), n0 - 1.0), b = a + 1.0 < n0 ? a + 1.0 : 0.0; f -= a;
@@ -105,7 +107,7 @@ void main(){ float h = fract(iB.x * 3.17 + iA.x * 0.37), h2 = fract(iB.x * 9.7);
   vUV = vec2(0.5, 0.9985) + vec2(aP.x * 0.2 + h - 0.5, aP.z * 0.001); vS = vec3(0); vY = 0.0; vec3 f = fog(vec3(0), w); float k = fog(vec3(1), w).g - f.g; vL = lit(vec3(1), n, w, 0.8) * k * vec3(0.60,0.42,0.38); vE = f; gl_Position = uVP * vec4(w, 1.0); }`, FRAG);
   // Soft shadow under each body, stretched away from the moon. For the fallen it slides from the feet to under the body.
   P.blob = prog(`layout(location=0) in vec2 aP; layout(location=4) in vec3 iA; layout(location=5) in vec3 iB; layout(location=6) in vec4 iC; out vec2 vP; out float vS; out vec3 vC;
-uniform float uDead; void main(){ float k = mod(iB.z, 4.0), s = k > 1.5 && k < 2.5 ? 2.1 : k > 2.5 ? 1.35 : 1.0; if (uDead > 0.5 && iB.z > 7.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+uniform float uDead; void main(){ float k = mod(iB.z, 16.0), s = k > 1.5 && k < 2.5 ? 2.1 : k > 2.5 && k < 3.5 ? 1.35 : k > 7.5 ? (k > 8.5 ? 5.0 : 3.4) : 1.0; if (uDead > 0.5 && iB.z > 14.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   float fw = step(1.5, iC.z), g = (iC.z - 2.0 * fw); g *= g; vec2 a = vec2(0.7071, -0.7071), q = aP * vec2(0.78, 0.40) * s + vec2(0.42 * s, 0), o = iA.xy;
   if (uDead > 0.5) { vec2 u = vec2(sin(iC.y), cos(iC.y)); o = iA.xz + u * (fw * 1.25 - 0.85) * s * g * (1.0 - iC.w); a = iC.w > 0.5 ? vec2(sin(iB.x), cos(iB.x)) : u; q = aP * mix(vec2(0.5, 0.45), vec2(1.12, 0.68), max(g, iC.w)) * s; }
   vec3 w = vec3(o.x + q.x * a.x - q.y * a.y, 0.05, o.y + q.x * a.y + q.y * a.x); vP = aP; vS = uDead > 0.5 ? 0.70 * exp(-iA.y * 1.5) : 0.78; vC = vec3(0.0); if (uDead > 0.5 && iC.x < 2.0) vC = lit(vec3(0.026,0.0032,0.0024), vec3(0,1,0), w, 1.0) * max(g, iC.w); gl_Position = uVP * vec4(w, 1.0); }`, `in vec2 vP; in float vS; in vec3 vC; out vec4 o; void main(){ float d = max(0.0, 1.0 - dot(vP, vP)), a = vS * d * (1.0 - 0.45 * smoothstep(-0.4, 1.0, vP.x)); o = vec4(vC * a, a); }`); // a pool of blood spreads with it
@@ -137,11 +139,11 @@ uniform float uDead; void main(){ float k = mod(iB.z, 4.0), s = k > 1.5 && k < 2
   const cell = new Int32Array(16384); let next, gridded = false; const cellOf = (x, z) => (z >> 1 & 127) * 128 + (x >> 1 & 127);
   function whoDied(kind, x, z) {
     if (!gridded) { gridded = true; cell.fill(-1); for (let i = 0; i < nPrev; i++) { const c = cellOf(zs[i*6], zs[i*6+1]); next[i] = cell[c]; cell[c] = i; } }
-    let best = -1, bd = 1.7; for (let dz = -2; dz < 3; dz += 2) for (let dx = -2; dx < 3; dx += 2) for (let i = cell[cellOf(x + dx, z + dz)]; i >= 0; i = next[i]) { const l = zs[i*6+5]; if (l < 0 || (l & 3) !== kind) continue; const d = (zs[i*6] - x) ** 2 + (zs[i*6+1] - z) ** 2; if (d < bd) { bd = d; best = i; } } return best; }
+    let best = -1, bd = 1.7; for (let dz = -2; dz < 3; dz += 2) for (let dx = -2; dx < 3; dx += 2) for (let i = cell[cellOf(x + dx, z + dz)]; i >= 0; i = next[i]) { const l = zs[i*6+5]; if (l < 0 || (l & 15) !== kind) continue; const d = (zs[i*6] - x) ** 2 + (zs[i*6+1] - z) ** 2; if (d < bd) { bd = d; best = i; } } return best; }
   const SEE = C.lite ? 3600 : 8100; // far away nobody can tell who fell
   function meet(m, c, o) { // First sight of a corpse: take over the body, the heading and the way it falls.
     const x = c[o], y = c[o+1], z = c[o+2], yaw = c[o+3], rot = c[o+4], kind = c[o+5], quarter = Math.abs(Math.cos(rot)), old = y <= 0 && quarter < .002, ex = x - view.cam.e[0], ez = z - view.cam.e[2], i = old || ex * ex + ez * ez + view.cam.e[1] ** 2 > SEE ? -1 : whoDied(kind, x, z); let seed = fr(Math.abs(yaw) * 917.31), face = Math.atan2(128 - x, 128 - z), bite = false;
-    if (i >= 0) { const p = i * 6; seed = zs[p+4]; bite = (zs[p+5] & 4) > 0; const q = (fr(seed * 13.7) - .5) * .5 + Math.sin(lastTime * .7 + seed * 60) * .12; face = Math.atan2(zs[p+2], zs[p+3]) + q; zs[p+5] = -1; }
+    if (i >= 0) { const p = i * 6; seed = zs[p+4]; bite = (zs[p+5] & 16) > 0; const q = (fr(seed * 13.7) - .5) * .5 + Math.sin(lastTime * .7 + seed * 60) * .12; face = Math.atan2(zs[p+2], zs[p+3]) + q; zs[p+5] = -1; }
     const b = bodyOf(kind, seed), crawl = (b === 1 || b === 10) && fr(seed * 101.3) >= 1 - SHARE[b], along = Math.cos(yaw - face); mSeed[m] = seed; mFace[m] = face; mFw[m] = crawl || along > .3 || (!bite && along > -.97 && fr(seed * 211.7) < .4) ? 1 : 0; mBorn[m] = old ? -99 : clock - Math.min(rot, 2) * .22 - (crawl ? .75 : 0); mThrow[m] = old && fr(seed * 7) < .5 ? -99 : 0; }
   function point(first, st) { const o = first * st * 4; gl.vertexAttribPointer(4, 3, gl.FLOAT, false, st * 4, o); gl.vertexAttribPointer(5, 3, gl.FLOAT, false, st * 4, o + 12); if (st > 6) gl.vertexAttribPointer(6, 4, gl.FLOAT, false, st * 4, o + 24); }
   function bodies(u, inst, st) { gl.uniform1i(u.uAtlas, 5); gl.uniform1i(u.uAnim, 8); gl.bindBuffer(gl.ARRAY_BUFFER, inst);
@@ -150,13 +152,13 @@ uniform float uDead; void main(){ float k = mod(iB.z, 4.0), s = k > 1.5 && k < 2
   function draw(F) {
     const nZ = F.nZ, nC = Math.min(F.nC, 6000), e = view.cam.e, y2 = e[1] * e[1]; clock += F.dt || 0; stats.tris = 0; if (!nZ && !nC) { nPrev = 0; return; } room(Math.max(nZ, nC)); reach(); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, atlas); gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, anim);
     if (nC) { const d = F.corpses; cnt.fill(0); gridded = false; // Before the horde: it still needs last frame's bodies.
-      for (let i = 0, o = 0; i < nC; i++, o += 6) { const k = d[o+5]; if (k > 7.5) { key[i] = NK - 1; cnt[NK-1]++; continue; } let m = find(d[o+3]); if (m < 0) { m = -1 - m; meet(m, d, o); } if (d[o+1] > .62 && !mThrow[m]) mThrow[m] = clock; slot[i] = m; const x = d[o] - e[0], z = d[o+2] - e[2], w = bodyOf(k, mSeed[m]), r = (x * x + z * z + y2) * 5, b = w * 4 + (r < N2[w] ? 0 : r < M2[w] ? 1 : r < T2[w] ? 2 : 3); key[i] = b; cnt[b]++; }
+      for (let i = 0, o = 0; i < nC; i++, o += 6) { const k = d[o+5]; if (k > 14.5) { key[i] = NK - 1; cnt[NK-1]++; continue; } let m = find(d[o+3]); if (m < 0) { m = -1 - m; meet(m, d, o); } if (d[o+1] > .62 && !mThrow[m]) mThrow[m] = clock; slot[i] = m; const x = d[o] - e[0], z = d[o+2] - e[2], w = bodyOf(k, mSeed[m]), r = (x * x + z * z + y2) * 5, b = w * 4 + (r < N2[w] ? 0 : r < M2[w] ? 1 : r < T2[w] ? 2 : 3); key[i] = b; cnt[b]++; }
       starts(); for (let i = 0, o = 0; i < nC; i++, o += 6) { let q = at[key[i]]++ * CS; const g = key[i] === NK - 1, m = slot[i]; for (let j = 0; j < 6; j++) cs[q+j] = d[o+j]; if (g) { cs[q+6] = cs[q+7] = cs[q+8] = 0; cs[q+9] = 1; continue; }
         const t = Math.min(1, (clock - mBorn[m]) / (d[o+5] === 2 ? 1.7 : mFw[m] ? 1.2 : 1.1)); cs[q+6] = mSeed[m]; cs[q+7] = mFace[m]; cs[q+8] = t + mFw[m] * 2; cs[q+9] = mThrow[m] ? Math.min(1, (clock - mThrow[m]) * 7) : 0; }
       back(); up(I.c, cs, nC * CS); let u = common(P.corpse, F); gl.bindVertexArray(vC); bodies(u, I.c, CS);
       if (cnt[NK-1]) { u = common(P.gib, F); gl.uniform1i(u.uAtlas, 5); gl.uniform1f(u.uBias, -.5); gl.bindVertexArray(vG); gl.bindBuffer(gl.ARRAY_BUFFER, I.c); point(at[NK-1], CS); gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, cnt[NK-1]); } }
     if (nZ) { const d = F.horde; cnt.fill(0); let near = 0, half = 0;
-      for (let i = 0, o = 0; i < nZ; i++, o += 6) { const k = d[o+5] & 3, x = d[o] - e[0], z = d[o+1] - e[2], r = x * x + z * z + y2; let s = d[o+4] * 57.3; s -= Math.floor(s); const w = k > 1 ? k + 1 : k ? RUNNERS[s * 5 | 0] : WALKERS[s * 13 | 0], q = r < N2[w] ? 0 : r < M2[w] ? 1 : r < T2[w] ? 2 : 3, b = w * 4 + q; if (q < 1) near++; else if (q < 2) half++; key[i] = b; cnt[b]++; }
+      for (let i = 0, o = 0; i < nZ; i++, o += 6) { const k = d[o+5] & 15, x = d[o] - e[0], z = d[o+1] - e[2], r = x * x + z * z + y2; let s = d[o+4] * 57.3; s -= Math.floor(s); const w = k > 1 ? WEAR[k] : k ? RUNNERS[s * 5 | 0] : WALKERS[s * 13 | 0], q = r < N2[w] ? 0 : r < M2[w] ? 1 : r < T2[w] ? 2 : 3, b = w * 4 + q; if (q < 1) near++; else if (q < 2) half++; key[i] = b; cnt[b]++; }
       group(d, nZ, zs); up(I.z, zs, nZ * 6); stats.near = near; stats.mid = half; stats.far = nZ - near - half;
       // A budget in thousands of triangles for the close ones, by detail.
       const load = near * .6 + half * .23, most = (C.lite ? [620, 420, 260] : [1000, 640, 420])[view.detail]; if (load > most) crowd = Math.max(.08, crowd * Math.max(.7, most / load)); else if (load < most * .8 && crowd < 1) crowd = Math.min(1, crowd * 1.03);

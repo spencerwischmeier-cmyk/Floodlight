@@ -247,10 +247,13 @@ pub fn raise(mut s: Sim, k: u64, x: f32, z: f32) -> u64 {
     s.baim[b] = s.byaw[b]
     s.bfire[b] = 0.0
     s.bhurt[b] = 0.0
+    s.blv[b] = 0
     s.balive[b] = true
     for j in gz..gz + info.size {
         for i in gx..gx + info.size { s.grid[j * G + i] = b.to_u32() + 1 }
     }
+    for j in gz..gz + info.size { for i in gx..gx + info.size { let t = trap_at(s, i.to_f32() * 2.0 + 1.0, j.to_f32() * 2.0 + 1.0)
+        if t < s.mn { drop_trap(mut s, t) } } }
     // Trees and dead cars under the footprint get cleared; rocks were refused earlier.
     let r = info.size.to_f32() + 1.6
     for p in 0..s.pn {

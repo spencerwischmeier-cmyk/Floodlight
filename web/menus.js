@@ -8,6 +8,8 @@ const ICO = {
   wrench: '<path d="M15 4a5 5 0 00-5 6.500L4 16.500 7.500 20l6-6A5 5 0 0020 9l-3 2.500-3-1.500-.5-3z"/>', broken: '<path d="M4 21V8l5-3 2 6-2 3 3 7M12 21l1-8 3-3-1-4 5 3v12z"/>', tick: '<path d="M5 12.500l4.500 4.500L19 7"/>',
 };
 const UPI = ['<path d="M8 21V9c0-3 2-5 4-6 2 1 4 3 4 6v12zM8 16h8M8 19h8"/>', '<path d="M5 7h3v10H5zM10.500 7h3v10h-3zM16 7h3v10h-3zM3 20.500h18M3 4h13M13 1.500L16 4l-3 2.500"/>', '<path d="M12 19a7 7 0 100-14 7 7 0 000 14zM12 2v6M12 16v6M2 12h6M16 12h6"/>', '<path d="M4 5h16v14H4zM4 12h16M12 5v7M8 12v7M16 12v7"/>', '<path d="M2 7h11v9H2zM13 10h4.500L21 13v3h-8M6 19.500a2 2 0 100-4 2 2 0 000 4zM17 19.500a2 2 0 100-4 2 2 0 000 4z"/>', '<path d="M8 10a4 4 0 118 0M5 10a7 7 0 1114 0M12 10v5M9 21v-4a3 3 0 016 0v4z"/>'];
+// Perks by number, as in perks.blood: name and what it does.
+const PERK = UPS;
 // What each level gives, worded for the plate.
 const GAIN = [['Damage', 20], ['Fire rate', 12], ['Range', 10], ['Wall strength', 40], ['Income', 30], ['Strike power', 20]];
 const tag = (i, t, c = '') => `<span class="chip ${c}">${svg(ICO[i])}${t}</span>`, plural = (n, a, b = a + 's') => `${fmt(n)} ${n === 1 ? a : b}`;
@@ -60,7 +62,7 @@ $('#padhint').innerHTML = `<span>${glyph('x')}Select</span><span class="b">${gly
 
 // ── Title ───────────────────────────────────────────────────────────────────
 // What a dawn save says about itself: see save() in main.blood. Null when it does not read cleanly.
-function peek(d) { try { const n = d[13], at = 14 + d[12] * 6; if (!(d.length >= at + n * 4)) return null; let room = 0, used = 0, hq = 0; for (let i = 0; i < n; i++) { const o = at + i * 4, k = KIND[d[o]]; if (k.crew > 0) room += k.crew; else used -= k.crew; if (!d[o]) hq = d[o + 3] / (k.hp * (1 + d[9] * .15)); } return { day: d[1], room, used, hq: clamp(hq, 0, 1), sky: Weather.night(d[1]) }; } catch { return null; } }
+function peek(d) { try { const n = d[13], old = d[0] === 7301, w = old ? 4 : 5, at = (old ? 14 : 64) + d[12] * 6; if (!(d.length >= at + n * w)) return null; let room = 0, used = 0, hq = 0; for (let i = 0; i < n; i++) { const o = at + i * w, k = KIND[d[o]]; if (k.crew > 0) room += k.crew; else used -= k.crew; if (!d[o]) hq = d[o + 3] / (k.hp * (1 + d[9] * .15)); } return { day: d[1], room, used, hq: clamp(hq, 0, 1), sky: Weather.night(d[1]) }; } catch { return null; } }
 function drawTitle(msg) {
   for (const i of ['set', 'how', 'ask']) $('#' + i).hidden = true; $('#card').hidden = true; hushToasts(); const s = saved && peek(saved);
   $('#menu').innerHTML = (saved ? `<button class="go main" data-g="load"><b>Continue</b><small>${s ? tag('night', `Night ${s.day}`) + tag('crew', `${s.used}/${s.room}`) + tag('hq', `Post ${Math.round(s.hq * 100)}%`) + tag(s.sky, SKY[s.sky]) : `Dawn before night ${saved[1]}`}</small></button>` : '')
@@ -105,13 +107,11 @@ $('#howTabs').onclick = e => { const b = e.target.closest('button'); if (b) { pa
 // ── Upgrades ────────────────────────────────────────────────────────────────
 $('#bMenu').onclick = () => menu(); $('#bLab').onclick = () => lab(true); $('#labX').onclick = () => lab(false);
 function lab(open) { if (open === !$('#lab').hidden || (open && (!playing || ended || topSheet()))) return; paused = open; Sound.dim(open); if (open) { S = [...pack(7)[1]]; drawLab(); show('lab', '#ups button'); } else hide('lab'); }
-function drawLab(bought = -1) {
-  const lack = (have, cost) => have < cost;
-  $('#lab .purse').innerHTML = `${tag('sup', fmt(S[0]))}${tag('scr', fmt(S[1]))}`;
-  $('#ups').innerHTML = UPS.map((u, i) => { const l = S[33 + i], max = l >= 3, a = S[39 + i], c = S[45 + i], ps = lack(S[0], a), pc = lack(S[1], c), poor = !max && (ps || pc), [g, n] = GAIN[i];
-    return `<button data-u="${i}" class="${max ? 'max' : poor ? 'poor' : 'can'}${i === bought ? ' bought' : ''}"><span class="art">${svg(UPI[i])}<u>${[0,1,2].map(j => `<i class="${j < l ? 'f' : ''}${i === bought && j === l - 1 ? ' new' : ''}"></i>`).join('')}</u></span><span class="txt"><b>${u[0]}</b><em>${g}</em><em>${l ? `+${n * l}%` : '<i>None</i>'}${max ? '' : `<s></s><strong>+${n * (l + 1)}%</strong>`}</em>${i === 5 ? `<em class="sub">Ready ${15 * Math.min(3, l + 1)}% sooner</em>` : ''}</span><span class="cost">${max ? `${svg(ICO.tick)}Complete` : `<span class="${ps ? 'no' : ''}">${svg(ICO.sup)}${fmt(a)}</span><span class="${pc ? 'no' : ''}">${svg(ICO.scr)}${fmt(c)}</span><q>${ps ? `${fmt(Math.ceil(a - S[0]))} short` : pc ? `${fmt(Math.ceil(c - S[1]))} scrap short` : 'Buy'}</q>`}</span></button>`; }).join('');
+function drawLab() {
+  $('#lab .purse').innerHTML = `${tag('sup', fmt(S[0]))}${tag('scr', fmt(S[1]))}`; const open = S[78] > 0;
+  $('#ups').innerHTML = open ? [0, 1, 2].map(i => { const p = S[75 + i], u = PERK[p] || [`Perk ${p}`, '']; return `<button data-u="${i}" class="can"><span class="art">${svg(UPI[p] || UPI[0])}</span><span class="txt"><b>${u[0]}</b><em>${u[1]}</em></span></button>`; }).join('') : PERK.map((u, p) => S[90 + p] ? `<button class="max"><span class="art">${svg(UPI[p] || UPI[0])}</span><span class="txt"><b>${u[0]}</b><em>${u[1]}</em></span></button>` : '').join('');
 }
-$('#ups').onclick = e => { const b = e.target.closest('button'); if (!b) return; const at = +b.dataset.u, r = cmd(3, at); if (r) { Sound.play('no'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); return; } S = [...pack(7)[1]]; drawLab(at); hold($(`#ups [data-u="${at}"]`)); navigator.vibrate?.(12); };
+$('#ups').onclick = e => { const b = e.target.closest('button'); if (!b || !b.dataset.u) return; if (cmd(8, +b.dataset.u)) { Sound.play('no'); return; } S = [...pack(7)[1].subarray(0, 122)]; navigator.vibrate?.(12); lab(false); };
 
 // ── Pause ───────────────────────────────────────────────────────────────────
 function sheet(h, p, btns, o = {}) { const e = $('#pause'), had = !e.hidden; kind = o.kind || ''; e.className = `sheet ${o.cls || ''}`; e.querySelector('h2').textContent = h; e.querySelector('p').textContent = p; $('#pMore').innerHTML = o.more || ''; $('#pRow').replaceChildren(...btns.filter(Boolean).map(([t, f, m]) => { const b = document.createElement('button'); b.className = 'btn' + (m ? ' main' : ''); b.textContent = t; b.onclick = () => { Sound.play('tap'); f(b); }; return b; })); if (had) hold(stops($('#pRow'))[0]); else show('pause', '#pRow button'); }
@@ -155,7 +155,7 @@ function advice() {
   if (!count(k => k === 5) && !run.gone[5]) return `Nothing was mending the wall. A repair bay fixes everything within 26\u00a0m, even at night.`;
   if (n > 2) return `The ${sideName(worst)} wall broke first, with ${plural(n, 'section')} gone. Double it up and put a mortar pit well behind it.`;
   if (guns < 6) return `Only ${plural(guns, 'gun was', 'guns were')} left standing. Build more on the side the moon marker shows.`;
-  return S[33] + S[34] + S[35] < 3 ? 'Heavy rounds and Faster feeds help every gun you own. Buy one before the next night.' : 'Watch the red wall markers and drop a strike there before the wall gives way.';
+  return S[33] + S[34] + S[35] < 3 ? 'Heavy rounds and Faster feeds help every gun you own. Take one at dawn when it is offered.' : 'Watch the red wall markers and drop a strike there before the wall gives way.';
 }
 function finish(won) {
   if (ended && !$('#pause').hidden) return; ended = true; paused = !!won; Sound.hush(); Sound.scene(won ? 'won' : 'lost'); guard = performance.now() + 700; for (const i of ['lab', 'set', 'how', 'ask']) $('#' + i).hidden = true; $('#pause').hidden = true; $('#card').hidden = true;
