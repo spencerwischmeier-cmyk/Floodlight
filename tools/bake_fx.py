@@ -17,9 +17,9 @@ def pn(x,y,z,seed,P=16):
                 g=G[(iz+k)%P,(iy+j)%P,(ix+i)%P];r=r+(g[...,0]*(a-i)+g[...,1]*(b-j)+g[...,2]*(c-k))*(u if i else 1-u)*(v if j else 1-v)*(w if k else 1-w)
     return r
 def billow(x,y,z,seed,octs): s=0;t=0;f=1.;a=1.;r=[];[r.append(pn(x*2**o+o*5.3,y*2**o+o*1.7,z*2**o,seed+o).abs()*2) for o in range(octs)];return sum(q*.5**o for o,q in enumerate(r))/sum(.5**o for o in range(octs))
-def shot(d,T,kd):
+def shot(d,T,kd,sk=.16,ao=1.):
     dz=4./N;dd=d*kd*dz;a=torch.exp(-torch.cumsum(dd,0));tr=torch.cat([torch.ones_like(a[:1]),a[:-1]]);w=tr*(1-torch.exp(-dd));cov=w.sum(0);dy=2./N*kd
-    sh=torch.exp(-torch.flip(torch.cumsum(torch.flip(d,[1]),1),[1])*dy*.16)*.8+torch.exp(-torch.cumsum(d,2)*dy*.16)*.2;lum=(w*sh).sum(0)/(cov+1e-3);heat=(w*T).sum(0)
+    sh=torch.exp(-torch.flip(torch.cumsum(torch.flip(d,[1]),1),[1])*dy*sk)*.8+torch.exp(-torch.cumsum(d,2)*dy*sk)*.2;sh=sh*ao;lum=(w*sh).sum(0)/(cov+1e-3);heat=(w*T).sum(0)
     im=torch.flip(torch.stack([heat,cov,lum]),[1]);return Fn.interpolate(im[None],size=(FS,FS),mode='area')[0].clamp(0,1)
 frames=[]
 # Blast: a ball of cauliflower billows. The creases stay hot while the outer skin turns to soot, then it all frays away.
@@ -42,7 +42,7 @@ for f in range(16):
     F=F.clamp(0,1.2);d=sm(0,.35,F);h=1-torch.exp(-(F*d).sum(0)*4./N*(8.5-2.5*yu[0]));h=h*(1.04-.40*yu[0]);cov=1-torch.exp(-d.sum(0)*4./N*4);frames.append(Fn.interpolate(torch.flip(torch.stack([h,cov,cov*0+.5]),[1])[None],size=(FS,FS),mode='area')[0].clamp(0,1))
 # Smoke
 for f in range(16):
-    t=f/15;R=.78+.26*(1-math.exp(-t*2.6));e,b=ball(R,21,t*.8,.25*t,.34+.55*t,5,.62,2.3);d=sm(-.04,.62,e)*sm(1.,.55,(X*X+Y*Y).sqrt());frames.append(shot(d,d*0,7.5-4*t))
+    t=f/15;R=.78+.26*(1-math.exp(-t*2.6));e,b=ball(R,21,t*.8,.25*t,.34+.55*t,5,.62,2.3);d=sm(-.04,.62,e)*sm(1.,.55,(X*X+Y*Y).sqrt());frames.append(shot(d,d*0,8-4*t,.34,.45+.55*(b/.55).clamp(0,1)))
 A=torch.cat([torch.cat(frames[r*8:r*8+8],2) for r in range(8)],1)
 im=Image.fromarray((A.permute(1,2,0).cpu().numpy()*255+.5).astype('uint8'));im.save(out,quality=86,method=6);im.save(out+'.png')
 # Preview in colour on grey
