@@ -249,3 +249,8 @@ body:has(#card:not([hidden])) .mark{visibility:hidden}
  .facts{margin-top:9px}.facts div{padding:5px 10px}
  #card{top:24%;padding:9px 20px 11px}#card b{font-size:calc(44px*var(--k))}#card p{margin-top:5px;font-size:calc(17px*var(--k))}
 }
+/* Twelve columns, so that three or four small buttons share the last row. */
+#menu{grid-template-columns:repeat(12,1fr)}
+#menu .go{grid-column:1/13}#menu .go.half{grid-column:1/9}
+#menu .util{grid-column:span 4;white-space:nowrap}
+#menu:has(.slim) .util{grid-column:span 6}

@@ -215,18 +215,18 @@ fn fire_cannon(mut s: Sim, b: u64, far: f32, dmg: f32) {
     }
 }
 
-pub fn strike_cost(k: u64) -> f32 { match k { 0 => 40.0, 1 => 110.0, 2 => 200.0, 3 => 450.0, 4 => 160.0, _ => 240.0 } }
+pub fn strike_cost(s: Sim, k: u64) -> f32 { (match k { 0 => 40.0, 1 => 110.0, 2 => 200.0, 3 => 450.0, 4 => 160.0, _ => 240.0 }) * post_strike(s) }
 pub fn strike_wait(s: Sim, k: u64) -> f32 {
     let base: f32 = match k { 0 => 16.0, 1 => 38.0, 2 => 62.0, 3 => 140.0, 4 => 45.0, _ => 70.0 }
-    base * (1.0 - s.up[5].to_f32() * 0.15)
+    base * (1.0 - s.up[5].to_f32() * 0.15) * post_strike(s)
 }
 
-/// Calls a strike at (x, z); (dx, dz) is the airstrike's heading. 0 ok, 1 too poor, 5 not ready.
+/// Calls a strike at (x, z); (dx, dz) is the heading of the airstrike and the napalm run. 0 ok, 1 too poor, 5 not ready.
 pub fn strike(mut s: Sim, k: u64, x: f32, z: f32, dx: f32, dz: f32) -> i32 {
     if !strike_open(s, k) { return 2 }
     if s.cool[k] > 0.0 { return 5 }
-    if s.sup < strike_cost(k) { return 1 }
-    s.sup -= strike_cost(k)
+    if s.sup < strike_cost(s, k) { return 1 }
+    s.sup -= strike_cost(s, k)
     s.cool[k] = strike_wait(s, k)
     let p = 1.0 + s.up[5].to_f32() * 0.2
     match k {
@@ -248,7 +248,8 @@ pub fn strike(mut s: Sim, k: u64, x: f32, z: f32, dx: f32, dz: f32) -> i32 {
             }
         },
         3 => shell(mut s, x, z, 25.0, 1400.0 * p, 2.0, 3.0),
-        _ => shell(mut s, x, z, 10.0, 200.0 * p, 1.0, 0.0),
+        4 => napalm(mut s, x, z, dx, dz, p),
+        _ => shell(mut s, x, z, 3.0, 300.0 * p, 0.9, 9.0),
     }
     s.event(11.0, x, z, k.to_f32())
     0

@@ -267,6 +267,11 @@ pub struct Sim {
     pub alarm: Vec<f32>
     pub tick: u32
     pub rng: u32
+    /// The decoy: place, seconds left and the force of its last blast (arsenal.blood).
+    pub flare_x: f32
+    pub flare_z: f32
+    pub flare_t: f32
+    pub flare_hit: f32
 }
 
 pub fn Sim.new(cap: u64) -> Sim {
@@ -408,6 +413,10 @@ pub fn Sim.new(cap: u64) -> Sim {
         alarm: Vec.filled(8, 0.0)
         tick: 0
         rng: 0x9e3779b9
+        flare_x: 0.0
+        flare_z: 0.0
+        flare_t: 0.0
+        flare_hit: 0.0
     }
 }
 

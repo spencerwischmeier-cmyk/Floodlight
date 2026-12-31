@@ -3,7 +3,9 @@ const $ = q => document.querySelector(q), $$ = q => [...document.querySelectorAl
 const DT = 1 / 30, NAMES = ['Command post','Tents','Cabins','Depot','Scrapyard','Repair bay','Generator','Fuel plant','Container wall','Steel wall','Gun nest','Floodlight','Flamethrower','Mortar pit','Tesla coil','Rail cannon','Mine','Razor wire','Cryo sprayer','Rocket battery'];
 const BLURB = ['Lose this and it is over.','Room for 6 crew.','Room for 18 crew.','Brings in supplies.','Brings in scrap.','Mends everything within 26 m, even at night.','Makes 8 power. Burns when it falls.','Makes 32 power. Explodes when it falls.','Drag to lay a line.','Drag to lay a line, or over container walls to upgrade them.','Fast, cheap, reliable.','Anything in its light takes 30% more damage.','Short cone of fire. Keep it on the wall.','Long range splash. Cannot hit close up.','Chains through packed crowds and stuns them.','Punches a line through everything.','Blows up under the first foot that lands on it.','Slows and cuts whoever walks through it.','Freezes a crowd so that everything else can finish it.','Salvos of rockets into the thick of them.'];
 const TABS = [['Homes',[1,2]],['Works',[3,4,5]],['Power',[6,7]],['Walls',[8,9,11,16,17]],['Guns',[10,12,13,14,15]]];
-const STRIKES = [['Mortar',6.5+4.5,'<path d="M12 3c3 3 4 6 4 9v4H8v-4c0-3 1-6 4-9zM8 16l-3 4h14l-3-4"/>'],['Cluster',16,'<circle cx="7" cy="8" r="2.6"/><circle cx="16" cy="7" r="2.6"/><circle cx="12" cy="13" r="2.6"/><circle cx="6" cy="18" r="2.6"/><circle cx="18" cy="17" r="2.6"/>'],['Airstrike',9,'<path d="M12 2l2 8 8 5v2l-8-2-1 5 3 2H8l3-2-1-5-8 2v-2l8-5z"/>'],['Hellfire',25,'<path d="M20 4c-6 0-11 4-13 9l4 4c5-2 9-7 9-13zM7 13l-4 1 3-5 4-1M11 17l-1 4 5-3 1-4M5 19l-2 2"/>']];
+const STRIKES = [['Mortar',6.5+4.5,'<path d="M12 3c3 3 4 6 4 9v4H8v-4c0-3 1-6 4-9zM8 16l-3 4h14l-3-4"/>'],['Cluster',16,'<circle cx="7" cy="8" r="2.6"/><circle cx="16" cy="7" r="2.6"/><circle cx="12" cy="13" r="2.6"/><circle cx="6" cy="18" r="2.6"/><circle cx="18" cy="17" r="2.6"/>'],['Airstrike',9,'<path d="M12 2l2 8 8 5v2l-8-2-1 5 3 2H8l3-2-1-5-8 2v-2l8-5z"/>'],['Hellfire',25,'<path d="M20 4c-6 0-11 4-13 9l4 4c5-2 9-7 9-13zM7 13l-4 1 3-5 4-1M11 17l-1 4 5-3 1-4M5 19l-2 2"/>'],['Napalm run',6.500,'<path d="M2.500 20.500h19M6 17c-2-1-2.500-3-1-5 .5 1 1 1.300 1.500 1.300C6 10 7.500 8 9 7c0 2.500 1.500 3 1.800 4.500C11.500 9 11 6 13.500 3c.3 4 4.500 6 4.500 10 0 2-1 3.300-2.500 4"/>'],['Decoy flare',11,'<path d="M12 11v10M9 21h6M12 8V2.500M8 9L4.500 5M16 9l3.500-4M7 13l-4.500 1M17 13l4.500 1"/><circle cx="12" cy="10.500" r="1.800"/>']];
+// Strikes 4 and 5 keep their numbers in another part of the stats. A strike that has not been earned is not shown.
+const sCool = k => S[k < 4 ? 21 + k : 65 + k] || 0, sCost = k => S[k < 4 ? 29 + k : 69 + k] || 0, sOpen = k => k < 4 || !!((S[87] || 0) >> (k - 2) & 1), isLine = k => k === 2 || k === 4, SKEYS = 'jkl;io';
 const UPS = [['Heavy rounds','Turrets hit 20% harder'],['Faster feeds','Turrets fire 12% faster'],['Long sights','Turrets reach 10% farther'],['Armour plate','Walls get 40% tougher'],['Supply lines','30% more supplies and scrap'],['Direct line','Strikes hit harder, ready sooner']];
 const SIDES = ['East','South-east','South','South-west','West','North-west','North','North-east'];
 const WHY = { 1:'Not enough supplies', 2:'Something is in the way', 3:'Too far from the command post', 4:'The horde is standing there', 5:'Not ready yet', 6:'Not enough scrap', 7:'Not enough crew. Build homes.', 8:'Not enough power. Build a generator.' };
@@ -51,7 +53,7 @@ const pitch = () => (playing ? .74 + clamp((cam.d - 24) / 140, 0, 1) * .34 : vw 
 
 function begin(mode, data) {
   // What the player chose and has unlocked goes in before the game is made; the title's siege is always the plain one.
-  const g = playing || starting ? game : {}; X.fl_setup(H, g.diff ?? 1, g.post ?? 0, g.open ?? 0); if (!data) tellOpen(g.open ?? 0);
+  const g = playing || starting ? game : {}; X.fl_setup(H, g.diff ?? 1, mode ? 0 : g.post ?? 0, g.open ?? 0); if (!data) tellOpen(g.open ?? 0);
   try { if (data) { const p = X.blood_alloc(data.length * 4, 16) >>> 0; mem(p, data.length).set(data); const r = X.fl_load(H, p, data.length); X.blood_free(p, data.length * 4); if (r) { store.set('save', null); saved = null; return title('That save could not be read, so it was cleared.'); } } else X.fl_new(H, mode, (Math.random() * 2 ** 31) | 0); } catch (e) { return crash(e); }
   R.splats(null, 0, -1); R.reset(); bver = pver = -1; S = [...pack(7)[1]]; day = S[9] || S[16] ? 0 : 1; cine = null; trails.length = 0; acc = 0; ended = false; jet = null; red = 0; choose(-1); aimAt(-1); info(null); layHud();
 }
@@ -61,8 +63,8 @@ function title(msg) {
   window.dispatchEvent(new Event('floodlight:title')); focusFirst('#menu'); if (msg) toast(msg, true);
 }
 // The next run's settings: difficulty 0-3, starting post, unlock bits. menus.js fills them in.
-let starting = false; const game = { diff: 1, post: 0, open: 0 }, tellOpen = bits => { TABS[4][1] = [10,12,13,14,15, ...(bits & 1 ? [18] : []), ...(bits & 2 ? [19] : [])]; };
-function play(mode, data) { Sound.start(); starting = true; begin(mode, data); starting = false; tellOpen(S[87]); playing = true; paused = false; setSpeed(1); $('#title').hidden = true; $('#hud').hidden = false; $('#pause').hidden = true; cam.x = 128; cam.z = 128; cam.d = mode === 1 ? 96 : 66; cam.yaw = 0; if (mode === 1) { const a = S[52]; cam.d = 84; cam.x = 128 + Math.cos(a) * 60; cam.z = 128 + Math.sin(a) * 60; cam.yaw = Math.atan2(-Math.cos(a), -Math.sin(a)); }
+let starting = false; const game = { diff: 1, post: 0, open: 0 }, tellOpen = bits => { TABS[4][1] = [10,12,13,14,15, ...(bits & 1 ? [18] : []), ...(bits & 2 ? [19] : [])]; const w = TABS[3][1].filter(k => k !== 11); if (!(starting || playing) || S[68] !== 1) w.splice(2, 0, 11); TABS[3][1] = w; };
+function play(mode, data) { Sound.start(); starting = true; begin(mode, data); tellOpen(S[87]); starting = false; playing = true; drawItems(); paused = false; setSpeed(1); $('#title').hidden = true; $('#hud').hidden = false; $('#pause').hidden = true; cam.x = 128; cam.z = 128; cam.d = mode === 1 ? 96 : 66; cam.yaw = 0; if (mode === 1) { const a = S[52]; cam.d = 84; cam.x = 128 + Math.cos(a) * 60; cam.z = 128 + Math.sin(a) * 60; cam.yaw = Math.atan2(-Math.cos(a), -Math.sin(a)); }
   newRun(mode, !!data); tell('begin', mode, !!data); Sound.dim(false); Sound.scene(mode === 1 ? 'siege' : data ? 'resume' : 'intro');
   if (mode === 0 && !data) { const a = S[52]; toast(`First attack from the ${SIDES[side(a)].toLowerCase()}. Put guns on that side.`, false, 6); } }
 const side = a => Math.floor((((a / 6.28318 + 1.0625) % 1) + 1) % 1 * 8) % 8;
@@ -100,7 +102,7 @@ canvas.addEventListener('pointermove', e => {
 });
 function release(e) {
   const had = pts.delete(e.pointerId); if (pts.size) { drag = null; pinch = null; return; } pinch = null; if (!drag || !had) return; const g = at(e), d = drag; drag = null; if (!g || e.type === 'pointercancel') { aim = null; return; } if (time - d.t > .1) cam.vx = cam.vz = 0;
-  if (strike >= 0 && aim && !d.pan) { const dx = aim.x - aim.sx, dz = aim.z - aim.sz; if (strike === 2) { const l = Math.hypot(dx, dz), r = right(); l > 5 ? fire((aim.x+aim.sx)/2, (aim.z+aim.sz)/2, dx, dz) : fire(aim.x, aim.z, ...r); } else fire(aim.x, aim.z); return; }
+  if (strike >= 0 && aim && !d.pan) { const dx = aim.x - aim.sx, dz = aim.z - aim.sz; if (isLine(strike)) { const l = Math.hypot(dx, dz), r = right(); l > 5 ? fire((aim.x+aim.sx)/2, (aim.z+aim.sz)/2, dx, dz) : fire(aim.x, aim.z, ...r); } else fire(aim.x, aim.z); return; }
   if (d.moved || d.pan) return; if (build >= 0) { ghost = g; put(...(isWall(build) ? g : g)); } else pick(...g);
 }
 canvas.addEventListener('pointerup', release); canvas.addEventListener('pointercancel', release); canvas.oncontextmenu = e => e.preventDefault();
@@ -113,7 +115,7 @@ const held = new Set();
 addEventListener('keydown', e => {
   Sound.start(); if (e.repeat || e.metaKey || e.ctrlKey) return; const k = e.key.toLowerCase(); held.add(k); if (!playing) return;
   if (k === 'escape') { if (!$('#lab').hidden) lab(false); else if (build >= 0 || strike >= 0 || picked || (dockOpen && !roomy())) done(); else menu(); } else if (k === ' ' || k === 'p') { e.preventDefault(); if ($('#lab').hidden) menu(); } else if (paused) return;
-  else if ('12345'.includes(k)) { tab = +k - 1; drawItems(); dock(true); } else if ('zxcvb'.includes(k)) { const b = TABS[tab][1]['zxcvb'.indexOf(k)]; if (b) choose(b === build ? -1 : b); } else if ('jkl;'.includes(k)) { const s = 'jkl;'.indexOf(k); aimAt(s === strike ? -1 : s); } else if (k === 'n') cmd(4); else if (k === 'u') lab(true); else if (k === 'y') jump();
+  else if ('12345'.includes(k)) { tab = +k - 1; drawItems(); dock(true); } else if ('zxcvb'.includes(k)) { const b = TABS[tab][1]['zxcvb'.indexOf(k)]; if (b) choose(b === build ? -1 : b); } else if (SKEYS.includes(k)) { const s = SKEYS.indexOf(k); if (sOpen(s)) aimAt(s === strike ? -1 : s); } else if (k === 'n') cmd(4); else if (k === 'u') lab(true); else if (k === 'y') jump();
 });
 addEventListener('keyup', e => held.delete(e.key.toLowerCase())); addEventListener('blur', () => held.clear());
 function jump() { const m = Object.values(marks)[0]; if (m) { cam.x = m.at[0]; cam.z = m.at[1]; } }
@@ -135,12 +137,12 @@ function gamepad(dt) {
   if (lx || ly) cardsTill = 0; $('#reticle').hidden = false; const c = Math.cos(cam.yaw), s = Math.sin(cam.yaw), v = cam.d * 1.05 * dt; cam.x += (lx * c + ly * s) * v; cam.z += (-lx * s + ly * c) * v; cam.yaw -= rx * dt * 1.9; cam.d = clamp(cam.d * Math.exp(ry * dt * 1.4), 22, 175); bound(); look(); const o = R.ground(0, 0) || [128, 128];
   if (hit(4)) { tab = (tab + 4) % 5; drawItems(); choose(TABS[tab][1][0]); } if (hit(5)) { tab = (tab + 1) % 5; drawItems(); choose(TABS[tab][1][0]); }
   for (const [i, d] of [[14, -1], [15, 1]]) if (hit(i)) { const l = TABS[tab][1], n = l.indexOf(build); choose(n < 0 ? l[0] : l[(n + d + l.length) % l.length]); $('#items .on')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }
-  for (const [i, d] of [[6, -1], [7, 1], [12, -1], [13, 1]]) if (hit(i)) { let n = strike < 0 ? (d > 0 ? -1 : 4) : strike; for (let q = 0; q < 4; q++) { n = (n + d + 4) % 4; if (S[21 + n] <= 0) { aimAt(n); break; } } if (strike < 0) toast('No strikes ready', true); break; }
-  if (build >= 0) ghost = o; if (strike >= 0) { const r = right(); aim = strike === 2 ? { x: o[0] + r[0] * 34, z: o[1] + r[1] * 34, sx: o[0] - r[0] * 34, sz: o[1] - r[1] * 34 } : { x: o[0], z: o[1], sx: o[0], sz: o[1] }; }
+  for (const [i, d] of [[6, -1], [7, 1], [12, -1], [13, 1]]) if (hit(i)) { let n = strike < 0 ? (d > 0 ? -1 : 6) : strike; for (let q = 0; q < 6; q++) { n = (n + d + 6) % 6; if (sOpen(n) && sCool(n) <= 0) { aimAt(n); break; } } if (strike < 0) toast('No strikes ready', true); break; }
+  if (build >= 0) ghost = o; if (strike >= 0) { const r = right(); aim = isLine(strike) ? { x: o[0] + r[0] * 34, z: o[1] + r[1] * 34, sx: o[0] - r[0] * 34, sz: o[1] - r[1] * 34 } : { x: o[0], z: o[1], sx: o[0], sz: o[1] }; }
   if (hit(0)) { if (strike >= 0) fire(o[0], o[1], ...right()); else if (build >= 0) { put(...o); padPaint = o; } else pick(...o); } else if (b[0] && padPaint && isWall(build)) { if (Math.hypot(o[0]-padPaint[0], o[1]-padPaint[1]) > 1) { putLine(padPaint, o); padPaint = o; } } if (!b[0]) padPaint = null;
   if (hit(1)) done(); if (hit(2)) { const r = cmd(1, 0, ...(picked && picked.k ? [picked.x, picked.z] : o)); if (r) Sound.play('no'); else { toast('Sold'); picked = null; if (build < 0 && strike < 0) info(null); } } if (hit(3)) S[9] || S[16] ? jump() : cmd(4); if (hit(9)) menu(); if (hit(8) || hit(17)) lab(true); if (hit(10)) setSpeed(speed % 3 + 1); if (hit(11)) mapBig();
   const fight = S[9] || S[16], hit4 = Object.keys(marks).some(k => k[0] === 'a');
-  hints(strike >= 0 ? [['x', 'Fire'], ['o', 'Cancel'], ...(strike === 2 ? [['rs', 'Turn the line']] : []), ['L2 R2', 'Other strike', strike === 2]] : build >= 0 ? [['x', isWall(build) ? 'Hold and drag' : 'Place'], ['o', 'Done'], ['dpad', 'Item'], ['L1 R1', 'Tab']] : picked ? [...(picked.k ? [['s', 'Sell']] : []), ['o', 'Close'], ['L1 R1', 'Build', 1]] : fight ? [['L2 R2', 'Strikes'], ...(hit4 ? [['t', 'Go to attack']] : []), ['L1 R1', 'Build'], ['pad', 'Upgrades', 1], ['L3', 'Speed', 1], ['R3', 'Map', 1]] : [['L1 R1', 'Build'], ['t', 'Start night'], ['s', 'Sell', 1], ['pad', 'Upgrades', 1], ['L3', 'Speed', 1], ['R3', 'Map', 1]]);
+  hints(strike >= 0 ? [['x', 'Fire'], ['o', 'Cancel'], ...(isLine(strike) ? [['rs', 'Turn the line']] : []), ['L2 R2', 'Other strike', isLine(strike)]] : build >= 0 ? [['x', isWall(build) ? 'Hold and drag' : 'Place'], ['o', 'Done'], ['dpad', 'Item'], ['L1 R1', 'Tab']] : picked ? [...(picked.k ? [['s', 'Sell']] : []), ['o', 'Close'], ['L1 R1', 'Build', 1]] : fight ? [['L2 R2', 'Strikes'], ...(hit4 ? [['t', 'Go to attack']] : []), ['L1 R1', 'Build'], ['pad', 'Upgrades', 1], ['L3', 'Speed', 1], ['R3', 'Map', 1]] : [['L1 R1', 'Build'], ['t', 'Start night'], ['s', 'Sell', 1], ['pad', 'Upgrades', 1], ['L3', 'Speed', 1], ['R3', 'Map', 1]]);
   was = b;
 }
 
@@ -154,7 +156,7 @@ function events() {
     else if (!playing) { if (t === 9) setTimeout(() => !playing && begin(1), 4000); }
     else if (t === 3) { if (!S[16] && !(time - attackAt[v] < 25) && $('#card').hidden) toast(`${SIDES[v]} wall under attack`, true); attackAt[v] = time; }
     else if (t === 4) { if (v !== 8 && v !== 9) toast(`${NAMES[v]} destroyed`, true); } else if (t === 9) setTimeout(() => playing && !ended && finish(false), 2200);
-    else if (t === 11) { if (v === 2) jet = { x, z, t: 0, dx: aimDir[0], dz: aimDir[1] }; }
+    else if (t === 11) { if (isLine(v)) jet = { x, z, t: 0, dx: aimDir[0], dz: aimDir[1] }; }
     else if (t === 15) { hushToasts(); nightCard(v); glance(1); }
     else if (t === 16) { Sound.hush(); glance(-1); S = [...pack(7)[1]]; keep(); hushToasts(); dawnCard(v); if (v >= 1) floatUp('#rSup', `+${fmt(v)}`); } else if (t === 17) finish(true);
   }
@@ -208,7 +210,7 @@ function overlays(F) {
   F.rings = []; F.ghosts = []; F.grid = build >= 0 && ghost ? ghost : null; if (!playing) return;
   if (build >= 0 && ghost) { const [x, z] = snap(build, ...ghost), r = cmd(5, build, x, z), i = KIND[build], ok = !r && S[0] >= i.sup && S[1] >= i.scrap; F.ghosts.push({ k: build, x, z, c: ok ? [.6,1.5,.8,.75] : [1.8,.35,.25,.75] }); if (i.range) F.rings.push({ x, z, r: i.range * (build === 11 || build === 5 ? 1 : 1 + S[35] * .1), c: [.95,.80,.45,.75] }); }
   if (picked && KIND[picked.k].range) F.rings.push({ x: picked.x, z: picked.z, r: KIND[picked.k].range * (picked.k === 11 || picked.k === 5 ? 1 : 1 + S[35] * .1), c: [.95,.80,.45,.75] });
-  if (strike >= 0 && aim) { const c = [1.25,.24,.14,.9]; if (strike === 2) { let dx = aim.x - aim.sx, dz = aim.z - aim.sz, l = Math.hypot(dx, dz); if (l < 5) { [dx, dz] = right(); l = 1; } aimDir = [dx / l, dz / l]; const mx2 = l > 1 ? (aim.x+aim.sx)/2 : aim.x, mz = l > 1 ? (aim.z+aim.sz)/2 : aim.z; for (let i = 0; i < 7; i++) { const o = (i - 3) * 10.4; F.rings.push({ x: mx2 + dx/l*o, z: mz + dz/l*o, r: 8, c, fill: 1 }); } } else F.rings.push({ x: aim.x, z: aim.z, r: STRIKES[strike][1], c, fill: 1 }); }
+  if (strike >= 0 && aim) { const c = [1.25,.24,.14,.9]; if (strike === 5) F.rings.push({ x: aim.x, z: aim.z, r: 45, c: [1.3,.75,.25,.6] }); if (isLine(strike)) { let dx = aim.x - aim.sx, dz = aim.z - aim.sz, l = Math.hypot(dx, dz); if (l < 5) { [dx, dz] = right(); l = 1; } aimDir = [dx / l, dz / l]; const mx2 = l > 1 ? (aim.x+aim.sx)/2 : aim.x, mz = l > 1 ? (aim.z+aim.sz)/2 : aim.z; for (let i = 0; i < 7; i++) { const o = (i - 3) * 10.4; F.rings.push({ x: mx2 + dx/l*o, z: mz + dz/l*o, r: 8, c, fill: 1 }); } } else F.rings.push({ x: aim.x, z: aim.z, r: STRIKES[strike][1], c, fill: 1 }); }
   const [m, h] = pack(11); for (let i = 0; i < m; i++) { const o = i * 7; if (h[o+5] === 3) F.rings.push({ x: h[o], z: h[o+1], r: h[o+2], c: [1.2,.26,.12,.7], fill: 1 }); }
 }
 let prev = performance.now();

@@ -13,6 +13,11 @@ ST.update({'continue':POST+"saved=post(5,3614,702,860);best={night:7,siege:204,k
  'nightcard':POST+"play(0,post(4,1660,480,640));setTimeout(()=>cmd(4),900)",'dawncard':POST+"play(0,post(5,3614,702,860));setTimeout(()=>{run.tonight={8:7,10:1};dawnCard(280)},900)",'install':"title();sheet('Install Floodlight','In Safari, tap the Share button (look under the \u2022\u2022\u2022 menu if you do not see it), then Add to Home Screen. It opens full screen and plays without a connection. Saves made in Safari stay in Safari.',[['Got it',()=>hide('pause'),1]])",
  'realloss':(POST+"best={night:4};saved=post(6,7360,1015,300);play(0,saved);for(let i=0;i<4;i++)cmd(0,10,150,120+i*5);cmd(4);window.__t=setInterval(()=>{if(ended)clearInterval(__t);else __game.step(60)},40)","ended&&!document.querySelector('#pause').hidden"),
  'realwin':POST+"best={night:7};play(0,post(10,58200,2184,1900));S=[...pack(7)[1]];finish(true)",'siegeloss':"best={siege:204,kills:5312};play(1);run.broke[3]=14;S=[...pack(7)[1]];finish(false)",'bigtext':"opts.big=true;keepOpts();__game.play(1);lab(true)",'bigsettings':"opts.big=true;keepOpts();__game.title();settings()"})
+# Unlocks: points, choices and all six strikes.
+EARN="const earn=(n,seen=n)=>{purse.pts=n;purse.seen=seen;game.open=opened();};"
+ST.update({'fresh':"purse.pts=purse.seen=0;best={};saved=null;game.diff=1;game.post=0;game.open=0;title()",'tune':EARN+"best={};earn(140);title();newGame()",'track':EARN+"earn(140,20);title();unlocks()",'titlenew':POST+EARN+"earn(140,20);saved=post(5,3614,702,860);title()",
+ 'earnloss':(EARN+POST+"earn(28,28);best={};saved=post(4,900,300,300);play(0,saved);S=[...pack(7)[1]];finish(false)","!document.querySelector('#pause').hidden"),'earnwin':EARN+POST+"earn(100,100);best={};saved=post(11,90200,1300,2000);play(0,saved);S=[...pack(7)[1]];finish(true)",
+ 'six':EARN+"earn(2000);__game.play(1);__game.step(300)",'sixday':EARN+"earn(2000);__game.play(0);choose(10)",'decoy':EARN+"earn(2000);__game.play(1);__game.step(300);aimAt(5);aim={x:128,z:60,sx:128,sz:60}",'zombies':"__game.title();howTo(2)",'grow':"__game.title();howTo(3)"})
 srv=subprocess.Popen(['python3','-m','http.server',port,'-d',R+'/web'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 try:
   with sync_playwright() as p:

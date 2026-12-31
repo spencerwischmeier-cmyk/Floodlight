@@ -146,6 +146,7 @@ pub fn blast(mut s: Sim, x: f32, z: f32, r: f32, dmg: f32, k: f32) {
             }
         }
     }
+    if k > 7.0 { landed(mut s, x, z, r, dmg, k) }
     show_blast(mut s, x, z, r, k)
 }
 

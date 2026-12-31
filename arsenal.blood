@@ -1,10 +1,111 @@
 /// What a player unlocks between runs: two guns, two strikes and other starting posts.
 namespace floodlight
 
-/// Bits of `s.open`.
+/// Bits of `s.open`. 4 to 6 are the starting posts, which only the page asks about.
 pub fn unlocked(s: Sim, bit: u32) -> bool { (s.open >> bit) & 1 == 1 }
-pub fn kind_open(s: Sim, k: u64) -> bool { if k == CRYO { unlocked(s, 0) } else if k == ROCKET { unlocked(s, 1) } else { true } }
+pub fn kind_open(s: Sim, k: u64) -> bool { if k == CRYO { unlocked(s, 0) } else if k == ROCKET { unlocked(s, 1) } else if k == LAMP { !at_post(s, QUARRY) } else { true } }
 pub fn strike_open(s: Sim, k: u64) -> bool { if k == 4 { unlocked(s, 2) } else if k == 5 { unlocked(s, 3) } else { true } }
 
+// Starting posts. What sets one apart holds for the whole run.
+pub const QUARRY: u32 = 1
+pub const FUELYARD: u32 = 2
+pub const RADIO: u32 = 3
+
+pub fn at_post(s: Sim, p: u32) -> bool { s.mode == 0 && s.post == p }
+pub fn post_scrap(s: Sim) -> f32 { if at_post(s, QUARRY) { 1.6 } else { 1.0 } }
+/// The fuel yard's sheds are tinder, the radio hill has only thin walls.
+pub fn post_hp(s: Sim, k: u64) -> f32 { if at_post(s, FUELYARD) && !is_wall(k) && k != HQ { 0.65 } else if at_post(s, RADIO) && is_wall(k) { 0.5 } else { 1.0 } }
+pub fn post_power(s: Sim) -> f32 { if at_post(s, FUELYARD) { 1.5 } else { 1.0 } }
+/// Price and waiting time of a strike.
+pub fn post_strike(s: Sim) -> f32 { if at_post(s, RADIO) { 0.6 } else { 1.0 } }
+
+fn take_down(mut s: Sim, k: u64) {
+    for b in 0..s.bn { if s.balive[b] && s.bk[b].to_u64() == k { clear_building(mut s, b) } }
+}
+
 /// Changes the campaign's opening base and purse for the chosen starting post. Runs after the plain base is up.
-pub fn open_post(mut s: Sim) { }
+pub fn open_post(mut s: Sim) {
+    if s.post == QUARRY {
+        take_down(mut s, LAMP)
+        raise(mut s, SCRAPYARD, 118.0, 134.0)
+        raise(mut s, SCRAPYARD, 128.0, 118.0)
+        s.scrap = 130.0
+    } else if s.post == FUELYARD {
+        take_down(mut s, GENERATOR)
+        raise(mut s, FUEL, 138.0, 130.0)
+        raise(mut s, FLAMER, 128.0, 151.0 - 46.0)
+        raise(mut s, FLAMER, 128.0, 151.0)
+        raise(mut s, FLAMER, 105.0, 128.0)
+        raise(mut s, FLAMER, 151.0, 128.0)
+        s.sup = 260.0
+        // Tankers left standing outside: they take a crowd with them, or a piece of the wall.
+        for i: u64 in 0..6 {
+            let a = i.to_f32() * 1.0472 + 0.5
+            if s.pn >= 600 { break }
+            let p = s.pn
+            s.pk[p] = 3
+            s.px[p] = MID + std.f32.cos(a) * 44.0
+            s.pz[p] = MID + std.f32.sin(a) * 44.0
+            s.pyaw[p] = a + 1.2
+            s.pscale[p] = 1.0
+            s.palive[p] = true
+            s.pn += 1
+        }
+        s.pver += 1
+    } else if s.post == RADIO {
+        s.sup = 420.0
+    }
+}
+
+/// Napalm along a line: a small burst every six metres that leaves the ground burning.
+pub fn napalm(mut s: Sim, x: f32, z: f32, dx: f32, dz: f32, p: f32) {
+    let l = std.f32.hypot(dx, dz) + 0.001
+    for i: u64 in 0..12 {
+        let o = (i.to_f32() - 5.5) * 6.0
+        shell(mut s, x + dx / l * o, z + dz / l * o, 5.4, 45.0 * p, 1.5 + i.to_f32() * 0.09, 8.0)
+    }
+}
+
+const FLARE_SECS: f32 = 10.0
+const FLARE_REACH: f32 = 45.0
+
+/// Shells of kind 8 leave fire, 9 light the decoy. Called from blast().
+pub fn landed(mut s: Sim, x: f32, z: f32, r: f32, dmg: f32, k: f32) {
+    if k == 8.0 { zone(mut s, 0, x, z, r, 8.0, dmg * 0.6) }
+    if k == 9.0 {
+        s.flare_x = x
+        s.flare_z = z
+        s.flare_t = FLARE_SECS
+        s.flare_hit = dmg
+        s.event(31.0, x, z, FLARE_SECS)
+    }
+}
+
+/// Once a tick: the decoy burns down, then goes off in the middle of whoever came.
+pub fn run_flare(mut s: Sim) {
+    if s.flare_t <= 0.0 { return }
+    s.flare_t -= DT
+    let x = s.flare_x
+    let z = s.flare_z
+    if s.flare_t <= 0.0 {
+        shell(mut s, x, z, 11.0, s.flare_hit, 0.0, 0.0)
+        return
+    }
+    if s.tick % 3 == 0 { flash(mut s, x, z, 20.0 + s.rnd() * 5.0, 2.2, 0.16, 0.0) }
+    puff(mut s, 2, x, 1.2, z, s.jit() * 3.0, 5.0 + s.rnd() * 5.0, s.jit() * 3.0, 0.4 + s.rnd() * 0.4, 0.12)
+    if s.tick % 4 == 0 { puff(mut s, 1, x, 1.5, z, s.jit() * 0.6, 3.0 + s.rnd() * 1.5, s.jit() * 0.6, 2.4, 1.2 + s.rnd()) }
+}
+
+/// The heading a body takes: toward the decoy when it is close and the way is open, else (dx, dz) as it was.
+@inline
+pub fn lured(s: Sim, t: u8, x: f32, z: f32, dx: f32, dz: f32) -> (f32, f32) {
+    if s.flare_t <= 0.0 || is_boss(t) { return (dx, dz) }
+    let ax = s.flare_x - x
+    let az = s.flare_z - z
+    let d2 = ax * ax + az * az
+    if d2 > FLARE_REACH * FLARE_REACH { return (dx, dz) }
+    if d2 < 1.5 { return (0.0, 0.0) }
+    let d = std.f32.sqrt(d2)
+    if solid(s, cell_of(x + ax / d * 2.0, z + az / d * 2.0)) { return (dx, dz) }
+    (ax / d, az / d)
+}
