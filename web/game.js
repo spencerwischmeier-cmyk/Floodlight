@@ -154,13 +154,15 @@ function events() {
     if (playing) { story(t, v, x, z); tell('event', t, x, z, v); }
     if (t === 5) { if (playing && opts.shake) shake = Math.min(1.6, shake + v * .035 * clamp(1.2 - far / 90, 0, 1)); }
     else if (!playing) { if (t === 9) setTimeout(() => !playing && begin(1), 4000); }
-    else if (t === 3) { if (!S[16] && !(time - attackAt[v] < 25) && $('#card').hidden) toast(`${SIDES[v]} wall under attack`, true); attackAt[v] = time; }
+    else if (t === 3) { if (!S[16] && !(time - attackAt[v] < 25) && $('#card').hidden) toast(`${SIDES[v]} ${wallAt(x, z) ? 'wall' : 'side'} under attack`, true); attackAt[v] = time; }
     else if (t === 4) { if (v !== 8 && v !== 9) toast(`${NAMES[v]} destroyed`, true); } else if (t === 9) setTimeout(() => playing && !ended && finish(false), 2200);
     else if (t === 11) { if (sLine(v)) jet = { x, z, t: 0, dx: aimDir[0], dz: aimDir[1] }; }
     else if (t === 15) { hushToasts(); nightCard(v); glance(1); }
     else if (t === 16) { Sound.hush(); glance(-1); S = [...pack(7)[1]]; keep(); hushToasts(); dawnCard(v); if (v >= 1) floatUp('#rSup', `+${fmt(v)}`); } else if (t === 17) finish(true);
   }
 }
+// Acid and climbers reach past the wall, so the warning says which it is.
+const wallAt = (x, z) => { const [n, d] = bd; for (let i = 0; i < n; i++) if (d[i*8] === x && d[i*8+1] === z) return isWall(d[i*8+2]); return true; };
 let aimDir = [1, 0];
 
 // ── Frame ───────────────────────────────────────────────────────────────────

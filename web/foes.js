@@ -14,5 +14,7 @@ MORE.hud.push(() => {
   const seen = foeF ? foeF.kinds & 240 & ~foeSaid : 0; if (!seen || time < foeWait || !$('#card').hidden || ended) return;
   for (let k = 4; k < 8; k++) if (seen >> k & 1) { foeSaid |= 1 << k; store.set('foes', foeMet() | 1 << k); foeWait = time + 9; toast(FOE_TIP[k], false, 7); break; }
 });
+// Climbers getting in are easy to miss from high up, so the page says where, now and then.
+let overT = -99; MORE.begin.push(() => { overT = -99; }); MORE.event.push((t, x, z) => { if (t !== 25 || S[16] || time - overT < 24 || time < foeWait || (S[84] & 32 && !(foeSaid & 32)) || !$('#card').hidden) return; overT = time; toast(`Climbers over the ${SIDES[side(Math.atan2(z - 128, x - 128))].toLowerCase()} wall`, true); });
 // The card at nightfall names the kinds that come for the first time.
 MORE.event.push(t => { if (t !== 15 || S[16]) return; const now = foeNew(S[8]), list = [2, 3, 4, 5, 6, 7].filter(k => now >> k & 1); if (list.length) setTimeout(() => { const p = $('#card.dusk p'); if (p) p.insertAdjacentHTML('beforeend', list.map(k => `<span class="chip">${hSvg(FOE[k][1])}${FOE[k][0]}</span>`).join('')); }, 0); });

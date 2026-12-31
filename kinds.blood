@@ -152,7 +152,7 @@ fn acid(mut s: Sim, x: f32, z: f32) {
     zone(mut s, 2, x, z, ACID_R, ACID_SECS, ACID_POWER)
 }
 
-/// Every six seconds or so, within sight of the base, it stops and screams: everything around it turns furious.
+/// Every eight seconds or so, within sight of the base, it stops and screams: everything around it turns furious.
 fn run_screamer(mut s: Sim, i: u64) -> bool {
     if s.zgoal[i] != 0 {
         s.zvx[i] *= 0.5
@@ -162,7 +162,7 @@ fn run_screamer(mut s: Sim, i: u64) -> bool {
             return true
         }
         s.zgoal[i] = 0
-        s.zwait[i] = 5.0 + s.rnd() * 2.0
+        s.zwait[i] = 6.0 + s.rnd() * 2.5
         return false
     }
     if s.zwait[i] > 0.0 { return false }
@@ -181,7 +181,7 @@ fn run_screamer(mut s: Sim, i: u64) -> bool {
             let j = s.order[o].to_u64()
             let dx = s.zx[j] - x
             let dz = s.zz[j] - z
-            if dx * dx + dz * dz < SCREAM_R * SCREAM_R { s.zrage[j] = 5.0 }
+            if dx * dx + dz * dz < SCREAM_R * SCREAM_R { s.zrage[j] = 4.5 }
         }
     }
     true
@@ -275,7 +275,8 @@ pub fn mix_of(s: Sim) -> u32 {
 /// Share of tonight's horde for a kind that starts on night `first` with `n` bodies and grows slowly after that.
 fn part(s: Sim, bit: u32, first: f32, n: f32, siege: f32) -> f32 {
     if (s.mix >> bit) & 1 == 0 { return 0.0 }
-    if s.mode == 1 { return siege }
+    // A siege starts at night seven's kinds, so they come in slowly there.
+    if s.mode == 1 { return siege * std.f32.min(1.0, 0.05 + s.time / 700.0) }
     let d = s.day.to_f32()
     n * (1.0 + std.f32.max(0.0, d - first) * 0.4) / std.f32.max(1.0, wave_size(s.day).to_f32())
 }
@@ -288,7 +289,7 @@ pub fn roll_kind(mut s: Sim) -> u8 {
     let bloat: f32 = if m & 8 == 0 { 0.0 } else { 0.022 }
     let spit = part(s, 4, 4.0, 22.0, 0.005)
     let climber = part(s, 5, 5.0, 55.0, 0.012)
-    let scream = part(s, 6, 6.0, 9.0, 0.0015)
+    let scream = part(s, 6, 6.0, 8.0, 0.0015)
     let armor = part(s, 7, 7.0, 90.0, 0.012)
     let run: f32 = if m & 2 == 0 { 0.0 } else { std.f32.min(0.24, 0.06 * (d - 1.0)) }
     let a = brute
