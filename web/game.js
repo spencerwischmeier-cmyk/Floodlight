@@ -156,7 +156,7 @@ function events() {
     else if (!playing) { if (t === 9) setTimeout(() => !playing && begin(1), 4000); }
     else if (t === 3) { if (!S[16] && !(time - attackAt[v] < 25) && $('#card').hidden) toast(`${SIDES[v]} wall under attack`, true); attackAt[v] = time; }
     else if (t === 4) { if (v !== 8 && v !== 9) toast(`${NAMES[v]} destroyed`, true); } else if (t === 9) setTimeout(() => playing && !ended && finish(false), 2200);
-    else if (t === 11) { if (isLine(v)) jet = { x, z, t: 0, dx: aimDir[0], dz: aimDir[1] }; }
+    else if (t === 11) { if (sLine(v)) jet = { x, z, t: 0, dx: aimDir[0], dz: aimDir[1] }; }
     else if (t === 15) { hushToasts(); nightCard(v); glance(1); }
     else if (t === 16) { Sound.hush(); glance(-1); S = [...pack(7)[1]]; keep(); hushToasts(); dawnCard(v); if (v >= 1) floatUp('#rSup', `+${fmt(v)}`); } else if (t === 17) finish(true);
   }
