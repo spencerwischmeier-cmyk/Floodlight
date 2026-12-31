@@ -8,6 +8,7 @@
 #boss u s{transform:scaleX(var(--g,1));background:#ffe0a0}
 #boss u em{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#000}
 #boss b{min-width:34px;text-align:right;color:var(--ink)}
+#notes{align-items:flex-start}
 /* By day: one line, opened into three. */
 #hud #due{--panel:#2a0f0aee;position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:0 7px;min-height:30px;padding:3px 11px 3px 9px;text-align:left;border-left:3px solid var(--alarm);max-width:min(100%,430px);font-size:15px;line-height:18px}
 #due>span{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 7px}
