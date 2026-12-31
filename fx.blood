@@ -105,6 +105,8 @@ pub fn run_shells(mut s: Sim) {
 }
 
 pub fn blast(mut s: Sim, x: f32, z: f32, r: f32, dmg: f32, k: f32) {
+    // The bosses' own blows, 8 and up, are in boss.blood.
+    if k >= THROWN { return boss_blow(mut s, x, z, r, dmg, k) }
     let gas = k == 2.0
     let x0 = idx(x - r, 1.0, 255.0)
     let x1 = idx(x + r, 1.0, 255.0)
@@ -120,7 +122,8 @@ pub fn blast(mut s: Sim, x: f32, z: f32, r: f32, dmg: f32, k: f32) {
             let d2 = dx * dx + dz * dz
             if d2 > r * r { continue }
             let d = std.f32.sqrt(d2) + 0.05
-            let near = 1.0 - d / r
+            // A boss is hit wherever the blast touches its body.
+            let near = 1.0 - (if is_boss(s.zt[i]) { std.f32.max(0.0, d - 2.0) } else { d }) / r
             let kick = (4.0 + near * 13.0) * (if gas { 0.35 } else { 1.0 })
             smash(mut s, i, dmg * (0.35 + near * 0.65), dx / d * kick, dz / d * kick, if gas { 2.0 } else { 5.5 + near * 9.0 })
             if !gas && s.zhp[i] > 0.0 { s.zburn[i] = std.f32.max(s.zburn[i], 1.2) }

@@ -2,7 +2,7 @@
 namespace floodlight
 
 pub fn zombie_hp(t: u8) -> f32 {
-    match t { 0 => 30.0, 1 => 18.0, 2 => 460.0, 3 => 75.0, 4 => 60.0, 5 => 34.0, 6 => 70.0, 7 => 210.0, 8 => 9000.0, _ => 42000.0 }
+    match t { 0 => 30.0, 1 => 18.0, 2 => 460.0, 3 => 75.0, 4 => 60.0, 5 => 34.0, 6 => 70.0, 7 => 210.0, 8 => 11500.0, _ => 42000.0 }
 }
 pub fn zombie_speed(t: u8) -> f32 {
     match t { 0 => 3.2, 1 => 6.4, 2 => 2.3, 3 => 2.7, 4 => 2.6, 5 => 4.4, 6 => 3.4, 7 => 2.5, 8 => 2.0, _ => 1.5 }
@@ -21,6 +21,7 @@ pub fn pace(s: Sim, i: u64) -> f32 {
 
 /// Share of a hit that gets through. `heavy` is true for cannon, rockets, blasts and other big blows.
 pub fn soak(s: Sim, i: u64, heavy: bool) -> f32 {
+    if is_boss(s.zt[i]) { return boss_soak(heavy) }
     if s.zt[i] == ARMORED && !heavy { return 0.22 }
     1.0
 }
@@ -47,7 +48,7 @@ fn face(mut s: Sim, i: u64, x: f32, z: f32) {
 }
 
 /// The nearest building of a sort within `far`, plus 1, or 0. `sort` 0: guns, 1: anything but walls and lamps.
-fn near_building(s: Sim, x: f32, z: f32, far: f32, sort: u32) -> u32 {
+fn near_target(s: Sim, x: f32, z: f32, far: f32, sort: u32) -> u32 {
     let best = far * far
     let at: u32 = 0
     for b in 0..s.bn {
@@ -77,8 +78,8 @@ fn run_spitter(mut s: Sim, i: u64) -> bool {
     let z = s.zz[i]
     if s.zgoal[i] == 0 {
         if (s.tick.to_u64() + i) % 12 != 0 || std.f32.hypot(x - MID, z - MID) > 100.0 || spent(s) { return false }
-        s.zgoal[i] = near_building(s, x, z, spit_reach(s, i), 0)
-        if s.zgoal[i] == 0 { s.zgoal[i] = near_building(s, x, z, 19.0, 1) }
+        s.zgoal[i] = near_target(s, x, z, spit_reach(s, i), 0)
+        if s.zgoal[i] == 0 { s.zgoal[i] = near_target(s, x, z, 19.0, 1) }
         return s.zgoal[i] != 0
     }
     let b = (s.zgoal[i] - 1).to_u64()
@@ -168,7 +169,7 @@ fn run_screamer(mut s: Sim, i: u64) -> bool {
     let z = s.zz[i]
     s.zwait[i] = 0.5
     if s.boss == 0 && spent(s) { return false }
-    if near_building(s, x, z, 46.0, 1) == 0 { return false }
+    if near_target(s, x, z, 46.0, 1) == 0 { return false }
     s.zgoal[i] = 1
     s.zwait[i] = 1.1
     s.event(22.0, x, z, SCREAM_R)
@@ -192,7 +193,7 @@ pub const CLIMB_SECS: f32 = 1.8
 fn run_climber(mut s: Sim, i: u64) {
     if s.zgoal[i] != 0 && !s.balive[(s.zgoal[i] - 1).to_u64()] { s.zgoal[i] = 0 }
     if s.zgoal[i] == 0 && (s.tick.to_u64() + i) % 12 == 0 && std.f32.hypot(s.zx[i] - MID, s.zz[i] - MID) < 95.0 {
-        s.zgoal[i] = near_building(s, s.zx[i], s.zz[i], 30.0, 1)
+        s.zgoal[i] = near_target(s, s.zx[i], s.zz[i], 30.0, 1)
     }
 }
 

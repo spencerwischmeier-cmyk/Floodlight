@@ -78,6 +78,38 @@ LINES={
  's3_a':"Hellfire's loose. Get down.",'s3_b':"Heavy one falling. Cover your eyes.",'s3_c':"Hellfire away. Hold on to something.",
  'r2_a':"Back on station. Give me a line.",'r2_b':"Rearmed and overhead, when you need me.",
  'r3_a':"Hellfire's ready again. Your call.",'r3_b':"Got another heavy one. Say when."}),
+ # Bosses, the special dead, perks, unlocks and the two late strikes. These go in a third file.
+'cmd_boss':('command',{
+ 'wb_a':"Something big is coming tonight. They call it the Butcher. Bullets won't stop it.",
+ 'wb_b':"The Butcher's out there. Get cannons and mortars on that side.",
+ 'wc_a':"Scouts saw the Colossus heading our way. No wall will hold it. Save your strikes.",
+ 'wc_b':"It's the Colossus tonight. It throws wreckage at our guns. Hit it far out.",
+ 'perk_a':"You've earned something extra. Take your pick.",
+ 'perk_b':"Three offers on the table. Choose one.",
+ 'new_a':"New gear just came in. It's yours from now on.",
+ 'new_b':"You earned that one. It'll be here next time, too."}),
+'wall_boss':('wall',{
+ 'atb_a':"It's the Butcher! It's coming for the wall!",
+ 'atb_b':"Eyes on the Butcher! Hit it with something heavy!",
+ 'atc_a':"Colossus! It's taller than the trees!",
+ 'atc_b':"There it is, the Colossus! Everything on it, now!",
+ 'fell_a':"It's down! The big one's down!",
+ 'fell_b':"That's a kill! Did you feel it fall?",
+ 'spit_a':"Spitter out there. That acid eats the walls.",
+ 'spit_b':"Yellow suit, spitting acid. Drop it!",
+ 'over_a':"Climbers! They're coming over the wall!",
+ 'over_b':"They're climbing it! Watch the inside!",
+ 'wail_a':"Screamer! Kill it before the rest go wild!",
+ 'wail_b':"That scream's setting them off. Find it!",
+ 'riot_a':"Riot gear in the crowd. Bullets just bounce off.",
+ 'riot_b':"Armoured ones coming. Use the heavy stuff."}),
+'strike_new':('strike',{
+ 's4_a':"Napalm's away. That'll burn a while.",
+ 's4_b':"Fire on your line. Stay clear of it.",
+ 's5_a':"Flare's out. Watch them turn.",
+ 's5_b':"Decoy's down. That'll draw them off."}),
 }
 # Loaded after the core file: day chatter, milestones, lulls, upgrades and anything that can wait a few seconds.
 LATER={'chat','mile','lull','up','eve','won','lost','close','gen','home','gun','r2','r3','ten','brute','bloat'}
+# The third file.
+THIRD={'cmd_boss','wall_boss','strike_new'}

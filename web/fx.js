@@ -199,6 +199,8 @@ void main(){ vec2 at = vU; ${lite ? '' : 'for (int i = 0; i < 4; i++) if (uWave[
     for (const g of F.ghosts) one(g.k, g.x, 0, g.z, g.yaw || 0, 1, F, g.c);
     more(F); foes(F); if (ng) { common(P.zone, F); up(I.z, patch, ng * 7); gl.bindVertexArray(vZone); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, ng); }
     if (nw) { common(P.wave, F); up(I.w, waves, nw * 4); gl.bindVertexArray(vWave); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nw); }
+    for (const g of F.ghosts) one(g.k, g.x, g.y || 0, g.z, g.yaw || 0, g.hp ?? 1, F, g.c);
+    more(F); if (nw) { common(P.wave, F); up(I.w, waves, nw * 4); gl.bindVertexArray(vWave); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nw); }
     if (F.nQ + nx) { u = common(P.puff, F); gl.uniform3fv(u.uR, view.cam.R); gl.uniform3fv(u.uU, view.cam.U); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, book); gl.uniform1i(u.uFx, 6); if (nx) { up(I.x, extra, nx * 6); gl.bindVertexArray(vMore); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nx); } if (F.nQ) { up(I.q, F.puffs, F.nQ * 6); gl.bindVertexArray(vPuff); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, F.nQ); } }
     if (ne) { u = common(P.eye, F); gl.uniform3fv(u.uR, view.cam.R); gl.uniform3fv(u.uU, view.cam.U); gl.uniform1f(u.uPx, (lite ? 5.2 : 4.6) / 900); up(I.e, eyes, ne * 7); gl.bindVertexArray(vEye); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, ne); }
     if (wx.strike) bolt(...wx.strike);

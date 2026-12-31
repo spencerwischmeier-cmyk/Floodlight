@@ -65,10 +65,12 @@ pub fn run_guns(mut s: Sim) {
             s.btgt[b] = seek(mut s, x, z, if k == MORTAR { 13.0 } else { 0.0 }, far, k == MORTAR)
         }
         let t = s.btgt[b]
-        if t == 0 { continue }
-        let cc = (t - 1).to_u64()
-        let tx = (cc % C).to_f32() * 4.0 + 2.0
-        let tz = (cc / C).to_f32() * 4.0 + 2.0
+        // The heavy guns go for a boss in reach, and aim at the body itself.
+        let big = s.boss != 0 && heavy_gun(k) && boss_near(s, x, z, if k == MORTAR { 13.0 } else { 0.0 }, far)
+        if t == 0 && !big { continue }
+        let cc = if big { coarse_of(s.boss_x, s.boss_z) } else { (t - 1).to_u64() }
+        let tx = if big { s.boss_x } else { (cc % C).to_f32() * 4.0 + 2.0 }
+        let tz = if big { s.boss_z } else { (cc / C).to_f32() * 4.0 + 2.0 }
         s.baim[b] = std.f32.atan2(tz - z, tx - x)
         let turn = wrap_angle(s.baim[b] - s.byaw[b])
         s.byaw[b] = wrap_angle(s.byaw[b] + std.f32.clamp(turn, -0.28, 0.28) * (if k == LAMP { 0.25 } else { 1.0 }))
