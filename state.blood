@@ -97,7 +97,7 @@ pub fn kind(k: u64) -> Kind {
         16 => Kind { size: 1, hp: 1.0, sup: 22.0, scrap: 2.0, crew: 0.0, power: 0.0, range: 0.0 },
         17 => Kind { size: 1, hp: 260.0, sup: 7.0, scrap: 1.0, crew: 0.0, power: 0.0, range: 0.0 },
         18 => Kind { size: 2, hp: 700.0, sup: 190.0, scrap: 30.0, crew: -2.0, power: -3.0, range: 18.0 },
-        _ => Kind { size: 2, hp: 700.0, sup: 420.0, scrap: 95.0, crew: -4.0, power: -2.0, range: 56.0 },
+        _ => Kind { size: 2, hp: 700.0, sup: 420.0, scrap: 95.0, crew: -4.0, power: -4.0, range: 56.0 },
     }
 }
 
@@ -267,6 +267,8 @@ pub struct Sim {
     pub alarm: Vec<f32>
     pub tick: u32
     pub rng: u32
+    /// Trap in each build cell, its place in the list plus 1. Old entries are not cleared: trap_at checks them.
+    pub mgrid: Vec<u32>
 }
 
 pub fn Sim.new(cap: u64) -> Sim {
@@ -408,6 +410,7 @@ pub fn Sim.new(cap: u64) -> Sim {
         alarm: Vec.filled(8, 0.0)
         tick: 0
         rng: 0x9e3779b9
+        mgrid: Vec.filled(GG, 0)
     }
 }
 

@@ -1,1 +1,55 @@
-/* Gun upgrades and traps: the panel, the marks and the hints. */
+/* Gun upgrades and traps: the panel, the marks and the hints. Upgrade stands left in sodium, Sell right in red, and neither ever takes the other's place. */
+#raise{position:relative;overflow:hidden;flex:none;width:112px;min-height:52px;padding:4px 8px;display:grid;align-content:center;justify-items:center;border-radius:var(--rad) 0 0 var(--rad);background:var(--sodium);color:#1d1604;line-height:17px;touch-action:manipulation;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#raise[hidden]{display:none}
+#raise b{font-size:17px;line-height:19px}
+#raise span{display:flex;gap:7px;font-size:15px;font-weight:700}
+#raise i{font-style:normal;display:flex;align-items:center;gap:2px}
+#raise .ic{width:13px;height:13px}
+#raise small{font-size:13px;line-height:14px;font-weight:600;color:#1d1604;flex-basis:auto}
+#raise small:empty{display:none}
+#raise:active{background:#ffd98c}
+#raise.poor{background:#3a3320;color:#d9cfae;box-shadow:inset 0 0 0 1px #6b5a2c}
+#raise.poor .no,#raise.poor small{color:#ff9d88}
+#raise.full{background:#1f271f;color:var(--dim)}
+#raise .top{display:grid;justify-items:center;gap:0;font-size:14px;font-weight:600}
+/* The bar that fills while the button is held. */
+#raise::after,#act::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:#1d1604;transform:scaleX(0);transform-origin:left}
+#act{position:relative}
+#act::after{background:var(--alarm)}
+#raise.held::after,#act.held::after{transform:none;transition:transform .5s linear .05s}
+#raise:not([hidden])~p{border-left:0;border-radius:0}
+.lv{display:inline-flex;vertical-align:-3px;margin-left:5px}
+.lv svg{width:16px;height:16px;fill:none;stroke:#4b5648;stroke-width:4;margin-left:-3px}
+.lv svg.on{stroke:var(--sodium)}
+#info em.gain{flex-basis:100%;gap:0;justify-content:space-between;font-size:14px;line-height:15px}
+#info em.gain i{display:grid;gap:0;color:var(--dim);align-items:start;justify-items:start}
+#info em.gain b{font-size:15px;line-height:17px;color:var(--ink);font-weight:600}
+#info em.gain u{text-decoration:none;color:var(--good);font-weight:700}
+#info em.gain u::before{content:"";display:inline-block;width:0;height:0;border:4px solid transparent;border-left:6px solid var(--good);border-right:0;margin:0 4px}
+/* Six or seven cards: short names, the price on two lines, all of them always on screen. */
+#items.many{gap:3px}
+#items.many button{flex:1 1 0;min-width:0;padding:4px 0 5px}
+#items.many canvas{height:44px;margin-bottom:2px}
+#items.many span{font-size:14px;line-height:16px}
+#items.many em{display:grid;justify-items:start;gap:0;font-size:14px;line-height:15px}
+#items.many em i{gap:2px}
+#items.many em .ic{width:11px;height:11px}
+#items.many u{font-size:13px;line-height:15px;white-space:normal;text-align:center}
+@media(orientation:landscape) and (max-height:620px){
+ #raise{width:98px;min-height:46px;padding:3px 6px}
+ #raise b{font-size:16px;line-height:17px}
+ #raise span{font-size:14px;gap:5px;line-height:15px}
+ #info em.gain b{font-size:14px;line-height:15px}
+ #info em.gain{font-size:13px;line-height:13px}
+ #items.many canvas{height:34px}
+ #items.many span,#items.many em{font-size:13px;line-height:14px}
+}
+@media(orientation:landscape) and (max-width:740px) and (max-height:620px){#raise{width:88px}#items.many canvas{height:28px}}
+@media(max-width:560px) and (orientation:portrait){#raise{width:104px}#items.many span{letter-spacing:-.01em}}
+.pad #raise .gl{position:absolute;left:3px;top:3px;width:17px;height:17px}
+.pad #raise .gl circle{fill:#2b332a}
+.pad #raise small{display:none}
+.pad #raise.poor small{display:block}
+#raise:not([hidden])~p{gap:1px 12px}
+#raise:not([hidden])~p .hp{margin-left:auto}
+#raise:not([hidden])~p .hp u{width:44px}

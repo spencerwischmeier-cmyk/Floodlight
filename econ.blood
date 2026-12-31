@@ -59,7 +59,7 @@ pub fn build(mut s: Sim, k: u64, x: f32, z: f32) -> i32 {
     if s.scrap < i.scrap { return 6 }
     if i.crew < 0.0 && s.crew_used - i.crew > s.crew { return 7 }
     if i.power < 0.0 && s.power_used - i.power > s.power { return 8 }
-    let f = if is_trap(k) { trap_fits(s, x, z) } else { fits(s, k, x, z) }
+    let f = if is_trap(k) { trap_fits(s, k, x, z) } else { fits(s, k, x, z) }
     if f != 0 { return f }
     if is_trap(k) { if !lay(mut s, k, x, z) { return 2 } } else if raise(mut s, k, x, z) >= MAXB { return 2 }
     s.sup -= i.sup
@@ -76,8 +76,10 @@ pub fn sell(mut s: Sim, x: f32, z: f32) -> i32 {
     if g == 0 {
         let t = trap_at(s, x, z)
         if t >= s.mn { return 2 }
-        s.sup += kind(s.mk[t].to_u64()).sup * 0.6
+        let tk = s.mk[t].to_u64()
+        s.sup += kind(tk).sup * 0.6 * (if tk == WIRE { s.mhp[t] / kind(WIRE).hp } else { 1.0 })
         drop_trap(mut s, t)
+        s.event(13.0, x, z, tk.to_f32())
         return 0
     }
     let b = (g - 1).to_u64()
@@ -86,6 +88,10 @@ pub fn sell(mut s: Sim, x: f32, z: f32) -> i32 {
     let part = std.f32.clamp(s.bhp[b] / max_hp(s, k), 0.0, 1.0) * 0.6
     s.sup += kind(k).sup * part
     s.scrap += kind(k).scrap * part
+    for lv: u8 in 0..s.blv[b] {
+        s.sup += level_sup(k, lv) * part
+        s.scrap += level_scrap(k, lv) * part
+    }
     clear_building(mut s, b)
     tally(mut s)
     relight(mut s)
