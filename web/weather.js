@@ -4,11 +4,11 @@ const Weather = (() => {
   // sun: direct light. top, low: light from above and from below. air: colour of far haze. mist: ground fog. haze: thickness of the air.
   // Grade: cold and warm tint dark and bright parts, con is contrast, sat colour strength, exp exposure.
   const N = {
-    clear:  { sun: [.33,.46,.72], top: [.044,.064,.112], low: [.027,.032,.045], air: [.0105,.0195,.0340], mist: .10, haze: .0011,   cold: [.80,.98,1.18], warm: [1.06,1.0,.90], con: .60, sat: 1.06, exp: 1.52, el: 33, az: 198 },
-    harvest:{ sun: [.80,.52,.31], top: [.044,.066,.122], low: [.034,.036,.050], air: [.0170,.0195,.0320], mist: .16, haze: .0010, cold: [.84,.97,1.14], warm: [1.08,.99,.86], con: .60, sat: 1.02, exp: 1.52, el: 26, az: 205 },
+    clear:  { sun: [.33,.46,.72], top: [.044,.064,.112], low: [.027,.032,.045], air: [.0105,.0195,.0340], mist: .27, haze: .0011,   cold: [.80,.98,1.18], warm: [1.06,1.0,.90], con: .60, sat: 1.06, exp: 1.52, el: 33, az: 198 },
+    harvest:{ sun: [.80,.52,.31], top: [.044,.066,.122], low: [.034,.036,.050], air: [.0170,.0195,.0320], mist: .30, haze: .0010, cold: [.84,.97,1.14], warm: [1.08,.99,.86], con: .60, sat: 1.02, exp: 1.52, el: 26, az: 205 },
     fog:    { sun: [.19,.25,.34], top: [.062,.078,.102], low: [.040,.046,.056], air: [.0260,.0350,.0450], mist: .82, haze: .0017, cold: [.88,1.0,1.08], warm: [1.05,1.0,.91], con: .42, sat: .92, exp: 1.52, el: 36, az: 160 },
-    rain:   { sun: [.21,.29,.44], top: [.060,.079,.110], low: [.031,.038,.048], air: [.0130,.0215,.0310], mist: .16, haze: .0014, wet: 1, rain: .55, cold: [.80,1.0,1.12], warm: [1.07,1.0,.88], con: .56, sat: .98, exp: 1.58, el: 35, az: 190 },
-    storm:  { sun: [.18,.25,.40], top: [.062,.081,.118], low: [.038,.047,.060], air: [.0110,.0190,.0285], mist: .10, haze: .0014, wet: 1, rain: 1, bolt: 1, cold: [.78,1.0,1.14], warm: [1.07,1.0,.87], con: .60, sat: .98, exp: 1.68, el: 33, az: 172 },
+    rain:   { sun: [.25,.35,.51], top: [.068,.092,.128], low: [.036,.044,.055], air: [.0130,.0215,.0310], mist: .27, haze: .0014, wet: 1, rain: .55, cold: [.80,1.0,1.12], warm: [1.07,1.0,.88], con: .56, sat: .98, exp: 1.58, el: 35, az: 190 },
+    storm:  { sun: [.21,.29,.45], top: [.068,.092,.132], low: [.038,.047,.060], air: [.0110,.0190,.0285], mist: .10, haze: .0014, wet: 1, rain: 1, bolt: 1, cold: [.78,1.0,1.14], warm: [1.07,1.0,.87], con: .60, sat: .98, exp: 1.68, el: 33, az: 172 },
     snow:   { sun: [.24,.32,.46], top: [.060,.078,.114], low: [.044,.053,.070], air: [.0250,.0320,.0440], mist: .12, haze: .0011, snow: 1, cover: 1, cold: [.84,.98,1.14], warm: [1.02,1.0,.98], con: .52, sat: .96, exp: 1.42, el: 33, az: 156 },
     blood:  { sun: [.60,.120,.075], top: [.042,.042,.070], low: [.026,.025,.040], air: [.0210,.0072,.0100], mist: .30, haze: .0004, ash: 1, cold: [.96,.96,1.08], warm: [1.07,.99,.90], con: .60, sat: .98, exp: 1.52, el: 30, az: 190 }
   }, D = {
@@ -43,7 +43,7 @@ const Weather = (() => {
     blend(d, sunny, sunny, 0); const noon = 1 - gold; for (let i = 0; i < 3; i++) { d.sun[i] *= 1.22 + .20 * noon; d.top[i] *= .98 + .16 * noon; d.low[i] *= 1.08 + .20 * noon; } d.exp *= 1.23 + .13 * noon; d.con -= .10 * noon; const thick = sunny.sun[0] > 1 ? 1 : .35; d.sun[0] *= mix(1, 1.12, gold * thick); d.sun[1] *= mix(1, .86, gold * thick); d.sun[2] *= mix(1, .56, gold * thick); d.top[0] *= mix(1, 1.06, gold); d.top[1] *= mix(1, .90, gold); d.top[2] *= mix(1, 1.02, gold); d.mist += gold * .09 * (ph < .5); d.air[1] *= 1 - gold * .16; d.air[2] *= 1 - gold * .28;
     blend(w, n, d, day);
     // Between the two the sun is gone and the moon not yet up: only a blue sky over a last ember of red. That is also when the light changes sides unseen.
-    const sun = step(.46, .84, day), mn = step(.45, .27, day), dusk = 4 * day * (1 - day); for (let i = 0; i < 3; i++) w.sun[i] = d.sun[i] * sun + n.sun[i] * mn; w.top[0] += dusk * .036; w.top[1] += dusk * .062; w.top[2] += dusk * .112; w.low[0] += dusk * .060; w.low[1] += dusk * .036; w.low[2] += dusk * .026; w.air[0] += dusk * .022; w.air[1] += dusk * .012; w.air[2] += dusk * .012;
+    const sun = step(.46, .84, day), mn = step(.45, .27, day), dusk = 4 * day * (1 - day); for (let i = 0; i < 3; i++) w.sun[i] = d.sun[i] * sun + n.sun[i] * mn; w.top[0] += dusk * .026; w.top[1] += dusk * .062; w.top[2] += dusk * .112; w.low[0] += dusk * .034; w.low[1] += dusk * .032; w.low[2] += dusk * .034; w.air[0] += dusk * .010; w.air[1] += dusk * .011; w.air[2] += dusk * .016;
     if (day > .455) aim(136 + 84 * ph, el); else aim(moon.az, moon.el);
     // Snow lies and rain soaks in over time.
     if (cover < 0 || dt > 4) { cover = w.cover * (S[9] ? .6 : 1); wet = w.wet; } cover += Math.max(-dt * .025, Math.min(dt * .02, w.cover - cover)); wet += Math.max(-dt * .03, Math.min(dt * .14, w.wet - wet)); w.lying = cover; w.soaked = wet;
