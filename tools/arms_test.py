@@ -13,7 +13,7 @@ try:
         c=b.new_context(viewport={'width':w,'height':h},device_scale_factor=1,service_workers='block',has_touch=True);g=c.new_page();er=[];E=g.evaluate;W=g.wait_for_timeout
         g.on('pageerror',lambda e:er.append(str(e)[:300]));g.add_init_script('window.__pad=null;navigator.getGamepads=()=>[window.__pad];')
         g.goto(f'http://localhost:{port}/?lite',wait_until='commit');g.wait_for_function('window.__game',timeout=120000);E('()=>{__game.scale=.2;'+GIVE+'}')
-        E('()=>{game.open=3;__game.play(0);give(4000,400);cmd(0,10,136,106);cam.x=128;cam.z=112;cam.d=70}');g.wait_for_function('frames>40',timeout=60000);W(900);tag=f'{w}x{h}'
+        E('()=>{game.open=3;__game.play(0);give(4000,400);cmd(0,10,136,106);cmd(4);__game.step(500);cam.x=128;cam.z=112;cam.d=70}');g.wait_for_function('frames>40',timeout=60000);W(900);tag=f'{w}x{h}'
         x,y=E('scr(128,106)');g.touchscreen.tap(x,y);W(500);ok(tag+' tap picks the gun',E('picked&&picked.k')==10,round(x),round(y),E('(a)=>{const e=document.elementFromPoint(a[0],a[1]);return e&&(e.id||e.className)}',[x,y]))
         r=E("(()=>{const q=s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.left,r.right,r.width,r.height]};return [q('#raise'),q('#act'),document.querySelector('#info').getBoundingClientRect().height]})()");ok(tag+' buttons big and apart',r[0][2]>=44 and r[0][3]>=44 and r[1][2]>=44 and r[1][0]-r[0][1]>60,[round(v) for q in r[:2] for v in q],round(r[2]))
         s0=E('S[0]');g.locator('#raise').click();W(400);ok(tag+' one press raises one gun',E('lv()')==1 and E('S[0]')<s0-50)
@@ -35,11 +35,17 @@ try:
         # controller
         P=lambda *on:E('(on)=>{window.__pad={connected:true,axes:[0,0,0,0],buttons:Array.from({length:18},(_,j)=>({pressed:on.includes(j),value:on.includes(j)?1:0}))}}',list(on))
         def tap(i,ms=260): P(i);W(ms);P();W(260)
-        E('()=>{done();game.open=0;play(0);give(4000,400);cmd(0,10,136,150);cam.x=128;cam.z=150;cam.d=66;cam.yaw=0}');P();W(200);tap(9+1);W(200);E('()=>{setSpeed(1);cam.x=128;cam.z=150}');W(200);tap(0);ok(tag+' cross picks',E('picked&&picked.k')==10);tap(0);ok(tag+' cross again raises',E('lv()')==1);tap(0,1000);ok(tag+' cross held raises all',E('lv()')>=3,E('lv()'));ok(tag+' hints',True,g.locator('#keys').inner_text().replace('\n',' '));g.screenshot(path=f'/tmp/arms_{tag}_pad.png')
+        E('()=>{done();game.open=0;play(0);give(4000,400);cmd(0,10,136,150);cmd(4);__game.step(500);cam.x=128;cam.z=150;cam.d=66;cam.yaw=0}');P();W(200);tap(9+1);W(200);E('()=>{setSpeed(1);cam.x=128;cam.z=150}');W(200);tap(0);ok(tag+' cross picks',E('picked&&picked.k')==10);tap(0);ok(tag+' cross again raises',E('lv()')==1);tap(0,1000);ok(tag+' cross held raises all',E('lv()')>=3,E('lv()'));ok(tag+' hints',True,g.locator('#keys').inner_text().replace('\n',' '));g.screenshot(path=f'/tmp/arms_{tag}_pad.png')
         n=E('nb()');tap(2);ok(tag+' square sells',E('nb()')==n-1)
         E('()=>{cam.z=86;cam.x=120;choose(17)}');W(200);P(0);W(200);E("()=>{let i=0;window.__t=setInterval(()=>{cam.x+=1;if(++i>14)clearInterval(__t)},50)}");W(1100);P();W(200);ok(tag+' cross held lays wire',E('S[85]')>=5,E('S[85]'))
         E('done()');W(100);tap(0);ok(tag+' cross picks wire',bool(E('picked&&picked.trap')));n=E('S[85]');tap(2,1000);ok(tag+' square held clears wire',E('S[85]')<n-2,E('S[85]'))
         ok(tag+' no errors',not er,er[:3]);c.close()
+    # Mouse and keyboard
+    c=b.new_context(viewport={'width':1440,'height':900},service_workers='block');g=c.new_page();er=[];E=g.evaluate;W=g.wait_for_timeout;g.on('pageerror',lambda e:er.append(str(e)[:300]))
+    g.goto(f'http://localhost:{port}/',wait_until='commit');g.wait_for_function('window.__game',timeout=120000);E('()=>{__game.scale=.2;'+GIVE+'}');E('()=>{game.open=15;__game.play(0);give(4000,400);cmd(0,10,136,106);cam.x=128;cam.z=112;cam.d=70}');W(1200)
+    x,y=E('scr(128,106)');g.mouse.move(x-3,y);g.mouse.move(x,y);W(200);g.keyboard.press('r');W(300);ok('desk R raises the gun under the pointer',E('lv()')==1);g.keyboard.press('Shift+R');W(300);ok('desk shift R raises all',E('lv()')==3,E('lv()'));g.screenshot(path='/tmp/arms_desk_gun.png')
+    g.keyboard.press('Escape');W(200);ok('desk escape closes the panel',E("document.querySelector('#info').hidden"));g.keyboard.press('5');W(200);g.keyboard.press('h');W(200);ok('desk key H takes the rockets',E('build')==19,E('build'));g.keyboard.press('4');g.keyboard.press('b');W(200);ok('desk key B takes the wire',E('build')==17,E('build'))
+    x,y=E('scr(118,82)');x2,y2=E('scr(138,82)');g.mouse.move(x,y);W(200);g.screenshot(path='/tmp/arms_desk_wire.png');g.mouse.down();[(g.mouse.move(x+(x2-x)*i/8,y),W(50)) for i in range(1,9)];g.mouse.up();W(200);ok('desk wire by mouse',E('S[85]')>=8,E('S[85]'));ok('desk no errors',not er,er[:3]);c.close()
     b.close()
 finally: srv.terminate()
 print('all good' if not bad else f'{len(bad)} failed: {bad}')

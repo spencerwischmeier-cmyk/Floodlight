@@ -244,7 +244,7 @@ fn fire_cryo(mut s: Sim, b: u64, far: f32, cold: f32) {
     let c = std.f32.cos(s.byaw[b])
     let n = std.f32.sin(s.byaw[b])
     if (s.tick & 7) < 3 { flash(mut s, x + c * far * 0.5, z + n * far * 0.5, far * 0.6, 0.45, 0.25, 2.0) }
-    if s.rnd() < 0.05 { s.event(34.0, x, z, 0.0) }
+    if s.rnd() < 0.12 { s.event(34.0, x, z, 0.0) }
     if s.blv[b] > 1 && s.rnd() < 0.09 { zone(mut s, 1, x + c * far * 0.72, z + n * far * 0.72, 3.6, 3.0, 0.0) }
     let x0 = idx(x - far, 1.0, 255.0)
     let x1 = idx(x + far, 1.0, 255.0)
