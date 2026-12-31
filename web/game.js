@@ -25,10 +25,14 @@ mem(view, 17).fill(0);
 const KIND = (() => { const [, d] = pack(12); return NAMES.map((n, k) => { const [size, hp, sup, scrap, crew, power, range] = d.slice(k * 7, k * 7 + 7); return { size, hp, sup, scrap, crew, power, range }; }); })();
 
 // ── Renderer ────────────────────────────────────────────────────────────────
-const canvas = $('#view'); let R;
-try { R = Renderer(canvas); } catch (e) { console.error(e); }
+const canvas = $('#view'); let R, gone = false, goneT;
+// The browser may take the graphics context away (memory, a driver reset). Wait for it, then build everything again; if it stays away, reload from the dawn save.
+const again = () => { let n = 9; try { n = +sessionStorage.getItem('fl-gl') || 0; sessionStorage.setItem('fl-gl', n + 1); } catch {} if (n < 2) location.reload(); else { $('#fail').hidden = false; $('#fail p').textContent = 'The graphics stopped and did not come back. Close other tabs or restart the browser. Your last dawn save is safe.'; } };
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); gone = true; clearTimeout(goneT); goneT = setTimeout(again, 6000); if (window.__game) { Sound.hush(); toast('Restarting graphics', false, 8); } });
+canvas.addEventListener('webglcontextrestored', () => { clearTimeout(goneT); try { R = Renderer(canvas); icons = R.icons(); bver = pver = -1; prev = performance.now(); gone = false; drawItems(); toast('Graphics are back', false, 1.5); } catch (e) { console.error(e); again(); } });
+try { R = Renderer(canvas); } catch (e) { console.error(e); const g = canvas.getContext('webgl2'); if (g && g.isContextLost()) { setTimeout(again, 800); throw e; } }
 if (!R) fail('This browser could not start WebGL 2, which the game needs. Try a current Safari or Chrome.');
-const icons = R.icons();
+let icons = R.icons();
 
 let vw = innerWidth, vh = innerHeight; const measure = () => { vw = canvas.clientWidth || innerWidth; vh = canvas.clientHeight || innerHeight; };
 let S = [], playing = false, paused = false, speed = 1, acc = 0, time = 0, day = 0, shake = 0, red = 0, bver = -1, pver = -1, lost = false, ended = false;
@@ -98,16 +102,20 @@ function hud() {
   if (picked) showPicked();
 }
 // Markers for walls under attack, and for where tonight's horde will come from.
-const marks = {};
+const marks = {}, lastAt = {}; let hudBox = [];
 function drawMarks() {
   const want = {};
   if (playing && !ended) { const low = new Array(8).fill(1), [n, d] = bd; for (let i = 0; i < n; i++) { const o = i * 8, b = d[o+2]; if (b > 7 && b < 10 && d[o+6] > 0) { const s = side(Math.atan2(d[o+1]-128, d[o]-128)); low[s] = Math.min(low[s], d[o+4]); } }
-    for (let i = 0; i < 8; i++) if (S[59 + i] > 0 && (!S[16] || low[i] < .4)) want['a' + i] = [i / 8 * 6.28318, `${SIDES[i]} wall${low[i] < 1 ? ` ${Math.ceil(low[i] * 100)}%` : ''}`, '!', 0]; if (!S[9]) for (let i = 1; i <= S[51]; i++) want['s' + i] = [S[51 + i], `Horde, ${SIDES[side(S[51 + i])].toLowerCase()}`, '<svg viewBox="0 0 24 24"><path d="M20 14A8.5 8.5 0 0110 4a8.500 8.500 0 1010 10z"/></svg>', 1]; }
-  for (const k in marks) if (!want[k]) { marks[k].remove(); delete marks[k]; }
-  const w = vw, h = vh, land = w > h, spots = [], top = $('#state').getBoundingClientRect().bottom + 28, bot = land ? 150 : h - $('#left').getBoundingClientRect().top + 24;
-  for (const k in want) { const [a, t, g, soon] = want[k]; let e = marks[k]; if (!e) { e = marks[k] = document.createElement('button'); e.className = 'mark' + (soon ? ' soon' : ''); e.innerHTML = `<i>${g}</i><span></span>`; e.onclick = () => { cam.x = e.at[0]; cam.z = e.at[1]; Sound.play('tap'); }; $('#marks').append(e); }
-    e.lastElementChild.textContent = t; let r = soon ? 84 : 40; if (!soon) { const [n, d] = bd; let m = 0, x = 0, z = 0; for (let i = 0; i < n; i++) { const o = i * 8; if (d[o+6] > 0 && Math.floor((((Math.atan2(d[o+1]-128, d[o]-128) / 6.28318) + 1.0625) % 1) * 8) === +k[1]) { x += d[o]; z += d[o+1]; m++; } } if (m) e.last = [x / m, z / m]; }
-    e.at = !soon && e.last || [128 + Math.cos(a) * r, 128 + Math.sin(a) * r]; const [px, py, pw] = R.project(e.at[0], 3, e.at[1]); let sx = px, sy = py; if (pw < 0) { sx = -px * 9; sy = -Math.abs(py) * 9 - 1; } sx = clamp((sx * .5 + .5) * w, 50, w - 50); sy = clamp((.5 - sy * .5) * h - 20, top, h - bot); if (land && sy > h - 230) sy = Math.min(sy, h - (sx < 270 || sx > w - 470 ? 190 : 70)); for (const [ox, oy] of spots) if (Math.abs(ox - sx) < 88 && Math.abs(oy - sy) < 50) sx = clamp(ox + (sx < ox ? -88 : 88), 50, w - 50); spots.push([sx, sy]); e.style.transform = `translate(${sx}px,${sy}px)`; }
+    for (let i = 0; i < 8; i++) if (S[59 + i] > 0 && (!S[16] || low[i] < .4)) want['a' + i] = [i / 8 * 6.28318, `${SIDES[i]} wall${low[i] < 1 ? ` ${Math.ceil(low[i] * 100)}%` : ''}`, '!', 0, low[i]]; if (!S[9]) for (let i = 1; i <= S[51]; i++) want['s' + i] = [S[51 + i], `Horde, ${SIDES[side(S[51 + i])].toLowerCase()}`, '<svg viewBox="0 0 24 24"><path d="M20 14A8.5 8.5 0 0110 4a8.500 8.500 0 1010 10z"/></svg>', 1]; }
+  // At most three: the worst first, close ones folded into one, all kept clear of the panels.
+  const w = vw, h = vh, top = frames % 15 && hudBox.length ? 0 : (hudBox = ['#res', '#bLab', '#bMenu', '#state', '#info', '#map', '#strikes', '#dock', '#toast'].map(q => $(q)).filter(e => !e.hidden && (e.id !== 'toast' || e.classList.contains('show'))).map(e => e.getBoundingClientRect())), shown = [];
+  const all = Object.keys(want).map(k => { const [a, , , soon] = want[k]; let r = soon ? 84 : 40, at = null; if (!soon) { const [n, d] = bd; let m = 0, x = 0, z = 0; for (let i = 0; i < n; i++) { const o = i * 8; if (d[o+6] > 0 && side(Math.atan2(d[o+1]-128, d[o]-128)) === +k[1]) { x += d[o]; z += d[o+1]; m++; } } if (m) lastAt[k] = [x / m, z / m]; at = lastAt[k]; }
+    at = at || [128 + Math.cos(a) * r, 128 + Math.sin(a) * r]; const [px, py, pw] = R.project(at[0], 3, at[1]); let sx = px, sy = py; if (pw < 0) { sx = -px * 9; sy = -Math.abs(py) * 9 - 1; } sx = clamp((sx * .5 + .5) * w, 46, w - 46); sy = clamp((.5 - sy * .5) * h - 14, 30, h - 44);
+    for (let q = 0; q < 2; q++) for (const b of hudBox) if (sx + 42 > b.left && sx - 42 < b.right && sy + 34 > b.top && sy - 16 < b.bottom) sy = b.top + b.bottom < h ? b.bottom + 18 : b.top - 36; return { k, at, sx, sy, soon, n: 1, rank: (want[k][4] ?? 1) - (marks[k] ? .15 : 0) }; }).sort((p, q) => p.rank - q.rank);
+  for (const m of all) { const near = shown.find(o => Math.abs(o.sx - m.sx) < 120 && Math.abs(o.sy - m.sy) < 90); if (near) near.n++; else if (shown.length < 3) shown.push(m); }
+  for (const k in marks) if (!shown.some(m => m.k === k)) { marks[k].remove(); delete marks[k]; }
+  for (const m of shown) { const [, t, g, soon] = want[m.k]; let e = marks[m.k]; if (!e) { e = marks[m.k] = document.createElement('button'); e.className = 'mark' + (soon ? ' soon' : ''); e.innerHTML = `<i>${g}</i><span></span>`; e.onclick = () => { cam.x = e.at[0]; cam.z = e.at[1]; Sound.play('tap'); }; $('#marks').append(e); }
+    const l = m.n > 1 ? (soon ? `Horde, ${m.n} sides` : `${m.n} walls hit`) : t; if (e.lastElementChild.textContent !== l) e.lastElementChild.textContent = l; e.at = m.at; e.style.transform = `translate(${m.sx}px,${m.sy}px)`; }
 }
 const mapC = $('#map'), mx = mapC.getContext('2d'); let mapT = 0;
 function drawMap() {
@@ -212,44 +220,47 @@ let aimDir = [1, 0];
 // ── Frame ───────────────────────────────────────────────────────────────────
 let scale = Math.min(devicePixelRatio || 1, 2), slow = 0, lights = new Float32Array(1800 * 8), frames = 0, lastSplat = 0;
 function look(sx = 0, sz = 0) { R.camera(cam.x, cam.z, cam.d, cam.yaw, pitch(), vw / vh, sx, sz); }
-const TINT = [[3.4,1.45,.38],[2.7,2.0,1.1],[.8,1.7,3.6],[.2,.8,.1]], WARM = { 0:[13,.95], 1:[6,.5], 2:[8,.7], 3:[6,.4], 5:[7,.4], 7:[7,.55], 12:[5,.4] };
+const TINT = [[1.95,.78,.20],[1.9,1.25,.62],[.55,1.15,2.5],[.14,.22,.05]], WARM = { 0:[13,.95], 1:[6,.5], 2:[8,.7], 3:[6,.4], 5:[7,.4], 7:[7,.55], 12:[5,.4] };
+// A flood tower's beam: a wide faint cone with a brighter middle, both dying away along their length.
+function shaft(x, z, a, k) { if (k < .03) return; const c = Math.cos(a), s = Math.sin(a), n = 6; for (const [w, g] of [[1, .075], [.45, .06]]) for (let i = 0; i < n; i++) { const p = u => [x + c * (.5 + u * 25), 7 - 6.6 * u, z + s * (.5 + u * 25)], v = u => { const q = g * k * (1 - u) * (1 - u) * (1.25 - .25 * u) / (.55 + u * 1.1); return [q, q * .93, q * .80, 0]; }, u0 = i / n, u1 = (i + 1) / n; R.ribbon(p(u0), p(u1), (.45 + 7.6 * u0) * w, (.45 + 7.6 * u1) * w, v(u0), v(u1), 1); } }
+function flameJet(x, z, a, len, k, id) { const c = Math.cos(a), s = Math.sin(a), n = 8, sd = id * .37 % 1, p = u => [x + c * (1.9 + (len - 1.9) * u), 2.6 + 2.5 * Math.sin(Math.min(u / .4, 1) * Math.PI / 2) - 1.6 * u * u, z + s * (1.9 + (len - 1.9) * u)], w = u => .16 + 2.7 * u ** .8; for (let i = 0; i < n; i++) R.ribbon(p(i / n), p((i + 1) / n), w(i / n), w((i + 1) / n), [sd, k, 0, i / n], [sd, k, 0, (i + 1) / n], 3, [p(0), p(1)]); }
 function gather(F) {
   let n = 0; const add = (x, z, r, a, c, k) => { if (n >= 1800) return; lights.set([x, z, r, 0, c[0]*k, c[1]*k, c[2]*k, a], n * 8); n++; }, lampK = (S[5] > S[4] ? S[4] / S[5] * .7 : 1) * (1 - day * .85), [m, d] = bd;
-  for (let i = 0; i < m; i++) { const o = i * 8, k = d[o+2], w = WARM[k]; if (w) add(d[o], d[o+1], w[0], -10, [2.6,1.55,.7], w[1] * .8 * (1 - day * .8)); else if (k === 14) add(d[o], d[o+1], 9, -10, [.7,1.5,3], (.35 + d[o+5] * 3) * (1 - day * .7)); else if (k === 11 && lampK > .05) { add(d[o], d[o+1], 40, d[o+3], [1.45,1.52,1.7], lampK); const c = Math.cos(d[o+3]), s = Math.sin(d[o+3]); R.ribbon([d[o] + c * .4, 7, d[o+1] + s * .4], [d[o] + c * 25, .2, d[o+1] + s * 25], .5, 7.5, [.2*lampK,.215*lampK,.25*lampK,0], [0,0,0,0], 1); } }
-  const [p, l] = pack(4); for (let i = 0; i < p; i++) { const o = i * 6; add(l[o], l[o+1], l[o+2], -10, TINT[l[o+5]], l[o+3] * clamp(l[o+4] * 5, 0, 1)); }
+  for (let i = 0; i < m; i++) { const o = i * 8, k = d[o+2], w = WARM[k]; if (w) add(d[o], d[o+1], w[0] * 1.25, -10, [2.55,1.42,.62], w[1] * .8 * (1 - day * .85)); else if (k === 14) add(d[o], d[o+1], 9, -10, [.7,1.5,3], (.35 + d[o+5] * 3) * (1 - day * .7)); else if (k === 11 && lampK > .05) { add(d[o], d[o+1], 40, d[o+3], [1.62,1.50,1.28], lampK); shaft(d[o], d[o+1], d[o+3], lampK * (1 - day)); } if (k === 12 && d[o+5] > 0) flameJet(d[o], d[o+1], d[o+3], KIND[12].range * (1 + S[35] * .1), Math.min(1, d[o+5] * 9), d[o+7]); }
+  const [p, l] = pack(4); for (let i = 0; i < p; i++) { const o = i * 6; add(l[o], l[o+1], l[o+2], -10, TINT[l[o+5]], l[o+3] * clamp(l[o+4] * 5, 0, 1) ** 1.5); }
   F.lights = lights; F.nLights = n;
 }
 function ribbons(F) {
   const [n, d] = pack(3), z = clamp(cam.d / 60, .6, 2.2);
   for (let i = 0; i < n; i++) { const o = i * 8, a = [d[o], d[o+1], d[o+2]], b = [d[o+3], d[o+4], d[o+5]], t = d[o+6], k = d[o+7];
-    if (k === 0) { const f = clamp(t / .07, 0, 1), q = 1 - f; const m = j => a[j] + (b[j]-a[j]) * q * .6; R.ribbon([m(0), m(1), m(2)], b, .05 * z, .09 * z, [1.2,.8,.3,0], [4,2.8,1.1,0], 0); }
-    else if (k === 1) { const f = t / .16; R.ribbon(a, b, .32 * f * z, .5 * f * z, [2.2*f,3.6*f,5*f,0], [.6*f,1.5*f,2.6*f,0], 0); }
-    else if (k === 2) { const f = clamp(t / .22, 0, 1), s = Math.max(2, Math.min(6, Math.hypot(b[0]-a[0], b[2]-a[2]) / 1.2 | 0)); let p = a; for (let j = 1; j <= s; j++) { const q = j / s, r = j < s ? .55 : 0, w = [a[0]+(b[0]-a[0])*q+(Math.random()-.5)*2*r, a[1]+(b[1]-a[1])*q+(Math.random()-.5)*2*r, a[2]+(b[2]-a[2])*q+(Math.random()-.5)*2*r]; R.ribbon(p, w, .13 * z, .13 * z, [1.4*f,3*f,6*f,0], [1.4*f,3*f,6*f,0], 0); p = w; } } }
+    if (k === 0) { const f = clamp(t / .07, 0, 1), q = 1 - f; const m = j => a[j] + (b[j]-a[j]) * q * .6; R.ribbon([m(0), m(1), m(2)], b, .05 * z, .11 * z, [.5,.22,.05,0], [5.2,2.9,1.0,0], 0); }
+    else if (k === 1) { const f = t / .16; R.ribbon(a, b, .26 * f * z, .34 * f * z, [2.6*f,4*f,5.4*f,0], [.8*f,1.7*f,2.8*f,0], 0); }
+    else if (k === 2) { const f = clamp(t / .22, 0, 1), s = Math.max(2, Math.min(6, Math.hypot(b[0]-a[0], b[2]-a[2]) / 1.2 | 0)); let p = a; for (let j = 1; j <= s; j++) { const q = j / s, r = j < s ? .55 : 0, w = [a[0]+(b[0]-a[0])*q+(Math.random()-.5)*2*r, a[1]+(b[1]-a[1])*q+(Math.random()-.5)*2*r, a[2]+(b[2]-a[2])*q+(Math.random()-.5)*2*r]; R.ribbon(p, w, .2 * z, .2 * z, [1.5*f,3*f,5.6*f,0], [1.5*f,3*f,5.6*f,0], 0); p = w; } } }
   const [m, h] = pack(11); for (let i = 0; i < m; i++) { const o = i * 7, t = h[o+4], k = h[o+5]; if (k === 1 || k === 2 || t > .75) continue; const y = t * (k === 3 ? 120 : 75), big = k === 3 ? 3.4 : 1; R.ribbon([h[o] + t * 9, y + 5 * big, h[o+1] + t * 6], [h[o] + t * 7, y, h[o+1] + t * 5], .02, .22 * big * z, [0,0,0,0], [4,2.4,.9,0], 0); }
-  const [bn, b] = bd; if (playing && cam.d < 130) for (let i = 0; i < bn; i++) { const o = i * 8, hp = b[o+4]; if (hp > .97 || (b[o+2] > 7 && b[o+2] < 10 && hp > .6 && b[o+6] <= 0)) continue; const k = KIND[b[o+2]], y = b[o+2] === 0 ? 8 : b[o+2] === 11 ? 8 : k.size > 1 ? 4.6 : 3.8, w = k.size * .85, r = R.cam.R, c = hp > .5 ? [.4,1.1,.3,1] : hp > .25 ? [1.3,.8,.15,1] : [1.5,.2,.1,1], L = [b[o] - r[0]*w, y - r[1]*w, b[o+1] - r[2]*w], E = s => [L[0] + r[0]*w*2*s, L[1] + r[1]*w*2*s, L[2] + r[2]*w*2*s]; R.ribbon(L, E(1), .2, .2, [.02,.02,.02,.7], [.02,.02,.02,.7], 2); R.ribbon(L, E(Math.max(.02, hp)), .13, .13, c, c, 2); }
+  const [bn, b] = bd; if (playing && cam.d < 115) for (let i = 0; i < bn; i++) { const o = i * 8, hp = b[o+4]; if (hp > .95 || (b[o+2] > 7 && b[o+2] < 10 && hp > .6)) continue; const k = KIND[b[o+2]], y = b[o+2] === 0 ? 8 : b[o+2] === 11 ? 8 : k.size > 1 ? 4.6 : 3.8, w = Math.min(1.3, k.size * .55), r = R.cam.R, c = hp > .5 ? [.26,.46,.20,.9] : hp > .25 ? [.75,.46,.10,.9] : [.85,.12,.06,.9], L = [b[o] - r[0]*w, y - r[1]*w, b[o+1] - r[2]*w], E = s => [L[0] + r[0]*w*2*s, L[1] + r[1]*w*2*s, L[2] + r[2]*w*2*s]; R.ribbon(L, E(1), .11, .11, [.008,.01,.009,.62], [.008,.01,.009,.62], 2); R.ribbon(L, E(Math.max(.03, hp)), .065, .065, c, c, 2); }
 }
 function overlays(F) {
-  F.rings = []; F.ghosts = []; F.grid = build >= 0 ? 1 : 0; if (!playing) return;
-  if (build >= 0 && ghost) { const [x, z] = snap(build, ...ghost), r = cmd(5, build, x, z), i = KIND[build], ok = !r && S[0] >= i.sup && S[1] >= i.scrap; F.ghosts.push({ k: build, x, z, c: ok ? [.6,1.5,.8,.75] : [1.8,.35,.25,.75] }); if (i.range) F.rings.push({ x, z, r: i.range * (build === 11 || build === 5 ? 1 : 1 + S[35] * .1), c: [.9,.75,.35,.8] }); }
-  if (picked && KIND[picked.k].range) F.rings.push({ x: picked.x, z: picked.z, r: KIND[picked.k].range * (picked.k === 11 || picked.k === 5 ? 1 : 1 + S[35] * .1), c: [.9,.75,.35,.8] });
-  if (strike >= 0 && aim) { const c = [1.7,.28,.18,.9]; if (strike === 2) { let dx = aim.x - aim.sx, dz = aim.z - aim.sz, l = Math.hypot(dx, dz); if (l < 5) { [dx, dz] = right(); l = 1; } aimDir = [dx / l, dz / l]; const mx2 = l > 1 ? (aim.x+aim.sx)/2 : aim.x, mz = l > 1 ? (aim.z+aim.sz)/2 : aim.z; for (let i = 0; i < 7; i++) { const o = (i - 3) * 10.4; F.rings.push({ x: mx2 + dx/l*o, z: mz + dz/l*o, r: 8, c, fill: 1 }); } } else F.rings.push({ x: aim.x, z: aim.z, r: STRIKES[strike][1], c, fill: 1 }); }
-  const [m, h] = pack(11); for (let i = 0; i < m; i++) { const o = i * 7; if (h[o+5] === 3) F.rings.push({ x: h[o], z: h[o+1], r: h[o+2], c: [1.6,.3,.15,.7], fill: 1 }); }
+  F.rings = []; F.ghosts = []; F.grid = build >= 0 && ghost ? ghost : null; if (!playing) return;
+  if (build >= 0 && ghost) { const [x, z] = snap(build, ...ghost), r = cmd(5, build, x, z), i = KIND[build], ok = !r && S[0] >= i.sup && S[1] >= i.scrap; F.ghosts.push({ k: build, x, z, c: ok ? [.6,1.5,.8,.75] : [1.8,.35,.25,.75] }); if (i.range) F.rings.push({ x, z, r: i.range * (build === 11 || build === 5 ? 1 : 1 + S[35] * .1), c: [.95,.80,.45,.75] }); }
+  if (picked && KIND[picked.k].range) F.rings.push({ x: picked.x, z: picked.z, r: KIND[picked.k].range * (picked.k === 11 || picked.k === 5 ? 1 : 1 + S[35] * .1), c: [.95,.80,.45,.75] });
+  if (strike >= 0 && aim) { const c = [1.25,.24,.14,.9]; if (strike === 2) { let dx = aim.x - aim.sx, dz = aim.z - aim.sz, l = Math.hypot(dx, dz); if (l < 5) { [dx, dz] = right(); l = 1; } aimDir = [dx / l, dz / l]; const mx2 = l > 1 ? (aim.x+aim.sx)/2 : aim.x, mz = l > 1 ? (aim.z+aim.sz)/2 : aim.z; for (let i = 0; i < 7; i++) { const o = (i - 3) * 10.4; F.rings.push({ x: mx2 + dx/l*o, z: mz + dz/l*o, r: 8, c, fill: 1 }); } } else F.rings.push({ x: aim.x, z: aim.z, r: STRIKES[strike][1], c, fill: 1 }); }
+  const [m, h] = pack(11); for (let i = 0; i < m; i++) { const o = i * 7; if (h[o+5] === 3) F.rings.push({ x: h[o], z: h[o+1], r: h[o+2], c: [1.2,.26,.12,.7], fill: 1 }); }
 }
 let prev = performance.now();
 function loop(now) {
-  requestAnimationFrame(loop); const raw = (now - prev) / 1000; prev = now; if (document.hidden) return; const dt = Math.max(0, Math.min(.1, raw)); time += dt;
+  requestAnimationFrame(loop); const raw = (now - prev) / 1000; prev = now; if (document.hidden || gone) return; const dt = Math.max(0, Math.min(.1, raw)); time += dt;
   try {
     measure(); const w = Math.max(2, Math.round(vw * scale)), h = Math.max(2, Math.round(vh * scale)); R.size(w, h);
     gamepad(dt);
     if (playing && !paused) { const c = Math.cos(cam.yaw), s = Math.sin(cam.yaw), kx = (held.has('d') || held.has('arrowright')) - (held.has('a') || held.has('arrowleft')), kz = (held.has('s') || held.has('arrowdown')) - (held.has('w') || held.has('arrowup')); cam.x += (kx * c + kz * s) * cam.d * dt; cam.z += (-kx * s + kz * c) * cam.d * dt; cam.yaw += (held.has('q') - held.has('e')) * dt * 1.6; if (!drag) { cam.x += cam.vx * dt; cam.z += cam.vz * dt; const f = Math.exp(-dt * 6); cam.vx *= f; cam.vz *= f; } bound(); }
     if (!playing) { cam.yaw += dt * .05; cam.d = vw < vh ? 92 : 80; cam.x = 128 + Math.sin(cam.yaw) * 30; cam.z = 128 + Math.cos(cam.yaw) * 30; }
     if (!paused) { acc += dt * (playing ? speed : 1); let n = Math.min(speed > 1 ? 5 : 3, Math.floor(acc / DT)); acc = Math.min(acc - n * DT, DT); if (n) X.fl_step(H, n); }
-    S = [...pack(7)[1].subarray(0, 67)]; events(); shake *= Math.exp(-dt * 5); const q = cam.d * .011 * shake; look((Math.random()-.5) * q, (Math.random()-.5) * q);
+    S = [...pack(7)[1].subarray(0, 67)]; events(); shake *= Math.exp(-dt * 5); const q = cam.d * .011 * shake; look(q * .5 * (Math.sin(time * 47) + Math.sin(time * 71 + 1)) * .5, q * .5 * (Math.sin(time * 53 + 2) + Math.sin(time * 83)) * .5);
     const v = mem(view, 17); v.set(R.cam.pl); v[16] = paused ? 0 : clamp(acc / DT, 0, 1);
     bd = pack(5); bd[1] = bd[1].slice(0, bd[0] * 8); R.buildings(bd[1], bd[0]); let sh = S[18] !== bver; if (S[19] !== pver) { const [n, d] = pack(6); R.props(d, n); pver = S[19]; sh = true; } if (sh) { R.shadows(); bver = S[18]; }
     const [ns, sp] = pack(9); if (ns || time - lastSplat > 9) { const f = time - lastSplat > 9; if (f) lastSplat = time; R.splats(sp, ns, f ? 1 : 0); }
-    day += ((S[9] ? 0 : 1) - day) * Math.min(1, dt * .7); let hot = 0; for (let i = 0; i < 8; i++) hot = Math.max(hot, S[59+i]); red += ((playing && !ended ? clamp(hot / 6, 0, 1) * .55 + (S[20] < .5 ? .5 : 0) : 0) - red) * Math.min(1, dt * 2);
-    const F = { time, day: day * day * (3 - 2 * day), red: red * (.8 + .2 * Math.sin(time * 5)) }; gather(F); ribbons(F); overlays(F);
+    day += ((S[9] ? 0 : 1) - day) * Math.min(1, dt * .7); let hot = 0; for (let i = 0; i < 8; i++) hot = Math.max(hot, S[59+i]); red += ((playing && !ended ? hot && S[20] < .6 ? .35 + clamp((.6 - S[20]) / .45, 0, 1) * .65 : 0 : 0) - red) * Math.min(1, dt * 2);
+    const F = { time, day: day * day * (3 - 2 * day), red: red * (.72 + .28 * Math.sin(time * 4)), at: [cam.x, cam.z] }; gather(F); ribbons(F); overlays(F);
     if (jet) { jet.t += dt; const u = (jet.t - 1.9) * 95; F.jet = [jet.x + jet.dx * u, 26, jet.z + jet.dz * u, Math.atan2(jet.dz, jet.dx)]; if (jet.t > 4.4) jet = null; }
     [F.nZ, F.horde] = pack(0); [F.nC, F.corpses] = pack(1); [F.nQ, F.puffs] = pack(2); R.frame(F);
     if (playing) { if (frames % 6 === 0) hud(); if (time - mapT > .2) { drawMap(); mapT = time; } drawMarks(); if (frames % 10 === 0 && !paused) { let hits = 0; for (let i = 0; i < bd[0]; i++) { const o = i * 8; if (bd[1][o+6] > 0 && Math.hypot(bd[1][o] - cam.x, bd[1][o+1] - cam.z) < cam.d * .7) hits++; } Sound.wall(clamp(hits / 9, 0, 1) * clamp(75 / cam.d, .35, 1)); Sound.crowd(clamp(Math.sqrt(F.nZ / 2600), 0, 1) * clamp(80 / cam.d, .4, 1), S[8] > 3); } }
@@ -261,5 +272,6 @@ let lock = null; const awake = async () => { try { if (playing && !document.hidd
 addEventListener('visibilitychange', () => { if (document.hidden && playing && !paused && !ended) menu(); Sound.sleep(document.hidden); });
 for (const e of ['pointerdown', 'pointerup', 'keydown']) document.addEventListener(e, () => Sound.start(), { capture: true });
 drawItems(); title(); requestAnimationFrame(loop);
-window.__game = { get playing() { return playing; }, toast, sheet, closeSheet() { $('#pause').hidden = true; focusFirst('#menu'); }, cam, step: n => X.fl_step(H, n), get S() { return S; }, play, cmd, title, choose, aimAt, get scale() { return scale; }, set scale(v) { scale = v; }, put };
+setTimeout(() => { try { gone || sessionStorage.removeItem('fl-gl'); } catch {} }, 15000);
+window.__game = { get playing() { return playing; }, toast, sheet, closeSheet() { $('#pause').hidden = true; focusFirst('#menu'); }, cam, step: n => X.fl_step(H, n), get S() { return S; }, get things() { return bd; }, play, cmd, title, choose, aimAt, get scale() { return scale; }, set scale(v) { scale = v; }, put };
 }
