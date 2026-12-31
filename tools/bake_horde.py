@@ -66,7 +66,7 @@ def grade(i,d,kind,eyes):
         rgb+=(np.minimum(l,.52)[...,None]*tone*(.58 if kind!='brute' else .52)-rgb)*k[...,None]
         # Worn, washed-out cloth: strong hues lose the most.
         l=(rgb@LUM)[...,None];sat=(rgb.max(2)-rgb.min(2))/np.maximum(rgb.max(2),1e-3);own=kind in('work','soldier','woman','fire','farmer','doctor','jogger')
-        rgb+=(l-rgb)*np.clip(.22+(.45 if own else .62)*sat,0,.60 if own else .66)[...,None]
+        rgb+=(l-rgb)*np.clip(.26+(.60 if own else .66)*sat,0,.70)[...,None]
         if kind in('cloth','bloat'):rgb*=.85;l=(rgb@LUM)[...,None];rgb+=(l-rgb)*(.75 if kind=='cloth' else .6)
         if own:rgb=np.minimum(rgb,.56)*dict(doctor=.60,jogger=.74,work=.84,fire=.74,farmer=.8).get(kind,.88);rgb+=((rgb@LUM)[...,None]-rgb)*(.3 if kind=='jogger' else 0)
         if kind=='work':rgb*=(1-.5*(yy>hd[1]+13)*np.clip((sat-.3)*6,0,1))[...,None]*.92;rgb+=((rgb@LUM)[...,None]-rgb)*.15
