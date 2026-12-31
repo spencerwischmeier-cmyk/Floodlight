@@ -8,8 +8,8 @@ function Sfx(K) {
     mix = ac.createGain(); wet = ac.createGain(); soft = ac.createGain(); wet.gain.value = .8;
     // Open ground at night: a few early slaps off the walls, then a dark tail.
     for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let y = 0; for (let i = 0; i < n; i++) { const t = i / ac.sampleRate; y += (Math.random() * 2 - 1 - y) * (.5 * Math.exp(-t * 2.2) + .05); d[i] = t < .018 ? 0 : y * Math.exp(-t * 4.6); } for (const [t, g] of [[.031, .5], [.057, .38], [.093, .3], [.141, .22]]) d[(t + ch * .006) * ac.sampleRate | 0] += g; }
-    rev.buffer = ir; comp.threshold.value = -15; comp.knee.value = 9; comp.ratio.value = 5; comp.attack.value = .003; comp.release.value = .16; trim.gain.value = .5;
-    for (let i = 0; i < 1025; i++) { const x = i / 512 - 1, a = Math.abs(x); c[i] = Math.sign(x) * (a < .4 ? a : .4 + .22 * Math.tanh((a - .4) / .22)); } top.curve = c;
+    rev.buffer = ir; comp.threshold.value = -15; comp.knee.value = 9; comp.ratio.value = 5; comp.attack.value = .003; comp.release.value = .16; trim.gain.value = .7;
+    for (let i = 0; i < 1025; i++) { const x = i / 512 - 1, a = Math.abs(x); c[i] = Math.sign(x) * (a < .45 ? a : .45 + .23 * Math.tanh((a - .45) / .23)); } top.curve = c;
     soft.connect(mix); wet.connect(rev); rev.connect(mix); mix.connect(comp); comp.connect(trim); trim.connect(top); top.connect(bus.effects);
   }
   // ── Synthesised stand-ins, for anything that is missing or still loading ──
@@ -20,12 +20,12 @@ function Sfx(K) {
     dawn: t => [262, 330, 392, 523].forEach((f, i) => tone(t + i * .16, f, f, 1.3, .1, 'triangle')), lose: t => [220, 185, 147, 110].forEach((f, i) => tone(t + i * .35, f, f * .97, 1.4, .13, 'sawtooth')),
     boomS: boom, boomM: boom, huge: boom, gun: (t, v) => burst(t, 3200, 500, .08, .3 * v), wood: t => { tone(t, 130, 62, .13, .5); burst(t, 1700, 300, .1, .26); } };
   // name: [how many takes, volume, shortest gap in seconds, most at once, pitch wobble, rank (who keeps playing when it is crowded), echo]
-  const FX = { tap: [3, .5, .03, 3, .04, 9, 0], select: [2, .5, .03, 2, .04, 9, 0], open: [2, .5, .05, 2, .03, 9, 0], deny: [1, .45, .08, 1, 0, 9, 0], horn: [1, .5, 2.5, 1, .02, 9, .35], siren: [1, .5, 5, 1, 0, 9, .3], lose: [1, .8, 3, 1, 0, 9, .2], up: [1, .5, .2, 1, .02, 8, .08],
-    wood: [2, .7, .04, 3, .08, 8, .08], metal: [2, .7, .04, 3, .08, 8, .1], heavy: [2, .7, .04, 3, .06, 8, .1], sell: [2, .7, .1, 2, .06, 8, .06],
-    huge: [2, 1.15, .4, 2, .04, 9, .3], fallC: [2, .75, .12, 2, .08, 7, .2], fallS: [2, .75, .12, 2, .08, 7, .2], ruin: [2, .75, .15, 2, .08, 7, .2], rail: [2, .6, .1, 3, .05, 6, .3], boomM: [4, .75, .06, 5, .1, 6, .25], cluster: [2, .7, .4, 2, .06, 6, .25], whistle: [2, .4, .3, 2, .08, 6, .15],
-    boomS: [4, .55, .05, 5, .13, 4, .2], boomfar: [3, .8, .11, 4, .12, 3, .5], mortar: [2, .5, .07, 3, .1, 4, .15], tesla: [3, .36, .08, 3, .14, 4, .15], gas: [3, .42, .1, 3, .16, 4, .1], ignite: [2, .45, .6, 1, .08, 5, .1], roar: [2, .55, 3, 1, .1, 6, .35], stomp: [2, .5, .3, 2, .1, 3, .1],
-    gun: [5, .42, .065, 5, .09, 3, .14], gunfar: [3, .34, .12, 3, .1, 2, .5], snarl: [3, .32, .35, 2, .14, 2, .15], moan: [3, .32, .6, 2, .12, 1, .3], shriek: [2, .27, 1.2, 1, .1, 2, .3], body: [2, .3, .09, 2, .18, 0, .05] };
-  const FAR = { gun: 'gunfar', boomS: 'boomfar', boomM: 'boomfar' }, ALIAS = { no: 'deny', place: 'wood', growl: 'snarl', boom: 'boomM', alarm: 'horn', cannon: 'rail', zap: 'tesla' }, WIDE = { jet: .85, dawn: .7 };
+  const FX = { tap: [3, .5, .03, 3, .04, 9, 0], select: [2, .5, .03, 2, .04, 9, 0], open: [2, .3, .05, 2, .03, 9, 0], deny: [1, .45, .08, 1, 0, 9, 0], horn: [1, .5, 2.5, 1, .02, 9, .35], siren: [1, .5, 5, 1, 0, 9, .3], lose: [1, .8, 3, 1, 0, 9, .2], up: [1, .5, .2, 1, .02, 8, .08],
+    wood: [2, .7, .04, 3, .08, 8, .08], metal: [2, .52, .04, 3, .08, 8, .1], heavy: [2, .7, .04, 3, .06, 8, .1], sell: [2, .7, .1, 2, .06, 8, .06],
+    huge: [2, 1.15, .4, 2, .04, 9, .3], fallC: [2, .75, .12, 2, .08, 7, .2], fallS: [2, .75, .12, 2, .08, 7, .2], ruin: [2, .75, .15, 2, .08, 7, .2], rail: [2, .6, .1, 3, .05, 6, .3], boomM: [4, .8, .06, 5, .1, 6, .25], cluster: [2, .7, .4, 2, .06, 6, .25], whistle: [2, .4, .3, 2, .08, 6, .15],
+    boomS: [4, .47, .05, 5, .13, 4, .2], boomfar: [3, .5, .11, 4, .12, 3, .5], mortar: [2, .6, .07, 3, .1, 4, .15], tesla: [3, .36, .08, 3, .14, 4, .15], gas: [3, .5, .1, 3, .16, 4, .1], ignite: [2, .45, .6, 1, .08, 5, .1], roar: [2, .55, 3, 1, .1, 6, .35], stomp: [2, .34, .3, 2, .1, 3, .1],
+    gun: [5, .42, .065, 5, .09, 3, .14], gunfar: [3, .34, .12, 3, .1, 2, .5], snarl: [3, .24, .35, 2, .14, 2, .15], moan: [3, .32, .6, 2, .12, 1, .3], shriek: [2, .24, 1.2, 1, .1, 2, .3], body: [2, .3, .09, 2, .18, 0, .05] };
+  const FAR = { gun: 'gunfar', boomS: 'boomfar', boomM: 'boomfar' }, ALIAS = { no: 'deny', place: 'wood', growl: 'snarl', boom: 'boomM', alarm: 'horn', cannon: 'rail', zap: 'tesla' }, WIDE = { jet: .85, dawn: .5 };
   const spot = k => { for (const f of ['sfx', 'sfx2']) if (AUDIO[f]?.[k] && buf[f] && off[f] != null) return [f, ...AUDIO[f][k]]; };
   // Deals the takes like cards: all of them before any comes round again, and never the same one twice running.
   function pick(n, many) { let b = bag[n]; for (let i = 0; i <= many; i++) { if (!b?.left.length) { const old = b?.now, l = Array.from({ length: many }, (_, k) => k + 1); for (let q = many - 1; q > 0; q--) { const r = Math.random() * (q + 1) | 0; [l[q], l[r]] = [l[r], l[q]]; } if (many > 1 && l[many - 1] === old) l.unshift(l.pop()); b = bag[n] = { left: l, now: old }; } const k = b.left.pop(), at = spot(n + k); if (at) { b.now = k; return at; } } }
@@ -84,7 +84,7 @@ function Sfx(K) {
     if (!K.ac) return; quiet = false; close = clamp((100 - m.zoom) / 55); const n = clamp(Math.sqrt((m.near || 0) / 2600)), far = 1 - close, st = clamp(m.steel || 0), kills = m.S?.[14] || 0;
     // Three crowds, handed over by size. Close in you hear throats and shuffling, far out one roar.
     bed('few', ease(n, .01, .12) * (1 - ease(n, .3, .6)) * .8); bed('crowd', ease(n, .12, .42) * (1 - .45 * ease(n, .6, 1)) * (.5 + .35 * close)); bed('swarm', ease(n, .4, .95) * (.5 + .2 * far));
-    bed('wind', m.night ? .5 - n * .25 : .22); bed('day', m.night ? 0 : .6); bed('base', close * (m.night ? .3 * (1 - n) : .5));
+    bed('wind', m.night ? .4 - n * .2 : .18); bed('day', m.night ? 0 : .5); bed('base', close * (m.night ? .3 * (1 - n) : .5));
     bed('hitC', m.wall * (1 - st) * .55); bed('hitS', m.wall * st * .5); bed('flame', Math.min(.5, fire * .5)); bed('fire', Math.min(.45, burn * .5) * (.4 + .6 * close)); bed('guns', ease(heat, .3, 1.1) * .5);
     fire *= .72; burn *= .965; heat *= .87;
     if (n > .03 && Math.random() < .05 + n * .2) { const q = Math.random(); play(q < .5 - m.wall * .25 ? 'moan' : q < .88 ? 'snarl' : 'shriek', (.3 + .6 * close) * rnd(.6, 1.1), rnd(-.8, .8)); }
@@ -92,8 +92,8 @@ function Sfx(K) {
     if (kills > seen && close > .3 && Math.random() < .2 + (kills - seen) * .05) play('body', close * rnd(.4, .9), rnd(-.6, .6)); seen = kills;
   }
   function hush() { if (!K.ac || quiet) return; quiet = true; fire = burn = heat = 0; for (const n in loops) if (n !== 'wind' && n !== 'day') bed(n, 0); for (const n in want) if (n !== 'wind' && n !== 'day') want[n] = 0; }
-  function scene(n) { if (n === 'title') { bed('day', 0); bed('wind', .4); } else if (K.ac) K.decode('sfx-jet').catch(() => {}); }
-  function ready() { chain(); bed('wind', .4); K.decode('sfx2').then(b => K.mark('sfx2', b)).catch(() => {}); }
+  function scene(n) { if (n === 'title') { bed('day', 0); bed('wind', .28); } else if (K.ac) K.decode('sfx-jet').catch(() => {}); }
+  function ready() { chain(); bed('wind', .28); K.decode('sfx2').then(b => K.mark('sfx2', b)).catch(() => {}); }
   // Buttons the game has no sound for (menus, the upgrade sheet) open with a soft latch.
   document.addEventListener('click', e => { const b = e.target.closest?.('button'); over = b?.closest('#items, #strikes')?.id || ''; if (!b || b.closest('#ups')) return; const was = clicks; setTimeout(() => { if (clicks === was) play('open', .8); }, 0); }, true);
   return { play, on, mood, scene, hush, ready, get state() { return { live: live.length, heat: +heat.toFixed(2), loops: Object.fromEntries(Object.entries(loops).map(([k, l]) => [k, +l.g.gain.value.toFixed(2)])) }; } };
