@@ -58,7 +58,7 @@ pub fn run_guns(mut s: Sim) {
         if !is_gun(k) && k != LAMP { continue }
         let x = s.bx[b]
         let z = s.bz[b]
-        let far = kind(k).range * reach * level_reach(s, b)
+        let far = kind(k).range * reach * level_reach(s, b) * perk_reach(s, k)
         let dmg = base * level_dmg(s, b)
         // Look for work a few times a second, staggered across the base.
         if (s.tick.to_u64() + b) % 7 == 0 {
@@ -74,7 +74,7 @@ pub fn run_guns(mut s: Sim) {
         s.byaw[b] = wrap_angle(s.byaw[b] + std.f32.clamp(turn, -0.28, 0.28) * (if k == LAMP { 0.25 } else { 1.0 }))
         if k == LAMP { continue }
         let eff = crew_eff * (if kind(k).power < 0.0 { pow_eff } else { 1.0 })
-        s.bcool[b] -= DT * rate * eff * level_rate(s, b)
+        s.bcool[b] -= DT * rate * eff * level_rate(s, b) * gun_pace(s, b, k)
         if s.bcool[b] > 0.0 || std.f32.max(turn, -turn) > 0.6 { continue }
         match k {
             10 => fire_gun(mut s, b, cc, dmg),
@@ -107,6 +107,7 @@ fn fire_gun(mut s: Sim, b: u64, cc: u64, dmg: f32) {
     // Rounds punch through into whoever stands behind.
     let j = pick_in(mut s, cc)
     if j < s.zn && j != i { hurt(mut s, j, 9.0 * dmg, c * 3.0, n * 3.0, 1.5) }
+    pierce(mut s, s.zx[i], s.zz[i], c, n, dmg)
     if s.rnd() < 0.12 { s.event(1.0, x, z, 0.0) }
 }
 
@@ -117,6 +118,7 @@ fn fire_flame(mut s: Sim, b: u64, far: f32, dmg: f32) {
     let c = std.f32.cos(s.byaw[b])
     let n = std.f32.sin(s.byaw[b])
     s.bfire[b] = 0.2
+    if s.bk[b].to_u64() == FLAMER { scorch(mut s, x, z, c, n, far, dmg) }
     for i: u64 in 0..3 {
         let v = far * (1.5 + s.rnd() * 0.5)
         let w = s.jit() * 0.22
@@ -150,7 +152,9 @@ fn fire_mortar(mut s: Sim, b: u64, cc: u64, tx: f32, tz: f32, dmg: f32) {
     let i = pick_in(mut s, cc)
     let lx: f32 = if i < s.zn { s.zvx[i] * 1.2 } else { 0.0 }
     let lz: f32 = if i < s.zn { s.zvz[i] * 1.2 } else { 0.0 }
-    shell(mut s, tx + lx + s.jit() * 2.5, tz + lz + s.jit() * 2.5, 5.2, 62.0 * dmg, 1.3, 0.0)
+    let miss = mortar_miss(s)
+    shell(mut s, tx + lx + s.jit() * miss, tz + lz + s.jit() * miss, 5.2, 62.0 * dmg, 1.3, 0.0)
+    if s.bk[b].to_u64() == MORTAR { twin(mut s, tx + lx, tz + lz, dmg) }
     for p: u64 in 0..5 { puff(mut s, 1, x, 2.0, z, s.jit() * 1.5, 4.0 + s.rnd() * 3.0, s.jit() * 1.5, 0.9 + s.rnd() * 0.6, 0.9 + s.rnd()) }
     flash(mut s, x, z, 11.0, 1.6, 0.12, 1.0)
     s.event(7.0, x, z, 0.0)
@@ -164,7 +168,8 @@ fn fire_tesla(mut s: Sim, b: u64, cc: u64, dmg: f32) {
     let py: f32 = 5.2
     let at = cc
     s.event(8.0, px, pz, 0.0)
-    for hop: u64 in 0..12 {
+    let leap = arc_leap(s)
+    for hop: u64 in 0..arc_hops(s) {
         let i = pick_in(mut s, at)
         if i >= s.zn { break }
         let x = s.zx[i]
@@ -183,7 +188,7 @@ fn fire_tesla(mut s: Sim, b: u64, cc: u64, dmg: f32) {
         px = x
         pz = z
         py = 1.0
-        at = coarse_of(x + s.jit() * 5.0, z + s.jit() * 5.0)
+        at = coarse_of(x + s.jit() * leap, z + s.jit() * leap)
         if s.coarse[at] == 0 { at = coarse_of(x, z) }
     }
 }
@@ -213,12 +218,13 @@ fn fire_cannon(mut s: Sim, b: u64, far: f32, dmg: f32) {
         d += 1.4
         bolt *= 0.955
     }
+    rail_burst(mut s, x, z, c, n, far, dmg)
 }
 
 pub fn strike_cost(k: u64) -> f32 { match k { 0 => 40.0, 1 => 110.0, 2 => 200.0, 3 => 450.0, 4 => 160.0, _ => 240.0 } }
 pub fn strike_wait(s: Sim, k: u64) -> f32 {
     let base: f32 = match k { 0 => 16.0, 1 => 38.0, 2 => 62.0, 3 => 140.0, 4 => 45.0, _ => 70.0 }
-    base * (1.0 - s.up[5].to_f32() * 0.15)
+    base * (1.0 - s.up[5].to_f32() * 0.15) * perk_wait(s)
 }
 
 /// Calls a strike at (x, z); (dx, dz) is the airstrike's heading. 0 ok, 1 too poor, 5 not ready.
@@ -250,6 +256,7 @@ pub fn strike(mut s: Sim, k: u64, x: f32, z: f32, dx: f32, dz: f32) -> i32 {
         3 => shell(mut s, x, z, 25.0, 1400.0 * p, 2.0, 3.0),
         _ => shell(mut s, x, z, 10.0, 200.0 * p, 1.0, 0.0),
     }
+    burn_strike(mut s, k, x, z, dx, dz)
     s.event(11.0, x, z, k.to_f32())
     0
 }

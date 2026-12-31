@@ -133,42 +133,6 @@ label.opt>span{flex:0 0 4.2em}
 #how header{flex-wrap:wrap}
 #howTabs button{flex:1 1 auto;padding:0 14px}
 
-/* Upgrades */
-.purse{display:flex;gap:14px;font-size:calc(19px*var(--k));font-weight:700}
-.purse .ic{color:var(--sodium)}
-#ups{display:grid;grid-template-columns:1fr 1fr;gap:7px}
-#ups button{position:relative;overflow:hidden;text-align:left;padding:11px 11px 0;border-radius:3px;background:var(--plate2);box-shadow:inset 0 1px var(--edge);display:grid;grid-template:1fr auto/auto 1fr;gap:0 11px;align-items:start}
-#ups .art{display:grid;gap:7px;justify-items:center}
-#ups .art .ic{width:40px;height:40px;stroke-width:1.500;color:var(--sodium)}
-#ups u{display:flex;gap:3px;text-decoration:none}
-#ups u i{width:12px;height:7px;border-radius:1px;background:#0c100c;box-shadow:inset 0 0 0 1px #465142}
-#ups u .f{background:var(--sodium);box-shadow:0 0 7px #ffb43c80}
-#ups .txt{display:grid;gap:1px;align-content:start}
-#ups b{font-size:calc(19px*var(--k));line-height:1.08}
-#ups em{font-style:normal;font-size:calc(15px*var(--k));line-height:1.2;color:var(--dim);font-weight:600}
-#ups em:not(.sub):nth-of-type(2){color:var(--ink)}
-#ups em i{font-style:normal;color:var(--dim)}
-#ups em strong{color:var(--good);font-weight:700;white-space:nowrap}
-#ups s{display:inline-block;width:0;height:0;margin:0 7px 1px;border:4px solid transparent;border-left:6px solid var(--dim);border-right:0}
-#ups .cost{grid-column:1/3;display:flex;align-items:center;gap:12px;margin:9px -11px 0;padding:0 11px;min-height:34px;background:#12170f;font-size:calc(16px*var(--k));font-variant-numeric:tabular-nums}
-#ups .cost span{display:flex;align-items:center;gap:4px}
-#ups .cost .ic{color:var(--dim)}
-#ups .cost .no,#ups .cost .no .ic{color:#ff8a70}
-#ups q{quotes:none;margin-left:auto;font-weight:700;white-space:nowrap}
-#ups .can .cost{background:#3b2f10}
-#ups .can q{color:var(--sodium)}
-#ups .poor q{color:#ff8a70;font-weight:600}
-#ups .poor .art,#ups .poor .txt{opacity:.72}
-#ups .max .cost{color:var(--good);background:#1a2415}#ups .max .cost .ic{color:var(--good)}
-#ups .bought::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,#ffd98a00 20%,#ffe5b0b8 48%,#ffd98a00 72%);animation:sweep .55s ease-out forwards;pointer-events:none}
-#ups .bought .art .ic{animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
-#ups .new{animation:strike .7s ease-out}
-@keyframes sweep{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
-@keyframes pop{0%{transform:scale(.8)}40%{transform:scale(1.22);filter:brightness(1.7)}}
-@keyframes strike{0%{background:#fff;box-shadow:0 0 0 7px #ffd98a90}}
-#ups .shake{animation:nope .28s}
-@keyframes nope{25%{transform:translateX(-5px)}60%{transform:translateX(4px)}}
-
 /* Nightfall and dawn */
 #card{position:fixed;left:0;right:0;top:27%;z-index:3;padding:14px 20px 16px;text-align:center;pointer-events:none;background:linear-gradient(90deg,#0a0d0a00,#0a0d0ad6 26%,#0a0d0ad6 74%,#0a0d0a00);animation:fall .3s ease-out}
 #card b{display:block;font-size:calc(56px*var(--k));line-height:.9;font-weight:800}
@@ -182,19 +146,11 @@ body:has(#card:not([hidden])) .mark{visibility:hidden}
 @media(max-width:639px){
  .end .btn.main,.paused .btn.main{flex-basis:100%}
  #howTabs{order:3;flex:1 0 100%}
- #lab .plate{display:grid;grid-template-columns:auto 1fr;align-items:center}
- #lab header{display:contents}
- #ups .poor q{display:none}#ups s{margin:0 4px 1px}#ups .txt{letter-spacing:-.005em}
- #lab .purse{justify-content:flex-end}
- #ups{grid-column:1/3;margin:12px 0}
- #labX{grid-column:1/3;order:3;margin:0!important}
 }
 @media(min-width:640px){
  #opts{grid-template-columns:1fr 1fr}
  #set .plate{width:min(780px,100%)}
  #how .plate{width:min(880px,100%)}
- #lab .plate{width:min(860px,100%)}
- #ups{grid-template-columns:repeat(3,1fr)}
  .steps{grid-template-columns:1fr 1fr}
  .step:nth-child(2){box-shadow:none}
  .hands dl{grid-template-columns:1fr 1fr}
@@ -212,8 +168,6 @@ body:has(#card:not([hidden])) .mark{visibility:hidden}
 @media(min-width:1100px) and (min-height:700px){
  :root{--k:1.16}html.big{--k:1.3}
  #title .col{width:500px}.lockup{font-size:164px}
- #lab .plate{width:1060px;padding:24px}#how .plate{width:1060px;padding:24px}#set .plate{width:920px;padding:24px}.paused .plate,.end .plate{width:820px;padding:26px 24px}
- #ups{gap:10px}#ups button{padding-top:15px}#ups .art .ic{width:50px;height:50px}#ups .cost{min-height:42px;margin-top:14px}
  .step{grid-template-columns:104px 1fr;min-height:112px}.pic{height:98px}.pic canvas{width:124px;height:124px}
 }
 /* A phone on its side: everything fits 375 px of height. */
@@ -235,8 +189,6 @@ body:has(#card:not([hidden])) .mark{visibility:hidden}
  .sheet header{margin-bottom:8px}
  .sheet header .btn{min-height:44px}
  body.pad .sheet{padding-bottom:calc(36px + var(--b))}
- #ups .cost{min-height:31px;margin-top:7px}
- #ups button{padding-top:9px}
  .opt{min-height:50px}
  .step{min-height:74px;grid-template-columns:70px 1fr}
  .pic{height:66px}.pic canvas{width:84px;height:84px}

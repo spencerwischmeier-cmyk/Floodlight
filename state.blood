@@ -267,6 +267,11 @@ pub struct Sim {
     pub alarm: Vec<f32>
     pub tick: u32
     pub rng: u32
+    /// Perks: picks waiting behind the open offer, kills already counted for strikes, and walls that fell tonight (x, z, kind).
+    pub owed: u32
+    pub pkill: u64
+    pub dn: u64
+    pub da: Vec<f32>
 }
 
 pub fn Sim.new(cap: u64) -> Sim {
@@ -408,6 +413,10 @@ pub fn Sim.new(cap: u64) -> Sim {
         alarm: Vec.filled(8, 0.0)
         tick: 0
         rng: 0x9e3779b9
+        owed: 0
+        pkill: 0
+        dn: 0
+        da: Vec.filled(900, 0.0)
     }
 }
 
