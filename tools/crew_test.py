@@ -33,5 +33,14 @@ try:
         for r in(0,4):
             q=Image.new('RGB',(1200,560));[q.paste(f.crop((0,70,600,350)),(600*(i%2),280*(i//2))) for i,f in enumerate(F[r:r+4])];P.append(q)
         g.close()
+    if 'meet' in want: # one close picture of each thing the crew does
+        import base64;q=Image.new('RGB',(1200,560));k=0
+        for mode,clips in((0,('walk','carry','sit','work')),(1,('man','aim','run','carry'))):
+            g=b.new_context(viewport={'width':1200,'height':760},device_scale_factor=2,service_workers='block').new_page();g.on('pageerror',lambda e:print('ERR',str(e)[:500]));g.route('**/crew.js',lambda r:r.fulfill(body=open(R+'/web/crew.js').read()+';{const k=Crew;Crew=C=>window.KREW=k(C)}',content_type='text/javascript'));g.goto(f'http://localhost:{port}/'+os.environ.get('Q',''),wait_until='commit');g.wait_for_function('window.__game',timeout=60000);g.evaluate(f'__game.play({mode});0');g.wait_for_timeout(9000 if mode==0 else 26000)
+            if mode==0:g.evaluate("(()=>{const [m,d]=__game.things;KREW.hurtTest=1})()")
+            for cl in clips:
+                u=g.evaluate("(cl)=>new Promise(d=>{const V=document.querySelector('#view'),a=KREW.crew.find(a=>a.clip===cl&&a.vis>.9)||KREW.crew.find(a=>a.vis>.9),c=__game.cam;let n=0;const f=()=>{c.x=a.x;c.z=a.z-.6;c.d=22;c.yaw=(a.yaw||0)+.6;if(++n<6)return requestAnimationFrame(f);const k=document.createElement('canvas');k.width=300;k.height=280;k.getContext('2d').drawImage(V,V.width/2-150,V.height/2-190,300,280,0,0,300,280);d(k.toDataURL('image/jpeg',.92))};requestAnimationFrame(f)})",cl);q.paste(Image.open(BytesIO(base64.b64decode(u.split(',')[1]))),((k%4)*300,(k//4)*280));k+=1
+            g.close()
+        P.append(q)
 finally: srv.terminate()
 W=Image.new('RGB',(2400,560*((len(P)+1)//2)));[W.paste(q,(1200*(i%2),560*(i//2))) for i,q in enumerate(P)];W.save(out,quality=86)

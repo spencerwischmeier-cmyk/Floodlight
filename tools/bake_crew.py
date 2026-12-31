@@ -3,6 +3,7 @@
 import sys,os,math
 import numpy as np
 from PIL import Image
+from scipy.ndimage import gaussian_filter as GF
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from rig import *
 npz,out=sys.argv[1:3];look=sys.argv[3] if len(sys.argv)>3 else None;CW,CH=1024,512;AW,AH=1024,1024
@@ -34,7 +35,7 @@ def join(*M):
 for i,(n,HT) in enumerate((('s1',1.78),('s2',1.70))):
     d=np.load(f'{npz}/{n}.npz');c=d['cells'].astype(np.float32)/255;y0=i*CH
     for sd in(0,1):
-        rgb=c[sd][...,:3];sat=(rgb.max(2)-rgb.min(2))/np.maximum(rgb.max(2),1e-3);yy=np.mgrid[0:CH,0:CW//2][0]/CH;r,g,b=rgb[...,0],rgb[...,1],rgb[...,2]
+        rgb=c[sd][...,:3];bl=np.stack([GF(rgb[...,q],2.5) for q in range(3)],2);rgb=np.clip(rgb+(rgb-bl)*.8*(c[sd][...,3:]>0),0,1);sat=(rgb.max(2)-rgb.min(2))/np.maximum(rgb.max(2),1e-3);yy=np.mgrid[0:CH,0:CW//2][0]/CH;r,g,b=rgb[...,0],rgb[...,1],rgb[...,2]
         if i:top=np.clip((sat-.55)*6,0,1)*(g>b*1.5)*(yy>.5);leg=(yy<.55)*(yy>.13)*np.clip((r-b)*14-.3,0,1)*np.clip((.8-sat)*6,0,1)
         else:top=(yy>.5)*np.clip((g-b)*20-.5,0,1)*np.clip((g-r)*40+1.2,0,1)*(yy<.86);leg=(yy<.53)*(yy>.12)*np.clip((g-b)*20-.5,0,1)
         m=np.clip(top+leg,0,1);l=rgb@LUM;rgb=rgb+(l[...,None]-rgb)*(.10+.25*sat)[...,None];rgb=np.where((m>.5)[...,None],rgb,rgb*.92)
