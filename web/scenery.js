@@ -58,7 +58,7 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
   let seed = 1; const rnd = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const pack = L => { const o = {}; for (const [k, a] of Object.entries(L)) if (a.length) o[k] = new Float32Array(a); return o; };
   let land = {}, slabs = [], landSig = '', base = {}, wreck = [], marks = [], nWire = 0, nCable = 0;
-  const put = (L, k, x, z, yaw = 0, s = 1, sy = s, h = hash(x, z), y = 0, burnt = 0) => { (L[k] ||= []).push(x, y, z, yaw, s, sy, h, burnt); };
+  const put = (L, k, x, z, yaw = 0, s = 1, sy = s, h = hash(x, z), y = 0, burnt = 0) => { if (A.m[k === 'snag' ? 'dead' : k]) (L[k] ||= []).push(x, y, z, yaw, s, sy, h, burnt); };
   function strand(out, a, b, sag, w, seg = 10, wig = 0) { let p = null; const at = t => [a[0] + (b[0]-a[0]) * t + wig * Math.sin(t * 9 + a[0]) * Math.sin(t * 3.14), Math.max(.03, a[1] + (b[1]-a[1]) * t - sag * 4 * t * (1 - t)), a[2] + (b[2]-a[2]) * t + wig * Math.cos(t * 7 + a[2]) * Math.sin(t * 3.14)];
     for (let i = 0; i <= seg; i++) { const q = at(i / seg), n = at((i + 1) / seg), d = [n[0]-q[0], n[1]-q[1], n[2]-q[2]], e = [[...q, ...d, -1, w], [...q, ...d, 1, w]]; if (p) out.push(...p[0], ...p[1], ...e[1], ...p[0], ...e[1], ...e[0]); p = e; } }
   // Everything solid outside is welded into nine slabs of land, one draw each. Slabs store half-size places so that 16 bits reach far enough.
