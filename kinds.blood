@@ -47,7 +47,7 @@ fn face(mut s: Sim, i: u64, x: f32, z: f32) {
 }
 
 /// The nearest building of a sort within `far`, plus 1, or 0. `sort` 0: guns, 1: anything but walls and lamps.
-fn near_building(s: Sim, x: f32, z: f32, far: f32, sort: u32) -> u32 {
+fn prey(s: Sim, x: f32, z: f32, far: f32, sort: u32) -> u32 {
     let best = far * far
     let at: u32 = 0
     for b in 0..s.bn {
@@ -77,8 +77,8 @@ fn run_spitter(mut s: Sim, i: u64) -> bool {
     let z = s.zz[i]
     if s.zgoal[i] == 0 {
         if (s.tick.to_u64() + i) % 12 != 0 || std.f32.hypot(x - MID, z - MID) > 100.0 || spent(s) { return false }
-        s.zgoal[i] = near_building(s, x, z, spit_reach(s, i), 0)
-        if s.zgoal[i] == 0 { s.zgoal[i] = near_building(s, x, z, 19.0, 1) }
+        s.zgoal[i] = prey(s, x, z, spit_reach(s, i), 0)
+        if s.zgoal[i] == 0 { s.zgoal[i] = prey(s, x, z, 19.0, 1) }
         return s.zgoal[i] != 0
     }
     let b = (s.zgoal[i] - 1).to_u64()
@@ -168,7 +168,7 @@ fn run_screamer(mut s: Sim, i: u64) -> bool {
     let z = s.zz[i]
     s.zwait[i] = 0.5
     if s.boss == 0 && spent(s) { return false }
-    if near_building(s, x, z, 46.0, 1) == 0 { return false }
+    if prey(s, x, z, 46.0, 1) == 0 { return false }
     s.zgoal[i] = 1
     s.zwait[i] = 1.1
     s.event(22.0, x, z, SCREAM_R)
@@ -192,12 +192,12 @@ pub const CLIMB_SECS: f32 = 1.8
 fn run_climber(mut s: Sim, i: u64) {
     if s.zgoal[i] != 0 && !s.balive[(s.zgoal[i] - 1).to_u64()] { s.zgoal[i] = 0 }
     if s.zgoal[i] == 0 && (s.tick.to_u64() + i) % 12 == 0 && std.f32.hypot(s.zx[i] - MID, s.zz[i] - MID) < 95.0 {
-        s.zgoal[i] = near_building(s, s.zx[i], s.zz[i], 30.0, 1)
+        s.zgoal[i] = prey(s, s.zx[i], s.zz[i], 30.0, 1)
     }
 }
 
 /// True when razor wire lies at the foot of the wall here.
-fn wired(s: Sim, x: f32, z: f32) -> bool {
+fn wire_near(s: Sim, x: f32, z: f32) -> bool {
     for m in 0..s.mn {
         if s.mk[m].to_u64() == WIRE && std.f32.max(s.mx[m] - x, x - s.mx[m]) < 2.6 && std.f32.max(s.mz[m] - z, z - s.mz[m]) < 2.6 { return true }
     }
@@ -213,7 +213,7 @@ pub fn climb(mut s: Sim, i: u64, b: u64) -> bool {
     let z = s.zz[i]
     let to: u64 = if s.zgoal[i] != 0 { (s.zgoal[i] - 1).to_u64() } else { s.hq }
     let away = std.f32.hypot(s.bx[to] - x, s.bz[to] - z)
-    if !wired(s, x, z) {
+    if !wire_near(s, x, z) {
         let sx: f32 = if s.bx[b] > x { 2.0 } else { -2.0 }
         let sz: f32 = if s.bz[b] > z { 2.0 } else { -2.0 }
         let flat = std.f32.max(s.bx[b] - x, x - s.bx[b]) > std.f32.max(s.bz[b] - z, z - s.bz[b])
