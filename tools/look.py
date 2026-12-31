@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));out=sys.argv[1];os.makedirs(out,exist_ok=True);want=sys.argv[2:];port=int(os.environ.get('PORT','8140'))
 GPU=os.environ.get('GPU');args=['--no-sandbox','--ignore-gpu-blocklist']+(['--use-angle=vulkan','--enable-features=Vulkan','--disable-vulkan-surface','--enable-gpu'] if GPU else ['--use-angle=swiftshader','--enable-unsafe-swiftshader'])
 # name: (width, height, start, camera distance, seconds of play before the picture)
-V={'base':(1440,960,'__game.play(1)',70,9),'close':(1440,960,'__game.play(1)',30,14),'wide':(1440,960,'__game.play(1)',110,20),'phone':(393,760,'__game.play(1)',62,12),'day':(1440,960,'__game.play(0)',60,4),'title':(1440,960,'0',0,3)}
+V={'base':(1440,960,'__game.play(1)',70,9),'close':(1440,960,'__game.play(1)',30,14),'wide':(1440,960,'__game.play(1)',110,20),'phone':(393,760,'__game.play(1)',62,12),'day':(1440,960,'__game.play(0)',60,4),'strike':(1440,960,'__game.play(1);const c=__game.cam;setTimeout(()=>__game.cmd(2,2,c.x+(c.x-128)*.35,c.z+(c.z-128)*.35),7300)',80,9.6),'late':(1440,960,'__game.play(0);__game.choose(9)',34,4),'title':(1440,960,'0',0,3)}
 srv=subprocess.Popen(['python3','-m','http.server',str(port),'-d',R+'/web'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 try:
   with sync_playwright() as p:

@@ -116,8 +116,8 @@ vec3 lit(vec3 a, vec3 n, vec3 p, float sh){ return a * (sky(n) + moonc() * max(d
   // Portraits of each building for the build menu, drawn with the same models.
   function icons() {
     const S = 160, list = []; size(S, S); fx.lightmap({ lights: new Float32Array([128,128,30,0, .4,.36,.3,-10]), nLights: 1 }); gl.disable(gl.BLEND);
-    for (let k = 1; k < 16; k++) { const wide = [8, 9, 11].includes(k); const r = k === 11 ? 15 : wide ? 7.4 : 11.5; camera(0, 0, r, .7, .5, 1, 0, 0);
-      const cam = view.cam, e = cam.e, vp = M4.mul(M4.persp(.62, 1, .5, 100), M4.look([e[0]+128, e[1] + (k === 11 ? 2.6 : 1), e[2]+128], [128, k === 11 ? 3.3 : wide ? 1.3 : 1.35, 128])); cam.vp = vp; cam.e = [e[0]+128, e[1], e[2]+128];
+    for (let k = 1; k < 16; k++) { const [r, ty] = { 8: [7.8, 1.3], 9: [9.5, 1.6], 11: [17, 3.9], 14: [14, 2.5] }[k] || [11.5, 1.35]; camera(0, 0, r, .7, .5, 1, 0, 0);
+      const cam = view.cam, e = cam.e, vp = M4.mul(M4.persp(.62, 1, .5, 100), M4.look([e[0]+128, e[1] + (k === 11 ? 2.6 : 1), e[2]+128], [128, ty, 128])); cam.vp = vp; cam.e = [e[0]+128, e[1], e[2]+128];
       const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'); drawOne(k); x.drawImage(canvas, 0, 0); list[k] = c; }
     W = 0; return list;
   }
