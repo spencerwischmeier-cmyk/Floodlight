@@ -195,14 +195,27 @@ def plain(name, target, sc, pad=0, face='+x', sink=0, tint=0, drop=None):
     if pad: s.pad(pad)
     s.add(P, U, tint=tint); return s
 
+def top(s, x, z):  # height of the roof over a spot
+    P = np.concatenate([p for p, a in zip(s.P, s.A) if a[0, 2] == 0]); a, b, c = P[:, 0], P[:, 1], P[:, 2]; d = (b[:, 2]-c[:, 2])*(a[:, 0]-c[:, 0])+(c[:, 0]-b[:, 0])*(a[:, 2]-c[:, 2]); d = np.where(np.abs(d) < 1e-9, 1e-9, d)
+    u = ((b[:, 2]-c[:, 2])*(x-c[:, 0])+(c[:, 0]-b[:, 0])*(z-c[:, 2]))/d; v = ((c[:, 2]-a[:, 2])*(x-c[:, 0])+(a[:, 0]-c[:, 0])*(z-c[:, 2]))/d; k = (u >= 0) & (v >= 0) & (u+v <= 1); return float((u*a[:, 1]+v*b[:, 1]+(1-u-v)*c[:, 1])[k].max()) if k.any() else 0
+def drape(s, x0, x1, z0, z1, k, var, n=6, m=5):  # sheet that follows the roof, held down by stones
+    if LOD < 1: n, m = 3, 2
+    g = [[[x0+(x1-x0)*i/n+.05*math.sin(j*2.1+i), top(s, min(max(x0+(x1-x0)*i/n, -1.7), 1.7), z0+(z1-z0)*j/m)+.06, z0+(z1-z0)*j/m+.05*math.sin(i*1.7)] for j in range(m+1)] for i in range(n+1)]
+    for i in range(n):
+        for j in range(m): s.quad(g[i][j], g[i][j+1], g[i+1][j+1], g[i+1][j], k, var=var)
+    if LOD == 1: [s.box(g[a][b], [.22, .13, .18], 'conc', ry=a+b, var=var) for a, b in ((0, 1), (n, 1), (2, m), (4, 0))]
+def stove(s, x, z, var): y = top(s, x, z); s.pipe([[x, y-.15, z], [x, y+.75, z]], .09, 'steel', 6, var=var); s.pipe([[x, y+.8, z], [x, y+.95, z]], .16, 'dark', 6, r2=.03, var=var)
+def mast(s, x, z, var): y = top(s, x, z); s.pipe([[x, y-.1, z], [x+.03, y+2.0, z]], .03, 'dark', 3, var=var); [s.box([x, y+1.25+i*.28, z], [.9-i*.22, .03, .03], 'steel', ry=.5, var=var) for i in range(3)]; s.box([x+.1, y, z+.1], [.35, .25, .3], 'olive', ry=.3, var=var)
+def planks(s, x, z, var): [s.box([x+i*.25-.4, top(s, x+i*.25-.4, z)+.02, z+.06*math.sin(i*4)], [.2, .05, 1.5], 'wood' if i % 2 else 'crate', ry=.05*math.sin(i*3), var=var) for i in range(4)]
+def roofs(s, a): drape(s, *a, 'tarp', 1); stove(s, .75, -.55, 2); mast(s, -.7, .5, 3); drape(s, -a[1], -a[0], -a[3], -a[2], 'rust' if a[0] < -1 else 'conc', 4, 5, 4); planks(s, .8, .5, 2); return s
 def build():
     M = []
     # 0 command post
     s = plain('b0', 4000, [9.8, 9.2, 8.9]); s.box([-1.62, 8.95, -1.38], [.26, .26, .26], 'lampred', glow=1)
     for i in range(6): s.box([-2.7+i*.52, 6.05, 3.0], [.5, .34, .36], 'bag' if i % 2 else 'bag2', ry=(i % 3-1)*.08); s.box([3.0, 6.05, -2.8+i*.52], [.36, .34, .5], 'bag2' if i % 2 else 'bag', ry=(i % 3-1)*.08)
     s.box([1.6, 6.05, -1.9], [1.5, .5, 1.1], 'tarp', ry=.2); s.box([.95, 2.62, 3.36], [.5, .14, .2], 'warm', glow=.9); M.append(s)
-    M.append(plain('b1', 2400, [4, 5, 4])); M.append(plain('b2', 2300, [3.95, 5.1, 4.2], 4)); M.append(plain('b3', 2100, [4.2, 4.3, 3.95])); M.append(plain('b4', 2500, [4.2, 4.8, 4.0]))
-    s = plain('b5', 1500, [4.9, 6, 3.75], 4); q = s.P[-1].reshape(-1, 3); s.box([0, 2.3, q[(q[:, 1] > 2.0) & (np.abs(q[:, 0]) < 1)][:, 2].max()], [.5, .14, .14], 'warm', glow=.8); M.append(s)
+    M.append(plain('b1', 2400, [4, 5, 4])); M.append(roofs(plain('b2', 2300, [3.95, 5.1, 4.2], 4), (-1.2, .5, .1, 1.5))); M.append(roofs(plain('b3', 2100, [4.2, 4.3, 3.95]), (-.9, .8, .2, 1.6))); M.append(plain('b4', 2500, [4.2, 4.8, 4.0]))
+    s = plain('b5', 1500, [4.9, 6, 3.75], 4); q = s.P[-1].reshape(-1, 3); s.box([0, 2.3, q[(q[:, 1] > 2.0) & (np.abs(q[:, 0]) < 1)][:, 2].max()], [.5, .14, .14], 'warm', glow=.8); M.append(roofs(s, (-1.4, .3, -1.2, .4)))
     s = plain('b6', 2100, [3.6, 3.7, 5.0], 4, '+z', drop=None); s.pipe([[1.2, .1, 1.5], [1.2, .95, 1.5]], .3, 'red', 8); s.pipe([[.45, .1, 1.55], [.45, .95, 1.55]], .3, 'olive', 8); s.box([-1.2, .1, 1.5], [.8, .55, .6], 'crate', ry=.2); s.pipe([[-1.7, .14, -.6], [-1.8, .13, -1.5], [-.6, .13, -1.75], [.9, .13, -1.6], [1.9, .13, -1.8]], .06, 'dark', 4); s.box([1.55, 1.5, .6], [.07, .2, .3], 'warm', glow=.7); M.append(s)
     s = plain('b7', 2200, [3.85, 5, 5.4], 4); s.pipe([[1.6, .1, -1.6], [1.6, 4.6, -1.6]], .11, 'steel', 6); s.pipe([[1.6, 4.6, -1.6], [1.6, 5.1, -1.6]], .16, 'flame', 6, r2=.03, glow=1); s.pipe([[1.6, .7, -1.6], [-1.6, .7, -1.6], [-1.6, .1, -1.6]], .1, 'rust', 5); M.append(s)
     # 8 container wall: pressed ribs on the long sides, posts and rails; the second side carries the lettering. Tops differ by variant
@@ -217,7 +230,7 @@ def build():
             else: face(s, [x1, .1, z1], [x0, .1, z0], [x0, H-.06, z0], [x1, H-.06, z1], half('b8', q, u1, u0, .02, .97), tint=1)
     for sg in (1, -1): p = [[sg*W, .1, sg*Z], [sg*W, .1, -sg*Z], [sg*W, H-.06, -sg*Z], [sg*W, H-.06, sg*Z]]; face(s, *p, half('b8', 0, .1, .9, .02, .97), tint=1)
     rib = [(-Z+i*2*Z/9, (i % 2)*.045) for i in range(10)] if LOD == 1 else [(-Z, .02), (Z, .02)]
-    for (z0, k0), (z1, k1) in zip(rib, rib[1:]): face(s, [-W, H-.05+k1, z1], [W, H-.05+k1, z1], [W, H-.05+k0, z0], [-W, H-.05+k0, z0], half('b8', 0, .03, .97, .04+.55*(z0+Z)/2/Z, .04+.55*(z1+Z)/2/Z), tint=1)
+    for (z0, k0), (z1, k1) in zip(rib, rib[1:]): face(s, [-W, H-.05+k1, z1], [W, H-.05+k1, z1], [W, H-.05+k0, z0], [-W, H-.05+k0, z0], half('b8', 0, .06, .42, .06+.62*(z0+Z)/2/Z, .06+.62*(z1+Z)/2/Z), tint=1)
     if LOD == 1:
         def bar(c, d): n = len(s.P); s.box(c, d, 'steel', tint=1); s.U[n:] = [half('b8', 0, .02, .30, .72, .90)[[[0, 1, 2], [0, 2, 3]]] for _ in s.U[n:]]
         for x in (-.955, .955):

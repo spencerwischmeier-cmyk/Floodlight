@@ -7,7 +7,10 @@ HERE = os.path.dirname(os.path.abspath(__file__)); RAW, FOL = sys.argv[-2:]; WEB
 src = open(HERE+'/bake_world.py').read(); sys.argv = ['x', RAW]; head, geo = src.split('# ---- geometry built here ----'); exec(compile(head+geo.split('def model(name')[0], 'bake_world.py', 'exec'), globals())
 BIG = ['d1','d2','d3','d5','d17','d16','d11','d0','pine','leaf','bush','grass','firs']; SMALL = ['d6','d7','d9','d12','d14','d15','d4','sw','reed','litter','wood','canvas']
 TILE = {n: ((i % 4)*512, i//4*512, 512) for i, n in enumerate(BIG)}; TILE.update({n: ((2+i % 6)*256, (6+i//6)*256, 256) for i, n in enumerate(SMALL)})
-atlas = np.full((A, A, 4), 255, np.uint8); put('sw', sw)
+atlas = np.full((A, A, 4), 255, np.uint8)
+# two road signs in the free row of the swatch tile
+sg = Image.new('RGB', (1024, 128), (150, 148, 136)); d = ImageDraw.Draw(sg); d.rectangle((0, 0, 511, 127), fill=(52, 78, 60)); d.rectangle((8, 8, 503, 119), outline=(196, 196, 184), width=5); text(d, (46, 12), 'LEAVING', 44, (204, 204, 192)); text(d, (46, 58), 'SAFE ZONE', 50, (204, 204, 192)); text(d, (540, 6), 'NO FUEL', 58, (120, 24, 16)); text(d, (640, 62), 'NO FOOD', 58, (120, 24, 16))
+sg = np.asarray(sg.resize((256, 32), Image.LANCZOS)).astype(float)/255; sw[96:128, :, :3] = sg*(.55+.6*nz[96:128])[..., None]; put('sw', sw)
 for n in ('pine', 'leaf', 'bush', 'grass', 'firs', 'reed', 'litter'):
     x, y, s = TILE[n]; im = np.asarray(Image.open(f'{FOL}/{n}.png')).astype(float)/255; a = im[..., 3]; c = fill(im[..., :3], a > .5); k = s-8; q = np.asarray(Image.fromarray((np.dstack([c, a])*255).astype(np.uint8), 'RGBA').resize((k, k), Image.LANCZOS)); atlas[y:y+s, x:x+s] = np.pad(q, ((4, 4), (4, 4), (0, 0)), 'edge'); 
     if n != 'firs': atlas[y:y+3, x:x+s, 3] = 0
@@ -15,7 +18,7 @@ for n in ('pine', 'leaf', 'bush', 'grass', 'firs', 'reed', 'litter'):
 # weathered planks and dirty canvas, drawn here
 yy, xx = np.mgrid[0:256, 0:256]; pn = noise(256, 8); grain = np.asarray(Image.fromarray(rng.random((256, 10)).astype(np.float32)).resize((256, 256), Image.BICUBIC)); row = yy//32; wd = np.array([.36, .29, .21])*(.55+.55*grain+.25*pn)[..., None]*(.8+.4*np.sin(row*7.3+2)**2)[..., None]; wd[(yy % 32 < 2)] *= .22; wd[((xx+row*83) % 128 < 2)] *= .35
 wd[(((xx+row*83) % 128-8)**2+(yy % 32-16)**2) < 5] = [.12, .09, .07]; put('wood', np.dstack([wd, np.ones((256, 256))]))
-cv = np.array([.30, .33, .24])*(.6+.35*pn+.3*noise(256, 32))[..., None]*(.9+.12*np.sin(xx*.35))[..., None]; put('canvas', np.dstack([cv, np.ones((256, 256))]))
+fold = .5+.5*np.sin(xx/256*2*math.pi*6+1.2*np.sin(yy*.05)+pn*2.5); cre = np.clip(1-np.abs(noise(256, 5)-.5)*16, 0, 1); cv = np.array([.245, .270, .185])*(.70+.30*pn+.12*noise(256, 32))[..., None]*(.72+.36*fold)[..., None]*(1-.35*cre)[..., None]; put('canvas', np.dstack([cv, np.ones((256, 256))]))
 GR = {'d0': (.95, .8), 'd1': (1.12, .66), 'd2': (1.2, .8), 'd3': (.9, .8), 'd4': (.95, .85), 'd5': (.72, .72), 'd6': (.62, .7), 'd7': (1.1, .8), 'd9': (1.2, .7), 'd11': (.95, .5), 'd12': (.85, .8), 'd14': (.85, .75), 'd15': (.95, .8), 'd16': (.85, .5), 'd17': (.95, .85)}; GRADE.update(GR)
 
 def src3(name, target, crop=None):
@@ -106,6 +109,41 @@ def scrub():  # round bush: twiggy cards standing in the middle, leaning ones ar
     s = tufts('bush', 3, .1, .75, 1.25, .1, .5)
     for i in range(8): a = i*2.4; d = np.array([math.cos(a), 0, math.sin(a)]); q = np.array([-d[2], 0, d[0]]); up = d*.62+np.array([0, .62, 0]); c = d*r_(.28, .55)+np.array([0, r_(.32, .55), 0]); w = r_(.42, .6); s.card(c, q*w, up*w*1.1, 'bush', d+np.array([0, .9, 0]), .5)
     return s
+def broken(n, seed):  # half bare tree for the ground near the walls: the horde shows through it
+    s = S2(); P, U = src3('d9', 260); s.add(fit(P, [5.4, 5.4, 5.4]), U); g = (1+5**.5)/2
+    for i in range(n):
+        z = 1-1.5*(i+.5)/n; t = 6.283*i/g+.7; rr = math.sqrt(max(1-z*z, 0)); d = np.array([rr*math.cos(t), z, rr*math.sin(t)]); c = np.array([0, 3.9, 0])+d*np.array([1.5, 1.45, 1.5])*r_(.6, 1.05); w = r_(.34, .56); f = d*.5+np.array([r_(-.5, .5), r_(.2, 1), r_(-.5, .5)]); f /= np.linalg.norm(f); a = np.cross(f, [0, 0, 1]); a /= np.linalg.norm(a); s.card(c, a*w, np.cross(a, f)*w, 'leaf', d+np.array([0, .45, 0]), .6)
+    return s
+def truck():  # army lorry: the model's bed and wheels, a cab in front, and a hooped canvas cover with sagging folds
+    s = S2(); P, U = src3('d6', 900, lambda C: C[:, 1] < -.02); s.add(fit(P, [8.2, 6.6, 8.2], .05), U); W, top, z0, z1 = 1.62, 3.5, -2.1, 3.95
+    arc = [(-W, 1.62), (-W, 2.75), (-W*.86, 3.22), (-W*.45, top), (W*.45, top), (W*.86, 3.22), (W, 2.75), (W, 1.62)]; N = 24; zs = np.linspace(z0, z1, N+1); sag = lambda k: .10*(1-abs(math.cos(math.pi*6*k/N)))
+    pt = lambda i, k: [arc[i][0]*(1-sag(k)*.7), arc[i][1]-(sag(k) if 2 <= i <= 5 else 0), zs[k]]
+    for k in range(N):
+        for i in range(7): T = tuv('canvas', np.array([[k/N, i/7], [(k+1)/N, i/7], [(k+1)/N, (i+1)/7], [k/N, (i+1)/7]])); a, b, c, d = pt(i, k), pt(i, k+1), pt(i+1, k+1), pt(i+1, k); s.add([[a, b, c], [a, c, d]], [T[[0, 1, 2]], T[[0, 2, 3]]])
+    for k in (0, N):  # ends of the cover
+        for i in range(1, 6): a, b, c = pt(0, k), pt(i, k), pt(i+1, k); t = [a, c, b] if k == 0 else [a, b, c]; t = t[::-1] if k else t; s.add([t], [tuv('canvas', np.array([[.1, .1], [.4, .5], [.3, .9]]))]); s.add([t[::-1]], [tuv('canvas', np.array([[.1, .1], [.4, .5], [.3, .9]]))])
+    for j in range(7): z = z0+(z1-z0)*j/6; s.pipe([[x*1.015, y+.02, z] for x, y in arc], .045, 'dark', 3, cap=False)
+    s.box([0, 1.0, -3.15], [2.7, 1.0, 1.9], 'olive'); s.box([0, 2.0, -2.85], [2.5, .85, 1.25], 'olive'); s.box([0, 2.15, -3.5], [2.2, .55, .06], 'cyan'); s.box([0, 2.85, -2.85], [2.6, .07, 1.35], 'olive')
+    for x in (-1, 1): s.box([x*.95, 1.35, -4.12], [.28, .24, .06], 'white'); s.box([x*1.27, 2.15, -2.9], [.04, .5, .7], 'dark'); s.box([x*1.5, 2.0, -3.5], [.25, .35, .06], 'dark')
+    s.box([0, .75, -4.15], [2.7, .25, .16], 'dark'); s.box([0, 1.35, -4.11], [1.3, .5, .05], 'dark'); return s
+def sign(k):
+    s = S2(); w, h, y = 6.4, 1.7, 2.3
+    for x in (-2.2, 2.2): s.box([x, 0, -.12], [.22, y+h, .18], 'wood', rz=.02)
+    s.box([0, y+.1, -.12], [w, .14, .1], 'wood'); s.box([0, y+h-.25, -.12], [w, .14, .1], 'wood'); u0, u1 = (.008, .492) if k == 0 else (.508, .992); T = tuv('sw', np.array([[u0, .495], [u1, .495], [u1, .38], [u0, .38]])); a, b, c, d = [-w/2, y, 0], [w/2, y-.18, 0], [w/2, y+h-.18, .06], [-w/2, y+h, .06]; s.add([[a, b, c], [a, c, d]], [T[[0, 1, 2]], T[[0, 2, 3]]]); s.quad(b, a, d, c, 'crate'); return s
+def fence():
+    s = S2()
+    for i, l in ((0, .02), (1, .16), (2, -.05)): s.box([-3+i*3, -.1, 0], [.15, 1.35, .15], 'wood', rz=l)
+    for y, a, b, t in ((.45, -3, 0, .02), (.95, -3, 0, -.03), (.5, 0, 3, -.10), (.98, 0, 1.9, -.2)): s.pipe([[a, y, .09], [b, y+(b-a)*t, .09+(.2 if b < 3 and b > 1 else 0)]], .055, 'wood', 4)
+    return s
+def graves():
+    s = S2()
+    for i in range(9):
+        x, z = (i % 3-1)*1.9+r_(-.2, .2), (i//3-1)*2.8+r_(-.2, .2); t = r_(-.2, .2); s.pipe([[x, -.05, z+.3], [x, .16, z+1.0], [x, -.05, z+1.8]], .34, 'conc' if i % 2 else 'rust', 6); s.box([x, 0, z], [.1, 1.05, .08], 'wood', ry=t, rz=r_(-.15, .15)); s.box([x, .68, z], [.62, .1, .08], 'wood', ry=t, rz=r_(-.12, .12))
+    return s
+def bales():
+    s = S2()
+    for x, z, a in ((0, 0, .3), (1.9, .5, .5), (.9, 2.1, 1.4), (-3.2, 3.5, 2.2)): d = np.array([math.cos(a), 0, math.sin(a)])*.6; s.pipe([[x-d[0], .62, z-d[2]], [x+d[0], .62, z+d[2]]], .66, 'bag', 10)
+    return s
 # ---- clutter pieces built from boxes and tubes ----
 def crate(s, x, z, w=.55, h=.42, d=.45, y=0, ry=0): s.tbox([x, y, z], [w, h, d], 'wood', ry=ry, uv=.6); s.box([x, y+h, z], [w*1.05, .03, d*1.05], 'wood', ry=ry)
 def drum(s, x, z, k='rust', y=0, lay=None):
@@ -135,13 +173,21 @@ def build():
     h = solid('d1', 2500, [13.0, 12.4, 13.0], .1); M['house'] = h
     g = solid('d2', 2500, [14.0, 13.0, 14.0], .05); drum(g, 4.2, 4.8, 'red'); drum(g, 5.0, 4.1, 'rust', lay=.6); tyre(g, -3.6, 5.2); tyre(g, -3.3, 5.0, .2); tyre(g, -4.4, 4.7); M['gas'] = g
     b = solid('d3', 1700, [14.0, 12.5, 15.0], .05); logs(b, 6.2, 3.0, 7, 4, 1.4); s = b; [s.pipe([[x, .55, -7.6-abs(x)*.05], [x, .56, -6.6]], .55, 'bag', 10) for x in (-2.5, -1.2, 2.2)]; M['barn'] = b
-    M['tower'] = solid('d4', 1300, [21, 19, 21], .1); M['bus'] = solid('d5', 1500, [10.8, 9.2, 10.6], .12); M['truck'] = solid('d6', 1400, [8.2, 6.6, 8.2], .05); M['pickup'] = solid('d17', 1300, [6.2, 5.6, 5.6], .12)
+    M['tower'] = solid('d4', 1300, [21, 19, 21], .1); M['bus'] = solid('d5', 1500, [10.8, 9.2, 10.6], .12); M['truck'] = truck(); M['pickup'] = solid('d17', 1300, [6.2, 5.6, 5.6], .12)
     M['pole'] = solid('d7', 260, [8.2, 9.4, 8.2], .3); M['dead'] = solid('d9', 420, [8.4, 8.4, 8.4], .1); M['barrier'] = solid('d14', 170, [3.4, 3.4, 3.4]); M['gate'] = solid('d15', 420, [4.4, 4.0, 4.4])
     M['supply'] = solid('d16', 800, [4.4, 4.2, 4.2])
     # wreckage, sized for a 4 m building: heap plus twisted beams, posts and sheet metal
-    s = S2(); P, U = src3('d11', 520); s.add(fit(P, [4.0, 2.9, 9.4], .12), U)
-    for i in range(9): a = r_(0, 6.28); q = np.array([math.cos(a), 0, math.sin(a)]); c = q*r_(.2, 1.3); s.pipe([c+[0, .2, 0], c+q*r_(.5, 1.2)+[0, r_(.5, 1.7), 0]], .05, ('dark', 'rust', 'wood')[i % 3], 4, r2=.04)
-    for i in range(5): a = r_(0, 6.28); c = [math.cos(a)*1.2, r_(.35, .75), math.sin(a)*1.0]; s.tbox(c, [r_(.9, 1.5), .05, r_(.5, .9)], 'wood' if i % 2 else 'canvas', ry=a, rz=r_(-.5, .5))
+    s = S2(); s.sharp = .9; P, U = src3('d11', 150); P = fit(P, [3.7, 1.5, 8.6], .1); s.add(P, U); H = lambda x, z: max(.05, .85*(1-math.hypot(x, z)/2.1))
+    for i in range(46):  # blocks, bricks, broken timber
+        a, d = r_(0, 6.28), 1.95*math.sqrt(r_()); x, z = math.cos(a)*d, math.sin(a)*d; q = r_(.16, .5)*(1.15-.25*d); k = ('conc', 'conc', 'wood', 'conc', 'rust', 'crate')[i % 6]; s.box([x, H(x, z)-q*.45, z], [q*r_(.8, 1.7), q*r_(.5, .9), q*r_(.7, 1.2)], k, ry=r_(0, 6.28), rz=r_(-.7, .7))
+    for x, z, w, h, t in ((-1.55, -.5, 1.5, 1.35, 1.57), (-.75, -1.6, 1.7, 1.0, 0), (1.6, .7, 1.1, .8, 1.5)):  # stumps of the walls, torn along the top
+        n = 5; c, q = math.cos(t), math.sin(t); top_ = [h*r_(.45, 1) for _ in range(n+1)]; f = lambda u, y, o: [x+(u-.5)*w*c-o*q, y, z+(u-.5)*w*q+o*c]
+        for i in range(n):
+            u0, u1 = i/n, (i+1)/n; T = tuv('wood', np.array([[u0, 1], [u1, 1], [u1, 1-top_[i+1]*.6], [u0, 1-top_[i]*.6]]))
+            for o, fl in ((.06, 0), (-.06, 1)): K = [f(u0, 0, o), f(u1, 0, o), f(u1, top_[i+1], o), f(u0, top_[i], o)]; I = [[0, 1, 2], [0, 2, 3]] if not fl else [[2, 1, 0], [3, 2, 0]]; s.add([[K[j] for j in t_] for t_ in I], [T[t_] for t_ in I])
+            s.quad(f(u0, top_[i], .06), f(u1, top_[i+1], .06), f(u1, top_[i+1], -.06), f(u0, top_[i], -.06), 'crate')
+    for i in range(9): a = r_(0, 6.28); q = np.array([math.cos(a), 0, math.sin(a)]); c = q*r_(.1, 1.1); s.pipe([c+[0, .3, 0], c+q*r_(.6, 1.4)+[0, r_(.6, 1.6), 0]], .06, ('dark', 'rust', 'wood')[i % 3], 4, r2=.045)
+    for i in range(5): a = r_(0, 6.28); x, z = math.cos(a)*r_(.4, 1.3), math.sin(a)*r_(.4, 1.3); s.box([x, H(x, z)+.12, z], [r_(1.0, 1.6), .035, r_(.6, .9)], 'steel' if i % 2 else 'rust', ry=a, rz=r_(-.45, .45))
     M['rubble'] = s
     # crushed container for a 2 m wall cell
     s = S2(); P, U = src3('d12', 230, lambda C: C[:, 2] < .47); P = fit(P, [3.1, 4.4, 2.1]); P, U = cut(P, U, 1); y = P[..., 1:2]/2.1; f = .42+.22*np.sin(P[..., :1]*2.1+.8)+.16*np.sin(P[..., 2:]*2.9); P = P*np.concatenate([1+.22*y*(1-y)*4, f, 1+.25*y*(1-y)*4], -1)+wob(P, 2.6, .07)*[1, 0, 1]; P[..., 1] = np.maximum(P[..., 1], 0); s.add(P, U); s.sharp = .6
@@ -156,7 +202,7 @@ def build():
             for j in range(2):
                 u0, u1, v0, v1 = -1+i*.667, -1+(i+1)*.667, j/2, (j+1)/2; K = [o(u0, v0), o(u1, v0), o(u1, v1), o(u0, v1)]; T = suv('plate', np.array([i, i+1, i+1, i])/3, np.array([j, j, j+1, j+1])/2); s.add([[K[0], K[1], K[2]], [K[0], K[2], K[3]]], [T[[0, 1, 2]], T[[0, 2, 3]]]); s.add([[K[2], K[1], K[0]], [K[3], K[2], K[0]]], [T[[2, 1, 0]], T[[3, 2, 0]]])
     s.coil(.05, L=1.8, r=.22, turns=3, z=.8); M['torn'] = s
-    M['pine'] = pine(True); M['pineF'] = pine(False); M['broad'] = broad(True); M['broadF'] = broad(False)
+    M['pine'] = pine(True); M['pineF'] = pine(False); M['broad'] = broad(True); M['broadF'] = broad(False); M['thin'] = broken(17, 3)
     M['grass'] = tufts('grass', 13, 1.0, .36, .78, .6); M['bush'] = scrub(); M['reed'] = tufts('reed', 6, .6, .5, 1.5, .08, .7)
     s = S2()  # scattered stones
     for i in range(5):
@@ -165,6 +211,9 @@ def build():
             for k in range(g): j = (k+1) % g; s.quad(A[j], A[k], B[k], B[j], 'conc')
         for k in range(g): j = (k+1) % g; s.add([[hi[j], hi[k], top]], [suv('conc', np.array([0, 1, .5]), np.array([0, 0, 1]))])
     s.sharp = .95; M['stones'] = s
+    s = S2()  # pebbles and scraps, almost flat
+    for i in range(9): a, d = r_(0, 6.28), r_(0, 1.2); s.box([math.cos(a)*d, 0, math.sin(a)*d], [r_(.08, .2), r_(.03, .08), r_(.08, .16)], 'conc' if i % 3 else 'wood', ry=r_(0, 6))
+    M['bits'] = s
     s = S2()  # fallen branch over leaf litter
     s.pipe([[-1.6, .12, .1], [-.3, .16, -.05], [.9, .1, .15], [1.7, .2, .5]], .11, 'wood', 5, r2=.03); s.pipe([[-.2, .15, 0], [.4, .4, -.7], [.8, .35, -1.2]], .06, 'wood', 4, r2=.015); s.pipe([[.5, .12, .1], [.9, .45, .8], [1.0, .5, 1.3]], .045, 'wood', 4, r2=.012)
     s.card([0, .035, 0], [1.5, 0, 0], [0, 0, -1.5], 'litter', [0, 1, 0], 0); M['branch'] = s
@@ -199,6 +248,7 @@ def build():
     for i in range(30): a, d = r_(0, 6.28), r_(.45, 2.3); x, z = math.cos(a)*d, math.sin(a)*d; y = .1 if d < 1.5 else .02; s.box([x, y, z], [.15, .035, .035], 'yellow', ry=r_(0, 6.28))
     jerry(s, math.cos(4.1)*2.0, math.sin(4.1)*2.0, 'olive', .8); M['nest'] = s
     s = S2(); s.pipe([[0, -.09, 0], [0, .09, 0]], .075, 'warm', 5, r2=.05, glow=.95); M['bulb'] = s
+    M['signA'] = sign(0); M['signB'] = sign(1); M['fence'] = fence(); M['graves'] = graves(); M['bales'] = bales()
     # strike jet, nose to +x: gear and middle fin cut away
     P, U = src3('d0', 2600, lambda C: ~((C[:, 1] < -.085) & (np.abs(C[:, 0]) < .16) & ((C[:, 2] > .2) | (C[:, 2] < -.02) & (np.abs(C[:, 0]) > .07) & (C[:, 1] < -.11))) & ~((np.abs(C[:, 0]) < .022) & (C[:, 1] > .035) & (C[:, 2] < .0))); s = S2(); P = fit(P, [21, 15, 17]); P = np.stack([P[..., 2], P[..., 1]-1.2, -P[..., 0]], -1); s.add(P, U)
     for z in (-.75, .75): s.pipe([[-10.6, 1.0, z], [-8.2, 1.0, z]], .08, 'flame', 7, r2=.42, glow=1)

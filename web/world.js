@@ -5,7 +5,7 @@ function World(C) {
   // Attributes and the per-instance placement shared by the colour and shadow passes. uKind: 8 container, 9 steel wall, 16 rock, 17 tree, 18 car, 19 tanker.
   const PLACE = `layout(location=0) in vec3 aP; layout(location=1) in vec4 aN; layout(location=2) in vec2 aU; layout(location=3) in vec4 aA; layout(location=4) in vec4 iA; layout(location=5) in vec4 iB; uniform float uSwap; uniform int uKind;
 // How far gone a building is: 0 above half health, 1 near its end. Walls buckle inwards, roofs sag, everything leans.
-float ruin(){ return uSwap > 0.5 || uKind == 0 ? 0.0 : smoothstep(0.58, 0.08, iB.x) * step(0.001, iB.x); }
+float ruin(){ return uSwap > 0.5 || uKind == 0 ? 0.0 : pow(clamp((0.55 - iB.x) * 2.0, 0.0, 1.0), 0.6) * step(0.001, iB.x); }
 void wreck(inout vec3 p, float h, float d){ vec2 a = vec2(cos(h * 40.0), sin(h * 40.0)); float w = float(uKind == 8 || uKind == 9), y = max(p.y, 0.0);
   p += vec3(sin(p.y * 2.9 + p.z * 2.3 + h * 9.0), 0.8 * sin(p.x * 2.1 + p.z * 1.7 + h * 17.0), sin(p.x * 2.7 + p.y * 1.9 + h * 5.0)) * d * min(y, 1.0) * 0.13; p.z -= w * d * 0.38 * sin(min(y / 2.6, 1.0) * 3.1416) * (0.4 + 0.6 * cos(p.x * 1.4));
   p.y *= 1.0 - d * (0.16 + 0.14 * sin(dot(p.xz, a) * 0.9 + h * 6.0)); p.xz += a * y * d * (w > 0.5 ? 0.06 : 0.11); }
@@ -15,7 +15,7 @@ void place(out vec3 p, out vec3 n, out float h){ p = aP * 0.001; n = aN.xyz; h =
   if (uSwap > 0.5) { turn = true; sc = iB.w; if (uKind == 17) { float g = 0.82 + 0.4 * h; p *= vec3(g, 0.8 + 0.45 * h2, g); } else if (uKind == 16) p *= vec3(0.85 + 0.35 * h, 0.75 + 0.5 * h2, 1.0); }
   else if (uKind == 8 || uKind == 9) { float v = floor(aA.z * 255.0 + 0.5); if (v > 0.5 && v != floor(h2 * 5.0)) p = vec3(0.0); p.y *= (uKind == 8 ? 0.94 : 0.98) + (uKind == 8 ? 0.12 : 0.04) * h; turn = true; if (uKind == 8 && h2 > 0.5) yaw += 3.1415927; }
   else if (turn) p.x -= clamp(iB.y, 0.0, 0.3) * 1.2 * step(0.2, abs(p.x));
-  else if (uKind > 0 && uKind < 8) turn = true;
+  else if (uKind > 0 && uKind < 8) { turn = true; float v = floor(aA.z * 255.0 + 0.5); if (v > 0.5 && v != floor(h2 * 5.0)) p = vec3(0.0); }
   float d = ruin(); if (d > 0.0) wreck(p, h, d);
   if (turn) { p = spin(p, yaw); n = spin(n, yaw); } p = p * sc + iA.xyz; }
 `;
@@ -36,7 +36,7 @@ void main(){ float h; place(vW, vN, h); float h2 = fract(h * 91.7), h3 = fract(h
 void main(){ vec3 n = normalize(vN);
   if (uGhost.a > 0.0) { float f = (0.45 + 0.35 * n.y) * (0.6 + 1.6 * dot(texture(uAtlas, vU).rgb, vec3(0.4))); o = vec4(uGhost.rgb * f * uGhost.a, uGhost.a * 0.75); return; }
   vec4 t = texture(uAtlas, vU); float g = texture(uNoise, vW.xz * 0.11 + vW.y * 0.17).r, l = dot(t.rgb, vec3(0.3, 0.59, 0.11)), k = vT.a, rust = smoothstep(0.16, 0.42, (t.r - t.g) / (t.r + 0.004)); vec3 c0 = vec3(0.0); float rim = 0.0;
-  ${holes ? 'float gone = smoothstep(0.55, 0.02, vH), hn = texture(uNoise, vec2(vL, vW.y) * 0.17).r * 0.72 + g * 0.28, edge = hn - mix(0.0, 0.40, gone) * smoothstep(0.25, 1.0, vW.y); if (edge < 0.0) discard; rim = smoothstep(0.13, 0.0, edge); bool back = !gl_FrontFacing; if (back) n = -n;' : ''}
+  ${holes ? 'float gone = pow(clamp((0.52 - vH) * 1.95, 0.0, 1.0), 0.65), hn = texture(uNoise, vec2(vL, vW.y) * 0.17).r * 0.72 + g * 0.28, edge = hn - mix(0.0, 0.40, gone) * smoothstep(0.25, 1.0, vW.y); if (edge < 0.0) discard; rim = smoothstep(0.13, 0.0, edge); bool back = !gl_FrontFacing; if (back) n = -n;' : ''}
   if (uKind == 8) k *= 1.0 - rust; else k *= smoothstep(0.18, 0.55, (t.r - t.g) / (t.r + 0.004)) * 0.94;
   vec3 a = mix(t.rgb, vT.rgb * (uKind == 8 ? l * 3.0 : l * 6.0 + 0.25), k) * vM * (0.66 + 0.6 * g);
   if (uKind == 8 || uKind == 9) a = mix(a, vec3(0.10, 0.042, 0.020) * (0.4 + l * 3.0), smoothstep(0.60, 0.88, g) * 0.35);
@@ -45,9 +45,11 @@ void main(){ vec3 n = normalize(vN);
   float low = 1.0 - smoothstep(0.0, 0.9, vW.y - g * 0.7); a = mix(a, vec3(0.055, 0.045, 0.034) * (0.6 + g), low * (uKind == 16 ? 0.15 : 0.42));
   float hurt = 1.0 - smoothstep(0.05, 0.95, vH); a *= 1.0 - hurt * (0.22 + 0.62 * smoothstep(0.40, 0.72, g + hurt * 0.22)); a *= 0.4 + 0.6 * vO; ${holes ? 'a = mix(a, vec3(0.010, 0.009, 0.008), max(rim * 0.92, back ? 0.8 : 0.0)); c0 = vec3(1.1, 0.24, 0.035) * smoothstep(0.022, 0.0, edge) * smoothstep(0.62, 0.80, texture(uNoise, vW.xy * 0.4 + uTime * 0.05).r) * gone;' : ''}
   vec3 v = normalize(uEye - vW); float sh = moonlit(vW + n * 0.08), nv = max(dot(n, v), 0.0);
-  vec3 c = lit(a, n, vW + n * 0.12, sh);
+  // Snow and rain lie in patches, thicker in the lee, instead of painting every roof in one flat tone.
+  vec3 nw = n; if (uWx.x + uWx.y > 0.03) { float pt = ${lite ? 'g' : 'texture(uNoise, vW.xz * 0.43 + vW.y * 0.31).r * 0.55 + g * 0.45'}; nw.y *= (uKind == 9 && vW.y > 2.8 ? 0.62 : 0.70) + 0.30 * smoothstep(0.36, 0.60, pt + (l - 0.12) * 0.6); }
+  vec3 c = lit(a, nw, vW + n * 0.12, sh);
   float sp = pow(max(dot(n, normalize(v + L)), 0.0), 22.0) * sh * (uKind == 16 || uKind == 17 ? 0.04 : 0.32) * (0.25 + g);
-  c += mix(vec3(0.24, 0.34, 0.60), vec3(0.7, 0.58, 0.45), uDay) * sp * vO + vec3(0.030, 0.042, 0.075) * pow(1.0 - nv, 3.0) * vO * (1.0 + uDay);
+  c += moonc() * 0.7 * sp * vO * (1.0 + 1.6 * uWx.x) + vec3(0.030, 0.042, 0.075) * pow(1.0 - nv, 3.0) * vO * (1.0 + uDay);
   if (vH > 0.0) c += (uGlow * (1.0 - t.a) * 2.0 * (0.35 + 0.8 * g + min(l * 2.0, 0.5)) + t.rgb * vG * 7.0) * (1.0 - uDay * 0.985);
   c += vec3(0.9, 0.12, 0.05) * max(vI, 0.0) * 0.16 + c0;
   // Metal glints under the lamps: the light map's slope says where the light stands.
