@@ -54,5 +54,14 @@
   "voice": "Marina Parrish - Calm & Friendly",
   "model": "eleven_v4",
   "prompt": "[tense] [urgent] We're short on power. Get a generator up. [long pause] Lights are dipping. We're drawing more than we make. [long pause] They're hitting the command post. [long pause] Command post's taking hits. Get them off us. [long pause] We're losing the command post. We need help in here! [long pause] The roof's coming in. Push them back! [long pause] We can't take much more. Everything you have, right here! [long pause] If you've got a strike left, use it now! [long pause] We just lost a generator. [long pause] Generator's down. Watch the power. [long pause] There goes a shelter. Everyone got out. [long pause] We lost some bunks. We'll double up. [long pause] [warmly] [calm] Good. That'll help. [long pause] Workshop's done. You'll feel the difference. [long pause] New kit's ready. Good call. [long pause] [relieved] [tired] That's the sun. We held. We actually held. [long pause] It's over. Look at that sunrise. You got us here. [long pause] [sad] [quietly] Floodlight is down. If anyone can hear this, keep your lights on. [long pause] That's it. Everyone out. Go, go now."
+ },
+ "_flow": "bbzDHvAHKESguerlP4Jy",
+ "_shipped": {
+  "files": [
+   "voice.mp3",
+   "voice2.mp3"
+  ],
+  "script": "lines.py",
+  "steps": "get_voice.py <status.json> -> bake_voice.py -> check_voice.py; match_voice.py compares a transcription with the script"
  }
 }
