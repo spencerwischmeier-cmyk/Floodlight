@@ -27,7 +27,7 @@ void main(){ vec2 p = vW.xz; float n1 = texture(uNoise, p * 0.006).r, n2 = textu
   // The light map's slope says where the light comes from, so lamps rake across the bumps.
   float s0 = dot(textureLod(uLight, p / 256.0, 0.0).rgb, vec3(1)), s1 = dot(textureLod(uLight, (p + vec2(2.5, 0)) / 256.0, 0.0).rgb, vec3(1)), s2 = dot(textureLod(uLight, (p + vec2(0, 2.5)) / 256.0, 0.0).rgb, vec3(1)); vec2 g = vec2(s1 - s0, s2 - s0); g /= length(g) + 0.04 * s0 + 0.01;
   float sh = moonlit(vW + vec3(0,0.05,0)); vec3 V = normalize(uEye - vW), lp = lamp(vW);
-  float dim = mix(0.55, 1.0, uDay); vec3 c = a * ((sky(n) * (0.62 + 0.55 * ht) + moonc() * max(dot(n, L), 0.0) * sh) * dim + lp * clamp(n.y + dot(n.xz, g) * 1.25, 0.12, 2.2));
+  float dim = mix(0.62, 1.0, uDay); vec3 c = a * ((sky(n) * (0.62 + 0.55 * ht) + moonc() * max(dot(n, L), 0.0) * sh) * dim + lp * clamp(n.y + dot(n.xz, g) * 1.25, 0.12, 2.2));
   vec3 rf = reflect(-V, normalize(vec3(n.x * 0.4 + (n3 - 0.5) * 0.05, 1.0, n.z * 0.4 + (n2 - 0.5) * 0.05))); float fr = 0.05 + 0.5 * pow(1.0 - max(V.y, 0.0), 3.0);
   c += wet * (sky(vec3(0,1,0)) * fr * 1.5 + moonc() * sh * pow(max(dot(rf, L), 0.0), 48.0) * 0.8 + lp * (0.035 + fr * 0.35));
   // Low mist drifts in from the tree line; only the ground takes it, so things stand up out of it.
@@ -107,8 +107,8 @@ void main(){ vec3 c = texture(uT, vU).rgb + texture(uB, vU).rgb * mix(0.24, 0.12
   const vLine = gl.createVertexArray(), lineB = dyn(), LMAX = 5000, line = new Float32Array(LMAX * 6 * 9); let ln = 0;
   gl.bindVertexArray(vLine); gl.bindBuffer(gl.ARRAY_BUFFER, lineB); [[0,3,0],[1,4,12],[2,2,28]].forEach(([l, n, o]) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 36, o); });
   // Camera-facing ribbon. Style 0 hot core with falloff, 1 soft shaft, 2 flat.
-  function ribbon(a, b, w0, w1, c0, c1, style = 0) {
-    if (ln > LMAX * 6 - 6) return; const e = view.cam.e, d = [b[0]-a[0], b[1]-a[1], b[2]-a[2]], v = [e[0]-a[0], e[1]-a[1], e[2]-a[2]]; let s = [d[1]*v[2]-d[2]*v[1], d[2]*v[0]-d[0]*v[2], d[0]*v[1]-d[1]*v[0]]; const l = Math.hypot(...s) || 1; s = s.map(q => q / l);
+  function ribbon(a, b, w0, w1, c0, c1, style = 0, whole) {
+    if (ln > LMAX * 6 - 6) return; const e = view.cam.e, A = whole ? whole[0] : a, B = whole ? whole[1] : b, d = [B[0]-A[0], B[1]-A[1], B[2]-A[2]], v = [e[0]-A[0], e[1]-A[1], e[2]-A[2]]; let s = [d[1]*v[2]-d[2]*v[1], d[2]*v[0]-d[0]*v[2], d[0]*v[1]-d[1]*v[0]]; const l = Math.hypot(...s) || 1; s = s.map(q => q / l);
     const put = (p, w, side, c) => { line.set([p[0]+s[0]*w*side, p[1]+s[1]*w*side, p[2]+s[2]*w*side, ...c, side, style], ln); ln += 9; }; const base = ln * 9; ln *= 9;
     put(a, w0, -1, c0); put(a, w0, 1, c0); put(b, w1, 1, c1); put(a, w0, -1, c0); put(b, w1, 1, c1); put(b, w1, -1, c1); ln = (base + 54) / 9;
   }
