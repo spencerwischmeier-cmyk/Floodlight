@@ -9,7 +9,7 @@ function gunNumbers(p) {
   const top = p.lv > 1, cold = p.k === 18, row = (name, what, f) => { const a = f(ask9(p, what, p.lv)), b = top ? a : f(ask9(p, what, p.lv + 1)); return `<i>${name}<b>${a}${a === b ? '' : `<u>${b}</u>`}</b></i>`; };
   return `<em class="gain">${row(cold ? 'Cold' : 'Damage', 0, v => cold ? `${num(v)} s` : num(v))}${row(ask9(p, 1, 0) >= 2 ? 'Rate' : 'Reload', 1, pace9)}${row('Range', 2, v => `${Math.round(v)} m`)}</em>`;
 }
-const topLine = p => p.lv > 1 ? `Top level: ${TOPS[p.k]}.` : `${p.lv ? 'Next' : 'Level 3'}: ${TOPS[p.k]}.`;
+const topLine = p => p.lv > 1 ? `${TOPS[p.k][0].toUpperCase()}${TOPS[p.k].slice(1)}.` : `${p.lv ? 'Next' : 'Level 3'}: ${TOPS[p.k]}.`;
 function spentOn(p) { let v = 0; if (isGun(p.k)) for (let i = 1; i <= p.lv; i++) v += ask9(p, 3, i); return v; }
 // Guns of one kind on screen that can still rise, the lowest level and the nearest first.
 function risers(k) { const [n, d] = bd, l = []; for (let i = 0; i < n; i++) { const o = i * 8; if (d[o+2] === k && levels[i] < 2 && inView(d[o], d[o+1], 1)) l.push([d[o], d[o+1], levels[i] * 1000 + Math.hypot(d[o] - cam.x, d[o+1] - cam.z)]); } return l.sort((a, b) => a[2] - b[2]); }
