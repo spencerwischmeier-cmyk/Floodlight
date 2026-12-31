@@ -49,7 +49,7 @@ MORE.begin.push((mode, resumed) => { tour = mode ? { id: 'siege', paid: 0 } : re
 MORE.event.push((t, x, z, v) => {
   if (t === 19) tour.boss = S[8];
   else if (t === 15) { keepBest(); }
-  else if (t === 16) { purse.save = tour; keepBest(); const l = payRun(); keepPurse(); if (l?.length) whenCalm(`${listed(l.map(g => g.name))} unlocked for your next run`, 4.5); if (S[89]) whenCalm(`Tonight: ${PLANS[S[89]][0].toLowerCase()}. ${PLANS[S[89]][1]}`, 6); }
+  else if (t === 16) { purse.save = tour; keepBest(); const l = payRun(); keepPurse(); if (l?.length) { setTimeout(() => { if (playing) { Sound.play('unlock'); Sound.say('new', 1, 0, 1); } }, 5200); whenCalm(`${listed(l.map(g => g.name))} unlocked for your next run`, 4.5); } if (S[89]) whenCalm(`Tonight: ${PLANS[S[89]][0].toLowerCase()}. ${PLANS[S[89]][1]}`, 6); }
   else if (t === 31) lure = { x, z, till: S[17] + v };
 });
 // A closed tab loses nothing either.

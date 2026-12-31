@@ -81,7 +81,7 @@ LINES={
  # Bosses, the special dead, perks, unlocks and the two late strikes. These go in a third file.
 'cmd_boss':('command',{
  'wb_a':"Something big is coming tonight. They call it the Butcher. Bullets won't stop it.",
- 'wb_b':"The Butcher's out there. Get cannons and mortars on that side.",
+ 'wb_b':"The Butcher's out there. Get rail cannons and mortars on that side.",
  'wc_a':"Scouts saw the Colossus heading our way. No wall will hold it. Save your strikes.",
  'wc_b':"It's the Colossus tonight. It throws wreckage at our guns. Hit it far out.",
  'perk_a':"You've earned something extra. Take your pick.",

@@ -1,10 +1,10 @@
 // Boss nights: the warning by day, the health bar, the arrival and the fall.
-const BOSS = { 9: { n: 'The Butcher', what: 'Charges the wall and slams everything within 6 m.', stop: 'Bullets, fire and arcs hardly hurt it. Use cannons, mortars, mines and strikes.', cut: [], tall: 5.6, stride: 2.3 },
-  10: { n: 'The Colossus', what: 'Throws wreckage at your guns from 60 m, and walls do not hold it.', stop: 'Bullets, fire and arcs hardly hurt it. Mass cannons and mortars, and save every strike for it.', cut: [60, 30], tall: 9, stride: 3.4 } };
+const BOSS = { 9: { n: 'The Butcher', what: 'Charges the wall and slams everything within 6 m.', stop: 'Bullets, fire and arcs hardly hurt it. Rail cannons, mortars, mines and strikes do.', cut: [], tall: 5.6, stride: 2.3 },
+  10: { n: 'The Colossus', what: 'Throws wreckage at your guns from 60 m, and walls do not hold it.', stop: 'Bullets, fire and arcs hardly hurt it. Mass rail cannons and mortars, and save every strike for it.', cut: [60, 30], tall: 9, stride: 3.4 } };
 const BOSS_FACE = '<svg class="ic" viewBox="0 0 24 24"><path d="M4 5c1 3 2 4 4 5M20 5c-1 3-2 4-4 5M6 13a6 6 0 0112 0c0 2.500-1 4-2.500 5V21h-7v-3C7 17 6 15.500 6 13zM9.500 13.500h.01M14.500 13.500h.01"/></svg>';
 const bossBar = document.createElement('div'), bossDue = document.createElement('button'), bossTell = document.createElement('button');
 bossBar.id = 'boss'; bossBar.className = 'panel'; bossBar.hidden = true; bossBar.innerHTML = `${BOSS_FACE}<span></span><u><s></s><i></i></u><b></b>`;
-bossDue.id = 'due'; bossDue.className = 'panel'; bossDue.hidden = true; bossDue.innerHTML = `${BOSS_FACE}<span><b></b><em></em></span><p><span></span><span></span></p>`;
+bossDue.id = 'due'; bossDue.className = 'panel'; bossDue.hidden = true; bossDue.innerHTML = `${BOSS_FACE}<span><b></b><em></em><s>tonight</s></span><p><span></span><span></span></p>`;
 bossTell.id = 'bossmark'; bossTell.hidden = true; bossTell.innerHTML = `<i><svg viewBox="0 0 24 24"><path d="M12 2l7 9h-4v11H9V11H5z"/></svg></i>${BOSS_FACE}<span></span>`;
 $('#notes').prepend(bossDue, bossBar);
 let bossWas = 0, bossShown = 1, bossWalk = 0, bossOpen = false, bossTill = 0, bossTold = -1, bossHand = null; const bossAt = [0, 0];
@@ -34,8 +34,8 @@ MORE.hud.push(() => {
     if (bossWalk > b.stride) { bossWalk %= b.stride; if (time - bossTrod > 3) bossStep(S[81], S[82], k); } }
   bossWas = k;
   if (!!due === bossDue.hidden) { hHide(bossDue, !due); hudBox = []; toastTop(); }
-  if (due) { const e = bossDue; hHtml(e.children[1].firstChild, due.n); hTxt(e.children[1].lastChild, `comes tonight from the ${sideName(side(S[52]))}`); hTxt(e.children[2].firstChild, due.what); hTxt(e.children[2].lastChild, due.stop);
-    if (bossTold !== S[8] && S[10] > 1.5 && $('#card').hidden && !S[78]) { bossTold = S[8]; bossInfo(true, 16); }
+  if (due) { const e = bossDue; hHtml(e.children[1].firstChild, due.n); hTxt(e.children[1].children[1], `comes tonight from the ${sideName(side(S[52]))}`); hTxt(e.children[2].firstChild, due.what); hTxt(e.children[2].lastChild, due.stop);
+    if (bossTold !== S[8] && S[10] > 1.5 && $('#card').hidden && !S[78]) { bossTold = S[8]; bossInfo(true, 7); }
     if (bossOpen && (time > bossTill || build >= 0)) bossInfo(false); }
 });
 // Warning rings, the wreck in its hands and in the air, and the pointer to where it is.
@@ -45,9 +45,9 @@ MORE.over.push(F => {
   const [m, h] = pack(11), beat = still ? 1 : .72 + .28 * Math.sin(time * 16);
   for (let i = 0; i < m; i++) { const o = i * 7, k = h[o+5], t = h[o+4]; if (k !== 20 && k !== 21) continue; const u = clamp(1 - t / h[o+6], 0, 1); bossRing[3] = .95 * beat;
     F.rings.push({ x: h[o], z: h[o+1], r: h[o+2], c: bossRing, fill: 1 }, { x: h[o], z: h[o+1], r: Math.max(.6, h[o+2] * u), c: bossCore });
-    if (k === 20) { const top = 9.5, a = bossHand && t < 2.2 ? bossHand : [S[81], S[82]], q = clamp(1 - t / 2.2, 0, 1), y = t > 2.2 ? top * clamp((3.2 - t) / .7, 0, 1) : top * (1 - q) + 46 * q * (1 - q), x = a[0] + (h[o] - a[0]) * q, z = a[1] + (h[o+1] - a[1]) * q;
-      F.ghosts.push({ k: 8, x, y, z, yaw: time * 6, hp: .35 }, { k: 8, x: x + .9, y: y + .8, z: z + .5, yaw: time * 6 + 1.9, hp: .2 });
-      if (q > .02) { const p = Math.max(0, q - .10); R.ribbon([a[0] + (h[o] - a[0]) * p, top * (1 - p) + 46 * p * (1 - p) + 1, a[1] + (h[o+1] - a[1]) * p], [x, y + 1, z], .1, 1.1, [0,0,0,0], [.035,.03,.025,.2], 1); } } }
+    if (k === 20 && t < 2.8) { const top = 10, a = bossHand && t < 2.2 ? bossHand : [S[81], S[82]], q = clamp(1 - t / 2.2, 0, 1), y = t > 2.2 ? top * clamp((2.65 - t) / .35, 0, 1) : top * (1 - q) + 46 * q * (1 - q), x = a[0] + (h[o] - a[0]) * q, z = a[1] + (h[o+1] - a[1]) * q;
+      F.ghosts.push({ k: 8, x, y, z, yaw: time * 6, hp: .35 }, { k: 8, x: x + .9, y: y + .8, z: z + .5, yaw: time * 6 + 1.9, hp: .2 }, { k: 8, x: x - 1, y: y - .7, z: z - .6, yaw: time * 6 - 1.2, hp: .15 });
+      if (q > .02) { const p = Math.max(0, q - .10); R.ribbon([a[0] + (h[o] - a[0]) * p, top * (1 - p) + 46 * p * (1 - p) + 1, a[1] + (h[o+1] - a[1]) * p], [x, y + 1, z], .1, 1.5, [0,0,0,0], [.26,.085,.018,.5], 1); } } }
   if (!S[79]) return;
   // Off the screen an arrow on the rim says which way; on it a small mark stands over the head.
   const b = BOSS[S[79]], [px, py, pw] = R.project(S[81], b.tall, S[82]), out = pw < 0 || Math.abs(px) > .97 || Math.abs(py) > .95, busy = !$('#pause').hidden || !$('#card').hidden || !$('#lab').hidden;

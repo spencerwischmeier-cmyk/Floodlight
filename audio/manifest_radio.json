@@ -65,11 +65,11 @@
   "steps": "get_voice.py <status.json> -> bake_voice.py -> check_voice.py; match_voice.py compares a transcription with the script"
  },
  "v2_cmd_boss": {
-  "generation_id": "UOgEqgNgzqQXu3eRUYoS",
+  "generation_id": "J6rlNjKP6Nrw7j0i8LPV",
   "voice_id": "z6IL64JEh0CBzgxqqwsE",
   "voice": "Marina Parrish - Calm & Friendly",
   "model": "eleven_v4",
-  "prompt": "[calm] [serious] Something big is coming tonight. They call it the Butcher. Bullets won't stop it. [long pause] The Butcher's out there. Get cannons and mortars on that side. [long pause] Scouts saw the Colossus heading our way. No wall will hold it. Save your strikes. [long pause] It's the Colossus tonight. It throws wreckage at our guns. Hit it far out. [long pause] [warmly] You've earned something extra. Take your pick. [long pause] Three offers on the table. Choose one. [long pause] New gear just came in. It's yours from now on. [long pause] You earned that one. It'll be here next time, too."
+  "prompt": "[calm] [serious] Something big is coming tonight. They call it the Butcher. Bullets won't stop it. [long pause] The Butcher's out there. Get rail cannons and mortars on that side. [long pause] Scouts saw the Colossus heading our way. No wall will hold it. Save your strikes. [long pause] It's the Colossus tonight. It throws wreckage at our guns. Hit it far out. [long pause] [warmly] You've earned something extra. Take your pick. [long pause] Three offers on the table. Choose one. [long pause] New gear just came in. It's yours from now on. [long pause] You earned that one. It'll be here next time, too."
  },
  "v2_wall_boss": {
   "generation_id": "7vHzH9H78hQjpF1lUT1W",

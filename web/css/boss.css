@@ -8,16 +8,23 @@
 #boss u s{transform:scaleX(var(--g,1));background:#ffe0a0}
 #boss u em{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#000}
 #boss b{min-width:34px;text-align:right;color:var(--ink)}
+#notes{align-items:flex-start}
 /* By day: one line, opened into three. */
-#hud #due{--panel:#2a0f0aee;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:0 8px;min-height:44px;padding:4px 14px 4px 11px;text-align:left;border-left:3px solid var(--alarm);max-width:min(100%,430px);font-size:15px;line-height:18px}
+#hud #due{--panel:#2a0f0aee;position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:0 7px;min-height:30px;padding:3px 11px 3px 9px;text-align:left;border-left:3px solid var(--alarm);max-width:min(100%,430px);font-size:15px;line-height:18px}
 #due>span{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 7px}
 #due b{color:var(--ink);font-size:17px;white-space:nowrap}
-#due em{font-style:normal}
+#due em{font-style:normal;display:none}
+#due s{text-decoration:none}
+/* Folded it is one small chip, with room round it for a thumb. */
+#due::after{content:"";position:absolute;inset:-7px 0}
+#hud #due.open{padding:6px 14px 6px 11px}
+#due.open em{display:inline}
+#due.open s{display:none}
+#notes:has(#due:not([hidden]):not(.open)) #tonight{display:none}
 #due p{display:none;grid-column:1/3;margin:3px 0 4px;color:#d9d7c8;font-weight:500;text-wrap:pretty}
 #due p span{display:block}
 #due p span+span{color:var(--sodium);font-weight:600;margin-top:2px}
 #due.open p{display:block}
-.building #due{display:none}
 /* Where it is. */
 #bossmark{position:fixed;z-index:1;left:0;top:0;pointer-events:auto;width:56px;height:56px;margin:-28px 0 0 -28px;display:grid;place-items:center;color:#fff;text-shadow:0 1px 2px #000,0 0 5px #000;font-size:14px;line-height:15px;font-weight:700}
 #bossmark>*{grid-area:1/1}
