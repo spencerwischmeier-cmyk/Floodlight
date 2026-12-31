@@ -8,18 +8,18 @@ vec3 spin(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(p.x*c - p.
 void place(out vec3 p, out vec3 n, float t){ p = spin(aP * 0.001 * iB.xyx, iA.w); n = spin(aN.xyz, iA.w); p += iA.xyz;
   if (t >= 0.0 && aN.w > 0.0) { float g = sin(t * 0.9 + p.x * 0.05 + p.z * 0.035) * 0.6 + sin(t * 2.3 + p.x * 0.21 + p.z * 0.17 + iB.z * 6.0) * 0.4, f = sin(t * 5.1 + p.x * 2.3 + p.y * 1.9 + p.z * 2.7); float w = aN.w * (uKind == 1 || uKind == 2 ? 0.16 * smoothstep(0.0, 7.0, p.y) + 0.03 : 0.20 * smoothstep(0.0, 1.2, p.y - iA.y)); p += vec3(g + 0.45, f * 0.25, g * 0.6 + f * 0.2) * w; } }
 `;
-  const VS = `${PLACE} out vec3 vN, vW, vM; out vec2 vU; out float vG, vO, vC; void main(){ place(vW, vN, uTime); vU = aU; vG = aA.x; vO = aA.y; vC = iB.w; float h = iB.z + aA.z, h2 = fract(h * 57.31); vM = vec3(0.80 + 0.35 * h); if (uKind == 10) vM = vec3(0.52,0.50,0.50) * (0.7 + 0.4 * h);
+  const VS = `${PLACE} out vec3 vN, vW, vM; out vec2 vU; out float vG, vO, vC; void main(){ place(vW, vN, uTime); vU = aU; vG = aA.x; vO = aA.y; vC = iB.w; float h = iB.z + aA.z, h2 = fract(h * 57.31); vM = vec3(0.80 + 0.35 * h); if (uKind == 10) vM = vec3(0.34,0.33,0.34) * (0.7 + 0.4 * h);
   if (uKind == 1) vM = mix(vec3(0.84,0.84,0.95), vec3(1.05,0.90,0.75), h2 * h2) * (0.58 + 0.4 * h);
   else if (uKind == 2) vM = (h < 0.22 ? vec3(0.44,0.27,0.17) : h < 0.48 ? vec3(0.42,0.35,0.20) : h < 0.78 ? vec3(0.27,0.29,0.18) : vec3(0.31,0.24,0.17)) * (0.62 + 0.4 * h2);
-  else if (uKind == 3) vM = mix(vec3(0.47,0.43,0.35), vec3(0.33,0.36,0.24), h2) * (0.75 + 0.45 * h);
+  else if (uKind == 3) vM = mix(vec3(0.52,0.49,0.43), vec3(0.36,0.40,0.29), h2) * (0.75 + 0.45 * h);
   else if (uKind == 4) vM = mix(vec3(0.58,0.50,0.42), vec3(0.42,0.46,0.34), h2) * (0.65 + 0.4 * h);
   else if (uKind == 5) vM = vec3(0.50,0.47,0.36) * (0.7 + 0.4 * h);
   gl_Position = uVP * vec4(vW, 1.0); }`;
   const FS = leaf => `in vec3 vN, vW, vM; in vec2 vU; in float vG, vO, vC; out vec4 o; uniform sampler2D uAtlas; uniform int uKind;
-void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU * 2048.0; float lod = max(0.0, 0.5 * log2(max(dot(dFdx(q), dFdx(q)), dot(dFdy(q), dFdy(q))))); al = clamp((t.a * (1.0 + lod * 0.22) - 0.42) / max(fwidth(t.a), 0.12) + 0.5, 0.0, 1.0); if (al < 0.06) discard;' : ''}
+void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU * 2048.0; float lod = max(0.0, 0.5 * log2(max(dot(dFdx(q), dFdx(q)), dot(dFdy(q), dFdy(q))))); al = clamp((t.a * (1.0 + lod * 0.22) - 0.42) / max(fwidth(t.a), 0.12) + 0.5, 0.0, 1.0); if (uKind == 3 || uKind == 5) al = mix(al, min(t.a * 1.15, 1.0), smoothstep(0.8, 2.6, lod)); if (al < 0.06) discard;' : ''}
   vec3 n = normalize(vN); float g = texture(uNoise, vW.xz * 0.11 + vW.y * 0.17).r, l = dot(t.rgb, vec3(0.3, 0.59, 0.11)); vec3 a = t.rgb * vM * (0.70 + 0.55 * g);
   float sh = moonlit(vW + n * ${leaf ? '0.35' : '0.09'}); vec3 v = normalize(uEye - vW), c;
-  ${leaf ? `float up = 0.45 + 0.55 * vO; a *= up; c = a * (sky(n) + moonc() * (0.30 + 0.70 * max(dot(n, L), 0.0)) * sh + lamp(vW) * (0.6 + 0.4 * n.y)); c += a * moonc() * sh * pow(max(dot(-v, L), 0.0), 3.0) * 0.8;`
+  ${leaf ? `float up = 0.45 + 0.55 * vO; if (uKind == 3) up *= 0.35 + 0.65 * smoothstep(0.0, 0.55, vW.y); a *= up; if (uKind == 2) a = mix(a, vec3(dot(a, vec3(0.3, 0.59, 0.11))) * vec3(1.06, 1.0, 0.9), 0.30); c = a * (sky(n) + moonc() * (0.30 + 0.70 * max(dot(n, L), 0.0)) * sh + lamp(vW) * (0.6 + 0.4 * n.y)); c += a * moonc() * sh * pow(max(dot(-v, L), 0.0), 3.0) * 0.8;`
   : `float low = 1.0 - smoothstep(0.0, 1.1, vW.y - g * 0.8); if (uKind != 9) a = mix(a, vec3(0.055, 0.047, 0.036) * (0.6 + g), low * 0.5); a *= 1.0 - vC * (0.55 + 0.4 * smoothstep(0.35, 0.6, g)); a *= 0.32 + 0.68 * vO;
   ${lite ? '' : 'vec3 dx = dFdx(vW), dy = dFdy(vW), r1 = cross(dy, n), r2 = cross(n, dx); float det = dot(dx, r1), hx = dFdx(l), hy = dFdy(l), fade = smoothstep(0.10, 0.02, length(dx)); n = normalize(n - sign(det) * (hx * r1 + hy * r2) / max(abs(det), 1e-5) * 0.10 * fade);'}
   c = lit(a, n, vW + n * 0.12, sh); float nv = max(dot(n, v), 0.0); c += mix(vec3(0.24,0.34,0.60), vec3(0.7,0.58,0.45), uDay) * pow(max(dot(n, normalize(v + L)), 0.0), 24.0) * sh * 0.16 * (0.3 + g) * vO + vec3(0.030,0.042,0.075) * pow(1.0 - nv, 3.0) * vO * 0.8;
@@ -57,7 +57,7 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
   const hash = (x, z) => { const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return s - Math.floor(s); };
   let seed = 1; const rnd = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const pack = L => { const o = {}; for (const [k, a] of Object.entries(L)) if (a.length) o[k] = new Float32Array(a); return o; };
-  let land = {}, slabs = [], landSig = '', base = {}, wreck = [], marks = [], nWire = 0, nCable = 0, treeSig = '';
+  let land = {}, slabs = [], landSig = '', base = {}, wreck = [], marks = [], nWire = 0, nCable = 0;
   const put = (L, k, x, z, yaw = 0, s = 1, sy = s, h = hash(x, z), y = 0, burnt = 0) => { (L[k] ||= []).push(x, y, z, yaw, s, sy, h, burnt); };
   function strand(out, a, b, sag, w, seg = 10, wig = 0) { let p = null; const at = t => [a[0] + (b[0]-a[0]) * t + wig * Math.sin(t * 9 + a[0]) * Math.sin(t * 3.14), Math.max(.03, a[1] + (b[1]-a[1]) * t - sag * 4 * t * (1 - t)), a[2] + (b[2]-a[2]) * t + wig * Math.cos(t * 7 + a[2]) * Math.sin(t * 3.14)];
     for (let i = 0; i <= seg; i++) { const q = at(i / seg), n = at((i + 1) / seg), d = [n[0]-q[0], n[1]-q[1], n[2]-q[2]], e = [[...q, ...d, -1, w], [...q, ...d, 1, w]]; if (p) out.push(...p[0], ...p[1], ...e[1], ...p[0], ...e[1], ...e[0]); p = e; } }
