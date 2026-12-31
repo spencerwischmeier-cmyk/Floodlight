@@ -43,7 +43,7 @@ const Weather = (() => {
     blend(w, n, d, day);
     // Between the two the sun is gone and the moon not yet up: only a violet sky. That is also when the light changes sides unseen.
     const sun = step(.46, 1, day), mn = step(.45, .05, day), dusk = 4 * day * (1 - day); for (let i = 0; i < 3; i++) w.sun[i] = d.sun[i] * sun + n.sun[i] * mn; w.top[0] += dusk * .088; w.top[1] += dusk * .064; w.top[2] += dusk * .118; w.low[0] += dusk * .050; w.low[1] += dusk * .022; w.low[2] += dusk * .035; w.air[0] += dusk * .035; w.air[2] += dusk * .02;
-    if (day > .455) aim(78 + 128 * ph, el); else aim(moon.az, moon.el);
+    if (day > .455) aim(98 + 84 * ph, el); else aim(moon.az, moon.el);
     // Snow lies and rain soaks in over time.
     if (cover < 0 || dt > 4) { cover = w.cover * (S[9] ? .6 : 1); wet = w.wet; } cover += Math.max(-dt * .025, Math.min(dt * .02, w.cover - cover)); wet += Math.max(-dt * .03, Math.min(dt * .14, w.wet - wet)); w.lying = cover; w.soaked = wet;
     // Lightning: a double beat, then dark for a while. One in two is seen to strike, far out.

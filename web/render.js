@@ -113,7 +113,7 @@ vec3 lit(vec3 a, vec3 n, vec3 p, float sh){ vec3 l = lamp(p), g = vec3(0.0);
   const world = World(C), horde = Horde(C), scenery = Scenery(C), crew = Crew(C), fx = Effects(C), parts = [world, horde, scenery, crew, fx], tell = (f, ...a) => { for (const p of parts) p[f]?.(...a); }; if (keep) ART_WORLD.d = keep;
 
   function frame(F) {
-    Weather.tick(F); const d = wx.dir, dot = d[0] * sunAt[0] + d[1] * sunAt[1] + d[2] * sunAt[2]; if (dot < .99996 && (F.time - sunT > .3 || F.time < sunT || dot < .98)) { sunT = F.time; turn(); tell('shadows'); } // A moving sun means a new shadow map, about three times a second at most.
+    Weather.tick(F); const d = wx.dir, dot = d[0] * sunAt[0] + d[1] * sunAt[1] + d[2] * sunAt[2]; if (dot < .99996 && (F.time - sunT > (lite ? .6 : .3) || F.time < sunT || dot < .98)) { sunT = F.time; turn(); tell('shadows'); } // A moving sun means a new shadow map, a few times a second at most.
     fx.lightmap(F); binds();
     gl.bindFramebuffer(gl.FRAMEBUFFER, scene.ms); gl.viewport(0, 0, W, H); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.enable(gl.CULL_FACE); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     world.draw(F); scenery.draw(F); horde.draw(F); crew.draw(F);
