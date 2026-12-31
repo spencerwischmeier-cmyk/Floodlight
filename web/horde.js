@@ -135,7 +135,7 @@ uniform float uDead; void main(){ float k = mod(iB.z, 4.0), s = k > 1.5 && k < 2
     if (nC) { const d = F.corpses; cnt.fill(0); gridded = false; const close = Math.min(R2, 1600); // Before the horde: it still needs last frame's bodies.
       for (let i = 0, o = 0; i < nC; i++, o += 6) { const k = d[o+5]; if (k > 7.5) { key[i] = NK - 1; cnt[NK-1]++; continue; } let m = find(d[o+3]); if (m < 0) { m = -1 - m; meet(m, d, o); } if (d[o+1] > .62 && !mThrow[m]) mThrow[m] = clock; slot[i] = m; const x = d[o] - e[0], z = d[o+2] - e[2], b = bodyOf(k, mSeed[m]) * 2 + (x * x + z * z + y2 < close ? 0 : 1); key[i] = b; cnt[b]++; }
       starts(); for (let i = 0, o = 0; i < nC; i++, o += 6) { let q = at[key[i]]++ * CS; const g = key[i] === NK - 1, m = slot[i]; for (let j = 0; j < 6; j++) cs[q+j] = d[o+j]; if (g) { cs[q+6] = cs[q+7] = cs[q+8] = 0; cs[q+9] = 1; continue; }
-        const t = Math.min(1, (clock - mBorn[m]) / (d[o+5] === 2 ? 1.7 : mFw[m] ? 1.25 : 1.05)); cs[q+6] = mSeed[m]; cs[q+7] = mFace[m]; cs[q+8] = t + mFw[m] * 2; cs[q+9] = mThrow[m] ? Math.min(1, (clock - mThrow[m]) * 7) : 0; }
+        const t = Math.min(1, (clock - mBorn[m]) / (d[o+5] === 2 ? 1.7 : mFw[m] ? 1.2 : 1.1)); cs[q+6] = mSeed[m]; cs[q+7] = mFace[m]; cs[q+8] = t + mFw[m] * 2; cs[q+9] = mThrow[m] ? Math.min(1, (clock - mThrow[m]) * 7) : 0; }
       back(); up(I.c, cs, nC * CS); let u = common(P.corpse, F); gl.bindVertexArray(vC); bodies(u, I.c, CS);
       if (cnt[NK-1]) { u = common(P.gib, F); gl.uniform1i(u.uAtlas, 5); gl.bindVertexArray(vG); gl.bindBuffer(gl.ARRAY_BUFFER, I.c); point(at[NK-1], CS); gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, cnt[NK-1]); } }
     if (nZ) { const d = F.horde; cnt.fill(0); let near = 0;

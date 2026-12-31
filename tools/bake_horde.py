@@ -110,7 +110,7 @@ for i,(n,HT,ga,gb,eyes,kind) in enumerate(T):
             q.hips[1]-=.03*s;P.append(ground(q,M))
     # Falling: shot backwards, then shot forwards. Every body ends with its limbs a little different.
     r=np.random.default_rng(40+i);A=r.uniform(-1,1,(2,6))
-    for j,(s,f0,f1) in enumerate((("z9",32,66),('z10',1,52))):
+    for j,(s,f0,f1) in enumerate((("z9",37,80),('z10',1,52))):
         for k in range(FALL):
             u=k/(FALL-1);q=fit(SRC[s],f0+(f1-f0)*u,h);u=u*u*(3-2*u);o=fit(SRC[s],f0,h).hips[:2];q.hips[:2]=(q.hips[:2]-o)*.8
             for b,m,x in(('LeftArm',38,0),('RightArm',38,1),('LeftForeArm',30,2),('RightForeArm',30,3),('LeftUpLeg',11,4),('RightUpLeg',11,5)):q.rot(b,Z(m*A[j,x]*u))
