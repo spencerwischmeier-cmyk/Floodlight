@@ -33,8 +33,8 @@ pub fn open_post(mut s: Sim) {
     } else if s.post == FUELYARD {
         take_down(mut s, GENERATOR)
         raise(mut s, FUEL, 138.0, 130.0)
-        raise(mut s, FLAMER, 128.0, 151.0 - 46.0)
-        raise(mut s, FLAMER, 128.0, 151.0)
+        raise(mut s, FLAMER, 135.0, 106.0)
+        raise(mut s, FLAMER, 121.0, 150.0)
         raise(mut s, FLAMER, 105.0, 128.0)
         raise(mut s, FLAMER, 151.0, 128.0)
         s.sup = 260.0
@@ -91,8 +91,10 @@ pub fn run_flare(mut s: Sim) {
         shell(mut s, x, z, 11.0, s.flare_hit, 0.0, 0.0)
         return
     }
-    if s.tick % 3 == 0 { flash(mut s, x, z, 20.0 + s.rnd() * 5.0, 2.2, 0.16, 0.0) }
-    puff(mut s, 2, x, 1.2, z, s.jit() * 3.0, 5.0 + s.rnd() * 5.0, s.jit() * 3.0, 0.4 + s.rnd() * 0.4, 0.12)
+    if s.tick % 3 == 0 { flash(mut s, x, z, 27.0 + s.rnd() * 5.0, 4.2, 0.2, 0.0) }
+    // A tall white-hot torch in a fountain of sparks, to be found from far above.
+    puff(mut s, 0, x + s.jit() * 0.3, 0.8, z + s.jit() * 0.3, s.jit() * 0.8, 6.0 + s.rnd() * 4.0, s.jit() * 0.8, 0.35 + s.rnd() * 0.3, 1.3 + s.rnd() * 0.9)
+    for i: u64 in 0..3 { puff(mut s, 2, x, 1.2, z, s.jit() * 6.0, 7.0 + s.rnd() * 8.0, s.jit() * 6.0, 0.6 + s.rnd() * 0.6, 0.16) }
     if s.tick % 4 == 0 { puff(mut s, 1, x, 1.5, z, s.jit() * 0.6, 3.0 + s.rnd() * 1.5, s.jit() * 0.6, 2.4, 1.2 + s.rnd()) }
 }
 

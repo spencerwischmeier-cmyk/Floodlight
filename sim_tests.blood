@@ -279,6 +279,8 @@ test "every starting post opens standing, manned and powered" {
         assert s.crew >= s.crew_used
         assert s.power >= s.power_used
         assert s.sup > 100.0
+        // Nothing stands on top of something else.
+        for b in 0..s.bn { if s.balive[b] { assert s.grid[cell_of(s.bx[b], s.bz[b])] == b.to_u32() + 1 } }
         for t: u64 in 0..60 { tick(mut s) }
         assert s.over == 0
     }
