@@ -29,7 +29,7 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
   if (uKind != 9) { float far = length(vW.xz - 128.0), keep = uKind == 7 ? 0.14 : 0.20 * smoothstep(0.0, 4.0, vW.y) * smoothstep(100.0, 172.0, far); c = mix(fog(c, vW), c * 0.7, keep); }
   o = vec4(c, al); }`;
   P.scen = prog(VS, FS(false)); P.leaf = prog(VS, FS(true));
-  P.scenSh = prog(`${PLACE} uniform mat4 uSh; out vec2 vU; void main(){ vec3 p, n; place(p, n, -1.0); vU = aU; gl_Position = uSh * vec4(p, 1.0); }`, `in vec2 vU; uniform sampler2D uAtlas; void main(){ if (texture(uAtlas, vU).a < 0.4) discard; }`, true);
+  P.scenSh = prog(`const vec4 uWx = vec4(0.0); ${PLACE} uniform mat4 uSh; out vec2 vU; void main(){ vec3 p, n; place(p, n, -1.0); vU = aU; gl_Position = uSh * vec4(p, 1.0); }`, `in vec2 vU; uniform sampler2D uAtlas; void main(){ if (texture(uAtlas, vU).a < 0.4) discard; }`, true);
   // Marks on the ground: 0 scorch, 1 wheel tracks, 2 trodden dirt, 3 the jet's shadow.
   P.mark = prog(`layout(location=0) in vec2 aP; layout(location=4) in vec4 iA; layout(location=5) in vec4 iB; out vec2 vQ; out vec3 vW; flat out vec4 vB; void main(){ vQ = aP; vB = vec4(iA.w, iB.zw, iB.y); vec2 q = aP * iB.xy; float c = cos(iA.z), s = sin(iA.z); vW = vec3(iA.x + q.x*c - q.y*s, 0.045 + 0.004 * iA.w, iA.y + q.x*s + q.y*c); gl_Position = uVP * vec4(vW, 1.0); }`,
 `in vec2 vQ; in vec3 vW; flat in vec4 vB; out vec4 o; void main(){ float n = texture(uNoise, vW.xz * 0.13 + vB.z).r, m = texture(uNoise, vW.xz * 0.55 + vB.z).r, r = length(vQ), a; vec3 c = vec3(0.010,0.009,0.009);
@@ -180,7 +180,7 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
   const markBuf = new Float32Array(1400 * 8), SKIP = { bulb: 1, bits: 1, grass: 1, reed: 1, stones: 1, branch: 1, firs: 1, pineF: 1 };
   function shadows() {
     gl.bindFramebuffer(gl.FRAMEBUFFER, shF); gl.viewport(0, 0, 2048, 2048); const u = P.scenSh.u; gl.useProgram(P.scenSh.p); gl.uniformMatrix4fv(u.uSh, false, uSh); gl.uniform1i(u.uKind, 0); bindAtlas(u); gl.disable(gl.CULL_FACE);
-    for (const set of [land, base, wreckage(0)]) for (const k in set) if (!SKIP[k]) { const m = M[FAR[k]] || M[k]; if (!m) continue; up(I.s, set[k], set[k].length); gl.bindVertexArray(m.vao); attach(I.s, [4, 4]); gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, m.i, set[k].length / 8); }
+    for (const set of [land, base, wreckage(0)]) for (const k in set) if (!SKIP[k] && !(lite && FINE[k])) { const m = M[FAR[k]] || M[k]; if (!m) continue; up(I.s, set[k], set[k].length); gl.bindVertexArray(m.vao); attach(I.s, [4, 4]); gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, m.i, set[k].length / 8); }
     for (const s of slabs) { up(I.s, new Float32Array([s.x, 0, s.z, 0, 2, 2, 0, 0]), 8); gl.bindVertexArray(s.vao); attach(I.s, [4, 4]); gl.drawElementsInstanced(gl.TRIANGLES, s.n, gl.UNSIGNED_SHORT, 0, 1); }
   }
   function over(F) {
