@@ -19,7 +19,7 @@ const said = []; let sayNext = [];
 function toast(t, bad, secs = 2.6) {
   const box = $('#toast'), old = said.find(m => m.t === t); if (old) { clearTimeout(old.T); old.T = setTimeout(old.end, secs * 1000); return; } if (sayNext.some(m => m[0] === t)) return;
   const big = secs >= 4; if (said.length > 1) { const small = said.find(m => !m.big); if (small) small.end(); else if (big) { sayNext.push([t, bad, secs]); if (sayNext.length > 3) sayNext.shift(); return; } }
-  const e = document.createElement('div'); e.className = 'panel msg' + (bad ? ' bad' : '') + (big ? ' big' : ''); e.textContent = t; if (big) box.prepend(e); else box.append(e); hCls(box, 'mid', !playing); toastTop();
+  const e = document.createElement('div'); e.className = 'panel msg' + (bad ? ' bad' : '') + (big ? ' big' : ''); for (const w of t.split(/([✕○□△]|\b[LR][123]\b)/)) { const k = { '✕': 'x', '○': 'o', '□': 's', '△': 't' }[w] || (/^[LR][123]$/.test(w) && w); if (k) e.insertAdjacentHTML('beforeend', glyph(k)); else e.append(w); } if (big) box.prepend(e); else box.append(e); hCls(box, 'mid', !playing); toastTop();
   const m = { t, big, end() { clearTimeout(m.T); const i = said.indexOf(m); if (i < 0) return; said.splice(i, 1); e.classList.add('out'); setTimeout(() => e.remove(), 180); const n = sayNext.shift(); if (n) setTimeout(() => toast(...n), 200); } }; m.T = setTimeout(m.end, secs * 1000); said.push(m);
 }
 function hushToasts() { sayNext = []; for (const m of [...said]) m.end(); }
