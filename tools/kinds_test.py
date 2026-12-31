@@ -14,6 +14,7 @@ S={
  'acts':(20,.5,2.4,WALK+"if(!T.said&&t>1.9){T.said=1;[-6,-4,-2].forEach((x,i)=>setTimeout(()=>h.event(23,X+x,Y,0),i*160))}[-6,-4,-2].forEach((x,i)=>put(x,0,.3,W(i),4+1024));[0,2,4].forEach((x,i)=>put(x,0,.3,W(i),6+1024));[6,8].forEach((x,i)=>put(x,0,.3,W(i),7+16));return[Z,C]"),
  'claw':(20,2.4,2.4,WALK+"[4,5,6,7,4,5,6,7].forEach((k,i)=>put((i-3.5)*2,0,0,W(i),k+16));return[Z,C]"),
  'moods':(22,.4,2.4,WALK+"[0,32,64,128,512].forEach((m,j)=>[0,4,5,6,7].forEach((k,i)=>put((j-2)*3.8+(i%3-1)*1.1,(i>2?1.5:0)+(t%5)*(m==64?0:.7),0,W(i+j),k+m)));return[Z,C]"),
+ 'pair':(30,.5,3,WALK+"put(-4,-5+t*2,0,.5,8);put(5,-5+t*1.5,0,.5,9);for(let i=0;i<9;i++)put(-6+i*1.5,3+(i%3)-3+t*1.3,0,W(i),i%8);return[Z,C]"),
  'butcher':(24,.5,3.2,WALK+"put(0,-5+t*2,0,.5,8);for(let i=0;i<9;i++)put(-6+i*1.5,3+(i%3)-3+t*1.3,0,W(i),i%8);return[Z,C]"),
  'butcher2':(24,-2.2,3.2,WALK+"put(0,-5+t*2,0,.5,8);for(let i=0;i<9;i++)put(-6+i*1.5,3+(i%3)-3+t*1.3,0,W(i),i%8);return[Z,C]"),
  'colossus':(34,.5,4,WALK+"put(0,-5+t*1.5,0,.5,9);for(let i=0;i<11;i++)put(-8+i*1.6,4+(i%3)-3+t*1.2,0,W(i),i%8);return[Z,C]"),
@@ -38,7 +39,7 @@ srv=subprocess.Popen(['python3','-m','http.server',str(port),'-d',R+'/web'],stdo
 try:
   with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=args);w=b.new_page();w.goto(f'http://localhost:{port}/',wait_until='commit');w.wait_for_timeout(2500);w.close();g=b.new_context(viewport={'width':1280,'height':720},service_workers='block').new_page();g.on('pageerror',lambda e:print('ERR',str(e)[:900]));L=[];g.on('console',lambda m:m.type in('error','warning') and 'ReadPixels' not in m.text and m.text not in L and (L.append(m.text),print(m.text[:900])))
-    g.route('**/horde.js',lambda r:r.fulfill(body=open(R+'/web/horde.js').read()+WRAP,content_type='text/javascript'));g.goto(f'http://localhost:{port}/'+os.environ.get('Q',''),wait_until='commit');g.wait_for_function('window.__game',timeout=90000);g.evaluate(f"__game.play({os.environ.get('NIGHT','1')})");g.wait_for_timeout(1500);g.add_style_tag(content='body>*:not(canvas){visibility:hidden!important}')
+    g.route('**/horde.js',lambda r:r.fulfill(body=open(R+'/web/horde.js').read()+WRAP,content_type='text/javascript'));g.goto(f'http://localhost:{port}/'+os.environ.get('Q',''),wait_until='commit');g.wait_for_function('window.__game',timeout=90000);g.evaluate(f"__game.play({os.environ.get('NIGHT','1')})");g.evaluate("k=>k&&__game.weather(k)",os.environ.get('SKY',''));g.wait_for_timeout(int(os.environ.get('SETTLE','1500')));g.add_style_tag(content='body>*:not(canvas){visibility:hidden!important}')
     ZZ=os.environ.get('Z','204')   # 204 stands in the floodlights, 236 out in the dark
     def scene(js,d,yaw):js=js.replace('ZZ',ZZ);g.evaluate("([js,d,yaw])=>{window.HR.reset();window.T={f:new Function('t','h',js)};const c=__game.cam;c.x=128;c.z="+ZZ+";c.d=d;c.yaw=yaw}",[js,d,yaw])
     for n,(d,yaw,t,js) in S.items():
