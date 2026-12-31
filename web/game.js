@@ -45,12 +45,12 @@ function begin(mode, data) {
   R.splats(null, 0, -1); bver = pver = -1; S = [...pack(7)[1]]; day = S[9] ? 0 : 1; acc = 0; ended = false; jet = null; red = 0; choose(-1); aimAt(-1); info(null);
 }
 function title(msg) {
-  playing = false; paused = false; Sound.hush(); Sound.silence(); Sound.dim(false); Sound.tune('day'); $('#hud').hidden = true; $('#title').hidden = false; $('#pause').hidden = $('#lab').hidden = true; $('#marks').replaceChildren(); begin(1); cam.d = 74; cam.x = cam.z = 128;
+  playing = false; paused = false; Sound.hush(); Sound.dim(false); Sound.scene('title'); $('#hud').hidden = true; $('#title').hidden = false; $('#pause').hidden = $('#lab').hidden = true; $('#marks').replaceChildren(); begin(1); cam.d = 74; cam.x = cam.z = 128;
   $('#menu').innerHTML = (saved ? `<button class="main" data-g="load">Continue<small>Dawn before night ${saved[1]}</small></button>` : '') + `<button class="${saved ? '' : 'main'}" data-g="0">Ten nights<small>${best.night ? `Best: night ${best.night}` : 'Start with a small post and build it up'}</small></button><button data-g="1">Siege<small>${best.siege ? `Best: ${clock(best.siege)} held, ${fmt(best.kills)} killed` : 'A finished fortress. The horde never stops.'}</small></button>`;
   window.dispatchEvent(new Event('floodlight:title')); focusFirst('#menu'); if (msg) toast(msg, true);
 }
 function play(mode, data) { Sound.start(); begin(mode, data); playing = true; paused = false; setSpeed(1); $('#title').hidden = true; $('#hud').hidden = false; $('#pause').hidden = true; cam.x = 128; cam.z = 128; cam.d = mode === 1 ? 96 : 66; cam.yaw = 0; if (mode === 1) { const a = S[52]; cam.d = 84; cam.x = 128 + Math.cos(a) * 60; cam.z = 128 + Math.sin(a) * 60; cam.yaw = Math.atan2(-Math.cos(a), -Math.sin(a)); }
-  Sound.silence(); Sound.dim(false); Sound.tune(mode === 1 ? 'siege' : 'day'); if (mode === 1) Sound.say('siege', 2, 0, 1.4); else Sound.say(data ? 'morning' : 'intro', 2, 0, 1.2);
+  Sound.dim(false); Sound.scene(mode === 1 ? 'siege' : data ? 'resume' : 'intro');
   if (mode === 0 && !data) { const a = S[52]; toast(`First attack comes from the ${SIDES[side(a)].toLowerCase()}. Put guns behind that wall.`, false, 6); } }
 const side = a => Math.floor((((a / 6.28318 + 1.0625) % 1) + 1) % 1 * 8) % 8;
 function crash(e) { console.error(e); boot(); title('The simulation stopped unexpectedly. Your last dawn save is safe.'); }
@@ -84,7 +84,7 @@ $('#ups').onclick = e => { const b = e.target.closest('button'); if (!b) return;
 function sheet(h, p, btns) { const e = $('#pause'); e.querySelector('h2').textContent = h; e.querySelector('p').textContent = p; $('#pRow').replaceChildren(...btns.map(([t, f, m]) => { const b = document.createElement('button'); b.className = 'btn' + (m ? ' main' : ''); b.textContent = t; b.onclick = () => { Sound.play('tap'); f(b); }; return b; })); e.hidden = false; focusFirst('#pRow'); }
 function menu() { if (!playing || ended) return; if (!$('#pause').hidden) { $('#pause').hidden = true; paused = false; Sound.dim(false); return; } paused = true; Sound.hush(); Sound.dim(true); const lvl = k => `${k[0].toUpperCase()}${k.slice(1)} ${Math.round(Sound.vol[k] * 100)}%`, knob = k => [lvl(k), b => { Sound.level(k); b.textContent = lvl(k); }];
   sheet('Paused', S[16] ? 'Siege runs are not saved.' : 'The game saves itself at every dawn.', [['Resume', () => { $('#pause').hidden = true; paused = false; Sound.dim(false); }, 1], knob('music'), knob('effects'), knob('radio'), ['Main menu', () => title()]]); }
-function finish(won) { ended = true; paused = !won ? false : true; Sound.tune(won ? 'day' : null, 2.5); Sound.hush(); Sound.play(won ? 'dawn' : 'lose'); Sound.say(won ? 'won' : 'lost', 3, 0, won ? 1.2 : .7); const k = fmt(S[14]);
+function finish(won) { ended = true; paused = !won ? false : true; Sound.hush(); Sound.scene(won ? 'won' : 'lost'); const k = fmt(S[14]);
   if (S[16]) { const b = S[17] > (best.siege || 0); if (b) { best.siege = S[17]; best.kills = S[14]; } store.set('best', best); sheet('The fortress fell', `You held for ${clock(S[17])} and put down ${k}.${b ? ' That is your best run.' : ''}`, [['Siege again', () => play(1), 1], ['Main menu', () => title()]]); }
   else if (won) { best.night = 10; store.set('best', best); sheet('Ten nights held', `The horde broke on your walls. ${k} put down. You can keep going for as long as the walls stand.`, [['Keep going', () => { cmd(6); ended = false; paused = false; $('#pause').hidden = true; keep(); }, 1], ['Main menu', () => title()]]); }
   else { best.night = Math.max(best.night || 0, S[8]); store.set('best', best); sheet('The post fell', `Night ${S[8]}, with ${k} put down.`, [...(saved ? [[`Retry from dawn ${saved[1]}`, () => play(0, saved), 1]] : []), ['New game', () => play(0), !saved], ['Main menu', () => title()]]); } }
@@ -198,22 +198,18 @@ function gamepad(dt) {
 }
 
 // ── Events from the simulation ──────────────────────────────────────────────
-let hqWarned = 1, powerWarned = false, raid = 0;
 function events() {
   const [n, d] = pack(8), [rx, rz] = right(), kSize = clamp(70 / cam.d, .4, 1);
   for (let i = 0; i < n; i++) {
-    const [t, x, z, v] = d.slice(i * 4, i * 4 + 4), dx = x - cam.x, dz = z - cam.z, far = Math.hypot(dx, dz), vol = playing ? clamp(1.25 - far / (cam.d * 1.6 + 30), .04, 1) * kSize : 0, pan = (dx * rx + dz * rz) / (cam.d * .55 + 12), P = (n2, k = 1) => Sound.play(n2, vol * k, pan);
-    if (t === 1) P('gun'); else if (t === 2) Sound.flame(vol); else if (t === 5) { P(v > 20 ? 'huge' : 'boom', clamp(v / 8, .4, 1.1)); if (playing) shake = Math.min(1.6, shake + v * .035 * clamp(1.2 - far / 90, 0, 1)); } else if (t === 6) P('gas'); else if (t === 7) P('mortar'); else if (t === 8) P('zap'); else if (t === 10) P('cannon');
+    const [t, x, z, v] = d.slice(i * 4, i * 4 + 4), dx = x - cam.x, dz = z - cam.z, far = Math.hypot(dx, dz), vol = playing ? clamp(1.25 - far / (cam.d * 1.6 + 30), .04, 1) * kSize : 0, pan = (dx * rx + dz * rz) / (cam.d * .55 + 12); if (t === 16) S = [...pack(7)[1]]; Sound.on(t, v, { vol, pan, S, playing });
+    if (t === 5) { if (playing) shake = Math.min(1.6, shake + v * .035 * clamp(1.2 - far / 90, 0, 1)); }
     else if (!playing) { if (t === 9) setTimeout(() => !playing && begin(1), 4000); }
-    else if (t === 3) { if (!S[16]) { Sound.play('alarm', .7); toast(`${SIDES[v]} wall under attack`, true); if (time - raid > 7) { Sound.say('c' + v, 1, 24, .35); raid = time; } } }
-    else if (t === 4) { P('fall'); if (v === 8 || v === 9) Sound.say('breach', 2, S[16] ? 40 : 22, .3); else toast(`${NAMES[v]} destroyed`, true); } else if (t === 9) { Sound.tune(null, 1); setTimeout(() => playing && !ended && finish(false), 2200); }
-    else if (t === 11) { if (v === 2) { Sound.play('jet'); jet = { x, z, t: 0, dx: aimDir[0], dz: aimDir[1] }; } else Sound.play('whistle', 1, pan); Sound.say(['mortar', 'cluster', 'jets', 'hellfire'][v], v > 1 ? 2 : 1, [26, 20, 14, 0][v]); } else if (t === 12) Sound.play('place', 1, pan * .5); else if (t === 13) Sound.play('sell', 1, pan * .5); else if (t === 14) Sound.play('up');
-    else if (t === 15) { Sound.play('siren'); Sound.tune(v >= 8 ? 'siege' : 'night', 1.2); Sound.say(v >= 5 ? 'thousands' : 'lights', 2, 0, 1.6); toast(`Night ${v}. ${fmt(S[13])} coming.`, true, 4); }
-    else if (t === 16) { Sound.play('dawn'); Sound.tune('day', 4); Sound.hush(); toast(`Dawn. ${fmt(v)} supplies recovered.`, false, 4); S = [...pack(7)[1]]; keep(); if (S[8] !== 11 || S[15] !== 2) Sound.say(S[8] === 10 ? 'bigone' : S[8] % 2 ? 'morning' : 'sunsup', 2, 0, 1.4); } else if (t === 17) finish(true);
+    else if (t === 3) { if (!S[16]) toast(`${SIDES[v]} wall under attack`, true); }
+    else if (t === 4) { if (v !== 8 && v !== 9) toast(`${NAMES[v]} destroyed`, true); } else if (t === 9) setTimeout(() => playing && !ended && finish(false), 2200);
+    else if (t === 11) { if (v === 2) jet = { x, z, t: 0, dx: aimDir[0], dz: aimDir[1] }; }
+    else if (t === 15) toast(`Night ${v}. ${fmt(S[13])} coming.`, true, 4);
+    else if (t === 16) { Sound.hush(); toast(`Dawn. ${fmt(v)} supplies recovered.`, false, 4); S = [...pack(7)[1]]; keep(); } else if (t === 17) finish(true);
   }
-  if (!playing || ended) return;
-  if (S[20] > .95) hqWarned = 1; else if (S[20] < hqWarned - .2) { hqWarned = S[20]; Sound.say('hq', 3, 12); }
-  const low = S[5] > S[4]; if (low && !powerWarned) Sound.say('power', 2, 45, .5); powerWarned = low;
 }
 let aimDir = [1, 0];
 
@@ -263,7 +259,7 @@ function loop(now) {
     const F = { time, day: day * day * (3 - 2 * day), red: red * (.72 + .28 * Math.sin(time * 4)), at: [cam.x, cam.z] }; gather(F); ribbons(F); overlays(F);
     if (jet) { jet.t += dt; const u = (jet.t - 1.9) * 95; F.jet = [jet.x + jet.dx * u, 26, jet.z + jet.dz * u, Math.atan2(jet.dz, jet.dx)]; if (jet.t > 4.4) jet = null; }
     [F.nZ, F.horde] = pack(0); [F.nC, F.corpses] = pack(1); [F.nQ, F.puffs] = pack(2); R.frame(F);
-    if (playing) { if (frames % 6 === 0) hud(); if (time - mapT > .2) { drawMap(); mapT = time; } drawMarks(); if (frames % 10 === 0 && !paused) { let hits = 0; for (let i = 0; i < bd[0]; i++) { const o = i * 8; if (bd[1][o+6] > 0 && Math.hypot(bd[1][o] - cam.x, bd[1][o+1] - cam.z) < cam.d * .7) hits++; } Sound.wall(clamp(hits / 9, 0, 1) * clamp(75 / cam.d, .35, 1)); Sound.crowd(clamp(Math.sqrt(F.nZ / 2600), 0, 1) * clamp(80 / cam.d, .4, 1), S[8] > 3); } }
+    if (playing) { if (frames % 6 === 0) hud(); if (time - mapT > .2) { drawMap(); mapT = time; } drawMarks(); if (frames % 10 === 0 && !paused) { let hits = 0; for (let i = 0; i < bd[0]; i++) { const o = i * 8; if (bd[1][o+6] > 0 && Math.hypot(bd[1][o] - cam.x, bd[1][o+1] - cam.z) < cam.d * .7) hits++; } if (!ended) Sound.mood({ wall: clamp(hits / 9, 0, 1) * clamp(75 / cam.d, .35, 1), crowd: clamp(Math.sqrt(F.nZ / 2600), 0, 1) * clamp(80 / cam.d, .4, 1), near: F.nZ, brutes: S[8] > 3, night: !!S[9], zoom: cam.d, S }); } }
     // Trade resolution for frame rate when the phone cannot keep up.
     frames++; if (raw < .2) { slow += (raw - slow) * .04; if (frames % 90 === 0) { if (slow > 1 / 42 && scale > .7) scale *= .86; else if (slow < 1 / 57 && scale < Math.min(devicePixelRatio || 1, 2) && !document.hidden) scale = Math.min(scale * 1.06, Math.min(devicePixelRatio || 1, 2)); } }
   } catch (e) { crash(e); }
