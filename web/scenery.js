@@ -90,7 +90,7 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
     // Road blocks just outside the building ground, with a gap in the middle.
     for (const [ax, s] of [[0, 1], [0, -1], [1, 1], [1, -1]]) for (const [o, f, k] of [[0, -2.9, 'barrier'], [.8, 2.8, 'barrier'], [3.2, -4.9, 'gate'], [5.5, 4.4, 'barrier'], [6.5, .3, 'barrier']]) { const t = MID + s * (87 + o), x = ax ? t : roadX(t) + f, z = ax ? roadZ(t) + f : t; put(L, k, x, z, (ax ? 1.57 : 0) + (rnd() - .5) * .7 + (o > 6 ? .8 : 0)); }
     // Poles along one side of each road, sagging wires, and a torn end at the last one.
-    const W = []; for (const [ax, s, off] of [[0, 1, 7.6], [0, -1, 7.6], [1, 1, -7.8], [1, -1, 7.8]]) { let last = null; for (let i = 0; i < 5; i++) { const t = MID + s * (88 + i * 21), x = ax ? t : roadX(t) + off, z = ax ? roadZ(t) + off : t, yaw = ax ? 1.57 : 0, q = 1.45; put(L, 'pole', x, z, yaw + (rnd() - .5) * .12, 1, .95 + rnd() * .1);
+    const W = []; for (const [ax, s, off] of [[0, 1, 7.6], [0, -1, -7.6], [1, 1, -7.8], [1, -1, 7.8]]) { let last = null; for (let i = 0; i < 5; i++) { const t = MID + s * (88 + i * 21), x = ax ? t : roadX(t) + off, z = ax ? roadZ(t) + off : t, yaw = ax ? 1.57 : 0, q = 1.45; put(L, 'pole', x, z, yaw + (rnd() - .5) * .12, 1, .95 + rnd() * .1);
       const ends = [-1, 0, 1].map(j => ax ? [x, j ? 8.05 : 8.75, z + j * q] : [x + j * q, j ? 8.05 : 8.75, z]); if (last) ends.forEach((e, j) => { if (i === 2 && j === 0) strand(W, last[j], [e[0] * .4 + last[j][0] * .6, .05, e[2] * .4 + last[j][2] * .6], .4, .03); else strand(W, last[j], e, .7 + rnd() * .5, .03, 12); }); else ends.forEach((e, j) => j !== 1 && strand(W, e, [e[0] - (ax ? s * (1.5 + j) : .6), j ? .05 : 3.5, e[2] - (ax ? .5 : s * (1.5 + j))], -.2, .03, 7)); last = ends; } }
     nWire = W.length / 8; gl.bindBuffer(gl.ARRAY_BUFFER, I.w); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(W), gl.STATIC_DRAW);
     const inside = (x, z, m = 1) => taken.some(t => Math.hypot(t[0] - x, t[1] - z) < t[2] + m), clear = (x, z, r) => offRoad(x, z) > 5.2 && Math.hypot(x - MID, z - MID) > r && !inside(x, z);
@@ -108,14 +108,21 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
   }
   // ---- Life around the buildings ----
   let sig = -1; const occ = new Uint8Array(128 * 128), cell = (x, z) => (z >> 1) * 128 + (x >> 1), size = k => k === 0 ? 4 : k === 8 || k === 9 || k === 11 ? 1 : 2;
+  const walls = new Set(), wallAt = (x, z) => walls.has(x * 512 + z);
   const KIT = { 1: ['line', 'crates', 'wood', 'boards'], 2: ['wood', 'line', 'crates', 'boards'], 3: ['crates', 'tarp', 'drums', 'boards'], 4: ['drums', 'crates', 'boards', 'tarp'], 5: ['tarp', 'crates', 'boards', 'drums'], 6: ['drums', 'boards', 'crates', 'drums'], 7: ['drums', 'boards', 'drums', 'crates'] };
   const free = (x0, z0, x1, z1) => { for (let z = z0 + .5; z < z1; z += 1) for (let x = x0 + .5; x < x1; x += 1) if (occ[cell(x, z)]) return false; return true; };
   function buildings(d, n) {
     let s = 7; for (let i = 0; i < n; i++) { const o = i * 8; s = (s * 31 + d[o] * 512 + d[o+1] * 2 + d[o+2] * 7) % 2147483647; } if (s === sig) return; sig = s;
+    walls.clear(); for (let i = 0; i < n; i++) if (d[i*8+2] === 8 || d[i*8+2] === 9) walls.add(d[i*8] * 512 + d[i*8+1]);
     occ.fill(0); for (let i = 0; i < n; i++) { const o = i * 8, q = size(d[o+2]); for (let a = 0; a < q; a++) for (let b = 0; b < q; b++) occ[cell(d[o] - q + a * 2 + 1, d[o+1] - q + b * 2 + 1)] = 1; }
     const L = {}, K = [], cab = []; let hq = null;
-    for (let i = 0; i < n; i++) { const o = i * 8, x = d[o], z = d[o+1], k = d[o+2], h = hash(x, z); if (k === 0) hq = [x, z]; if (k > 7 && k !== 10 && k < 12) continue;
+    for (let i = 0; i < n; i++) { const o = i * 8, x = d[o], z = d[o+1], k = d[o+2], h = hash(x, z); if (k === 0) hq = [x, z]; 
+      // Every few metres of wall somebody has left a ladder, a lantern and spare ammunition on the inside.
+      if ((k === 8 || k === 9) && h < .17) { const alongX = wallAt(x - 2, z) || wallAt(x + 2, z), alongZ = wallAt(x, z - 2) || wallAt(x, z + 2); if (alongX !== alongZ) { const c = alongX ? [0, z > MID ? -1 : 1] : [x > MID ? -1 : 1, 0], X = x + c[0] * 2, Z = z + c[1] * 2; if (free(X - 1, Z - 1, X + 1, Z + 1)) put(L, h < .11 ? 'ladder' : h < .14 ? 'crates' : 'wood', x + c[0] * 1.06, z + c[1] * 1.06, c[1] > 0 ? 0 : c[1] < 0 ? 3.1416 : c[0] > 0 ? -1.5708 : 1.5708, h < .11 ? 1 : .58, h < .11 ? 1 : .8, h * 5); } }
+      if (k > 7 && k !== 10 && k < 12) continue;
       const w = size(k) * 1.0; K.push(x, z, 0, 2, w * 1.75, w * 1.75, .75, h);
+      // Trodden paths, or wheel ruts for the works, down to the nearer road.
+      if (k > 0 && k < 8) { const a = roadX(z) - x, b = roadZ(x) - z, r = Math.min(Math.abs(a), Math.abs(b)); if (r > 6 && r < 22) { const ax = Math.abs(a) < Math.abs(b), s = Math.sign(ax ? a : b), m = (r + 2) / 2, rut = k > 3 && k !== 5; K.push(x + (ax ? s * m : (h - .5)), z + (ax ? (h - .5) : s * m), (ax ? 0 : 1.5708) + (h - .5) * .12, rut ? 1 : 2, m - 1, rut ? 1.35 : .75, rut ? .75 : .6, h); } }
       if (k === 10) { put(L, 'nest', x, z, h * 6.28); continue; } if (!KIT[k]) continue;
       // One or two free sides get something leaning against them.
       let got = 0; const want = h > .35 ? 2 : 1; for (let j = 0; j < 4 && got < want; j++) { const sd = (j + (h * 4 | 0)) % 4, c = [[0, 1], [1, 0], [0, -1], [-1, 0]][sd]; if (!free(x + c[0] * 3 - 1 - Math.abs(c[1]), z + c[1] * 3 - 1 - Math.abs(c[0]), x + c[0] * 3 + 1 + Math.abs(c[1]), z + c[1] * 3 + 1 + Math.abs(c[0]))) continue;

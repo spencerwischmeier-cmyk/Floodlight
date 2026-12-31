@@ -186,6 +186,12 @@ def build():
     for i in range(9): s.box([-1.5+i*.24, .03, .55+.02*math.sin(i*3)], [.17, .035, .72], 'wood', ry=.04*math.sin(i*5))
     for z in (.32, .78): s.box([-.54, 0, z], [2.1, .035, .07], 'wood')
     tyre(s, 1.15, .5); tyre(s, 1.2, .52, .2); tyre(s, 1.1, .47, .4); lampost(s, .72, .25, 1.75); M['boards'] = s
+    s = S2()  # ladder to the wall walk, with a lantern, spare ammunition and sandbags; the wall face is at z = 0
+    for x in (-.25, .25): s.pipe([[x-.35, 0, .85], [x-.35, 2.75, .06]], .035, 'wood', 4)
+    for i in range(8): u = (i+.7)/8.4; s.box([-.35, 2.75*u, .85-.79*u], [.5, .035, .05], 'crate')
+    s.box([.55, 0, .32], [.6, .3, .34], 'olive', ry=.08); s.box([.6, .3, .3], [.55, .26, .3], 'olive', ry=-.12); s.box([.55, .56, .3], [.3, .05, .16], 'yellow', ry=.2)
+    for i in range(3): s.box([.35+i*.4, 0, .72], [.42, .2, .28], 'bag' if i % 2 else 'bag2', ry=(i-1)*.12)
+    s.pipe([[.12, 0, .12], [.12, 1.9, .12], [.12, 1.95, .42]], .025, 'dark', 4); s.pipe([[.12, 1.68, .42], [.12, 1.92, .42]], .07, 'warm', 6, r2=.045, glow=.9); M['ladder'] = s
     s = S2()  # gunners' kit around the nest: ammunition, spent cases, a stool and a water can; ring radius 1.95
     for a, k in ((2.45, 0), (2.8, 1), (3.6, 2)):
         x, z = math.cos(a)*2.05, math.sin(a)*2.05; s.box([x, 0, z], [.6, .26, .3], 'olive', ry=-a+1.57); s.box([x, .26, z], [.62, .035, .32], 'tarp', ry=-a+1.57)
