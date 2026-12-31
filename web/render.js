@@ -39,10 +39,12 @@ vec3 sky(vec3 n){ return mix(uLow, uTop, 0.5 + 0.5 * n.y); }
 vec3 moonc(){ return uSun; }
 // How much of a thing the air has swallowed. It counts from the middle of the picture outwards, so near and far part at every zoom.
 float thick(float d, float far){ return max(1.0 - exp(-max(d - 30.0, 0.0) * uWx.w - max(d / max(uEye.y, 6.0) - 1.25, 0.0) * min(uWx.w * 260.0, 0.6)), max(smoothstep(120.0, 420.0, d) * 0.8, smoothstep(100.0, 172.0, far))); }
+// The haze glows on the side where the moon or sun stands.
+vec3 airc(vec3 p){ vec2 q = p.xz - uEye.xz; float s = 0.5 + 0.5 * dot(q, L.xz) / (length(q) * length(L.xz) + 1e-3); return uAir + uSun * (s * s * s * mix(0.050, 0.045, uDay)); }
 // Haze with distance, dark (or pale) beyond the map's edge, and a low layer of fog that drifts, thins out in town and takes the colour of the lamps.
 vec3 fog(vec3 c, vec3 p){ float d = distance(p, uEye), far = length(p.xz - 128.0);
   if (uWx.z > ${lite ? '0.2' : '0.03'}) { float k = uWx.z * exp(-max(p.y - 0.2, 0.0) * 0.85) * smoothstep(14.0, 84.0, far) * mix(0.42, 1.0, smoothstep(22.0, 90.0, d)) * (0.18 + 1.25 * smoothstep(0.26, 0.76, textureLod(uNoise, p.xz * 0.0085 + uTime * vec2(0.0042, 0.0017), 0.0).r)); c = mix(c, uAir * 1.7 + uTop * 0.35 + uSun * 0.05 + lamp(p) * 0.055, min(k, 0.80)); }
-  return mix(c, uAir, thick(d, far)); }
+  return mix(c, airc(p), thick(d, far)); }
 // Rain darkens things and puts a sheen on what faces up; snow settles there.
 // Moon and sun also catch the edges of what stands between them and the eye.
 vec3 lit(vec3 a, vec3 n, vec3 p, float sh){ vec3 l = lamp(p), v = normalize(uEye - p); float e = 1.0 - max(dot(n, v), 0.0); vec3 g = uSun * (e * e * e * sh * max(dot(n, L) + 0.35, 0.0) * mix(0.42, 0.10, uDay));
