@@ -60,7 +60,9 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
   let seed = 1; const rnd = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const pack = L => { const o = {}; for (const [k, a] of Object.entries(L)) if (a.length) o[k] = new Float32Array(a); return o; };
   let land = {}, slabs = [], landSig = '', base = {}, wreck = [], marks = [], nWire = 0, nCable = 0;
-  const put = (L, k, x, z, yaw = 0, s = 1, sy = s, h = hash(x, z), y = 0, burnt = 0) => { if (A.m[k === 'snag' ? 'dead' : k]) (L[k] ||= []).push(x, y, z, yaw, s, sy, h, burnt); };
+  // Fewer kinds on screen means fewer draws: reeds are tall grass, and phones make do with four sorts of clutter.
+  const SAME = lite ? { reed: 'grass', tarp: 'crates', drums: 'crates' } : { reed: 'grass' };
+  const put = (L, k, x, z, yaw = 0, s = 1, sy = s, h = hash(x, z), y = 0, burnt = 0) => { k = SAME[k] || k; if (lite && k === 'branch') return; if (A.m[k === 'snag' ? 'dead' : k]) (L[k] ||= []).push(x, y, z, yaw, s, sy, h, burnt); };
   function strand(out, a, b, sag, w, seg = 10, wig = 0) { let p = null; const at = t => [a[0] + (b[0]-a[0]) * t + wig * Math.sin(t * 9 + a[0]) * Math.sin(t * 3.14), Math.max(.03, a[1] + (b[1]-a[1]) * t - sag * 4 * t * (1 - t)), a[2] + (b[2]-a[2]) * t + wig * Math.cos(t * 7 + a[2]) * Math.sin(t * 3.14)];
     for (let i = 0; i <= seg; i++) { const q = at(i / seg), n = at((i + 1) / seg), d = [n[0]-q[0], n[1]-q[1], n[2]-q[2]], e = [[...q, ...d, -1, w], [...q, ...d, 1, w]]; if (p) out.push(...p[0], ...p[1], ...e[1], ...p[0], ...e[1], ...e[0]); p = e; } }
   // Everything solid outside is welded into nine slabs of land, one draw each. Slabs store half-size places so that 16 bits reach far enough.
@@ -78,9 +80,9 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
   function props(d, n) {
     let q = n; for (let i = 0; i < n; i++) q = (q * 31 + d[i*6] * 64 + d[i*6+1]) % 2147483647; if (q !== landSig) { landSig = q; landscape(d, n); }
     // The simulation's trees keep their place and size; which wood grows where changes slowly over the land.
-    const L = {}; for (let i = 0; i < n; i++) { const o = i * 6; if (d[o+2] !== 1 || !d[o+5]) continue; const x = d[o], z = d[o+1], h = hash(x, z), s = d[o+4]; if (taken.some(t => Math.hypot(t[0] - x, t[1] - z) < t[2] + .5)) continue; const near = Math.hypot(x - MID, z - MID) < 105, oak = Math.sin(x * .045 + .6) + Math.cos(z * .05 - x * .02) + (h - .5) * 1.1 > 1.0;
+    const L = {}; for (let i = 0; i < n; i++) { const o = i * 6; if (d[o+2] !== 1 || !d[o+5]) continue; const x = d[o], z = d[o+1], h = hash(x, z), s = d[o+4]; if (taken.some(t => Math.hypot(t[0] - x, t[1] - z) < t[2] + .5)) continue; const r = Math.hypot(x - MID, z - MID), near = r < 105, bare = r > 82 && offRoad(x, z) > 6.5, oak = Math.sin(x * .045 + .6) + Math.cos(z * .05 - x * .02) + (h - .5) * 1.1 > 1.0;
       // Near the walls the woods are thin: slim firs, half bare trees and dead ones, so that the horde stays in sight.
-      put(L, h > (near ? .8 : .95) ? 'dead' : oak ? near ? 'thin' : 'broad' : 'pine', x, z, d[o+3], s * (near ? .68 : .92), s * (.86 + .3 * hash(z, x)) * (near ? .9 : 1), hash(x + 3, z)); }
+      put(L, bare && h > (near ? .8 : .95) ? 'dead' : oak ? near ? 'thin' : 'broad' : 'pine', x, z, d[o+3], s * (near ? .68 : .92), s * (.86 + .3 * hash(z, x)) * (near ? .9 : 1), hash(x + 3, z)); }
     land = { ...fixed, ...pack(L) };
   }
   function landscape(d, n) {
@@ -106,8 +108,8 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
     const RING = lite ? 700 : 1100, k = lite ? .5 : 1, spread = (N, f) => { for (let i = 0; i < N; i++) f(rnd() * 262 - 3, rnd() * 262 - 3); }, lush = (x, z) => Math.sin(x * .09 + 1) * Math.cos(z * .08 - 1) + Math.sin(x * .031 + z * .043) * .7;
     spread(4200 * k, (x, z) => { if (clear(x, z, 82) && lush(x, z) + rnd() * .9 > .55) { const s = .9 + rnd() * .8; put(L, 'grass', x, z, rnd() * 6.28, s, s * (.7 + rnd() * .5), rnd()); } });
     spread(900 * k, (x, z) => { if (clear(x, z, 83) && lush(x + 20, z) + rnd() > .75) { const s = .6 + rnd() * .7; put(L, 'bush', x, z, rnd() * 6.28, s, s * (.8 + rnd() * .3), rnd()); } });
-    spread(150, (x, z) => { if (clear(x, z, 82)) put(L, 'stones', x, z, rnd() * 6.28, .7 + rnd() * .9); }); spread(110, (x, z) => { if (clear(x, z, 82)) put(L, 'branch', x, z, rnd() * 6.28, .7 + rnd() * .6); }); spread(36, (x, z) => { if (clear(x, z, 88)) put(L, 'snag', x, z, rnd() * 6.28, .7 + rnd() * .5); });
-    for (const [x, z] of [[78, 34], [232, 176], [30, 104]]) for (let i = 0; i < 26 * k; i++) { const a = rnd() * 6.28, r = Math.sqrt(rnd()) * 9, X = x + Math.cos(a) * r * 1.5, Z = z + Math.sin(a) * r * .8; if (clear(X, Z, 84)) put(L, 'reed', X, Z, rnd() * 6.28, .8 + rnd() * .5); }
+    spread(150, (x, z) => { if (clear(x, z, 82)) put(L, 'stones', x, z, rnd() * 6.28, .7 + rnd() * .9); }); spread(110, (x, z) => { if (clear(x, z, 82)) put(L, 'branch', x, z, rnd() * 6.28, .7 + rnd() * .6); }); spread(36, (x, z) => { if (clear(x, z, 88) && offRoad(x, z) > 6.5) put(L, 'snag', x, z, rnd() * 6.28, .7 + rnd() * .5); });
+    for (const [x, z] of [[78, 34], [232, 176], [30, 104]]) for (let i = 0; i < 26 * k; i++) { const a = rnd() * 6.28, r = Math.sqrt(rnd()) * 9, X = x + Math.cos(a) * r * 1.5, Z = z + Math.sin(a) * r * .8; if (clear(X, Z, 84)) put(L, 'reed', X, Z, rnd() * 6.28, .7 + rnd() * .4, 1.3 + rnd() * .5); }
     // Round the landmarks everything has grown over.
     for (const t of taken) for (let i = 0; i < 12 * k; i++) { const a = rnd() * 6.28, r = t[2] + rnd() * 2.2, x = t[0] + Math.cos(a) * r, z = t[1] + Math.sin(a) * r; if (offRoad(x, z) > 4.6) put(L, rnd() < .3 ? 'bush' : 'grass', x, z, a, .6 + rnd() * .6, .6 + rnd() * .5, rnd()); }
     // Past the edge of the map: woods, then only their outline.
@@ -117,7 +119,7 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
   }
   // ---- Life around the buildings ----
   // Low tufts and pebbles inside the walls, only where nothing stands.
-  const sod = []; seed = 5; for (let i = 0; i < (lite ? 420 : 800); i++) { const a = rnd() * 6.283, r = 26 + 56 * Math.sqrt(rnd()), x = MID + Math.cos(a) * r, z = MID + Math.sin(a) * r, l = Math.sin(x * .13 + 2) * Math.cos(z * .11) + rnd() * .8; if (l > .35 && offRoad(x, z) > 4.8) sod.push(x, z, rnd() * 6.283, .55 + rnd() * .5, rnd() < .85 ? 1 : 0); }
+  const sod = []; seed = 5; for (let i = 0; i < (lite ? 420 : 800); i++) { const a = rnd() * 6.283, r = 26 + 56 * Math.sqrt(rnd()), x = MID + Math.cos(a) * r, z = MID + Math.sin(a) * r, l = Math.sin(x * .13 + 2) * Math.cos(z * .11) + rnd() * .8; if (l > .35 && offRoad(x, z) > 4.8) sod.push(x, z, rnd() * 6.283, .55 + rnd() * .5, 1); }
   let sig = -1; const occ = new Uint8Array(128 * 128), cell = (x, z) => (z >> 1) * 128 + (x >> 1), size = k => k === 0 ? 4 : k === 8 || k === 9 || k === 11 ? 1 : 2;
   const walls = new Set(), wallAt = (x, z) => walls.has(x * 512 + z);
   const KIT = { 1: ['line', 'crates', 'wood', 'boards'], 2: ['wood', 'line', 'crates', 'boards'], 3: ['crates', 'tarp', 'drums', 'boards'], 4: ['drums', 'crates', 'boards', 'tarp'], 5: ['tarp', 'crates', 'boards', 'drums'], 6: ['drums', 'boards', 'crates', 'drums'], 7: ['drums', 'boards', 'drums', 'crates'] };
@@ -129,7 +131,7 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
     const L = {}, K = [], cab = []; let hq = null;
     for (let i = 0; i < n; i++) { const o = i * 8, x = d[o], z = d[o+1], k = d[o+2], h = hash(x, z); if (k === 0) hq = [x, z]; 
       // Every few metres of wall somebody has left a ladder, a lantern and spare ammunition on the inside.
-      if ((k === 8 || k === 9) && h < .17) { const alongX = wallAt(x - 2, z) || wallAt(x + 2, z), alongZ = wallAt(x, z - 2) || wallAt(x, z + 2); if (alongX !== alongZ) { const c = alongX ? [0, z > MID ? -1 : 1] : [x > MID ? -1 : 1, 0], X = x + c[0] * 2, Z = z + c[1] * 2; if (free(X - 1, Z - 1, X + 1, Z + 1)) put(L, h < .11 ? 'ladder' : h < .14 ? 'crates' : 'wood', x + c[0] * 1.06, z + c[1] * 1.06, c[1] > 0 ? 0 : c[1] < 0 ? 3.1416 : c[0] > 0 ? -1.5708 : 1.5708, h < .11 ? 1 : .58, h < .11 ? 1 : .8, h * 5); } }
+      if ((k === 8 || k === 9) && h < .13) { const alongX = wallAt(x - 2, z) || wallAt(x + 2, z), alongZ = wallAt(x, z - 2) || wallAt(x, z + 2); if (alongX !== alongZ) { const c = alongX ? [0, z > MID ? -1 : 1] : [x > MID ? -1 : 1, 0], X = x + c[0] * 2, Z = z + c[1] * 2; if (free(X - 1, Z - 1, X + 1, Z + 1)) put(L, 'ladder', x + c[0] * 1.06, z + c[1] * 1.06, c[1] > 0 ? 0 : c[1] < 0 ? 3.1416 : c[0] > 0 ? -1.5708 : 1.5708, 1, 1, h * 5); } }
       if (k > 7 && k !== 10 && k < 12) continue;
       const w = size(k) * 1.0; K.push(x, z, 0, 2, w * 1.75, w * 1.75, .75, h);
       // Trodden paths, or wheel ruts for the works, down to the nearer road.
@@ -160,7 +162,7 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
   let ruin = {}, still = 0;
   // ---- Drawing ----
   // Small things are left out once a metre covers fewer pixels than this.
-  const FINE = { grass: 7, bits: 10, nest: 9, wood: 9, crates: 9, drums: 8, line: 8, tarp: 8, boards: 10, ladder: 8, reed: 6, branch: 7, bush: 5 };
+  const FINE = { grass: 8, nest: 10, wood: 10, crates: 10, drums: 10, line: 9, tarp: 9, boards: 11, ladder: 9, bulb: 6, branch: 8, bush: 6 };
   // Trees turn see-through while the dead walk under them, or when the camera looks closely at that spot. One value per 8 m of ground, eased over time.
   const thick = new Float32Array(1024), clear8 = new Float32Array(1024), TREE = { pine: 1, broad: 1, thin: 1 }; let tick = 0;
   function crowd(F) { if (tick++ % 6 === 0) { thick.fill(0); const d = F.horde; for (let i = 0, o = 0; i < F.nZ; i++, o += 6) { const c = (d[o+1] >> 3) * 32 + (d[o] >> 3); if (c >= 0 && c < 1024) thick[c]++; } }
