@@ -66,7 +66,7 @@ def grade(i,d,kind,eyes):
         l=(rgb@LUM)[...,None];sat=(rgb.max(2)-rgb.min(2))/np.maximum(rgb.max(2),1e-3);own=kind in('work','soldier','woman','fire','farmer','doctor','jogger')
         rgb+=(l-rgb)*np.clip(.12+(.40 if own else .62)*sat,0,.50 if own else .62)[...,None]
         if kind in('cloth','bloat'):rgb*=.85;l=(rgb@LUM)[...,None];rgb+=(l-rgb)*(.75 if kind=='cloth' else .6)
-        if own:rgb=np.minimum(rgb,.72)*dict(doctor=.66,jogger=.74,work=.84).get(kind,.88);rgb+=((rgb@LUM)[...,None]-rgb)*(.3 if kind=='jogger' else 0)
+        if own:rgb=np.minimum(rgb,.72)*dict(doctor=.66,jogger=.74,work=.84,fire=.74,farmer=.8).get(kind,.88);rgb+=((rgb@LUM)[...,None]-rgb)*(.3 if kind=='jogger' else 0)
         if kind=='work':rgb*=(1-.5*(yy>hd[1]+13)*np.clip((sat-.3)*6,0,1))[...,None]*.92;rgb+=((rgb@LUM)[...,None]-rgb)*.15
         # Dirt climbs from the boots and sits in blotches; blood runs from the mouth, over the chest and on the hands.
         n1=noise(H,W,7,r);n2=noise(H,W,22,r);n3=noise(H,W,60,r);hgt=yy/H;dirt=np.clip((n1*.6+n2*.4-.42)*3.2+np.clip(.38-hgt,0,1)*1.5,0,.8);rgb+=(rgb*np.array((.62,.52,.40))+np.array((.030,.022,.014))-rgb)*(dirt*(.9 if kind!='brute' else .6))[...,None]

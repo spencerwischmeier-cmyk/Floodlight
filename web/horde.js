@@ -72,9 +72,9 @@ void main(){ float look = iB.z, stun = step(16.0, look); look -= stun * 16.0; fl
   float sh = moon1(vec3(iA.x, 0.9, iA.y)), rim = 1.0 - max(dot(n, normalize(uEye - w)), 0.0); rim *= rim;
   vec3 c = lit(vec3(1), n, w, sh) * (mix(1.5, 0.92, uDay) + mix(2.1, 0.6, uDay) * rim) + rim * vec3(0.20,0.27,0.42) * (0.45 + 0.55 * sh) * max(n.y + 0.45, 0.0) * (1.0 - uDay);
   vec3 tint = dress(uKind.x, h, h2, h3);
-  c *= tint * mix(0.35, 1.0, aV.w) * (0.62 + 0.38 * smoothstep(0.0, 0.55, up1)) * mix(1.0, 0.22, fire);
+  c *= tint * mix(0.35, 1.0, aV.w) * (0.62 + 0.38 * smoothstep(0.0, 0.55, up1)) * mix(1.0, 0.13, fire);
   float fl = 0.5 + 0.5 * sin(uTime * 17.0 + seed * 60.0 - p.y * 9.0 + p.x * 15.0) * sin(uTime * 9.0 + p.z * 17.0 - p.y * 5.0 + seed * 20.0);
-  vec3 e = fire * vec3(1.15,0.30,0.04) * fl * fl * fl * (0.15 + 0.85 * up1) * (0.35 + rim) + stun * vec3(0.05,0.17,0.40) * step(0.55, fract(uTime * 13.0 + seed * 9.0 + p.y * 0.7)) * (0.08 + 0.8 * rim) + bloat * vec3(0.006,0.009,0.002) * (0.6 + 0.4 * sin(uTime * 2.3 + seed * 30.0)) * smoothstep(0.3, 0.55, up1) * smoothstep(0.85, 0.6, up1);
+  vec3 e = fire * vec3(1.0,0.24,0.03) * fl * fl * fl * (0.15 + 0.85 * up1) * (0.10 + 1.15 * rim) + stun * vec3(0.05,0.17,0.40) * step(0.55, fract(uTime * 13.0 + seed * 9.0 + p.y * 0.7)) * (0.08 + 0.8 * rim) + bloat * vec3(0.006,0.009,0.002) * (0.6 + 0.4 * sin(uTime * 2.3 + seed * 30.0)) * smoothstep(0.3, 0.55, up1) * smoothstep(0.85, 0.6, up1);
   vUV = aV.xy; vS = vec3(0.0); vY = 0.0; if (uGait.y < 0.5) shine(n, w, sh, 1.0); pack(c, e, w); gl_Position = uVP * vec4(w, 1.0); }`, FRAG);
   // The fallen. iC: seed of the living body, the way it faced, progress of the fall (plus 2 when it goes forward), how much it tumbles.
   P.corpse = prog(`${HEAD}
