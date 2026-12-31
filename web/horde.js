@@ -19,11 +19,12 @@ function Rig(C, H, b64) {
         for (let k = 0; k < 3; k++) { const w = we[i*3+k] / 255; if (!w) break; const a = bo[i*3+k] * 12; X += w * (M[a]*x + M[a+1]*y + M[a+2]*z + M[a+3]); Y += w * (M[a+4]*x + M[a+5]*y + M[a+6]*z + M[a+7]); Z += w * (M[a+8]*x + M[a+9]*y + M[a+10]*z + M[a+11]); A += w * (M[a]*nx + M[a+1]*ny + M[a+2]*nz); B += w * (M[a+4]*nx + M[a+5]*ny + M[a+6]*nz); D += w * (M[a+8]*nx + M[a+9]*ny + M[a+10]*nz); }
         const l = 1 / (Math.abs(A) + Math.abs(B) + Math.abs(D) + 1e-6); A *= l; D *= l; if (B < 0) { const s = A; A = (1 - Math.abs(D)) * (A < 0 ? -1 : 1); D = (1 - Math.abs(s)) * (D < 0 ? -1 : 1); }
         const t = (((i >> 11) * R + r) * W + (i & 2047)) * 4, c = u => u < 0 ? 0 : u > 65535 ? 65535 : u; out[t] = c((X + 5) * 6553.5 + .5); out[t+1] = c((Y + 5) * 6553.5 + .5); out[t+2] = c((Z + 5) * 6553.5 + .5); out[t+3] = Math.round((A * .5 + .5) * 255) | Math.round((D * .5 + .5) * 255) << 8; } } }
-  const uvs = new Uint16Array(v * 4); for (let i = 0; i < v; i++) { uvs[i*4] = uv[i*2]; uvs[i*4+1] = uv[i*2+1]; uvs[i*4+2] = sa[i*2] * 257; uvs[i*4+3] = sa[i*2+1] * 257; }
+  const uvs = new Uint16Array(v * 4); for (let i = 0; i < v; i++) { uvs[i*4] = uv[i*2]; uvs[i*4+1] = uv[i*2+1]; let b = 0, w = 0; for (let k = 0; k < 3; k++) if (we[i*3+k] > w) { w = we[i*3+k]; b = bo[i*3+k]; } uvs[i*4+2] = sa[i*2] | (b === 4 || b === 5 ? 1 : b === 8 || b === 9 || b === 16 || b === 17 ? 2 : b === 3 || b === 6 || b === 7 || b === 14 || b === 15 ? 3 : b > 9 && b < 22 && b !== 14 ? 4 : 0) << 8; uvs[i*4+3] = sa[i*2+1] * 257; }
   const near = [gl.NEAREST, gl.CLAMP_TO_EDGE], table = unit => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16UI, W, pages * R, 0, gl.RGBA_INTEGER, gl.UNSIGNED_SHORT, out); out = null;
     for (const [k, f] of [[gl.TEXTURE_MIN_FILTER, near[0]], [gl.TEXTURE_MAG_FILTER, near[0]], [gl.TEXTURE_WRAP_S, near[1]], [gl.TEXTURE_WRAP_T, near[1]]]) gl.texParameteri(gl.TEXTURE_2D, k, f); return t; };
   const atlas = (unit, img) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); if (img) gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, img); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([90, 90, 80, 255]));
     gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
+  // The high byte of the third number says which part of the body it is: 1 head, 2 forearm and hand, 3 shoulders, 4 legs.
   // Reads a posed vertex; at() and nrm() unpack it. moon1 is a single shadow lookup.
   const GLSL = `uniform highp usampler2D uAnim;
 uvec4 pose(int r){ return texelFetch(uAnim, ivec2(gl_VertexID & 2047, (gl_VertexID >> 11) * ${R} + r), 0); }
@@ -44,15 +45,17 @@ function Horde(C) {
   const WEAR = [0, 0, 3, 4, 12, 13, 14, 15];
   const bodyOf = (kind, seed) => kind > 1 ? WEAR[kind] : kind ? RUNNERS[fr(seed * 57.3) * 5 | 0] : WALKERS[fr(seed * 57.3) * 13 | 0];
   // Shared by the living and the fallen: pack light and fog so that the pixel only reads the atlas.
-  const HEAD = `layout(location=0) in vec4 aV; layout(location=4) in vec3 iA; layout(location=5) in vec3 iB; uniform vec4 uKind; uniform vec4 uGait; out vec2 vUV; out vec3 vL, vE, vS; out float vY; float red = 0.0;
+  const HEAD = `layout(location=0) in vec4 aV; layout(location=4) in vec3 iA; layout(location=5) in vec3 iB; uniform vec4 uKind; uniform vec4 uGait; out vec2 vUV; out vec3 vL, vE, vS, vF; out float vY; float red = 0.0;
 ${rig.GLSL}
-const vec3 CLOTH[12] = vec3[12](vec3(2.6,1.8,1.15), vec3(2.2,2.2,2.2), vec3(2.2,1.05,0.9), vec3(2.9,2.45,1.5), vec3(1.15,1.45,1.9), vec3(1.65,1.9,1.1), vec3(1.0,1.0,1.05), vec3(2.5,2.35,2.0), vec3(1.9,1.35,1.0), vec3(1.3,1.35,1.3), vec3(2.0,1.35,1.45), vec3(2.4,2.1,1.7));
-vec3 dress(float m, float h, float h2, float h3){ // Shirt and trousers by hash, skin grey and green.
-  float low = step(fract(aV.y * 6.0235), 0.47); vec3 c = CLOTH[int(fract(h * 3.7 + low * (0.37 + h2)) * 11.99)] * (0.8 + 0.4 * h3), s = mix(vec3(0.60,0.67,0.54), vec3(0.72,0.67,0.60), h2) * (0.60 + 0.38 * h3);
-  if (m > 11.5) return vec3(0.36 + 0.07 * h); // the special ones keep their own colours
-  if (m > 4.5) return mix(mix(vec3(1.0), c * 0.45, 0.30) * (0.72 + 0.5 * h), mix(vec3(0.90,0.98,0.86), vec3(1.0,0.93,0.86), h2) * (0.60 + 0.38 * h3), aV.z);
-  c = m < 1.5 ? c : m < 2.5 ? mix(vec3(0.50), c * 0.36, 0.55) : m < 3.5 ? vec3(0.92,0.94,0.90) * (0.8 + 0.35 * h) : vec3(0.70,0.73,0.58) * (0.72 + 0.4 * h);
-  return mix(c, m > 3.5 ? vec3(0.78,0.82,0.68) : m > 2.5 ? vec3(0.82,0.88,0.80) : s, aV.z); }
+const vec3 CLOTH[12] = vec3[12](vec3(0.030,0.046,0.088), vec3(0.125,0.045,0.022), vec3(0.062,0.072,0.030), vec3(0.105,0.018,0.022), vec3(0.150,0.098,0.030), vec3(0.055,0.070,0.086), vec3(0.030,0.030,0.034), vec3(0.200,0.190,0.160), vec3(0.036,0.068,0.125), vec3(0.075,0.047,0.028), vec3(0.030,0.078,0.070), vec3(0.135,0.102,0.064));
+// What it wears: tint goes over the atlas, flat_ is added under it so that a body keeps one clear colour from far off. Skin is pale and dead, hands are bloody.
+void dress(float m, float h, float h2, float h3, out vec3 tint, out vec3 flat_, out float part){ float z = aV.z * 65535.0 + 0.5; part = floor(z / 256.0); float skin = min((z - part * 256.0) / 250.0, 1.0), low = step(3.5, part), k = fract(h * 3.7 + low * (0.37 + h2));
+  if (m > 11.5) { tint = vec3(0.50 + 0.08 * h); flat_ = vec3(0.0); return; } // the special ones keep their own colours
+  vec3 c = CLOTH[int(k * 11.99)] * (0.75 + 0.5 * h3); c *= mix(1.0, 0.50, low); vec3 s = mix(vec3(0.25,0.30,0.25), vec3(0.34,0.29,0.24), h2) * (0.62 + 0.45 * h3);
+  if (m > 9.5 && m < 10.5) c = low > 0.5 ? c : vec3(0.23,0.24,0.22); else if (m > 4.5 && m < 5.5) c = low > 0.5 ? c : vec3(0.27,0.085,0.015); else if (m > 7.5 && m < 8.5) c = mix(vec3(0.15,0.115,0.045), vec3(0.05,0.045,0.04), low); else if (m > 5.5 && m < 6.5) c = vec3(0.055,0.066,0.034) * (1.0 - 0.3 * low);
+  if (m > 2.5 && m < 3.5) { c = vec3(0.13,0.125,0.10) * (1.0 - 0.7 * low); s = vec3(0.30,0.29,0.25); } else if (m > 3.5 && m < 4.5) { c = mix(vec3(0.115,0.130,0.030), vec3(0.06,0.055,0.03), low); s = vec3(0.24,0.28,0.10); }
+  if (part > 1.5 && part < 2.5) s = mix(s, vec3(0.17,0.012,0.009), 0.85 * smoothstep(0.25, 0.55, fract(h * 7.3 + h3 * 2.1)));
+  flat_ = mix(c, s, skin); tint = flat_ * (m > 4.5 ? 3.4 : 5.0) + (m > 4.5 ? 0.45 : 0.25); }
 // fog() and lit() of render.js, sharing one look at the lamps: haze() gives what the air adds, and in w how much of the colour is left.
 vec4 haze(vec3 p, vec3 l){ float d = distance(p, uEye), far = length(p.xz - 128.0); vec4 q = vec4(0, 0, 0, 1);
   if (uWx.z > ${C.lite ? '0.2' : '0.03'}) { float k = min(uWx.z * exp(-max(p.y - 0.2, 0.0) * 0.85) * smoothstep(14.0, 84.0, far) * mix(0.42, 1.0, smoothstep(22.0, 90.0, d)) * (0.18 + 1.25 * smoothstep(0.26, 0.76, textureLod(uNoise, p.xz * 0.0085 + uTime * vec2(0.0042, 0.0017), 0.0).r)), 0.80); q = vec4((uAir * 1.7 + uTop * 0.35 + uSun * 0.05 + l * 0.055) * k, 1.0 - k); }
@@ -60,17 +63,15 @@ vec4 haze(vec3 p, vec3 l){ float d = distance(p, uEye), far = length(p.xz - 128.
 vec3 shone(vec3 n, vec3 p, float sh, vec3 l){ vec3 g = vec3(0.0); float a = 1.0;
   if (uWx.x > 0.02) { float w = uWx.x * smoothstep(0.35, 0.95, n.y); a = 1.0 - 0.30 * uWx.x; float f = 0.10 + 0.6 * pow(1.0 - max(dot(n, normalize(uEye - p)), 0.0), 4.0); g = w * f * (uTop * 1.6 + l * 0.35 + uSun * sh * 0.25); }
   return a * (sky(n) + uSun * max(dot(n, L), 0.0) * sh + l * (0.5 + 0.5 * n.y)) + g; }
-void pack(vec3 c, vec3 e, vec3 w, vec3 l){ vec4 q = haze(w, l); vL = c * q.a; vE = e * q.a + q.rgb; }
+void pack(vec3 c, vec3 f, vec3 e, vec3 w, vec3 l){ vec4 q = haze(w, l); vL = c * q.a; vF = f * q.a; vE = e * q.a + q.rgb; }
 void shine(vec3 n, vec3 w, float sh, float wet, vec3 l){ // Wet blood catches the moon and the lamps; eyes throw lamp light back.
   vec3 v = normalize(uEye - w); float s = max(dot(n, normalize(v + L)), 0.0); s *= s; s *= s; s *= s; float g = 1.0 - max(dot(n, v), 0.0);
   g *= g; vS = red > 0.5 ? vec3(-1.0) : (moonc() * s * sh * 0.14 + l * (0.02 * s + 0.16 * g * g)) * wet; vY = (0.55 + 3.4 * min(l.g, 0.8)) * (1.0 - uDay) * smoothstep(0.0, 0.5, dot(n, v)); }
-`, FRAG = `uniform sampler2D uAtlas; in vec2 vUV; in vec3 vL, vE, vS; in float vY; uniform float uBias; out vec4 o; void main(){ vec4 t = texture(uAtlas, vUV, uBias); float y = smoothstep(0.38, 0.2, t.a); vec3 c = t.rgb * vL + vE + max(vS, 0.0) * (1.0 - t.a) * (1.0 - y) + (vS.x < 0.0 ? vec3(2.6, 0.16, 0.05) : vec3(1.0, 0.80, 0.45)) * max(vY, 0.0) * y; // a furious one has red eyes
+`, FRAG = `uniform sampler2D uAtlas; in vec2 vUV; in vec3 vL, vE, vS, vF; in float vY; uniform float uBias; out vec4 o; void main(){ vec4 t = texture(uAtlas, vUV, uBias); float y = smoothstep(0.38, 0.2, t.a); float b = min((1.0 - t.a) * 2.0, 1.0); vec3 c = t.rgb * vL + mix(vF, vec3(0.62,0.030,0.022) * (vF.r + vF.g + vF.b), b) + vE + max(vS, 0.0) * (1.0 - t.a) * (1.0 - y) + (vS.x < 0.0 ? vec3(2.6, 0.16, 0.05) : vec3(1.0, 0.80, 0.45)) * max(vY, 0.0) * y; // a furious one has red eyes
   if (vY < 0.0) { float n = textureLod(uNoise, vUV * vec2(5.0, 9.0) - vec2(0.0, uTime * 0.05), 1.0).r + 0.35 * textureLod(uNoise, vUV * vec2(17.0, 31.0) + vec2(uTime * 0.13, 0.0), 0.0).r - 0.17; c += vec3(1.35, 0.30, 0.035) * -vY * smoothstep(0.56, 0.90, n); } // embers in cracks of charred cloth
   o = vec4(c, 1.0); }`;
-  // uKind: body, loops a second of gait A and B, height. uGait: share of gait B, is far, crawls in gait B, is a special one.
-  // A special one brings two things more: from 1024 up the look says which row of its own act it is in, and the length of its heading is 1 plus its height above the ground (climbers).
-  P.horde = prog(`${HEAD}
-void main(){ float look = iB.z, act = floor(look / 1024.0); look -= act * 1024.0; float cold = step(512.0, look); look -= cold * 512.0; float over = step(256.0, look); look -= over * 256.0; float fury = step(128.0, look); look -= fury * 128.0; float stun = step(64.0, look); look -= stun * 64.0; float fire = step(32.0, look); look -= fire * 32.0; float bite = step(16.0, look); look -= bite * 16.0;
+  // How one of the living stands and moves: from its row and the pose table to w, a point in the world. Bodies and eyes share it.
+  const MOVE = `float look = iB.z, act = floor(look / 1024.0); look -= act * 1024.0; float cold = step(512.0, look); look -= cold * 512.0; float over = step(256.0, look); look -= over * 256.0; float fury = step(128.0, look); look -= fury * 128.0; float stun = step(64.0, look); look -= stun * 64.0; float fire = step(32.0, look); look -= fire * 32.0; float bite = step(16.0, look); look -= bite * 16.0;
   float seed = iB.y, h = fract(seed * 13.7), h2 = fract(seed * 29.3), h3 = fract(seed * 71.9), h4 = fract(seed * 101.3), h5 = fract(seed * 151.7), brute = step(2.5, uKind.x) * step(uKind.x, 3.5), bloat = step(3.5, uKind.x) * step(uKind.x, 4.5);
   float run = step(0.5, look) * step(look, 1.5), gB = uKind.x > 5.5 ? max(run, step(1.0 - uGait.x, h4)) : step(1.0 - uGait.x, h4), crawl = gB * uGait.z, high = step(0.55, h5) * (1.0 - brute); bite *= 1.0 - crawl;
   float t = uTime * (1.0 - stun) * (0.8 + seed * 0.4) * (1.0 + 0.45 * fury) * (1.0 - 0.5 * cold), n0 = bite > 0.5 ? ${AT}.0 : ${WK}.0, f = fract(t * (bite > 0.5 ? mix(1.5 + 0.4 * h, 1.0, brute) : gB > 0.5 ? uKind.z : uKind.y) + seed * 40.0) * n0, a = min(floor(f), n0 - 1.0), b = a + 1.0 < n0 ? a + 1.0 : 0.0; f -= a;
@@ -78,48 +79,62 @@ void main(){ float look = iB.z, act = floor(look / 1024.0); look -= act * 1024.0
   if (act > 0.5) { f = (act - 1.0) / 18.0; a = floor(f); f -= a; b = min(a + 1.0, ${WK - 1}.0); if (uKind.x == 13.0 && a > ${WK - 2}.5) b = 0.0; r0 = ${WK}; }
   uvec4 A = pose(r0 + int(a)), B = pose(r0 + int(b));
   vec3 p = mix(at(A), at(B), f), n = normalize(mix(nrm(A.w), nrm(B.w), f)); float up1 = clamp(p.y / uKind.w, 0.0, 1.0);
-  float tall = 0.92 + 0.17 * h3; p *= tall; p.xz *= 0.95 + 0.13 * h2; p.x += sin(t * 2.1 + seed * 50.0) * 0.04 * p.y * (1.0 - bite);
+  float tall = 0.87 + 0.25 * h3; p *= tall; p.xz *= 0.92 + 0.24 * h2; p.x += sin(t * 2.1 + seed * 50.0) * 0.04 * p.y * (1.0 - bite);
   float puffy = (up1 - 0.56) * 6.5; p.xz *= 1.0 + bloat * exp(-puffy * puffy) * (0.05 + 0.05 * sin(uTime * 2.3 + seed * 30.0));
   // At the wall: lean in, and a few scramble up over the others.
   float climb = bite * step(0.84, h5) * (1.0 - brute) * (1.0 - bloat) * smoothstep(-0.2, 0.7, sin(uTime * 0.55 + seed * 70.0)); p.z += bite * (0.10 + 0.22 * up1 + 0.35 * climb) * (1.0 - 0.5 * brute); p.y += climb * (0.55 + 0.35 * h2 + 0.08 * sin(uTime * 7.0 + seed * 50.0));
   p.xz += stun * sin(uTime * vec2(71.0, 83.0) + seed * 90.0 + p.y * 9.0) * 0.045 * up1;
   p.xz += fury * sin(uTime * vec2(37.0, 43.0) + seed * 80.0 + p.y * 3.0) * 0.022 * up1;
   vec2 d = vec2(iA.z, iB.x); float len = length(d); d /= max(len, 0.0001); p.y += max(len - 1.0, 0.0); float q = ((h - 0.5) * 0.5 + sin(uTime * 0.7 + seed * 60.0) * 0.12) * (1.0 - over) * (1.0 - 0.7 * uGait.w); d = vec2(d.x * cos(q) + d.y * sin(q), d.y * cos(q) - d.x * sin(q));
-  vec3 w = vec3(p.x * d.y + p.z * d.x + iA.x, p.y, -p.x * d.x + p.z * d.y + iA.y); n = vec3(n.x * d.y + n.z * d.x, n.y, -n.x * d.x + n.z * d.y);
+  vec3 nl = n; vec3 w = vec3(p.x * d.y + p.z * d.x + iA.x, p.y, -p.x * d.x + p.z * d.y + iA.y); n = vec3(n.x * d.y + n.z * d.x, n.y, -n.x * d.x + n.z * d.y);`;
+  // uKind: body, loops a second of gait A and B, height. uGait: share of gait B, is far, crawls in gait B, is a special one.
+  // A special one brings two things more: from 1024 up the look says which row of its own act it is in, and the length of its heading is 1 plus its height above the ground (climbers).
+  P.horde = prog(`${HEAD}
+void main(){ ${MOVE}
   vec3 lm = lamp(w); float sh = moon1(vec3(iA.x, 0.9, iA.y)), rim = 1.0 - max(dot(n, normalize(uEye - w)), 0.0); rim *= rim;
-  vec3 c = shone(n, w, sh, lm) * (mix(1.75, 1.08, uDay) + mix(2.1, 0.6, uDay) * rim) * mix(0.86, 1.42, smoothstep(0.25, 0.95, up1)) + rim * vec3(0.20,0.27,0.42) * (0.45 + 0.55 * sh) * max(n.y + 0.45, 0.0) * (1.0 - uDay);
-  vec3 tint = dress(uKind.x, h, h2, h3);
-  float dim = (1.0 - uDay) / (1.0 + 9.0 * lm.g); tint *= 1.0 + 1.0 * dim * uGait.w; // out in the dark the special ones still have to be told apart
-  c *= tint * mix(0.35, 1.0, aV.w) * (0.62 + 0.38 * smoothstep(0.0, 0.55, up1)) * mix(1.0, 0.13, fire);
+  // Lamps and moon model it: head and shoulders bright, legs lost in the dark, a rim of moonlight on the side that faces it.
+  float night = 1.0 - uDay, dim = night / (1.0 + 7.0 * lm.g), crown = smoothstep(0.42, 0.92, up1), up2 = smoothstep(-0.1, 0.8, n.y); vec3 dye, base, moon = uSun * 0.55 + uTop * 0.8; float part; dress(uKind.x, h, h2, h3, dye, base, part);
+  vec3 c = shone(n, w, sh, lm) * (mix(1.55, 1.10, uDay) + mix(1.5, 0.5, uDay) * rim) * mix(mix(0.42, 0.70, uDay), mix(1.45, 1.20, uDay), crown);
+  c *= (1.0 + 0.9 * dim * uGait.w) * mix(0.30, 1.0, aV.w) * mix(1.0, 0.06, fire); // out in the dark the special ones still have to be told apart
   float fl = 0.5 + 0.5 * sin(uTime * 17.0 + seed * 60.0 - p.y * 9.0 + p.x * 15.0) * sin(uTime * 9.0 + p.z * 17.0 - p.y * 5.0 + seed * 20.0);
   vec3 e = fire * vec3(1.0,0.24,0.03) * fl * fl * fl * (0.15 + 0.85 * up1) * (0.10 + 1.15 * rim) + stun * vec3(0.05,0.17,0.40) * step(0.55, fract(uTime * 13.0 + seed * 9.0 + p.y * 0.7)) * (0.08 + 0.8 * rim) + bloat * vec3(0.006,0.009,0.002) * (0.6 + 0.4 * sin(uTime * 2.3 + seed * 30.0)) * smoothstep(0.3, 0.55, up1) * smoothstep(0.85, 0.6, up1);
-  vUV = aV.xy; vS = vec3(0.0); vY = 0.0; red = fury; if (uGait.y < 0.5) { shine(n, w, sh, 1.0, lm); vY *= 1.0 + fury; if (fire > 0.5) { vY = -0.35 - 0.9 * fl; e *= 0.22; } } e += rim * vec3(0.030,0.046,0.080) * (0.35 + 0.65 * max(n.y + 0.35, 0.0)) * (0.55 + 0.45 * sh) * (1.0 - uDay) / (1.0 + 9.0 * lm.g) * (1.0 + uGait.w);
+  vUV = aV.xy; vS = vec3(0.0); vY = 0.0; red = fury; if (uGait.y < 0.5) { shine(n, w, sh, 1.0, lm); vY *= 1.0 + fury; } if (fire > 0.5) { vY = -0.45 - 1.1 * fl; e *= 0.35; }
+  e += moon * dim * (0.45 + 0.55 * sh) * crown * (rim * (0.10 + 0.55 * smoothstep(-0.2, 0.7, dot(n, L))) + 0.13 * up2 * step(0.5, part) * step(part, 3.5)) * (1.0 + 0.6 * uGait.w) * (1.0 - fire);
   e += fury * vec3(0.10,0.008,0.004) * (0.03 + rim) * up1 * (1.0 - 0.6 * uDay);
-  if (cold > 0.5) { float ice = 0.42 + 0.58 * smoothstep(-0.2, 0.7, n.y + 0.5 * sin(p.x * 31.0 + p.y * 23.0 + seed * 40.0) * sin(p.z * 29.0 - p.y * 17.0)); vec3 k = c / max(tint, vec3(0.05)); e += k * vec3(0.34,0.52,0.72) * ice * 0.30 + rim * vec3(0.03,0.08,0.15); c *= vec3(0.50,0.62,0.80); }
-  pack(c, e, w, lm); gl_Position = uVP * vec4(w, 1.0); }`, FRAG);
+  if (cold > 0.5) { float ice = 0.42 + 0.58 * smoothstep(-0.2, 0.7, n.y + 0.5 * sin(p.x * 31.0 + p.y * 23.0 + seed * 40.0) * sin(p.z * 29.0 - p.y * 17.0)); vec3 k = c; e += k * vec3(0.34,0.52,0.72) * ice * 0.30 + rim * vec3(0.03,0.08,0.15); c *= vec3(0.50,0.62,0.80); }
+  pack(c * dye, c * base, e, w, lm); gl_Position = uVP * vec4(w, 1.0); }`, FRAG);
   // The fallen. iC: seed of the living body, the way it faced, progress of the fall (plus 2 when it goes forward), how much it tumbles.
   P.corpse = prog(`${HEAD}
 layout(location=6) in vec4 iC;
-void main(){ float seed = iC.x, h = fract(seed * 13.7), h2 = fract(seed * 29.3), h3 = fract(seed * 71.9), wide = 0.95 + 0.13 * h2, tall = 0.92 + 0.17 * h3, fw = step(1.5, iC.z), g = iC.z - 2.0 * fw; vec3 w = vec3(0), n = vec3(0, 1, 0);
+void main(){ float seed = iC.x, h = fract(seed * 13.7), h2 = fract(seed * 29.3), h3 = fract(seed * 71.9), wide = 0.92 + 0.24 * h2, tall = 0.87 + 0.25 * h3, fw = step(1.5, iC.z), g = iC.z - 2.0 * fw; vec3 w = vec3(0), n = vec3(0, 1, 0);
   if (iC.w < 1.0) { float f = min(g, 0.9999) * ${FL - 1}.0, a = floor(f); f -= a; int r = ${R_FALL} + int(fw) * ${FL} + int(a); uvec4 A = pose(r), B = pose(r + 1); vec3 p = mix(at(A), at(B), f) * tall; p.xz *= wide; n = mix(nrm(A.w), nrm(B.w), f);
     if (uKind.x > 3.5 && uKind.x < 4.5) p = mix(p, vec3(p.x * 1.12, p.y * 0.62, p.z), smoothstep(0.1, 1.0, g) * smoothstep(0.25, 0.6, aV.w)); // the bloater has burst: what is left lies flat
     float c = cos(iC.y), s = sin(iC.y); w = vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c); n = vec3(n.x * c + n.z * s, n.y, -n.x * s + n.z * c); }
   if (iC.w > 0.0) { float c = cos(iB.y), s = sin(iB.y), hk = fract(iB.x * 3.17 + iA.x * 0.37); int k = s > 0.0 ? 1 + int(hk * 1.99) : int(hk * 2.99); k = s > 0.0 ? k : k == 0 ? 0 : k == 1 ? 3 : 2; uvec4 A = pose(${R_DEAD} + k); // face up, face down, curled on the side, twisted
     float S = uKind.w / 1.75, mid = uKind.w * 0.5; vec3 p = at(A), m = nrm(A.w); p.y -= mid; p *= tall; p = vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c); m = vec3(m.x, m.y * c - m.z * s, m.y * s + m.z * c);
     p.y *= mix(0.85, 1.0, abs(c)); float c2 = cos(iB.x), s2 = sin(iB.x); vec3 q = vec3(p.x * c2 + p.z * s2, p.y, -p.x * s2 + p.z * c2) + vec3(0, abs(c) * mid + (1.0 - abs(c)) * (k == 2 ? 0.19 : 0.13) * S, 0); w = mix(w, q, iC.w); n = mix(n, vec3(m.x * c2 + m.z * s2, m.y, -m.x * s2 + m.z * c2), iC.w); }
-  n = normalize(n + vec3(0, 0.001, 0)); w += iA; w.y = max(w.y, 0.03);
-  vec3 lm = lamp(w); float sh = moon1(vec3(iA.x, 0.9, iA.z)), rim = 1.0 - max(dot(n, normalize(uEye - w)), 0.0); rim *= rim; vec3 tint = dress(uKind.x, h, h2, h3) * mix(vec3(1), vec3(0.50,0.20,0.16), 0.75 * min(g + iC.w, 1.0) * smoothstep(0.45, 0.95, fract(h * 5.0 + aV.y * 9.0 + aV.x * 5.0))); if (uKind.x > 3.5 && uKind.x < 4.5) tint = mix(tint, vec3(0.42,0.13,0.09), 0.8 * min(g + iC.w, 1.0));
-  vUV = aV.xy; vS = vec3(0.0); vY = 0.0; if (uGait.y < 0.5) { shine(n, w, sh, 1.3, lm); vY = 0.0; } float gone = min(g + iC.w, 1.0); tint = mix(tint, vec3(dot(tint, vec3(0.3, 0.59, 0.11))) * vec3(0.92, 0.72, 0.64), (uKind.x > 11.5 ? 0.12 : 0.45) * gone); pack(shone(n, w, sh, lm) * tint * (mix(1.3, 0.85, uDay) + 0.9 * rim) * mix(1.0, mix(0.64, 0.72, uDay), gone) * mix(0.55, 1.0, aV.w), vec3(0), w, lm); gl_Position = uVP * vec4(w, 1.0); }`, FRAG);
-  P.gib = prog(`layout(location=0) in vec3 aP; layout(location=4) in vec3 iA; layout(location=5) in vec3 iB; out vec2 vUV; out vec3 vL, vE, vS; out float vY;
+  n = normalize(n + vec3(0, 0.001, 0)); w.y *= mix(1.0, 0.72, max(smoothstep(0.75, 1.0, g), iC.w)); w += iA; w.y = max(w.y, 0.03);
+  vec3 lm = lamp(w); float sh = moon1(vec3(iA.x, 0.9, iA.z)), rim = 1.0 - max(dot(n, normalize(uEye - w)), 0.0); rim *= rim; vec3 T, B; float part, gone = min(g + iC.w, 1.0), gore = gone * (0.35 + 0.55 * smoothstep(0.30, 0.80, fract(h * 5.0 + aV.y * 9.0 + aV.x * 5.0))); dress(uKind.x, h, h2, h3, T, B, part); if (uKind.x > 3.5 && uKind.x < 4.5) gore = 0.9 * gone; if (uKind.x > 11.5) gore *= 0.5; T = mix(T, vec3(0.55,0.10,0.08), gore); B = mix(B * mix(1.0, 0.45, gone), vec3(0.050,0.0045,0.0035), gore); // cold, dark and bloody: the living stand out from them
+  vUV = aV.xy; vS = vec3(0.0); vY = 0.0; if (uGait.y < 0.5) { shine(n, w, sh, 1.3, lm); vY = 0.0; } vec3 c = shone(n, w, sh, lm) * (mix(1.3, 0.85, uDay) + 0.9 * rim * (1.0 - 0.7 * gone)) * mix(1.0, mix(0.55, 0.68, uDay), gone) * mix(0.45, 1.0, aV.w); pack(c * T, c * B, vec3(0), w, lm); gl_Position = uVP * vec4(w, 1.0); }`, FRAG);
+  P.gib = prog(`layout(location=0) in vec3 aP; layout(location=4) in vec3 iA; layout(location=5) in vec3 iB; out vec2 vUV; out vec3 vL, vE, vS, vF; out float vY;
 void main(){ float h = fract(iB.x * 3.17 + iA.x * 0.37), h2 = fract(iB.x * 9.7); vec3 p = aP * vec3(0.05 + 0.05 * h, 0.04 + 0.03 * h2, 0.07 + 0.10 * h2), n = normalize(aP); float c = cos(iB.y), s = sin(iB.y); p = vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c); n = vec3(n.x, n.y * c - n.z * s, n.y * s + n.z * c);
   float c2 = cos(iB.x), s2 = sin(iB.x); vec3 w = vec3(p.x * c2 + p.z * s2, p.y, -p.x * s2 + p.z * c2) + iA + vec3(0, 0.04, 0); n = vec3(n.x * c2 + n.z * s2, n.y, -n.x * s2 + n.z * c2);
-  vUV = vec2(0.5, 0.9985) + vec2(aP.x * 0.2 + h - 0.5, aP.z * 0.001); vS = vec3(0); vY = 0.0; vec3 f = fog(vec3(0), w); float k = fog(vec3(1), w).g - f.g; vL = lit(vec3(1), n, w, 0.8) * k * vec3(0.60,0.42,0.38); vE = f; gl_Position = uVP * vec4(w, 1.0); }`, FRAG);
+  vUV = vec2(0.5, 0.9985) + vec2(aP.x * 0.2 + h - 0.5, aP.z * 0.001); vS = vF = vec3(0); vY = 0.0; vec3 f = fog(vec3(0), w); float k = fog(vec3(1), w).g - f.g; vL = lit(vec3(1), n, w, 0.8) * k * vec3(0.60,0.42,0.38); vE = f; gl_Position = uVP * vec4(w, 1.0); }`, FRAG);
   // Soft shadow under each body, stretched away from the moon. For the fallen it slides from the feet to under the body.
   P.blob = prog(`layout(location=0) in vec2 aP; layout(location=4) in vec3 iA; layout(location=5) in vec3 iB; layout(location=6) in vec4 iC; out vec2 vP; out float vS; out vec3 vC;
 uniform float uDead; void main(){ float k = mod(iB.z, 16.0), s = k > 1.5 && k < 2.5 ? 2.1 : k > 2.5 && k < 3.5 ? 1.35 : k > 7.5 ? (k > 8.5 ? 5.0 : 3.4) : 1.0; if (uDead > 0.5 && iB.z > 14.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   float fw = step(1.5, iC.z), g = (iC.z - 2.0 * fw); g *= g; vec2 a = vec2(0.7071, -0.7071), q = aP * vec2(0.78, 0.40) * s + vec2(0.42 * s, 0), o = iA.xy; if (uDead < 0.5) s *= 1.0 - 0.8 * clamp(length(vec2(iA.z, iB.x)) - 1.0, 0.0, 1.0); // a climber leaves its shadow behind
-  if (uDead > 0.5) { vec2 u = vec2(sin(iC.y), cos(iC.y)); o = iA.xz + u * (fw * 1.25 - 0.85) * s * g * (1.0 - iC.w); a = iC.w > 0.5 ? vec2(sin(iB.x), cos(iB.x)) : u; q = aP * mix(vec2(0.5, 0.45), vec2(1.12, 0.68), max(g, iC.w)) * s; }
-  vec3 w = vec3(o.x + q.x * a.x - q.y * a.y, 0.05, o.y + q.x * a.y + q.y * a.x); vP = aP; vS = uDead > 0.5 ? 0.70 * exp(-iA.y * 1.5) : 0.78; vC = vec3(0.0); if (uDead > 0.5 && iC.x < 2.0) vC = lit(vec3(0.026,0.0032,0.0024), vec3(0,1,0), w, 1.0) * max(g, iC.w); gl_Position = uVP * vec4(w, 1.0); }`, `in vec2 vP; in float vS; in vec3 vC; out vec4 o; void main(){ float d = max(0.0, 1.0 - dot(vP, vP)), a = vS * d * (1.0 - 0.45 * smoothstep(-0.4, 1.0, vP.x)); o = vec4(vC * a, a); }`); // a pool of blood spreads with it
+  if (uDead > 0.5) { vec2 u = vec2(sin(iC.y), cos(iC.y)); o = iA.xz + u * (fw * 1.25 - 0.85) * s * g * (1.0 - iC.w); a = iC.w > 0.5 ? vec2(sin(iB.x), cos(iB.x)) : u; q = aP * mix(vec2(0.5, 0.45), vec2(1.30, 0.86), max(g, iC.w)) * s; }
+  vec3 w = vec3(o.x + q.x * a.x - q.y * a.y, 0.05, o.y + q.x * a.y + q.y * a.x); vP = aP; vS = uDead > 0.5 ? 0.80 * exp(-iA.y * 1.5) : 0.88; vC = vec3(0.0); if (uDead > 0.5 && iC.x < 2.0) vC = lit(vec3(0.040,0.0036,0.0026), vec3(0,1,0), w, 1.0) * max(g, iC.w); gl_Position = uVP * vec4(w, 1.0); }`, `in vec2 vP; in float vS; in vec3 vC; out vec4 o; void main(){ float d = max(0.0, 1.0 - dot(vP, vP)), a = vS * d * (1.0 - 0.45 * smoothstep(-0.4, 1.0, vP.x)); o = vec4(vC * a, a); }`); // a pool of blood spreads with it
+
+  // Two glints for the eyes of each body that is not too far off, fixed to the points of the mesh next to them. uPix: half a pixel of the picture in clip space, smallest size.
+  P.eyes = prog(`layout(location=4) in vec3 iA; layout(location=5) in vec3 iB; uniform vec4 uKind, uGait; uniform vec3 uPix; uniform ivec2 uAt; out vec2 vP; flat out vec3 vC; int VID;
+${rig.GLSL.replaceAll('gl_VertexID', 'VID')}
+void main(){ int c = gl_VertexID % 6; VID = gl_VertexID > 5 ? uAt.y : uAt.x; vP = vec2(c == 1 || c > 3 ? 1.0 : -1.0, c == 2 || c == 3 || c == 5 ? 1.0 : -1.0); if (c == 4) vP = vec2(1.0, -1.0);
+  ${MOVE}
+  w += n * 0.035; vec3 v = normalize(uEye - w); float to = smoothstep(-0.25, 0.45, dot(n, v)), l = min(lamp(w).g, 0.9), m = uKind.x; vec4 g = uVP * vec4(w, 1.0); float s = 0.050 * uPix.z / g.w, big = max(s, 1.25);
+  vec3 k = fury > 0.5 ? vec3(3.4,0.16,0.05) : m == 12.0 ? vec3(0.55,1.9,0.12) : m == 13.0 ? vec3(0.45,1.25,1.7) : m == 14.0 ? vec3(2.0,1.8,1.5) : m == 15.0 ? vec3(2.6,0.75,0.12) : mix(vec3(1.25,0.98,0.50), vec3(1.05,1.10,0.85), h2);
+  vC = k * to * (0.45 + 1.5 * l) * (1.0 - uDay) * (1.0 - fire) * min(s / big + 0.25, 1.0) * (0.75 + 0.5 * h3) * fog(vec3(1), w).g; g.xy += vP * uPix.xy * big * g.w; g.z -= 0.0006 * g.w; if (to * (1.0 - uDay) < 0.02 || fire > 0.5) g = vec4(2.0, 2.0, 2.0, 1.0); gl_Position = g; }`, `in vec2 vP; flat in vec3 vC; out vec4 o; void main(){ float d = max(0.0, 1.0 - dot(vP, vP)); o = vec4(vC * d * (0.4 + 0.6 * d), 0.0); }`);
 
   // One vertex buffer and one index buffer hold every mesh. gl_VertexID finds the column in the pose table.
   // Four models of each body: near and middle share one set of points, far and tiny another (middle and tiny index lists come from tools/bake_mid.mjs).
@@ -131,6 +146,13 @@ uniform float uDead; void main(){ float k = mod(iB.z, 16.0), s = k > 1.5 && k < 
   for (const f of ['1375', '0462', '2673', '0154', '4576', '0231']) for (const i of [0, 1, 2, 0, 2, 3]) gd.push(...cv(+f[i]));
   gl.bindVertexArray(vG); buf(new Float32Array(gd)); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); attach(I.c, SC);
   const anim = rig.table(8), atlas = rig.atlas(5, Art.img.horde); gl.activeTexture(gl.TEXTURE0);
+
+  // The points next to the eyes: nearest to where the atlas has them.
+  const EYES = [[.0581,.0664,.1492],[.3086,.3169,.1410],[.0586,.0664,.3069],[.3091,.3159,.3147],[.0576,.0649,.4773],[.3081,.3164,.4763],[.0586,.0664,.6428],[.3081,.3174,.6414],[.0571,.0654,.8020],[.3071,.3154,.8054],[.0586,.0669,.9719],[.3076,.3169,.9772],[.5547,.5649,.1309],[.8091,.8159,.1348],[.5601,.5652,.3043],[.8090,.8160,.3125]].map(([a, b, y], m) => [a, b].map(x => { let q = 0, d = 9; for (let i = H.m[m][2]; i < H.m[m][2] + H.m[m][3]; i++) { const e = Math.hypot(rig.uvs[i*4] / 65535 - x, rig.uvs[i*4+1] / 65535 - y); if (e < d) { d = e; q = i; } } return q; }));
+  const vE = gl.createVertexArray(); gl.bindVertexArray(vE); attach(I.z, SZ); gl.bindVertexArray(null);
+  function eyes(F) { if (F.day > .97) return; const u = common(P.eyes, F); gl.uniform1i(u.uAnim, 8); gl.uniform3f(u.uPix, 1 / view.w, 1 / view.h, view.h * Math.hypot(view.cam.vp[1], view.cam.vp[5], view.cam.vp[9])); gl.bindVertexArray(vE); gl.bindBuffer(gl.ARRAY_BUFFER, I.z); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); gl.disable(gl.CULL_FACE);
+    for (let m = 0; m < NB; m++) { const b = m * 4, n = cnt[b] + cnt[b+1] + cnt[b+2]; if (!n) continue; point(at[b], 6); gl.uniform4f(u.uKind, m, H.rate[m][0], H.rate[m][1], H.tall[m]); gl.uniform4f(u.uGait, SHARE[m], 1, m === 1 || m === 10 ? 1 : 0, m > 11 ? 1 : 0); gl.uniform2i(u.uAt, EYES[m][0], EYES[m][1]); gl.drawArraysInstanced(gl.TRIANGLES, 0, 12, n); }
+    gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); }
 
   const NK = NB * 4 + 2, SKIP = NK - 1, GIB = NK - 2, CS = 10; // groups: near, middle, far and tiny of each body, then gibs, then the bosses, which Titans draws. Floats per corpse.
   let cap = 0, zs, cs, key, nPrev = 0, clock = 0; const cnt = new Int32Array(NK), at = new Int32Array(NK), stats = { near: 0, mid: 0, far: 0, tris: 0 };
@@ -195,7 +217,7 @@ uniform float uDead; void main(){ float k = mod(iB.z, 16.0), s = k > 1.5 && k < 
       group(d, nZ, zs); up(I.z, zs, nZ * 6); stats.near = near; stats.mid = half; stats.far = nZ - near - half;
       // A budget in thousands of triangles for the close ones, by detail.
       const load = near * .6 + half * .23, most = (C.lite ? [620, 420, 260] : [1000, 640, 420])[view.detail]; if (load > most) crowd = Math.max(.08, crowd * Math.max(.7, most / load)); else if (load < most * .8 && crowd < 1) crowd = Math.min(1, crowd * 1.03);
-      const u = common(P.horde, F); gl.bindVertexArray(vZ); bodies(u, I.z, 6); }
+      const u = common(P.horde, F); gl.bindVertexArray(vZ); bodies(u, I.z, 6); eyes(F); }
     nPrev = nZ; lastTime = F.time; gl.activeTexture(gl.TEXTURE0);
   }
   // Ground shadows. Call after the ground is drawn, before the see-through effects.
