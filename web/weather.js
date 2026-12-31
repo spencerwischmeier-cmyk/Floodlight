@@ -43,7 +43,7 @@ const Weather = (() => {
     blend(d, sunny, sunny, 0); const thick = sunny.sun[0] > 1 ? 1 : .35; d.sun[0] *= mix(1, 1.12, gold * thick); d.sun[1] *= mix(1, .86, gold * thick); d.sun[2] *= mix(1, .56, gold * thick); d.top[0] *= mix(1, 1.06, gold); d.top[1] *= mix(1, .90, gold); d.top[2] *= mix(1, 1.02, gold); d.mist += gold * .16 * (ph < .5); d.air[1] *= 1 - gold * .16; d.air[2] *= 1 - gold * .28;
     blend(w, n, d, day);
     // Between the two the sun is gone and the moon not yet up: only a violet sky. That is also when the light changes sides unseen.
-    const sun = step(.46, 1, day), mn = step(.45, .05, day), dusk = 4 * day * (1 - day); for (let i = 0; i < 3; i++) w.sun[i] = d.sun[i] * sun + n.sun[i] * mn; w.top[0] += dusk * .088; w.top[1] += dusk * .064; w.top[2] += dusk * .118; w.low[0] += dusk * .050; w.low[1] += dusk * .022; w.low[2] += dusk * .035; w.air[0] += dusk * .035; w.air[2] += dusk * .02;
+    const sun = step(.46, 1, day), mn = step(.45, .05, day), dusk = 4 * day * (1 - day); for (let i = 0; i < 3; i++) w.sun[i] = d.sun[i] * sun + n.sun[i] * mn; w.top[0] += dusk * .140; w.top[1] += dusk * .105; w.top[2] += dusk * .180; w.low[0] += dusk * .080; w.low[1] += dusk * .045; w.low[2] += dusk * .060; w.air[0] += dusk * .035; w.air[2] += dusk * .02;
     if (day > .455) aim(98 + 84 * ph, el); else aim(moon.az, moon.el);
     // Snow lies and rain soaks in over time.
     if (cover < 0 || dt > 4) { cover = w.cover * (S[9] ? .6 : 1); wet = w.wet; } cover += Math.max(-dt * .025, Math.min(dt * .02, w.cover - cover)); wet += Math.max(-dt * .03, Math.min(dt * .14, w.wet - wet)); w.lying = cover; w.soaked = wet;
