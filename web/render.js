@@ -37,7 +37,7 @@ vec3 sky(vec3 n){ return mix(uLow, uTop, 0.5 + 0.5 * n.y); }
 vec3 moonc(){ return uSun; }
 // Haze with distance, dark (or pale) beyond the map's edge, and a low layer of fog that drifts, thins out in town and takes the colour of the lamps.
 vec3 fog(vec3 c, vec3 p){ float d = distance(p, uEye), far = length(p.xz - 128.0);
-  if (uWx.z > 0.03) { float k = uWx.z * exp(-max(p.y - 0.2, 0.0) * 0.55) * smoothstep(14.0, 84.0, far) * mix(0.42, 1.0, smoothstep(22.0, 90.0, d)) * (0.18 + 1.25 * smoothstep(0.26, 0.76, textureLod(uNoise, p.xz * 0.0085 + uTime * vec2(0.0042, 0.0017), 0.0).r)); c = mix(c, uAir * 1.7 + uTop * 0.35 + uSun * 0.05 + lamp(p) * 0.055, min(k, 0.80)); }
+  if (uWx.z > 0.03) { float k = uWx.z * exp(-max(p.y - 0.2, 0.0) * 0.85) * smoothstep(14.0, 84.0, far) * mix(0.42, 1.0, smoothstep(22.0, 90.0, d)) * (0.18 + 1.25 * smoothstep(0.26, 0.76, textureLod(uNoise, p.xz * 0.0085 + uTime * vec2(0.0042, 0.0017), 0.0).r)); c = mix(c, uAir * 1.7 + uTop * 0.35 + uSun * 0.05 + lamp(p) * 0.055, min(k, 0.80)); }
   return mix(c, uAir, max(1.0 - exp(-max(d - 30.0, 0.0) * uWx.w), max(smoothstep(120.0, 420.0, d) * 0.8, smoothstep(100.0, 172.0, far)))); }
 // Rain darkens things and puts a sheen on what faces up; snow settles there.
 vec3 lit(vec3 a, vec3 n, vec3 p, float sh){ vec3 l = lamp(p), g = vec3(0.0);

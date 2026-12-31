@@ -140,10 +140,10 @@ void main(){ vec2 at = vU; ${lite ? '' : 'for (int i = 0; i < 4; i++) if (uWave[
   const vLine = gl.createVertexArray(), lineB = dyn(), LMAX = 5000, line = new Float32Array(LMAX * 6 * 9); let ln = 0;
   gl.bindVertexArray(vLine); gl.bindBuffer(gl.ARRAY_BUFFER, lineB); [[0,3,0],[1,4,12],[2,2,28]].forEach(([l, n, o]) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 36, o); });
   // Camera-facing ribbon. Style 0 hot core with falloff, 1 soft shaft, 2 flat.
+  // It runs hundreds of times a frame, so it makes no arrays.
   function ribbon(a, b, w0, w1, c0, c1, style = 0, whole) {
-    if (ln > LMAX * 6 - 6) return; const e = view.cam.e, A = whole ? whole[0] : a, B = whole ? whole[1] : b, d = [B[0]-A[0], B[1]-A[1], B[2]-A[2]], v = [e[0]-A[0], e[1]-A[1], e[2]-A[2]]; let s = [d[1]*v[2]-d[2]*v[1], d[2]*v[0]-d[0]*v[2], d[0]*v[1]-d[1]*v[0]]; const l = Math.hypot(...s) || 1; s = s.map(q => q / l);
-    const put = (p, w, side, c) => { line.set([p[0]+s[0]*w*side, p[1]+s[1]*w*side, p[2]+s[2]*w*side, ...c, side, style], ln); ln += 9; }; const base = ln * 9; ln *= 9;
-    put(a, w0, -1, c0); put(a, w0, 1, c0); put(b, w1, 1, c1); put(a, w0, -1, c0); put(b, w1, 1, c1); put(b, w1, -1, c1); ln = (base + 54) / 9;
+    if (ln > LMAX * 6 - 6) return; const e = view.cam.e, A = whole ? whole[0] : a, B = whole ? whole[1] : b, dx = B[0]-A[0], dy = B[1]-A[1], dz = B[2]-A[2], vx = e[0]-A[0], vy = e[1]-A[1], vz = e[2]-A[2]; let sx = dy*vz-dz*vy, sy = dz*vx-dx*vz, sz = dx*vy-dy*vx; const l = Math.sqrt(sx*sx + sy*sy + sz*sz) || 1; sx /= l; sy /= l; sz /= l;
+    let o = ln * 9; for (let i = 0; i < 6; i++) { const end = i === 2 || i > 3, side = i === 0 || i === 3 || i === 5 ? -1 : 1, p = end ? b : a, c = end ? c1 : c0, w = (end ? w1 : w0) * side; line[o] = p[0] + sx*w; line[o+1] = p[1] + sy*w; line[o+2] = p[2] + sz*w; line[o+3] = c[0]; line[o+4] = c[1]; line[o+5] = c[2]; line[o+6] = c[3]; line[o+7] = side; line[o+8] = style; o += 9; } ln += 6;
   }
   function splats(d, n, fade) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, decal.fb); gl.viewport(0, 0, 1024, 1024); gl.disable(gl.DEPTH_TEST);
