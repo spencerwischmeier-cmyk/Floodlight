@@ -24,6 +24,6 @@ try:
         if sky: g.evaluate(f"__game.weather('{sky}')")
         g.evaluate("(()=>{const g=__game,c=g.cam;"+js+"})()");
         if 'FLASH' in os.environ: g.wait_for_function('Weather.now.flash>.35',timeout=40000,polling=8);t=.01
-       g.wait_for_timeout(t*1000);im=Image.open(BytesIO(g.screenshot())).convert('RGB').resize(OUT);ImageDraw.Draw(im).text((OUT[0]//2,OUT[1]-14),s,fill=(255,255,0));P.append(im);g.close()
+        g.wait_for_timeout(t*1000);im=Image.open(BytesIO(g.screenshot())).convert('RGB').resize(OUT);ImageDraw.Draw(im).text((OUT[0]//2,OUT[1]-14),s,fill=(255,255,0));P.append(im);g.close()
 finally: srv.terminate()
 W=Image.new('RGB',(OUT[0]*COLS,OUT[1]*((len(P)+COLS-1)//COLS)));[W.paste(q,(OUT[0]*(i%COLS),OUT[1]*(i//COLS))) for i,q in enumerate(P)];W.save(sys.argv[1],quality=85);print(len(P))
