@@ -43,11 +43,14 @@ let vw = innerWidth, vh = innerHeight; const measure = () => { vw = canvas.clien
 let S = [], playing = false, paused = false, speed = 1, acc = 0, time = 0, day = 0, shake = 0, red = 0, bver = -1, pver = -1, lost = false, ended = false;
 let tab = 4, build = -1, strike = -1, picked = null, ghost = null, aim = null, jet = null, pad = false, bd = [0, new Float32Array(0)], best = store.get('best') || {}, saved = store.get('save');
 const cam = { x: 128, z: 128, d: 74, yaw: .5, vx: 0, vz: 0 };
-const pitch = () => .74 + clamp((cam.d - 24) / 140, 0, 1) * .34;
+// At nightfall and at dawn the view lifts for a moment and settles again. It only adds to the player's own camera, and any input ends it.
+let cine = null; const still = matchMedia('(prefers-reduced-motion:reduce)').matches, glance = up => { if (playing && !still && !pts.size && build < 0 && strike < 0) cine = { t: 0, k: 1, up }; }, cut = () => { if (cine) cine.out = true; };
+const lift = () => { if (!cine) return 0; const u = cine.t / 3.4; return Math.sin(Math.PI * clamp(u < .4 ? u / .8 : .5 + (u - .4) / 1.2, 0, 1)) ** 2 * cine.k; };
+const pitch = () => (playing ? .74 + clamp((cam.d - 24) / 140, 0, 1) * .34 : vw < vh ? .60 : .47) - lift() * .20;
 
 function begin(mode, data) {
   try { if (data) { const p = X.blood_alloc(data.length * 4, 16) >>> 0; mem(p, data.length).set(data); const r = X.fl_load(H, p, data.length); X.blood_free(p, data.length * 4); if (r) { store.set('save', null); saved = null; return title('That save could not be read, so it was cleared.'); } } else X.fl_new(H, mode, (Math.random() * 2 ** 31) | 0); } catch (e) { return crash(e); }
-  R.splats(null, 0, -1); R.reset(); bver = pver = -1; S = [...pack(7)[1]]; day = S[9] ? 0 : 1; acc = 0; ended = false; jet = null; red = 0; choose(-1); aimAt(-1); info(null);
+  R.splats(null, 0, -1); R.reset(); bver = pver = -1; S = [...pack(7)[1]]; day = S[9] || S[16] ? 0 : 1; cine = null; trails.length = 0; acc = 0; ended = false; jet = null; red = 0; choose(-1); aimAt(-1); info(null);
 }
 function title(msg) {
   playing = false; paused = false; Sound.hush(); Sound.dim(false); Sound.scene('title'); $('#hud').hidden = true; $('#title').hidden = false; $('#pause').hidden = $('#lab').hidden = true; $('#marks').replaceChildren(); begin(1); cam.d = 74; cam.x = cam.z = 128;
@@ -145,6 +148,7 @@ const right = () => [Math.cos(cam.yaw), -Math.sin(cam.yaw)];
 
 // ── Touch and mouse ─────────────────────────────────────────────────────────
 const pts = new Map(); let drag = null, pinch = null;
+for (const e of ['pointerdown', 'keydown', 'wheel']) addEventListener(e, () => cut(), { capture: true, passive: true });
 canvas.addEventListener('pointerdown', e => {
   Sound.start(); if (!playing || paused) return; usePad(false); canvas.setPointerCapture(e.pointerId); pts.set(e.pointerId, e); cam.vx = cam.vz = 0;
   if (pts.size === 2) { drag = null; aim = null; ghost = null; pinch = gauge(); return; } if (pts.size > 2) return;
@@ -188,6 +192,7 @@ function focusFirst(q) { setTimeout(() => select($(q + ' button')), 0); }
 function gamepad(dt) {
   let g = null; try { g = [...(navigator.getGamepads?.() || [])].find(p => p && p.connected && p.buttons.length > 11); } catch {} if (!g) { if (pad) usePad(false); return; }
   const b = g.buttons.map(q => q.pressed || q.value > .4), hit = i => b[i] && !was[i], ax = i => { const v = g.axes[i] || 0; return Math.abs(v) < .16 ? 0 : (v - Math.sign(v) * .16) / .84; }, lx = ax(0), ly = ax(1), rx = ax(2), ry = ax(3);
+  if (b.some(Boolean) || lx || ly || rx || ry) cut();
   if (!pad && (b.some(Boolean) || lx || ly || rx || ry)) { usePad(true); Sound.start(); select($(!playing ? '#menu button' : !$('#lab').hidden ? '#ups button' : '#pRow button')); }
   const open = !$('#pause').hidden ? '#pRow' : !$('#lab').hidden ? '#lab' : !playing ? '#menu' : null;
   if (open) { $('#reticle').hidden = true; const list = $$(open + ' button'); let i = Math.max(0, list.indexOf(sel)); stickT -= dt; const st = stickT <= 0 && (Math.abs(lx) > .6 || Math.abs(ly) > .6), step = (hit(13) || (st && ly > .6)) ? (open === '#lab' ? 2 : 1) : (hit(12) || (st && ly < -.6)) ? (open === '#lab' ? -2 : -1) : (hit(15) || (st && lx > .6)) ? 1 : (hit(14) || (st && lx < -.6)) ? -1 : 0; if (st) stickT = .22; if (step || !list.includes(sel)) select(list[clamp(i + step, 0, list.length - 1)]); if (hit(0) && sel) sel.click(); else if (hit(1) || hit(9)) { if (open === '#pRow' && !playing) { $('#pause').hidden = true; focusFirst('#menu'); } else if (open === '#lab') lab(false); else if (open === '#pRow' && !ended) menu(); } $('#keys').textContent = '✕ choose   ○ back'; was = b; return; }
@@ -212,15 +217,15 @@ function events() {
     else if (t === 3) { if (!S[16]) toast(`${SIDES[v]} wall under attack`, true); }
     else if (t === 4) { if (v !== 8 && v !== 9) toast(`${NAMES[v]} destroyed`, true); } else if (t === 9) setTimeout(() => playing && !ended && finish(false), 2200);
     else if (t === 11) { if (v === 2) jet = { x, z, t: 0, dx: aimDir[0], dz: aimDir[1] }; }
-    else if (t === 15) toast(`Night ${v}. ${fmt(S[13])} coming.`, true, 4);
-    else if (t === 16) { Sound.hush(); toast(`Dawn. ${fmt(v)} supplies recovered.`, false, 4); S = [...pack(7)[1]]; keep(); } else if (t === 17) finish(true);
+    else if (t === 15) { toast(`Night ${v}. ${fmt(S[13])} coming.`, true, 4); glance(1); }
+    else if (t === 16) { Sound.hush(); glance(-1); toast(`Dawn. ${fmt(v)} supplies recovered.`, false, 4); S = [...pack(7)[1]]; keep(); } else if (t === 17) finish(true);
   }
 }
 let aimDir = [1, 0];
 
 // ── Frame ───────────────────────────────────────────────────────────────────
 let scale = most(), slow = 0, lights = new Float32Array(1800 * 8), frames = 0, lastSplat = 0;
-function look(sx = 0, sz = 0) { R.camera(cam.x, cam.z, cam.d, cam.yaw, pitch(), vw / vh, sx, sz); }
+function look(sx = 0, sz = 0) { const l = lift(); R.camera(cam.x, cam.z, cam.d * (1 + l * .16), cam.yaw + (cine ? cine.up * l * .10 : 0), pitch(), vw / vh, sx, sz); }
 let tracers = [0, null]; const trails = [];
 const TINT = [[1.95,.78,.20],[1.9,1.25,.62],[.55,1.15,2.5],[.14,.22,.05]], WARM = { 0:[13,.95], 1:[6,.5], 2:[8,.7], 3:[6,.4], 5:[7,.4], 7:[7,.55], 12:[5,.4] };
 // A flood tower's beam: a wide faint cone with a brighter middle, both dying away along their length.
@@ -268,7 +273,9 @@ function loop(now) {
     measure(); const w = Math.max(2, Math.round(vw * scale)), h = Math.max(2, Math.round(vh * scale)); R.size(w, h);
     gamepad(dt);
     if (playing && !paused) { const c = Math.cos(cam.yaw), s = Math.sin(cam.yaw), kx = (held.has('d') || held.has('arrowright')) - (held.has('a') || held.has('arrowleft')), kz = (held.has('s') || held.has('arrowdown')) - (held.has('w') || held.has('arrowup')); cam.x += (kx * c + kz * s) * cam.d * dt; cam.z += (-kx * s + kz * c) * cam.d * dt; cam.yaw += (held.has('q') - held.has('e')) * dt * 1.6; if (!drag) { cam.x += cam.vx * dt; cam.z += cam.vz * dt; const f = Math.exp(-dt * 6); cam.vx *= f; cam.vz *= f; } bound(); }
-    if (!playing) { cam.yaw += dt * .05; cam.d = vw < vh ? 92 : 80; cam.x = 128 + Math.sin(cam.yaw) * 30; cam.z = 128 + Math.cos(cam.yaw) * 30; }
+    if (cine) { cine.t += dt; if (cine.out) cine.k -= dt * 4; if (cine.t > 3.4 || cine.k <= 0) cine = null; }
+    // Title: along the inside of the wall at head height of the towers, looking out at what is coming.
+    if (!playing) { const a = 2.2 + time * .022, up = vw < vh; cam.d = (up ? 66 : 47) + Math.sin(time * .11) * 5; cam.yaw = Math.atan2(-Math.cos(a), -Math.sin(a)) + (up ? 0 : .42) + Math.sin(time * .07) * .12; const r = up ? 55 : 57, s = up ? 0 : -9; cam.x = 128 + Math.cos(a) * r + Math.cos(cam.yaw) * s; cam.z = 128 + Math.sin(a) * r - Math.sin(cam.yaw) * s; }
     if (!paused) { acc += dt * (playing ? speed : 1); let n = Math.min(speed > 1 ? 5 : 3, Math.floor(acc / DT)); acc = Math.min(acc - n * DT, DT); if (n) X.fl_step(H, n); }
     S = [...pack(7)[1].subarray(0, 67)]; events(); shake *= Math.exp(-dt * 5); const q = cam.d * .011 * shake; look(q * .5 * (Math.sin(time * 47) + Math.sin(time * 71 + 1)) * .5, q * .5 * (Math.sin(time * 53 + 2) + Math.sin(time * 83)) * .5);
     const v = mem(view, 17); v.set(R.cam.pl); v[16] = paused ? 0 : clamp(acc / DT, 0, 1);

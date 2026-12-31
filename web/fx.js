@@ -16,7 +16,7 @@ void main(){ vec2 p = vW.xz; vec4 t0 = texture(uGr, vec3(p / 11.0, 0.0)); ${lite
   a = mix(vec3(0.082,0.070,0.055), vec3(0.128,0.106,0.082), town) * pow(t0.r * 2.0, 1.7) * (0.72 + 0.56 * n2); nn = vec3((0.5 - t0.gb) * 2.6, 1.0); ht = t0.a;
   ${lite ? 'lay(t3, wh > 2.5 ? cr : wh > 1.5 ? cg : cs, wh > 2.5 ? 1.0 : max(mg, ms), 2.0);' : 'lay(t2, cg, mg, 1.7); lay(t1, cs, ms, 2.4); lay(t3, cr, road, 1.8);'}
   // Broad patches of colour: rust and ochre against ash and moss, so that the land has depth from high up.
-  float mac = ${lite ? 'M.b * 0.55 + M.r * 0.45' : 'texture(uNoise, p * 0.0031 + 0.21).r'}; a *= mix(mix(vec3(0.66,0.76,0.86), vec3(0.80,0.86,0.70), n4), mix(vec3(1.30,1.10,0.84), vec3(1.20,1.02,0.90), n1), smoothstep(0.26, 0.74, mac));
+  float mac = ${lite ? 'M.b * 0.55 + M.r * 0.45' : 'texture(uNoise, p * 0.0031 + 0.21).r'}; a *= mix(mix(vec3(0.70,0.77,0.84), vec3(0.78,0.86,0.70), n4), mix(vec3(1.20,1.08,0.88), vec3(1.10,1.01,0.94), n1), smoothstep(0.26, 0.74, mac));
   // Faded centre line, then two worn wheel tracks.
   float along = rx < rz ? p.y : p.x; a = mix(a, vec3(0.30,0.25,0.13), (1.0 - smoothstep(0.09, 0.16, rr)) * step(0.5, fract(along * 0.14)) * smoothstep(0.42, 0.56, t3.r + n2 * 0.12) * road * 0.8);
   float tr = smoothstep(0.42, 0.12, abs(abs(rr - 1.75) - 0.62)) * smoothstep(0.32, 0.6, n4 + n3 * 0.15); a *= 1.0 - tr * 0.34;
@@ -38,7 +38,7 @@ void main(){ vec2 p = vW.xz; vec4 t0 = texture(uGr, vec3(p / 11.0, 0.0)); ${lite
   // Wet ground mirrors the lamps behind it as long smears.
   if (soak > 0.02) { vec3 m = textureLod(uLight, (p + rf.xz / max(rf.y, 0.3) * 5.0) / 256.0, 0.0).rgb * ${(1 / LS).toFixed(1)}; m /= 1.0 + max(m.r, max(m.g, m.b)) * 0.30; c += wet * m * (0.05 + fr * 0.55) * (0.5 + pud); }
   // Fresh scorches still glow in their cracks.
-  if (d.a > 0.01) { float e = d.a * d.a * smoothstep(0.35, 0.8, n3 * 0.5 + (1.0 - ht) * 0.5 + d.a * 0.25); c += vec3(2.6,0.42,0.05) * e + vec3(1.6,1.0,0.35) * e * e * e; }
+  if (d.a > 0.01) { float e = smoothstep(0.30, 1.0, d.a) * smoothstep(0.60, 0.95, (1.0 - ht) * 0.62 + n3 * 0.40 + d.a * 0.10); c += (vec3(0.95,0.17,0.02) + vec3(1.1,0.55,0.14) * e) * e; }
   // Low mist drifts in from the tree line; only the ground takes it, so things stand up out of it.
   float mi = smoothstep(46.0, 112.0, far) * smoothstep(0.34, 0.80, ${lite ? 'n4 * 0.6 + n1 * 0.5' : 'texture(uNoise, p * 0.0075 + uTime * vec2(0.0035, 0.0016)).r * 0.75 + texture(uNoise, p * 0.021 - uTime * vec2(0.004, 0.002)).r * 0.4'}) * mix(0.22, 0.04, uDay); c = mix(c, (sky(vec3(0,1,0)) * 0.62 + moonc() * 0.10) * mix(0.42, 1.0, uDay) + lp * 0.10, mi);
   if (uGrid.w > 0.0) { vec2 q = abs(fract(p * 0.5) - 0.5); float w = fwidth(p.x) * 0.55; float line = smoothstep(0.5 - w, 0.5, max(q.x, q.y)), m = 1.0 - smoothstep(4.0, 17.0, distance(p, uGrid.xy)); c += vec3(0.42,0.52,0.58) * line * m * step(length(p - 128.0), 78.0) * mix(0.075, 0.15, uDay); }
@@ -46,7 +46,7 @@ void main(){ vec2 p = vW.xz; vec4 t0 = texture(uGr, vec3(p / 11.0, 0.0)); ${lite
   // Particles. Fire, smoke, dust and gas play frames of the baked gas simulation: heat in red, cover in green, light from above in blue.
   P.puff = prog(`layout(location=0) in vec2 aP; layout(location=4) in vec3 iA; layout(location=5) in vec3 iB; uniform vec3 uR, uU; out vec2 vQ; out vec3 vF; flat out vec3 vK; out vec4 vL;
 void main(){ float k = iB.z, t = iB.y, s = iB.x, h = fract(s * 91.7), h2 = fract(s * 417.3), a = 0.0, lift = 0.0, fr = 0.0, m = k; vec2 q = aP;
-  if ((k < 0.5 && s < 0.75) || k > 7.5) { m = 8.0; fr = 32.0 + fract(h + uTime * 1.5) * 16.0; s *= 1.9 * smoothstep(0.0, 0.2, t) * (1.0 - t * 0.35); q.x *= 0.6; lift = 0.62; }
+  if ((k < 0.5 && s < 0.75) || k > 7.5) { m = 8.0; fr = 32.0 + fract(h + uTime * 1.5) * 16.0; s *= 1.9 * smoothstep(0.0, 0.2, t) * (1.0 - t * 0.35); q.x *= 0.6; lift = 0.62; if (k > 7.5) { q *= vec2(1.5 + h2 * 0.9, 0.75 + 0.5 * h2); a = (h - 0.5) * 0.7 + sin(uTime * 2.0 + h * 40.0) * 0.09; } }
   else if (k < 0.5) { fr = pow(t, 1.1) * 27.0; s *= 0.95 + t * 0.7; a = (h - 0.5) * 2.4; lift = 0.4; }
   else if (k < 1.5) { fr = 48.0 + t * 15.0; s *= (0.7 + t * 1.3) * min(1.0, 2.0 / s + 0.35); a = h * 6.28 + t * 0.5; lift = 0.5; }
   else if (k < 2.5) { q *= vec2(0.55, 2.2 - t); }
@@ -87,8 +87,8 @@ void main(){ float i = float(gl_VertexID), sp = 0.6 + h(i + 7.0); vec3 b = vec3(
   // Rain: slanted streaks lit by the lamps they fall through, and rings where drops hit ground or roofs. No buffers: six corners per drop.
   P.rain = prog(`uniform vec4 uC; uniform sampler2D uHt; out vec2 vQ; out vec4 vL; float h(float n){ return fract(sin(n * 91.17) * 43758.5453); }
 void main(){ int c = gl_VertexID % 6; float i = float(gl_VertexID / 6); vec2 q = vec2(c == 1 || c == 2 || c == 4 ? 1.0 : -1.0, c == 2 || c == 4 || c == 5 ? 1.0 : -1.0); vec3 p; float near = clamp(uC.w / 60.0, 0.6, 3.0), a;
-  if (gl_VertexID / 6 % 5 < 2) { float t = uTime * (2.4 + h(i + 5.0)) + h(i) * 9.0, n = floor(t), f = t - n; vec2 g = uC.xy + (vec2(h(i + n * 7.13), h(i * 1.7 + n * 3.31)) - 0.5) * uC.z * 0.8; float y = textureLod(uHt, g / 256.0, 0.0).r * 12.0, r = (0.08 + 0.30 * f) * near; p = vec3(g.x + q.x * r, y + 0.10, g.y + q.y * r); a = -(1.0 - f) * 0.55; }
-  else { float s = 0.8 + h(i + 3.0) * 0.5; vec3 b = vec3(uC.z, 30.0, uC.z), o = vec3(uC.x, 0.0, uC.y) - b * vec3(0.5, 0.0, 0.5), w = vec3(0.22, -1.0, 0.09); p = vec3(h(i), h(i + 500.0), h(i + 900.0)) * b + w * uTime * 27.0 * s; p = o + mod(p - o, b); vec2 e = abs(p.xz - uC.xy) / b.xz * 2.0; a = (0.10 + 0.13 * h(i + 11.0)) * smoothstep(1.0, 0.7, max(e.x, e.y)) * smoothstep(30.0, 24.0, p.y);
+  if (gl_VertexID / 6 % 7 < 2) { float t = uTime * (2.4 + h(i + 5.0)) + h(i) * 9.0, n = floor(t), f = t - n; vec2 g = uC.xy + (vec2(h(i + n * 7.13), h(i * 1.7 + n * 3.31)) - 0.5) * uC.z * 0.8; float y = textureLod(uHt, g / 256.0, 0.0).r * 12.0, r = (0.05 + 0.17 * f) * near; p = vec3(g.x + q.x * r, y + 0.10, g.y + q.y * r); a = -(1.0 - f) * 0.32; }
+  else { float s = 0.8 + h(i + 3.0) * 0.5; vec3 b = vec3(uC.z, 30.0, uC.z), o = vec3(uC.x, 0.0, uC.y) - b * vec3(0.5, 0.0, 0.5), w = vec3(0.22, -1.0, 0.09); p = vec3(h(i), h(i + 500.0), h(i + 900.0)) * b + w * uTime * 27.0 * s; p = o + mod(p - o, b); vec2 e = abs(p.xz - uC.xy) / b.xz * 2.0; a = (0.13 + 0.17 * h(i + 11.0)) * smoothstep(1.0, 0.7, max(e.x, e.y)) * smoothstep(30.0, 24.0, p.y);
     vec3 v = normalize(uEye - p), sd = normalize(cross(w, v)); p += w * q.y * 0.75 * near + sd * q.x * max(0.012 * near, distance(uEye, p) * 0.00042); }
   vQ = q; vL = vec4(lamp(p) * 0.55 + uTop * 1.5 + uSun * 0.5, a); gl_Position = uVP * vec4(p, 1.0); }`,
 `in vec2 vQ; in vec4 vL; out vec4 o; void main(){ float a = vL.a; if (a < 0.0) { float r = length(vQ); a = -a * smoothstep(1.0, 0.86, r) * smoothstep(0.55, 0.86, r); } else a *= (1.0 - vQ.x * vQ.x) * (1.0 - vQ.y * vQ.y); o = vec4(vL.rgb * a, a * 0.25); }`);
@@ -115,7 +115,7 @@ void main(){ vec2 at = vU; ${lite ? '' : 'for (int i = 0; i < 4; i++) if (uWave[
   vec2 q = (vU - 0.5) * 2.0; float v = dot(q * q, vec2(0.5)); c *= 1.0 - v * v * mix(0.42, 0.22, uDay); float e = smoothstep(0.86, 1.06, max(abs(q.x), abs(q.y))); c = mix(c, vec3(0.40,0.025,0.018), e * e * uRed * 0.22);
   float g = fract(sin(dot(gl_FragCoord.xy + uTime * 61.0, vec2(12.9898, 78.233))) * 43758.5453) + fract(sin(dot(gl_FragCoord.xy - uTime * 37.0, vec2(39.346, 11.135))) * 24634.6345); o = vec4(c + (g - 1.0) * mix(0.013, 0.008, l), 1.0); }`, true);
 
-  P.fade = prog(FULL, `out vec4 o; void main(){ o = vec4(0.0, 0.0, 0.0, 0.022); }`, true);
+  P.fade = prog(FULL, `out vec4 o; void main(){ o = vec4(0.0, 0.0, 0.0, 0.028); }`, true);
 
   // Baked art: the gas flipbook on unit 6, ground materials on unit 7 as brightness, slope and height.
   const mips = (t, lod) => { const x = gl.getExtension('EXT_texture_filter_anisotropic'); gl.generateMipmap(t); gl.texParameteri(t, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(t, gl.TEXTURE_MAG_FILTER, gl.LINEAR); if (lod) gl.texParameteri(t, gl.TEXTURE_MAX_LEVEL, lod); else if (x) gl.texParameterf(t, x.TEXTURE_MAX_ANISOTROPY_EXT, 4); };
@@ -178,8 +178,8 @@ void main(){ vec2 at = vU; ${lite ? '' : 'for (int i = 0; i < 4; i++) if (uWave[
     if (wx.strike) bolt(...wx.strike);
     if (ln) { common(P.line, F); up(lineB, line, ln * 9); gl.bindVertexArray(vLine); gl.drawArrays(gl.TRIANGLES, 0, ln); ln = 0; }
     if (F.at) { const box = Math.min(170, view.cam.dist * 1.5 + 20); gl.bindVertexArray(vNone);
-      const sn = wx.snow, cold = sn > .05, n = Math.round((lite ? 300 : 420) * (1 - Math.min(1, wx.rain * 2)) + sn * (lite ? 900 : 2600)); if (n > 9) { u = common(P.ash, F); gl.uniform4f(u.uC, F.at[0], F.at[1], box, 0); gl.uniform4f(u.uK, cold ? 2.6 : 1.5, cold ? 1.5 : 1, cold ? 2.4 : 1 + wx.ash, cold ? 1.9 : 1); gl.uniform1f(u.uPt, gl.drawingBufferHeight * 1.5); gl.drawArrays(gl.POINTS, 0, n); }
-      if (wx.rain > .03) { u = common(P.rain, F); gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D, htT); gl.uniform1i(u.uHt, 10); gl.uniform4f(u.uC, F.at[0], F.at[1], box, view.cam.dist); gl.drawArrays(gl.TRIANGLES, 0, 6 * Math.round((lite ? 850 : 2600) * wx.rain)); } }
+      const sn = wx.snow, cold = sn > .05, n = Math.round((lite ? 300 : 420) * (1 - Math.min(1, wx.rain * 2)) + sn * (lite ? 900 : 2600)); if (n > 9) { u = common(P.ash, F); gl.uniform4f(u.uC, F.at[0], F.at[1], box, 0); gl.uniform4f(u.uK, cold ? 2.6 : 1.5, cold ? 2.1 : 1, cold ? 2.6 : 1 + wx.ash, cold ? 1.9 : 1); gl.uniform1f(u.uPt, gl.drawingBufferHeight * 1.5); gl.drawArrays(gl.POINTS, 0, n); }
+      if (wx.rain > .03) { u = common(P.rain, F); gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D, htT); gl.uniform1i(u.uHt, 10); gl.uniform4f(u.uC, F.at[0], F.at[1], box, view.cam.dist); gl.drawArrays(gl.TRIANGLES, 0, 6 * Math.round((lite ? 1300 : 4600) * (0.25 + 0.75 * wx.rain))); } }
   }
   // Extra smoke, flames and debris. Nothing is stored per particle: a short list of blasts is kept and every piece is worked out from its age, so pausing and slow phones cost nothing.
   const XMAX = 1300, extra = new Float32Array(XMAX * 6), waves = new Float32Array(24 * 4), booms = []; let nx = 0, nw = 0, T = 0, run = -9, bi = 0; for (let i = 0; i < 36; i++) booms.push({ x: 0, z: 0, r: 0, t: -99, s: 0, fire: 0 });
@@ -205,7 +205,7 @@ void main(){ vec2 at = vU; ${lite ? '' : 'for (int i = 0; i < 4; i++) if (uWave[
       if (big && a < 9) { const u = a / 9, top = 4 + 27 * (1 - Math.exp(-a * .72)), rad = 3 + 11 * (1 - Math.exp(-a * .62)); for (let i = 0; i < (lite ? 9 : 16); i++) { const g = i * 2.399 + a * .12, lay = i % 2, q = rad * (lay ? 1 : .5), cold = Math.min(1, a / 4.6); put(b.x + Math.cos(g) * q + a * .5, top + (lay ? -1.5 : 2.2) + Math.sin(i * 1.7) * 1.2, b.z + Math.sin(g) * q + a * .2, 5.2 + 1.8 * hash(b.s + i), cold < 1 ? .10 + cold * .72 : .25 + u * .74, cold < 1 ? 0 : 1); if (a > 2 && cold < 1) put(b.x + Math.cos(g + .4) * q * 1.08 + a * .5, top - .5, b.z + Math.sin(g + .4) * q * 1.08, 5.2, Math.min(.42, (a - 2) * .16), 1); }
         for (let j = 0; j < (lite ? 5 : 9); j++) { const q = (a * .45 + j / 9) % 1, y = q * top; put(b.x + a * .5 * q + (hash(j + b.s) - .5) * 2, y, b.z + (hash(j * 3 + b.s) - .5) * 2, 3.2 + 1.6 * (1 - q), a < 3.4 ? .12 + a * .13 + q * .12 : .2 + u * .78, a < 3.4 ? 0 : 1); } }
       // Fire keeps burning where the airstrike and hellfire fell.
-      if (b.fire && a > .12) { const end = b.fire > 1 ? 8 : 5.5, n = (b.fire > 1 ? 26 : 9) * (lite ? .6 : 1) | 0; if (a < end) for (let i = 0; i < n; i++) { const g = i * 2.399, q = Math.sqrt((i + .5) / n) * r * (b.fire > 1 ? .8 : .72), k = Math.min(1, (a - .12) * 3) * Math.min(1, (end - a) / (1.2 + 2 * hash(i + b.s))); if (k > .05) put(b.x + Math.cos(g) * q, .1, b.z + Math.sin(g) * q, (1.0 + 1.5 * hash(i * 3 + b.s)) * k * (b.fire > 1 ? 1.35 : 1), (i * .37 + b.s) % .3 + .3, 8); } }
+      if (b.fire && a > .12) { const end = b.fire > 1 ? 8 : 5.5, n = (b.fire > 1 ? 44 : 12) * (lite ? .55 : 1) | 0; if (a < end) for (let i = 0; i < n; i++) { const g = hash(i * 5.1 + b.s) * 6.283, q = Math.sqrt(hash(i * 2.3 + b.s + 3)) * r * (b.fire > 1 ? .85 : .8), k = Math.min(1, (a - .12) * 3) * Math.min(1, (end - a) / (1.2 + 2 * hash(i + b.s))); if (k > .05) put(b.x + Math.cos(g) * q, .1, b.z + Math.sin(g) * q, (.5 + 1.5 * hash(i * 3 + b.s) ** 2) * k * (b.fire > 1 ? 1.35 : 1), (i * .37 + b.s) % .3 + .3, 8); if (i % (lite ? 8 : 4) === 0) { const v = (a * .22 + hash(i + b.s)) % 1; put(b.x + Math.cos(g) * q + v * 4, 1 + v * 9, b.z + Math.sin(g) * q + v * 1.6, 1.6 + r * .06, .08 + v * .9, 1); } } }
     }
     // Buildings that are nearly lost burn: flames on the roof and a dark column leaning with the wind.
     const [d, m] = things; let left = lite ? 10 : 26; for (let i = 0; i < m && left; i++) { const o = i * 8, k = d[o+2], hp = d[o+4]; if (hp > .5 || (k > 7 && k < 10 && hp > .3) || !seen(d[o], d[o+1], 9)) continue; left--; const x = d[o], z = d[o+1], y = TALL[k] * .72, h = HALF[k], sd = d[o+7] * 1.37, bad = 1 - hp * 1.6;
