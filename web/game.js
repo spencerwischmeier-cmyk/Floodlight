@@ -25,12 +25,17 @@ mem(view, 17).fill(0);
 const KIND = (() => { const [, d] = pack(12); return NAMES.map((n, k) => { const [size, hp, sup, scrap, crew, power, range] = d.slice(k * 7, k * 7 + 7); return { size, hp, sup, scrap, crew, power, range }; }); })();
 
 // ── Renderer ────────────────────────────────────────────────────────────────
+// Graphics setting: auto picks by device, high forces the full shaders, low the phone shaders at a lower resolution.
+const GFX = ['auto', 'high', 'low']; let gfx = store.get('graphics'); if (!GFX.includes(gfx)) gfx = 'auto';
+const plain = () => gfx === 'auto' ? undefined : gfx === 'low', dpr = () => devicePixelRatio || 1, most = () => gfx === 'low' ? Math.min(dpr(), 1) : Math.min(dpr(), 2), least = () => gfx === 'low' ? .55 : .7;
+let swap = false; // A chosen change of graphics goes through the same rebuild as a lost context.
+function graphics() { gfx = GFX[(GFX.indexOf(gfx) + 1) % 3]; store.set('graphics', gfx); scale = most(); slow = 0; const x = R.gl.getExtension('WEBGL_lose_context'), was = R.lite, want = plain() ?? (matchMedia('(pointer:coarse)').matches || /[?&]lite\b/.test(location.search)); if (was === want || !x || gone) return; swap = true; x.loseContext(); setTimeout(() => x.restoreContext(), 60); }
 const canvas = $('#view'); let R, gone = false, goneT;
 // The browser may take the graphics context away (memory, a driver reset). Wait for it, then build everything again; if it stays away, reload from the dawn save.
 const again = () => { let n = 9; try { n = +sessionStorage.getItem('fl-gl') || 0; sessionStorage.setItem('fl-gl', n + 1); } catch {} if (n < 2) location.reload(); else { $('#fail').hidden = false; $('#fail p').textContent = 'The graphics stopped and did not come back. Close other tabs or restart the browser. Your last dawn save is safe.'; } };
-canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); gone = true; clearTimeout(goneT); goneT = setTimeout(again, 6000); if (window.__game) { Sound.hush(); toast('Restarting graphics', false, 8); } });
-canvas.addEventListener('webglcontextrestored', () => { clearTimeout(goneT); try { R = Renderer(canvas); icons = R.icons(); bver = pver = -1; prev = performance.now(); gone = false; drawItems(); toast('Graphics are back', false, 1.5); } catch (e) { console.error(e); again(); } });
-try { R = Renderer(canvas); } catch (e) { console.error(e); const g = canvas.getContext('webgl2'); if (g && g.isContextLost()) { setTimeout(again, 800); throw e; } }
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); gone = true; clearTimeout(goneT); goneT = setTimeout(again, 6000); if (window.__game && !swap) { Sound.hush(); toast('Restarting graphics', false, 8); } });
+canvas.addEventListener('webglcontextrestored', () => { clearTimeout(goneT); try { R = Renderer(canvas, plain()); icons = R.icons(); bver = pver = -1; prev = performance.now(); gone = false; drawItems(); if (!swap) toast('Graphics are back', false, 1.5); swap = false; } catch (e) { console.error(e); again(); } });
+try { R = Renderer(canvas, plain()); } catch (e) { console.error(e); const g = canvas.getContext('webgl2'); if (g && g.isContextLost()) { setTimeout(again, 800); throw e; } }
 if (!R) fail('This browser could not start WebGL 2, which the game needs. Try a current Safari or Chrome.');
 let icons = R.icons();
 
@@ -38,11 +43,14 @@ let vw = innerWidth, vh = innerHeight; const measure = () => { vw = canvas.clien
 let S = [], playing = false, paused = false, speed = 1, acc = 0, time = 0, day = 0, shake = 0, red = 0, bver = -1, pver = -1, lost = false, ended = false;
 let tab = 4, build = -1, strike = -1, picked = null, ghost = null, aim = null, jet = null, pad = false, bd = [0, new Float32Array(0)], best = store.get('best') || {}, saved = store.get('save');
 const cam = { x: 128, z: 128, d: 74, yaw: .5, vx: 0, vz: 0 };
-const pitch = () => .74 + clamp((cam.d - 24) / 140, 0, 1) * .34;
+// At nightfall and at dawn the view lifts for a moment and settles again. It only adds to the player's own camera, and any input ends it.
+let cine = null; const still = matchMedia('(prefers-reduced-motion:reduce)').matches, glance = up => { if (playing && !still && !pts.size && build < 0 && strike < 0) cine = { t: 0, k: 1, up }; }, cut = () => { if (cine) cine.out = true; };
+const lift = () => { if (!cine) return 0; const u = cine.t / 3.4; return Math.sin(Math.PI * clamp(u < .4 ? u / .8 : .5 + (u - .4) / 1.2, 0, 1)) ** 2 * cine.k; };
+const pitch = () => (playing ? .74 + clamp((cam.d - 24) / 140, 0, 1) * .34 : vw < vh ? .60 : .47) - lift() * .20;
 
 function begin(mode, data) {
   try { if (data) { const p = X.blood_alloc(data.length * 4, 16) >>> 0; mem(p, data.length).set(data); const r = X.fl_load(H, p, data.length); X.blood_free(p, data.length * 4); if (r) { store.set('save', null); saved = null; return title('That save could not be read, so it was cleared.'); } } else X.fl_new(H, mode, (Math.random() * 2 ** 31) | 0); } catch (e) { return crash(e); }
-  R.splats(null, 0, -1); R.reset(); bver = pver = -1; S = [...pack(7)[1]]; day = S[9] ? 0 : 1; acc = 0; ended = false; jet = null; red = 0; choose(-1); aimAt(-1); info(null);
+  R.splats(null, 0, -1); R.reset(); bver = pver = -1; S = [...pack(7)[1]]; day = S[9] || S[16] ? 0 : 1; cine = null; trails.length = 0; acc = 0; ended = false; jet = null; red = 0; choose(-1); aimAt(-1); info(null);
 }
 function title(msg) {
   playing = false; paused = false; Sound.hush(); Sound.dim(false); Sound.scene('title'); $('#hud').hidden = true; $('#title').hidden = false; $('#pause').hidden = $('#lab').hidden = true; $('#marks').replaceChildren(); begin(1); cam.d = 74; cam.x = cam.z = 128;
@@ -62,7 +70,7 @@ $('#tabs').innerHTML = TABS.map((t, i) => `<button data-t="${i}">${t[0]}</button
 $('#strikes').innerHTML = STRIKES.map((s, i) => `<button class="panel" data-k="${i}"><svg viewBox="0 0 24 24">${s[2]}</svg><span>${s[0]}</span><i hidden></i></button>`).join('');
 function drawItems() {
   $$('#tabs button').forEach((b, i) => b.classList.toggle('on', i === tab));
-  const box = $('#items'); box.replaceChildren(...TABS[tab][1].map(k => { const b = document.createElement('button'), i = KIND[k]; b.dataset.b = k; const c = document.createElement('canvas'); c.width = c.height = 160; c.getContext('2d').drawImage(icons[k], 0, 0); b.append(c); b.insertAdjacentHTML('beforeend', `<span>${NAMES[k]}</span><em><i data-c="0" data-v="${i.sup}" style="font-style:normal">${i.sup}</i>${i.scrap ? `<i data-c="1" data-v="${i.scrap}" style="font-style:normal">${i.scrap} scr</i>` : ''}</em>`); b.classList.toggle('on', k === build); return b; }));
+  const box = $('#items'); box.replaceChildren(...TABS[tab][1].map(k => { const b = document.createElement('button'), i = KIND[k]; b.dataset.b = k; const c = document.createElement('canvas'); c.width = c.height = 288; c.getContext('2d').drawImage(icons[k], 0, 0); b.append(c); b.insertAdjacentHTML('beforeend', `<span>${NAMES[k]}</span><em><i data-c="0" data-v="${i.sup}" style="font-style:normal">${i.sup}</i>${i.scrap ? `<i data-c="1" data-v="${i.scrap}" style="font-style:normal">${i.scrap} scr</i>` : ''}</em>`); b.classList.toggle('on', k === build); return b; }));
 }
 function choose(k) { build = k; if (k >= 0) { aimAt(-1); picked = null; const i = KIND[k], use = [i.crew < 0 && `${-i.crew} crew`, i.power < 0 && `${-i.power} power`].filter(Boolean).join(', '); info(`<b>${NAMES[k]}</b><small>${BLURB[k]}${use ? ` Needs ${use}.` : ''}</small>`, 'Done'); } else { ghost = null; if (!picked) info(null); } $$('#items button').forEach(b => b.classList.toggle('on', +b.dataset.b === k)); }
 function aimAt(k) { if (k >= 0 && S[21 + k] > 0) { toast(`${STRIKES[k][0]} ready in ${Math.ceil(S[21 + k])}s`, true); Sound.play('no'); return; } strike = k; aim = null; if (k >= 0) { build = -1; ghost = null; picked = null; $$('#items .on').forEach(b => b.classList.remove('on')); info(`<b>${STRIKES[k][0]}</b><small>${k === 2 ? 'Drag along the line you want bombed.' : 'Touch the target. Lift to fire.'} Costs ${S[29 + k]}.</small>`, 'Cancel'); } else if (build < 0 && !picked) info(null); $$('#strikes button').forEach((b, i) => b.classList.toggle('on', i === k)); }
@@ -83,7 +91,7 @@ function drawLab() { $('#ups').innerHTML = UPS.map((u, i) => { const l = S[33 + 
 $('#ups').onclick = e => { const b = e.target.closest('button'); if (!b) return; const r = cmd(3, +b.dataset.u), at = b.dataset.u; if (r) { toast(S[33 + +at] >= 3 ? 'Already complete' : WHY[r], true); Sound.play('no'); } S = [...pack(7)[1]]; drawLab(); if (pad) select($(`#ups [data-u="${at}"]`)); };
 function sheet(h, p, btns) { const e = $('#pause'); e.querySelector('h2').textContent = h; e.querySelector('p').textContent = p; $('#pRow').replaceChildren(...btns.map(([t, f, m]) => { const b = document.createElement('button'); b.className = 'btn' + (m ? ' main' : ''); b.textContent = t; b.onclick = () => { Sound.play('tap'); f(b); }; return b; })); e.hidden = false; focusFirst('#pRow'); }
 function menu() { if (!playing || ended) return; if (!$('#pause').hidden) { $('#pause').hidden = true; paused = false; Sound.dim(false); return; } paused = true; Sound.hush(); Sound.dim(true); const lvl = k => `${k[0].toUpperCase()}${k.slice(1)} ${Math.round(Sound.vol[k] * 100)}%`, knob = k => [lvl(k), b => { Sound.level(k); b.textContent = lvl(k); }];
-  sheet('Paused', S[16] ? 'Siege runs are not saved.' : 'The game saves itself at every dawn.', [['Resume', () => { $('#pause').hidden = true; paused = false; Sound.dim(false); }, 1], knob('music'), knob('effects'), knob('radio'), ['Main menu', () => title()]]); }
+  sheet('Paused', S[16] ? 'Siege runs are not saved.' : 'The game saves itself at every dawn.', [['Resume', () => { $('#pause').hidden = true; paused = false; Sound.dim(false); }, 1], knob('music'), knob('effects'), knob('radio'), [`Graphics ${gfx}`, b => { graphics(); b.textContent = `Graphics ${gfx}`; }], ['Main menu', () => title()]]); }
 function finish(won) { ended = true; paused = !won ? false : true; Sound.hush(); Sound.scene(won ? 'won' : 'lost'); const k = fmt(S[14]);
   if (S[16]) { const b = S[17] > (best.siege || 0); if (b) { best.siege = S[17]; best.kills = S[14]; } store.set('best', best); sheet('The fortress fell', `You held for ${clock(S[17])} and put down ${k}.${b ? ' That is your best run.' : ''}`, [['Siege again', () => play(1), 1], ['Main menu', () => title()]]); }
   else if (won) { best.night = 10; store.set('best', best); sheet('Ten nights held', `The horde broke on your walls. ${k} put down. You can keep going for as long as the walls stand.`, [['Keep going', () => { cmd(6); ended = false; paused = false; $('#pause').hidden = true; keep(); }, 1], ['Main menu', () => title()]]); }
@@ -140,6 +148,7 @@ const right = () => [Math.cos(cam.yaw), -Math.sin(cam.yaw)];
 
 // ── Touch and mouse ─────────────────────────────────────────────────────────
 const pts = new Map(); let drag = null, pinch = null;
+for (const e of ['pointerdown', 'keydown', 'wheel']) addEventListener(e, () => cut(), { capture: true, passive: true });
 canvas.addEventListener('pointerdown', e => {
   Sound.start(); if (!playing || paused) return; usePad(false); canvas.setPointerCapture(e.pointerId); pts.set(e.pointerId, e); cam.vx = cam.vz = 0;
   if (pts.size === 2) { drag = null; aim = null; ghost = null; pinch = gauge(); return; } if (pts.size > 2) return;
@@ -183,6 +192,7 @@ function focusFirst(q) { setTimeout(() => select($(q + ' button')), 0); }
 function gamepad(dt) {
   let g = null; try { g = [...(navigator.getGamepads?.() || [])].find(p => p && p.connected && p.buttons.length > 11); } catch {} if (!g) { if (pad) usePad(false); return; }
   const b = g.buttons.map(q => q.pressed || q.value > .4), hit = i => b[i] && !was[i], ax = i => { const v = g.axes[i] || 0; return Math.abs(v) < .16 ? 0 : (v - Math.sign(v) * .16) / .84; }, lx = ax(0), ly = ax(1), rx = ax(2), ry = ax(3);
+  if (b.some(Boolean) || lx || ly || rx || ry) cut();
   if (!pad && (b.some(Boolean) || lx || ly || rx || ry)) { usePad(true); Sound.start(); select($(!playing ? '#menu button' : !$('#lab').hidden ? '#ups button' : '#pRow button')); }
   const open = !$('#pause').hidden ? '#pRow' : !$('#lab').hidden ? '#lab' : !playing ? '#menu' : null;
   if (open) { $('#reticle').hidden = true; const list = $$(open + ' button'); let i = Math.max(0, list.indexOf(sel)); stickT -= dt; const st = stickT <= 0 && (Math.abs(lx) > .6 || Math.abs(ly) > .6), step = (hit(13) || (st && ly > .6)) ? (open === '#lab' ? 2 : 1) : (hit(12) || (st && ly < -.6)) ? (open === '#lab' ? -2 : -1) : (hit(15) || (st && lx > .6)) ? 1 : (hit(14) || (st && lx < -.6)) ? -1 : 0; if (st) stickT = .22; if (step || !list.includes(sel)) select(list[clamp(i + step, 0, list.length - 1)]); if (hit(0) && sel) sel.click(); else if (hit(1) || hit(9)) { if (open === '#pRow' && !playing) { $('#pause').hidden = true; focusFirst('#menu'); } else if (open === '#lab') lab(false); else if (open === '#pRow' && !ended) menu(); } $('#keys').textContent = '✕ choose   ○ back'; was = b; return; }
@@ -207,31 +217,45 @@ function events() {
     else if (t === 3) { if (!S[16]) toast(`${SIDES[v]} wall under attack`, true); }
     else if (t === 4) { if (v !== 8 && v !== 9) toast(`${NAMES[v]} destroyed`, true); } else if (t === 9) setTimeout(() => playing && !ended && finish(false), 2200);
     else if (t === 11) { if (v === 2) jet = { x, z, t: 0, dx: aimDir[0], dz: aimDir[1] }; }
-    else if (t === 15) toast(`Night ${v}. ${fmt(S[13])} coming.`, true, 4);
-    else if (t === 16) { Sound.hush(); toast(`Dawn. ${fmt(v)} supplies recovered.`, false, 4); S = [...pack(7)[1]]; keep(); } else if (t === 17) finish(true);
+    else if (t === 15) { toast(`Night ${v}. ${fmt(S[13])} coming.`, true, 4); glance(1); }
+    else if (t === 16) { Sound.hush(); glance(-1); toast(`Dawn. ${fmt(v)} supplies recovered.`, false, 4); S = [...pack(7)[1]]; keep(); } else if (t === 17) finish(true);
   }
 }
 let aimDir = [1, 0];
 
 // ── Frame ───────────────────────────────────────────────────────────────────
-let scale = Math.min(devicePixelRatio || 1, 2), slow = 0, lights = new Float32Array(1800 * 8), frames = 0, lastSplat = 0;
-function look(sx = 0, sz = 0) { R.camera(cam.x, cam.z, cam.d, cam.yaw, pitch(), vw / vh, sx, sz); }
+let scale = most(), slow = 0, lights = new Float32Array(1800 * 8), frames = 0, lastSplat = 0;
+function look(sx = 0, sz = 0) { const l = lift(); R.camera(cam.x, cam.z, cam.d * (1 + l * .16), cam.yaw + (cine ? cine.up * l * .10 : 0), pitch(), vw / vh, sx, sz); }
+let tracers = [0, null]; const trails = [];
 const TINT = [[1.95,.78,.20],[1.9,1.25,.62],[.55,1.15,2.5],[.14,.22,.05]], WARM = { 0:[13,.95], 1:[6,.5], 2:[8,.7], 3:[6,.4], 5:[7,.4], 7:[7,.55], 12:[5,.4] };
 // A flood tower's beam: a wide faint cone with a brighter middle, both dying away along their length.
 function shaft(x, z, a, k) { if (k < .03) return; const c = Math.cos(a), s = Math.sin(a), n = 6; for (const [w, g] of [[1, .075], [.45, .06]]) for (let i = 0; i < n; i++) { const p = u => [x + c * (.5 + u * 25), 7 - 6.6 * u, z + s * (.5 + u * 25)], v = u => { const q = g * k * (1 - u) * (1 - u) * (1.25 - .25 * u) / (.55 + u * 1.1); return [q, q * .93, q * .80, 0]; }, u0 = i / n, u1 = (i + 1) / n; R.ribbon(p(u0), p(u1), (.45 + 7.6 * u0) * w, (.45 + 7.6 * u1) * w, v(u0), v(u1), 1); } }
 function flameJet(x, z, a, len, k, id) { const c = Math.cos(a), s = Math.sin(a), n = 8, sd = id * .37 % 1, p = u => [x + c * (1.9 + (len - 1.9) * u), 2.6 + 2.5 * Math.sin(Math.min(u / .4, 1) * Math.PI / 2) - 1.6 * u * u, z + s * (1.9 + (len - 1.9) * u)], w = u => .16 + 2.7 * u ** .8; for (let i = 0; i < n; i++) R.ribbon(p(i / n), p((i + 1) / n), w(i / n), w((i + 1) / n), [sd, k, 0, i / n], [sd, k, 0, (i + 1) / n], 3, [p(0), p(1)]); }
 function gather(F) {
-  let n = 0; const add = (x, z, r, a, c, k) => { if (n >= 1800) return; lights.set([x, z, r, 0, c[0]*k, c[1]*k, c[2]*k, a], n * 8); n++; }, lampK = (S[5] > S[4] ? S[4] / S[5] * .7 : 1) * (1 - day * .85), [m, d] = bd;
-  for (let i = 0; i < m; i++) { const o = i * 8, k = d[o+2], w = WARM[k]; if (w) add(d[o], d[o+1], w[0] * 1.25, -10, [2.55,1.42,.62], w[1] * .8 * (1 - day * .85)); else if (k === 14) add(d[o], d[o+1], 9, -10, [.7,1.5,3], (.35 + d[o+5] * 3) * (1 - day * .7)); else if (k === 11 && lampK > .05) { add(d[o], d[o+1], 40, d[o+3], [1.62,1.50,1.28], lampK); shaft(d[o], d[o+1], d[o+3], lampK * (1 - day)); } if (k === 12 && d[o+5] > 0) flameJet(d[o], d[o+1], d[o+3], KIND[12].range * (1 + S[35] * .1), Math.min(1, d[o+5] * 9), d[o+7]); }
-  const [p, l] = pack(4); for (let i = 0; i < p; i++) { const o = i * 6; add(l[o], l[o+1], l[o+2], -10, TINT[l[o+5]], l[o+3] * clamp(l[o+4] * 5, 0, 1) ** 1.5); }
+  let n = 0; const add = (x, z, r, a, c, k, high = 0) => { if (n >= 1800) return; const o = n++ * 8; lights[o] = x; lights[o+1] = z; lights[o+2] = r; lights[o+3] = high; lights[o+4] = c[0]*k; lights[o+5] = c[1]*k; lights[o+6] = c[2]*k; lights[o+7] = a; }, power = S[5] > S[4] ? S[4] / S[5] * .7 : 1, [m, d] = bd, dark = 1 - day * day * (3 - 2 * day);
+  // Each lamp comes on at its own moment of dusk, with a stutter, and goes out again at dawn.
+  const lampAt = id => { const h = id * .6180339 % 1, q = (dark - .25 - h * .5) / .16; return q <= 0 ? .06 * dark : q >= 1 ? 1 : Math.sin(time * 38 + h * 90) > .2 - q ? .9 : .12; };
+  for (let i = 0; i < m; i++) { const o = i * 8, k = d[o+2], w = WARM[k]; if (w) add(d[o], d[o+1], w[0] * 1.25, -10, [2.55,1.42,.62], w[1] * .8 * lampAt(d[o+7]) * (.96 + .04 * Math.sin(time * 9 + d[o+7] * 5))); else if (k === 14) add(d[o], d[o+1], 9, -10, [.7,1.5,3], (.35 + d[o+5] * 3) * (1 - day * .7)); else if (k === 11) { const q = lampAt(d[o+7]) * power; if (q > .05) { add(d[o], d[o+1], 40, d[o+3], [1.62,1.50,1.28], q, 7.2); shaft(d[o], d[o+1], d[o+3], q * dark * (1 + .55 * (Weather.now.mist + Weather.now.rain * .6)) * clamp(cam.d / 45, .55, 1)); } } if (k === 12 && d[o+5] > 0) flameJet(d[o], d[o+1], d[o+3], KIND[12].range * (1 + S[35] * .1), Math.min(1, d[o+5] * 9), d[o+7]); }
+  const [p, l] = pack(4); for (let i = 0; i < p; i++) { const o = i * 6; add(l[o], l[o+1], l[o+2], -10, TINT[l[o+5]], l[o+3] * clamp(l[o+4] * 5, 0, 1) ** 1.5, l[o+2] > 17 && l[o+5] === 0 ? 3.4 : 0); }
+  // Guns light their own ground; arcs light the crowd they run through.
+  const [q, t] = tracers = pack(3); for (let i = 0; i < q; i++) { const o = i * 8, k = t[o+7], life = t[o+6]; if (k === 0 && life > .035) add(t[o], t[o+2], 9, -10, [1.9,1.2,.5], .8); else if (k === 1) add((t[o] + t[o+3]) / 2, (t[o+2] + t[o+5]) / 2, 24, -10, [.45,1.0,1.9], life * 5); else if (k === 2) add(t[o+3], t[o+5], 7.5, -10, [.5,1.15,2.6], life * 5.5 * (.7 + .3 * Math.sin(time * 90 + i))); }
+  // The alarm is a red lamp turning on the command post, not a red screen.
+  if (F.red > .02) { const a = time * 3.4; for (const s of [0, Math.PI]) add(128, 128, 46, Math.atan2(Math.sin(a + s), Math.cos(a + s)), [2.6,.22,.12], F.red * dark * .62); add(128, 128, 30, -10, [2.4,.20,.10], F.red * (.25 + .75 * dark) * .26); }
+  R.glow(add);
   F.lights = lights; F.nLights = n;
 }
 function ribbons(F) {
-  const [n, d] = pack(3), z = clamp(cam.d / 60, .6, 2.2);
-  for (let i = 0; i < n; i++) { const o = i * 8, a = [d[o], d[o+1], d[o+2]], b = [d[o+3], d[o+4], d[o+5]], t = d[o+6], k = d[o+7];
-    if (k === 0) { const f = clamp(t / .07, 0, 1), q = 1 - f; const m = j => a[j] + (b[j]-a[j]) * q * .6; R.ribbon([m(0), m(1), m(2)], b, .05 * z, .11 * z, [.5,.22,.05,0], [5.2,2.9,1.0,0], 0); }
-    else if (k === 1) { const f = t / .16; R.ribbon(a, b, .26 * f * z, .34 * f * z, [2.6*f,4*f,5.4*f,0], [.8*f,1.7*f,2.8*f,0], 0); }
-    else if (k === 2) { const f = clamp(t / .22, 0, 1), s = Math.max(2, Math.min(6, Math.hypot(b[0]-a[0], b[2]-a[2]) / 1.2 | 0)); let p = a; for (let j = 1; j <= s; j++) { const q = j / s, r = j < s ? .55 : 0, w = [a[0]+(b[0]-a[0])*q+(Math.random()-.5)*2*r, a[1]+(b[1]-a[1])*q+(Math.random()-.5)*2*r, a[2]+(b[2]-a[2])*q+(Math.random()-.5)*2*r]; R.ribbon(p, w, .2 * z, .2 * z, [1.5*f,3*f,5.6*f,0], [1.5*f,3*f,5.6*f,0], 0); p = w; } } }
+  const [n, d] = tracers, z = clamp(cam.d / 60, .6, 2.2);
+  for (let i = 0; i < n; i++) { const o = i * 8, a = [d[o], d[o+1], d[o+2]], b = [d[o+3], d[o+4], d[o+5]], t = d[o+6], k = d[o+7], len = Math.hypot(b[0]-a[0], b[2]-a[2]) || 1, ux = (b[0]-a[0]) / len, uz = (b[2]-a[2]) / len;
+    if (k === 0) { const f = clamp(t / .07, 0, 1), q = 1 - f; const m = j => a[j] + (b[j]-a[j]) * q * .6; R.ribbon([m(0), m(1), m(2)], b, .05 * z, .11 * z, [.5,.22,.05,0], [5.2,2.9,1.0,0], 0); R.ribbon(a, b, .16 * z, .10 * z, [.05,.05,.052,.05], [0,0,0,0], 1);
+      if (t > .03) { const s = (.9 + Math.random() * .9) * (.5 + .5 * z), p = l => [a[0] + ux * l, a[1] - .02 * l, a[2] + uz * l]; R.ribbon(p(-.2), p(s), .34 * z, .02, [5.5,3.3,1.2,0], [1.6,.5,.08,0], 0); for (const e of [-1, 1]) R.ribbon(p(.1), [a[0] + (ux * .5 - uz * e * .6) * s, a[1] + .25 * s, a[2] + (uz * .5 + ux * e * .6) * s], .15 * z, .01, [4,2,.6,0], [.5,.15,.02,0], 0); if (i % 4 === 0) R.ribbon(b, [b[0] + (Math.random() - .5) * 1.6, .5 + Math.random() * 1.8, b[2] + (Math.random() - .5) * 1.6], .05 * z, .01, [3.4,1.7,.5,0], [.8,.25,.03,0], 0); } }
+    else if (k === 1) { const f = t / .16; R.ribbon(a, b, .26 * f * z, .34 * f * z, [2.6*f,4*f,5.4*f,0], [.8*f,1.7*f,2.8*f,0], 0); if (t > .12 && !trails.some(q => q.t < .12 && q.a[0] === a[0] && q.a[2] === a[2])) { if (trails.length > 23) trails.shift(); trails.push({ a, b, t: 0, s: i }); } R.ribbon(a, [a[0] + ux * 3.4, a[1], a[2] + uz * 3.4], .9 * f * z, .05, [3,5,7,0], [.2,.6,1.2,0], 0); }
+    else if (k === 2) { const f = clamp(t / .22, 0, 1) * (.7 + .3 * Math.random()), s = Math.max(3, Math.min(7, len | 0)); let p = a; for (let j = 1; j <= s; j++) { const q = j / s, r = j < s ? .55 : 0, w = [a[0]+(b[0]-a[0])*q+(Math.random()-.5)*2*r, a[1]+(b[1]-a[1])*q+(Math.random()-.5)*2*r, a[2]+(b[2]-a[2])*q+(Math.random()-.5)*2*r]; R.ribbon(p, w, .2 * z, .2 * z, [1.5*f,3*f,5.6*f,0], [1.5*f,3*f,5.6*f,0], 0);
+        if (Math.random() < .5) { const v = [w[0]+(Math.random()-.5)*3.2, Math.max(.1, w[1]+(Math.random()-.7)*2.2), w[2]+(Math.random()-.5)*3.2]; R.ribbon(w, v, .11 * z, .06 * z, [.9*f,2*f,4*f,0], [.4*f,1*f,2.2*f,0], 0); R.ribbon(v, [v[0]+(Math.random()-.5)*2, .05, v[2]+(Math.random()-.5)*2], .06 * z, .01, [.4*f,1*f,2.2*f,0], [0,0,0,0], 0); } p = w; } } }
+  // A rail shot leaves a line of torn air that swells and fades.
+  for (let i = trails.length - 1; i >= 0; i--) { const q = trails[i], u = q.t / 1.3, f = (1 - u) ** 2; q.t += F.dt; if (u >= 1) { trails.splice(i, 1); continue; } R.ribbon(q.a, q.b, (.14 + u * .40) * z, (.16 + u * .55) * z, [.08*f,.22*f,.40*f,.04*f], [.03*f,.11*f,.24*f,.02*f], 1); const m = 14; let p = null; for (let j = 0; j <= m; j++) { const v = j / m, w = v * 34 + q.t * 5 + q.s, r = (.22 + u * .7) * (.6 + .4 * z), nx = -(q.b[2]-q.a[2]), nz = q.b[0]-q.a[0], l = Math.hypot(nx, nz) || 1, c = [q.a[0]+(q.b[0]-q.a[0])*v + nx/l*Math.cos(w)*r, q.a[1]+(q.b[1]-q.a[1])*v + Math.sin(w)*r, q.a[2]+(q.b[2]-q.a[2])*v + nz/l*Math.cos(w)*r]; if (p) R.ribbon(p, c, .05 * z, .05 * z, [.5*f,1.3*f,2.3*f,0], [.5*f,1.3*f,2.3*f,0], 0); p = c; } }
+  // Claws strike sparks from steel walls.
+  if (F.dt && cam.d < 120) { const [m, w] = bd; for (let i = 0; i < m; i++) { const o = i * 8; if (w[o+2] !== 9 || !(w[o+6] > 0) || Math.random() > .16) continue; const l = Math.hypot(w[o]-128, w[o+1]-128) || 1, ox = (w[o]-128) / l, oz = (w[o+1]-128) / l, e = Math.random() - .5, x = w[o] + ox * 1.15 - oz * e * 1.8, y = .7 + Math.random() * 1.8, y2 = w[o+1] + oz * 1.15 + ox * e * 1.8; for (let j = 0; j < 4; j++) R.ribbon([x, y, y2], [x + (ox + Math.random() - .5) * 1.2, y + Math.random() * 1.1 - .3, y2 + (oz + Math.random() - .5) * 1.2], .045 * z, .01, [4,2.4,.9,0], [1,.3,.05,0], 0); } }
   const [m, h] = pack(11); for (let i = 0; i < m; i++) { const o = i * 7, t = h[o+4], k = h[o+5]; if (k === 1 || k === 2 || t > .75) continue; const y = t * (k === 3 ? 120 : 75), big = k === 3 ? 3.4 : 1; R.ribbon([h[o] + t * 9, y + 5 * big, h[o+1] + t * 6], [h[o] + t * 7, y, h[o+1] + t * 5], .02, .22 * big * z, [0,0,0,0], [4,2.4,.9,0], 0); }
   const [bn, b] = bd; if (playing && cam.d < 115) for (let i = 0; i < bn; i++) { const o = i * 8, hp = b[o+4]; if (hp > .95 || (b[o+2] > 7 && b[o+2] < 10 && hp > .6)) continue; const k = KIND[b[o+2]], y = b[o+2] === 0 ? 8 : b[o+2] === 11 ? 8 : k.size > 1 ? 4.6 : 3.8, w = Math.min(1.3, k.size * .55), r = R.cam.R, c = hp > .5 ? [.26,.46,.20,.9] : hp > .25 ? [.75,.46,.10,.9] : [.85,.12,.06,.9], L = [b[o] - r[0]*w, y - r[1]*w, b[o+1] - r[2]*w], E = s => [L[0] + r[0]*w*2*s, L[1] + r[1]*w*2*s, L[2] + r[2]*w*2*s]; R.ribbon(L, E(1), .11, .11, [.008,.01,.009,.62], [.008,.01,.009,.62], 2); R.ribbon(L, E(Math.max(.03, hp)), .065, .065, c, c, 2); }
 }
@@ -249,19 +273,21 @@ function loop(now) {
     measure(); const w = Math.max(2, Math.round(vw * scale)), h = Math.max(2, Math.round(vh * scale)); R.size(w, h);
     gamepad(dt);
     if (playing && !paused) { const c = Math.cos(cam.yaw), s = Math.sin(cam.yaw), kx = (held.has('d') || held.has('arrowright')) - (held.has('a') || held.has('arrowleft')), kz = (held.has('s') || held.has('arrowdown')) - (held.has('w') || held.has('arrowup')); cam.x += (kx * c + kz * s) * cam.d * dt; cam.z += (-kx * s + kz * c) * cam.d * dt; cam.yaw += (held.has('q') - held.has('e')) * dt * 1.6; if (!drag) { cam.x += cam.vx * dt; cam.z += cam.vz * dt; const f = Math.exp(-dt * 6); cam.vx *= f; cam.vz *= f; } bound(); }
-    if (!playing) { cam.yaw += dt * .05; cam.d = vw < vh ? 92 : 80; cam.x = 128 + Math.sin(cam.yaw) * 30; cam.z = 128 + Math.cos(cam.yaw) * 30; }
+    if (cine) { cine.t += dt; if (cine.out) cine.k -= dt * 4; if (cine.t > 3.4 || cine.k <= 0) cine = null; }
+    // Title: along the inside of the wall at head height of the towers, looking out at what is coming.
+    if (!playing) { const a = 2.2 + time * .022, up = vw < vh; cam.d = (up ? 66 : 47) + Math.sin(time * .11) * 5; cam.yaw = Math.atan2(-Math.cos(a), -Math.sin(a)) + (up ? 0 : .42) + Math.sin(time * .07) * .12; const r = up ? 60 : 63, s = up ? 0 : -9; cam.x = 128 + Math.cos(a) * r + Math.cos(cam.yaw) * s; cam.z = 128 + Math.sin(a) * r - Math.sin(cam.yaw) * s; }
     if (!paused) { acc += dt * (playing ? speed : 1); let n = Math.min(speed > 1 ? 5 : 3, Math.floor(acc / DT)); acc = Math.min(acc - n * DT, DT); if (n) X.fl_step(H, n); }
     S = [...pack(7)[1].subarray(0, 67)]; events(); shake *= Math.exp(-dt * 5); const q = cam.d * .011 * shake; look(q * .5 * (Math.sin(time * 47) + Math.sin(time * 71 + 1)) * .5, q * .5 * (Math.sin(time * 53 + 2) + Math.sin(time * 83)) * .5);
     const v = mem(view, 17); v.set(R.cam.pl); v[16] = paused ? 0 : clamp(acc / DT, 0, 1);
     bd = pack(5); bd[1] = bd[1].slice(0, bd[0] * 8); R.buildings(bd[1], bd[0]); let sh = S[18] !== bver; if (S[19] !== pver) { const [n, d] = pack(6); R.props(d, n); pver = S[19]; sh = true; } if (sh) { R.shadows(); bver = S[18]; }
     const [ns, sp] = pack(9); if (ns || time - lastSplat > 9) { const f = time - lastSplat > 9; if (f) lastSplat = time; R.splats(sp, ns, f ? 1 : 0); }
-    day += ((S[9] ? 0 : 1) - day) * Math.min(1, dt * .7); let hot = 0; for (let i = 0; i < 8; i++) hot = Math.max(hot, S[59+i]); red += ((playing && !ended ? hot && S[20] < .6 ? .35 + clamp((.6 - S[20]) / .45, 0, 1) * .65 : 0 : 0) - red) * Math.min(1, dt * 2);
+    if (!paused) day = clamp(day + (S[9] ? -dt : dt) / 6.5 * (playing ? Math.min(speed, 2) : 1), 0, 1); let hot = 0; for (let i = 0; i < 8; i++) hot = Math.max(hot, S[59+i]); red += ((playing && !ended ? hot && S[20] < .6 ? .35 + clamp((.6 - S[20]) / .45, 0, 1) * .65 : 0 : 0) - red) * Math.min(1, dt * 2);
     const F = { time, day: day * day * (3 - 2 * day), red: red * (.72 + .28 * Math.sin(time * 4)), at: [cam.x, cam.z], S, dt: paused ? 0 : dt * (playing ? speed : 1), playing }; gather(F); ribbons(F); overlays(F);
     if (jet) { jet.t += dt; const u = (jet.t - 1.9) * 95; F.jet = [jet.x + jet.dx * u, 26, jet.z + jet.dz * u, Math.atan2(jet.dz, jet.dx)]; if (jet.t > 4.4) jet = null; }
     [F.nZ, F.horde] = pack(0); [F.nC, F.corpses] = pack(1); [F.nQ, F.puffs] = pack(2); R.frame(F);
     if (playing) { if (frames % 6 === 0) hud(); if (time - mapT > .2) { drawMap(); mapT = time; } drawMarks(); if (frames % 10 === 0 && !paused) { let hits = 0, steel = 0; for (let i = 0; i < bd[0]; i++) { const o = i * 8; if (bd[1][o+6] > 0 && Math.hypot(bd[1][o] - cam.x, bd[1][o+1] - cam.z) < cam.d * .7) { hits++; if (bd[1][o+2] === 9) steel++; } } if (!ended) Sound.mood({ steel: hits ? steel / hits : 0, wall: clamp(hits / 9, 0, 1) * clamp(75 / cam.d, .35, 1), crowd: clamp(Math.sqrt(F.nZ / 2600), 0, 1) * clamp(80 / cam.d, .4, 1), near: F.nZ, brutes: S[8] > 3, night: !!S[9], zoom: cam.d, S }); } }
     // Trade resolution for frame rate when the phone cannot keep up.
-    frames++; if (raw < .2) { slow += (raw - slow) * .04; if (frames % 90 === 0) { if (slow > 1 / 42 && scale > .7) scale *= .86; else if (slow < 1 / 57 && scale < Math.min(devicePixelRatio || 1, 2) && !document.hidden) scale = Math.min(scale * 1.06, Math.min(devicePixelRatio || 1, 2)); } }
+    frames++; if (raw < .2) { slow += (raw - slow) * .04; if (frames % 90 === 0) { if (slow > 1 / 42 && scale > least()) scale *= .86; else if (slow < 1 / 57 && scale < most() && !document.hidden) scale = Math.min(scale * 1.06, most()); } }
   } catch (e) { crash(e); }
 }
 let lock = null; const awake = async () => { try { if (playing && !document.hidden && !lock) { lock = await navigator.wakeLock?.request('screen') || null; lock?.addEventListener('release', () => { lock = null; }); } else if (!playing && lock) { await lock.release(); lock = null; } } catch {} }; setInterval(awake, 5000);
@@ -269,5 +295,5 @@ addEventListener('visibilitychange', () => { if (document.hidden && playing && !
 for (const e of ['pointerdown', 'pointerup', 'keydown']) document.addEventListener(e, () => Sound.start(), { capture: true });
 drawItems(); title(); requestAnimationFrame(loop);
 setTimeout(() => { try { gone || sessionStorage.removeItem('fl-gl'); } catch {} }, 15000);
-window.__game = { get playing() { return playing; }, toast, sheet, closeSheet() { $('#pause').hidden = true; focusFirst('#menu'); }, cam, step: n => X.fl_step(H, n), get S() { return S; }, get things() { return bd; }, play, cmd, title, choose, aimAt, get scale() { return scale; }, set scale(v) { scale = v; }, put };
+window.__game = { weather: v => Weather.force(v), get lite() { return R.lite; }, get gfx() { return gfx; }, graphics, set day(v) { day = v; },  get playing() { return playing; }, toast, sheet, closeSheet() { $('#pause').hidden = true; focusFirst('#menu'); }, cam, step: n => X.fl_step(H, n), get S() { return S; }, get things() { return bd; }, play, cmd, title, choose, aimAt, get scale() { return scale; }, set scale(v) { scale = v; }, put };
 }
