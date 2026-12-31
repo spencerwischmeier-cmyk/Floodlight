@@ -150,11 +150,13 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
       else { put(L, 'rubble', w.x, w.z, a, (k === 11 ? .5 : k > 9 ? .8 : 1) * s, r * (k > 9 ? .7 : 1) * s * .95, w.h, y, .22); if (k > 9) put(L, 'torn', w.x + .3, w.z, a + 2, .8, r * .8, w.h, y, .4); } } return pack(L); }
   let ruin = {}, still = 0;
   // ---- Drawing ----
+  // Small things are left out once a metre covers fewer pixels than this.
+  const FINE = { grass: 7, bits: 10, nest: 9, wood: 9, crates: 9, drums: 8, line: 8, tarp: 8, boards: 10, ladder: 8, reed: 6, branch: 7, bush: 5 };
   const vis = new Float32Array(9000 * 8); let list = [];
   function sift(set, o) {
     const { pl, vp, e } = view.cam, ppm = gl.drawingBufferHeight * .5 * Math.hypot(vp[1], vp[5], vp[9]) / 15, q2 = ppm * ppm;
-    for (const k in set) { const src = set[k], fk = FAR[k], m = M[k]; for (let pass = 0; pass < (fk ? 2 : 1); pass++) { const start = o; for (let a = 0; a < src.length; a += 8) { const x = src[a], z = src[a+2], s = src[a+4], r = m.r * s, y = src[a+1] + Math.min(r * .5, 5);
-        let ok = true; for (let c = 0; c < 16 && ok; c += 4) ok = pl[c]*x + pl[c+1]*y + pl[c+2]*z + pl[c+3] > -r; if (!ok || o >= 8999) continue; if (fk && ((x-e[0])**2 + (y-e[1])**2 + (z-e[2])**2 > q2) !== (pass > 0)) continue; for (let c = 0; c < 8; c++) vis[o*8+c] = src[a+c]; o++; } if (o > start) list.push([M[pass ? fk : k], start, o - start]); } }
+    for (const k in set) { const src = set[k], fk = M[FAR[k]] ? FAR[k] : 0, m = M[k], lim = FINE[k] ? (ppm * 15 / FINE[k] / (lite ? 1.6 : 1)) ** 2 : 1e9; if (!m) continue; for (let pass = 0; pass < (fk ? 2 : 1); pass++) { const start = o; for (let a = 0; a < src.length; a += 8) { const x = src[a], z = src[a+2], s = src[a+4], r = m.r * s, y = src[a+1] + Math.min(r * .5, 5);
+        let ok = true; for (let c = 0; c < 16 && ok; c += 4) ok = pl[c]*x + pl[c+1]*y + pl[c+2]*z + pl[c+3] > -r; if (!ok || o >= 8999 || lim < 1e9 && (x-e[0])**2 + (y-e[1])**2 + (z-e[2])**2 > lim) continue; if (fk && ((x-e[0])**2 + (y-e[1])**2 + (z-e[2])**2 > q2) !== (pass > 0)) continue; for (let c = 0; c < 8; c++) vis[o*8+c] = src[a+c]; o++; } if (o > start) list.push([M[pass ? fk : k], start, o - start]); } }
     return o;
   }
   const bindAtlas = u => { gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, atlas); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(u.uAtlas, 8); };
@@ -162,14 +164,14 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
   function draw(F) {
     if (wreck.some(w => w.age < 1 || w.life >= 0) || still !== wreck.length) { ruin = wreckage(F.dt); still = wreck.length; } list = []; let o = sift(land, 0); o = sift(base, o); o = sift(ruin, o);
     const pl = view.cam.pl; for (const s of slabs) { let ok = o < 8900; for (let c = 0; c < 16 && ok; c += 4) ok = pl[c] * (s.x + (pl[c] > 0 ? 56 : -56)) + pl[c+1] * (pl[c+1] > 0 ? 20 : 0) + pl[c+2] * (s.z + (pl[c+2] > 0 ? 56 : -56)) + pl[c+3] > 0; if (!ok) continue; vis.set([s.x, 0, s.z, 0, 2, 2, 0, 0], o * 8); list.push([s, o, 1]); o++; }
-    if (F.jet) { vis.set([F.jet[0], F.jet[1], F.jet[2], F.jet[3], 1, 1, .4, 0], o * 8); list.push([M.jet, o, 1]); o++; }
+    if (F.jet && M.jet) { vis.set([F.jet[0], F.jet[1], F.jet[2], F.jet[3], 1, 1, .4, 0], o * 8); list.push([M.jet, o, 1]); o++; }
     if (!o) return; up(I.v, vis, o * 8); let u = common(P.scen, F); bindAtlas(u); for (const [m, f, n] of list) if (!m.leaf) run(u, m, I.v, f, n);
     u = common(P.leaf, F); bindAtlas(u); gl.disable(gl.CULL_FACE); gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); for (const [m, f, n] of list) if (m.leaf) run(u, m, I.v, f, n); gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.enable(gl.CULL_FACE);
   }
   const markBuf = new Float32Array(1400 * 8), SKIP = { bulb: 1, bits: 1, grass: 1, reed: 1, stones: 1, branch: 1, firs: 1, pineF: 1 };
   function shadows() {
     gl.bindFramebuffer(gl.FRAMEBUFFER, shF); gl.viewport(0, 0, 2048, 2048); const u = P.scenSh.u; gl.useProgram(P.scenSh.p); gl.uniformMatrix4fv(u.uSh, false, uSh); gl.uniform1i(u.uKind, 0); bindAtlas(u); gl.disable(gl.CULL_FACE);
-    for (const set of [land, base, wreckage(0)]) for (const k in set) if (!SKIP[k]) { const m = M[FAR[k] || k]; up(I.s, set[k], set[k].length); gl.bindVertexArray(m.vao); attach(I.s, [4, 4]); gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, m.i, set[k].length / 8); }
+    for (const set of [land, base, wreckage(0)]) for (const k in set) if (!SKIP[k]) { const m = M[FAR[k]] || M[k]; if (!m) continue; up(I.s, set[k], set[k].length); gl.bindVertexArray(m.vao); attach(I.s, [4, 4]); gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, m.i, set[k].length / 8); }
     for (const s of slabs) { up(I.s, new Float32Array([s.x, 0, s.z, 0, 2, 2, 0, 0]), 8); gl.bindVertexArray(s.vao); attach(I.s, [4, 4]); gl.drawElementsInstanced(gl.TRIANGLES, s.n, gl.UNSIGNED_SHORT, 0, 1); }
   }
   function over(F) {
