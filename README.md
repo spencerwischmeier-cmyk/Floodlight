@@ -18,13 +18,22 @@ It opens full screen and plays without a connection. Updates load the next time 
 | | Touch | PS5 controller | Keyboard and mouse |
 |---|---|---|---|
 | Move, zoom, turn | Drag, pinch, twist | Left stick, right stick | WASD, wheel, Q E |
-| Pick a building | Tabs and cards | L1 R1, D-pad left and right | 1–5, then Z X C V B |
+| Pick a building | Tabs and cards | L1 R1, D-pad left and right | 1–5, then Z X C V B G H |
 | Place, or lay a wall | Tap, or drag | Cross, hold to lay | Click, or drag |
-| Strikes | Buttons, then tap the target | L2 R2, then Cross | J K L ; |
+| Strikes | Buttons, then tap the target | L2 R2, then Cross | J K L ; I O |
+| Upgrade a gun | Tap it, then Upgrade (hold for all of that kind in view) | Cross on it, then Cross (hold for all) | R, Shift R |
 | Sell | Tap a building | Square | Click a building |
 | Start night, or go to an attack | Buttons and markers | Triangle | N, Y |
-| Upgrades | Arrow button | Touchpad or Create | U |
+| Pick an upgrade | Arrow button | Touchpad or Create | U |
 | Pause | Top right | Options | Space |
+
+## What to expect
+
+- **Ten nights**, then as many more as you can hold, on four difficulty levels. Or a siege that never stops.
+- **Zombies that break a plan:** spitters hit guns from behind the horde, climbers go over walls, screamers drive the crowd mad, armoured dead shrug off bullets.
+- **Bosses** on night 5, night 10 and every fifth night after.
+- **One upgrade of three** at each dawn, most with a catch. Guns also go up two levels, and mines and razor wire lie outside the wall.
+- **Every run earns points**, lost or won, toward new guns, strikes, upgrades and starting posts.
 
 ## How it works
 
@@ -35,7 +44,9 @@ The whole simulation is written in [Blood](https://github.com/anomalyco/blood) a
 | `state.blood` | World data and what every building costs |
 | `field.blood` | Map, build grid and the horde's flow field |
 | `horde.blood` | Crowd movement, chewing on walls, dying |
-| `guns.blood` | Turrets and call-in strikes |
+| `kinds.blood`, `boss.blood` | What each kind of zombie does; the bosses |
+| `guns.blood`, `traps.blood` | Turrets and strikes; gun levels, mines, wire, burning and frozen ground |
+| `perks.blood`, `nights.blood`, `arsenal.blood` | Upgrades to choose from; difficulty and nights; unlocks and starting posts |
 | `econ.blood` | Supplies, crew, power, research, waves |
 | `fx.blood` | Corpses, particles, blasts |
 | `main.blood` | What the page can call |
@@ -43,6 +54,7 @@ The whole simulation is written in [Blood](https://github.com/anomalyco/blood) a
 | `web/world.js`, `web/scenery.js` | Buildings, walls and damage; ruins, trees, camp clutter and wreckage |
 | `web/horde.js`, `web/crew.js` | The animated dead; the survivors at their posts |
 | `web/hud.js`, `web/menus.js`, `web/css/` | The panels in the fight; title, settings, upgrades, debriefs and help |
+| `web/perks.js`, `web/unlocks.js`, `web/arms.js`, `web/boss.js`, `web/foes.js` | The page side of upgrades, unlocks, gun levels and traps, bosses and new zombies |
 | `web/fx.js`, `web/weather.js` | Ground, fire, light and the final grade; the weather and light of each day and night |
 | `web/art/`, `web/art-*.js` | Baked models and textures. Made with Higgsfield, packed by `tools/bake_*.py` (the second set of ruins and wrecks by `bake_more.py`, the lighter horde models by `bake_mid.mjs`, which runs after `bake_horde.py`) |
 | `web/sound.js`, `web/sfx.js`, `web/music.js`, `web/radio.js` | Sound engine; battle and ambience; the score that follows the fight; the radio cast |
