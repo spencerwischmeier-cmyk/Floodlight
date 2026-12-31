@@ -9,7 +9,7 @@ k=torch.fft.fftfreq(N,device=D)*2*math.pi;kz,ky,kx=torch.meshgrid(k,k,torch.fft.
 def noise(seed,octs=((8,1.),(16,.5),(32,.25),(64,.13)),c=1):
     g=torch.Generator(D).manual_seed(seed);v=0
     for f,a in octs: v=v+a*Fn.interpolate(torch.randn(1,c,f,f,f,device=D,generator=g),size=(N,N,N),mode='trilinear',align_corners=False)[0]
-    return v
+    return v[0] if c==1 else v
 def samp(f,p): return Fn.grid_sample(f[None],(p.permute(1,2,3,0)/(N-1)*2-1)[None],mode='bilinear',padding_mode='border',align_corners=True)[0]
 def adv(f,u,dt):
     a=samp(f,G-u*dt);b=samp(a,G+u*dt);r=a+.5*(f-b);lo=-Fn.max_pool3d(-f[None],3,1,1)[0];hi=Fn.max_pool3d(f[None],3,1,1)[0];return torch.maximum(torch.minimum(r,samp(hi,G-u*dt)),samp(lo,G-u*dt))
@@ -44,7 +44,7 @@ for f in range(74):
         dt=.6;s=noise(100+(f*3+q)//4,((8,1.),(16,.8)));b=(base*(1+.9*s)).clamp(0,1);T=torch.maximum(T,b);d=torch.maximum(d,b*.6)
         u=u+swirl(u,.4)*dt*.5+torch.stack([X*0,T*.30,X*0])*dt;u[0]+=(s*.10*T+(-(X-N/2)/N*.22*T))*dt;u[2]+=-(Z-N/2)/N*.22*T*dt;u=proj(u)*.985;u=adv(u,u,dt);d=adv(d[None],u,dt)[0]*.975;T=(adv(T[None],u,dt)[0]-dt*(.012+.014*Y/N)).clamp(0,1)
     if f>=50: seq.append(shot(d*rim,T*rim,.05,.12))
-for i in range(16): w=max(0,(i-8)/8.);frames.append(seq[i]*(1-w)+w*seq[max(0,i-16+0)] if i<8 else seq[i]*(1-w)+w*(seq[i-8]*0+seq[0]*w+seq[i]*(1-w)))
+for i in range(16): w=max(0,(i-7)/8.);frames.append(seq[i+8]*(1-w)+w*seq[i-8] if i>7 else seq[i+8])
 # Smoke
 n=noise(21);u=noise(33,((5,1.),(10,.8),(20,.5)),3)*.9;d=torch.sigmoid((N*.20+n*N*.075-R)*.35)*(.8+.4*noise(5));d=d.clamp(0,2);u=proj(u)
 for f in range(16):
