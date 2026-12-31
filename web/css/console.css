@@ -270,3 +270,9 @@ body.dark #mapBox::after{box-shadow:inset 0 0 0 1.500px #000,inset 0 3px 8px #00
  html.big #raise:not([hidden])~#face:not([hidden])~p .hp{display:flex;margin-left:auto}
  html.big #raise:not([hidden])~#face:not([hidden])~p .hp u{display:none}
 }
+/* The boss and the command post side by side are two gauges on one line. */
+#notes #boss.rim,#notes:has(#boss:not([hidden])) #hq{height:34px;min-height:34px}
+#raise.full~#face:not([hidden])~p em.gain i{min-height:32px}
+#raise:not([hidden])~#face:not([hidden])~p{gap:0 4px;padding-right:3px}
+#raise:not([hidden])~#face:not([hidden])~p .lv{margin-left:3px}
+@media(max-width:560px) and (orientation:portrait){#notes{justify-self:stretch}}

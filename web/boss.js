@@ -39,7 +39,7 @@ MORE.hud.push(() => {
     if (bossOpen && (time > bossTill || build >= 0)) bossInfo(false); }
 });
 // Warning rings, the wreck in its hands and in the air, and the pointer to where it is.
-const bossRing = [2.4,.20,.05,.95], bossCore = [2.0,.42,.08,.8];
+let bossOut = null; const bossRing = [2.4,.20,.05,.95], bossCore = [2.0,.42,.08,.8];
 MORE.over.push(F => {
   if (!S[79] && !bossHand) { if (!bossTell.hidden) bossTell.hidden = true; if (!S[9]) return; }
   const [m, h] = pack(11), beat = still ? 1 : .72 + .28 * Math.sin(time * 16);
@@ -54,6 +54,8 @@ MORE.over.push(F => {
   if (bossTell.hidden !== busy) bossTell.hidden = busy; if (busy) return; hCls(bossTell, 'out', out); hTxt(bossTell.lastChild, out ? `${Math.round(Math.hypot(S[81] - cam.x, S[82] - cam.z))} m` : '');
   let sx = (px * .5 + .5) * vw, sy = (.5 - py * .5) * vh - 12, r = Math.PI;
   if (out) { const [gx, gy, gw] = R.project(S[81], 1, S[82]); let dx = gx, dy = -gy; if (gw < 0) { dx = -gx; dy = 1; } dx *= vw; dy *= vh; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l; r = Math.atan2(dx, -dy);
-    let q = Math.min((vw / 2 - 34) / Math.max(.001, Math.abs(dx)), (vh / 2 - 34) / Math.max(.001, Math.abs(dy))); for (; q > 60; q -= 8) { sx = vw / 2 + dx * q; sy = vh / 2 + dy * q; if (!hudBox.some(e => sx + 32 > e.left && sx - 32 < e.right && sy + 46 > e.top && sy - 30 < e.bottom) && !Object.values(marks).some(e => Math.abs(e.__x - sx) < 92 && Math.abs(e.__y + 10 - sy) < 54)) break; } }
+    let q = Math.min((vw / 2 - 34) / Math.max(.001, Math.abs(dx)), (vh / 2 - 34) / Math.max(.001, Math.abs(dy))); for (; q > 60; q -= 8) { sx = vw / 2 + dx * q; sy = vh / 2 + dy * q; if (!hudBox.some(e => sx + 32 > e.left && sx - 32 < e.right && sy + 46 > e.top && sy - 30 < e.bottom) && !Object.values(marks).some(e => Math.abs(e.__x - sx) < 92 && Math.abs(e.__y + 10 - sy) < 64)) break; } }
+  // On the rim it glides round the wall markers instead of jumping.
+  if (out && bossOut) { sx = bossOut[0] + (sx - bossOut[0]) * .3; sy = bossOut[1] + (sy - bossOut[1]) * .3; } bossOut = out ? [sx, sy] : null;
   bossTell.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px)`; hVar(bossTell, '--r', `${r.toFixed(2)}rad`);
 });
