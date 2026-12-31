@@ -42,7 +42,8 @@
 #st s{text-decoration:none}
 #st p>b,#sTime{flex:none}
 @container(max-width:270px){#sSky span,#st .t{display:none}#st p{gap:7px}}
-@container(max-width:215px){#st s{display:none}}
+#st .n{display:none}
+@container(max-width:215px){#st .w{display:none}#st .n{display:inline}}
 #bar{position:relative;height:5px;background:#000a}
 #bar i{position:absolute;inset:0;transform-origin:left;transform:scaleX(var(--f,0));background:var(--alarm);transition:transform .3s linear}
 #bar u{display:none}
