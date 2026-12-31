@@ -30,8 +30,8 @@ def ball(R,seed,t,roll,fray,octs=5,bump=.62,freq=2.3):
     return e,b
 edge=sm(1.,.88,(X*X+Y*Y).sqrt())
 for f in range(32):
-    t=f/31;R=.25+.67*(1-math.exp(-t*6.5));e,b=ball(R,5,t,.10+.5*t,max(0,t-.42)*.95);d=sm(0,.10,e)*edge;k=(b/.62).clamp(0,1.4)
-    T=(1.35-1.0*t-(.15+min(t*4.2,1.9))*k**1.25).clamp(0,1)*(1-sm(.50,.86,torch.tensor(t)).item());frames.append(shot(d*(1-.45*t),T,30-12*t))
+    t=f/31;R=.25+.67*(1-math.exp(-t*6.5));e,b=ball(R,5,t,.10+.5*t,max(.10,(t-.34)*.95));d=sm(0,.10+.25*t,e)*edge;k=(b/.62).clamp(0,1.4)
+    T=(1.35-1.0*t-(.15+min(t*3.8,1.75))*k**1.1).clamp(0,1)*(1-sm(.50,.86,torch.tensor(t)).item());frames.append(shot(d*(1-.45*t),T,30-12*t))
 # Fire: three tongues, torn by noise that climbs through them. The climb repeats after 16 frames.
 yu=(Y+1)/2
 for f in range(16):
@@ -42,7 +42,7 @@ for f in range(16):
     F=F.clamp(0,1.2);d=sm(0,.35,F);h=1-torch.exp(-(F*d).sum(0)*4./N*(8.5-2.5*yu[0]));h=h*(1.04-.40*yu[0]);cov=1-torch.exp(-d.sum(0)*4./N*4);frames.append(Fn.interpolate(torch.flip(torch.stack([h,cov,cov*0+.5]),[1])[None],size=(FS,FS),mode='area')[0].clamp(0,1))
 # Smoke
 for f in range(16):
-    t=f/15;R=.78+.26*(1-math.exp(-t*2.6));e,b=ball(R,21,t*.8,.25*t,.10+.62*t,5,.55,2.0);d=sm(0,.34+.2*t,e)*edge;frames.append(shot(d,d*0,11-5.5*t))
+    t=f/15;R=.78+.26*(1-math.exp(-t*2.6));e,b=ball(R,21,t*.8,.25*t,.34+.55*t,5,.62,2.3);d=sm(-.04,.62,e)*sm(1.,.55,(X*X+Y*Y).sqrt());frames.append(shot(d,d*0,7.5-4*t))
 A=torch.cat([torch.cat(frames[r*8:r*8+8],2) for r in range(8)],1)
 im=Image.fromarray((A.permute(1,2,0).cpu().numpy()*255+.5).astype('uint8'));im.save(out,quality=86,method=6);im.save(out+'.png')
 # Preview in colour on grey

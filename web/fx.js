@@ -59,7 +59,7 @@ void main(){ float k = iB.z, t = iB.y, s = iB.x, h = fract(s * 91.7), h2 = fract
   else if (k > 5.5 && k < 6.5) { fr = 1.0 + t * 23.0; s *= 0.35 + t * 1.35; a = h * 6.28 + t; }
   else a = h * 6.28 + t * 9.0;
   vec2 r = vec2(q.x * cos(a) - q.y * sin(a), q.x * sin(a) + q.y * cos(a)); vec3 w = iA + (uR * r.x + uU * r.y) * s; w.y += s * lift; vQ = vec2(h2 > 0.5 && m != 8.0 ? -aP.x : aP.x, aP.y); vF = vec3(fr, w.y / (s * 0.45 + 0.05), t); vK = vec3(m, h, h2);
-  vec3 lp = lamp(mix(iA, w, 0.7)); vL = vec4(lp + mix(uTop + uSun * 0.22, uTop + uSun * 0.22, uDay), clamp(2.6 / iB.x, 0.22, 1.0)); if (k > 5.5 && k < 6.5) w.y += 2.6 * sin(min(t * 1.4, 1.0) * 3.14); gl_Position = uVP * vec4(w, 1.0); }`,
+  vec3 lp = lamp(mix(iA, w, 0.7)); lp /= 1.0 + max(lp.r, lp.g) * 0.45; vL = vec4(lp + mix(uTop + uSun * 0.22, uTop + uSun * 0.22, uDay), clamp(2.6 / iB.x, 0.22, 1.0)); if (k > 5.5 && k < 6.5) w.y += 2.6 * sin(min(t * 1.4, 1.0) * 3.14); gl_Position = uVP * vec4(w, 1.0); }`,
 `in vec2 vQ; in vec3 vF; flat in vec3 vK; in vec4 vL; out vec4 o; uniform sampler2D uFx;
 vec2 vq; vec3 cell(float f){ vec2 c = vec2(mod(f, 8.0), floor(f / 8.0)); return texture(uFx, (c + clamp(vq * vec2(0.5, -0.5) + 0.5, 0.012, 0.988)) / 8.0).rgb; }
 vec3 burnc(float h){ return vec3(1.0,0.20,0.028) * h * h * 2.0 + vec3(1.0,0.43,0.085) * smoothstep(0.30, 0.85, h) * 1.25 + vec3(0.70,0.72,0.50) * smoothstep(0.74, 1.0, h) * 1.15; }
@@ -72,9 +72,9 @@ void main(){ float k = vK.x, t = vF.z, f = 1.0 - t, soft = smoothstep(0.0, 1.0, 
     float b = k > 7.5 ? 32.0 : k < 0.5 || k > 5.5 ? 0.0 : 48.0, n = b > 0.0 ? 16.0 : 32.0, g = vF.x - b, i = floor(g), j = k > 7.5 ? mod(i + 1.0, n) : min(i + 1.0, n - 1.0); vec3 x = mix(cell(b + i), cell(b + j), g - i);
     if (b != 48.0) { float rough = texture(uNoise, vQ * 0.16 + vK.yz + t * 0.10).r, heat = min(x.r * (k > 7.5 ? 1.0 : 0.85 + 0.45 * rough), 1.0), cov = clamp(x.g * 1.15, 0.0, 1.0) * mix(1.0, vL.w, smoothstep(0.35, 0.7, t)), end = smoothstep(0.0, k > 7.5 ? 0.15 : 0.4, f) * (k > 7.5 ? smoothstep(1.0, 0.85, abs(vQ.x)) * smoothstep(1.0, 0.9, abs(vQ.y)) : soft * smoothstep(1.0, 0.72, length(vQ))); float hot = smoothstep(0.05, 0.4, heat); if (k > 7.5) { cov = hot * 0.6; } else if (k > 5.5) { cov *= 0.40; end *= smoothstep(0.15, 0.50, t) * 0.8; }
       o = vec4((vec3(0.045,0.040,0.038) * (vL.rgb + vec3(1.6,0.5,0.1) * f * f * (1.2 - x.b)) * x.b * 1.6 * cov * (1.0 - hot) + vec3(1.6,1.5,1.2) * smoothstep(0.16, 0.0, t) * heat * float(k < 0.5) + burnc(heat) * (k > 5.5 && k < 6.5 ? 0.62 : 1.0) * 1.25 * (0.35 + 0.65 * max(cov, hot))) * end, cov * end); return; }
-    float cov = smoothstep(0.02, 0.9, x.g) * soft * smoothstep(1.05, 0.8, length(vQ)) * (k < 1.5 ? smoothstep(0.04, 0.34, t) : smoothstep(0.0, 0.1, t)) * smoothstep(0.0, 0.7, f), lum = 0.35 + x.b * 1.0;
+    float cov = smoothstep(0.02, 1.0, x.g) * soft * smoothstep(1.0, 0.5, length(vQ)) * (k < 1.5 ? smoothstep(0.04, 0.34, t) : smoothstep(0.0, 0.1, t)) * smoothstep(0.0, 0.7, f), lum = 0.35 + x.b * 1.0;
     if (k < 1.5) { if (k > 1.1) cov = min(cov * 1.6, 1.0) * smoothstep(0.10, 0.75, x.g + 0.22 * texture(uNoise, vQ * 0.23 + vK.yz + t * 0.2).r); cov *= k > 1.1 ? 0.66 : 0.46 * vL.w; vec3 li = mix(vL.rgb, vec3(dot(vL.rgb, vec3(0.333))), 0.45); if (k > 1.1) li += vec3(2.6,0.95,0.22) * max(0.42 - t, 0.0) * (1.4 - x.b) + 0.10; o = vec4(mix(vec3(0.045,0.042,0.041), vec3(0.090,0.090,0.095), t) * (k > 1.1 ? 0.75 : 1.0) * lum * li * 1.4 * cov, cov); }
-    else if (k < 4.5) { bool dirt = k > 4.1; cov *= dirt ? 0.95 : 0.5; o = vec4((dirt ? vec3(0.070,0.052,0.036) : vec3(0.165,0.135,0.10)) * lum * vL.rgb * cov, cov); }
+    else if (k < 4.5) { bool dirt = k > 4.1; cov *= dirt ? 0.95 : 0.42; o = vec4((dirt ? vec3(0.070,0.052,0.036) : vec3(0.120,0.104,0.084)) * lum * vL.rgb * cov, cov); }
     else { cov *= 0.36; o = vec4(vec3(0.050,0.058,0.022) * lum * (vL.rgb * 0.7 + 0.20) * cov, cov * 0.85); } return; }
   float r = length(vQ);
   if (k < 2.5) { float e = max(1.0 - r, 0.0); o = vec4((vec3(2.6,0.75,0.12) * e + vec3(2.4,1.7,0.8) * e * e * e) * f * f * 1.6, 0.0); }
@@ -280,8 +280,8 @@ void main(){ vec2 at = vU; ${lite ? '' : 'for (int i = 0; i < 4; i++) if (uWave[
   const BMAX = lite ? 44 : 120, ablaze = new Float32Array(BMAX * 2); let nb = 0;
   function blaze(x, z, k, h, zoom) {
     if (nb >= BMAX || !seen(x, z, 3)) return; const e = view.cam.e, dx = e[0] - x, dz = e[2] - z, l = .45 / (Math.hypot(dx, dz) || 1), b = k === 1 || k === 4 ? 1.25 : 1, sd = hash(h * 71.3 + (k + 1) * 3.1); ablaze[nb*2] = x; ablaze[nb*2+1] = z; const n = nb++; x += dx * l; z += dz * l;
-    put(x, .55, z, (.78 + .25 * sd) * b, sd * .3 + .25, 8); put(x + dz * l * .5, .25, z - dx * l * .5, (.52 + .2 * sd) * b, sd * .3 + .31, 8); if (!lite || n % 2) put(x - dz * l * .45, .9, z + dx * l * .45, .46 * b, sd * .3 + .22, 8);
-    if (n % (lite ? 3 : 2) === 0) for (let j = 0; j < 2; j++) { const q = (T * .55 + sd + j * .5) % 1; put(x + q * 1.1, 2.1 + q * 3.4, z + q * .4, .55 + q * .75, .12 + q * .86, 1.2); } if (n % 4 === 0) embers(x, 1.4, z, .4, sd * 90, 1, 1, zoom);
+    put(x, .60, z, (.60 + .22 * sd) * b, sd * .3 + .25, 8); put(x + dz * l * .5, .25, z - dx * l * .5, (.40 + .16 * sd) * b, sd * .3 + .31, 8); if (!lite || n % 2) put(x - dz * l * .45, .9, z + dx * l * .45, .36 * b, sd * .3 + .22, 8);
+    if (n % (lite ? 3 : 2) === 0) for (let j = 0; j < 2; j++) { const q = (T * .55 + sd + j * .5) % 1; put(x + q * 1.1, 2.1 + q * 3.4, z + q * .4, .50 + q * .85, .10 + q * .8, 1.2); } if (n % 4 === 0) embers(x, 1.4, z, .4, sd * 90, 1, 1, zoom);
   }
   // Flashes that the guns and the arcs ask for while they are drawn (kind 11 fire, 11.3 electric).
   const late = new Float32Array(96 * 5); let nf = 0; function burst(x, y, z, s, k = 11) { if (nf > 95) return; const o = nf++ * 5; late[o] = x; late[o+1] = y; late[o+2] = z; late[o+3] = s; late[o+4] = k; }
