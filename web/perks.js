@@ -120,9 +120,11 @@ MORE.hud.push(() => {
   if (!dawnPick || paused || ended) return; dawnPick--; if (S[9] || !on) { dawnPick = 0; return; }
   if (dawnPick < 52 && $('#card').hidden && handsFree() && !topSheet()) { guard = performance.now() + 450; lab(true); }
 });
-// What two of them look like: spikes on the outer face of every wall, and the gun on the roof of the command post, which follows its own tracers.
-const pkA = [0, 0, 0], pkB = [0, 0, 0], pkC = [0, 0, 0, 1], pkD = [0, 0, 0, 1]; let roofYaw = 0;
+// What three of them look like: spikes on the outer face of every wall, sparks in live wire, and the gun on the roof of the command post, which follows its own tracers.
+const PKHOT = [1.6, 3.4, 6, 0], PKDIM = [.3, .8, 1.8, 0], pkA = [0, 0, 0], pkB = [0, 0, 0], pkC = [0, 0, 0, 1], pkD = [0, 0, 0, 1]; let roofYaw = 0;
 MORE.over.push(F => {
+  // Live wire spits a small blue spark here and there, as long as there is power.
+  if (owns(12) && F.nTraps && S[5] <= S[4] && F.dt && cam.d < 110) for (let q = R.lite ? 1 : 2; q--;) { const o = (Math.random() * F.nTraps | 0) * 4, x = F.traps[o], z = F.traps[o+1]; if (F.traps[o+2] !== 17 || Math.random() > .5 || !inView(x, z, 2)) continue; pkA[0] = x + Math.random() * 1.6 - .8; pkA[1] = .5 + Math.random() * .4; pkA[2] = z + Math.random() * 1.6 - .8; pkB[0] = pkA[0] + Math.random() - .5; pkB[1] = pkA[1] + Math.random() * .7; pkB[2] = pkA[2] + Math.random() - .5; R.ribbon(pkA, pkB, .09, .03, PKHOT, PKDIM, 0); }
   const spikes = owns(11), gun = owns(18); if (!spikes && !gun) return; const day = F.day, v = .07 + .20 * day;
   if (gun && inView(128, 128, 8)) { const [n, d] = tracers; for (let i = 0; i < n; i++) { const o = i * 8; if (d[o+7] === 0 && d[o+1] > 7.5 && d[o+1] < 7.7) roofYaw = Math.atan2(d[o+5] - 128, d[o+3] - 128); }
     const c = Math.cos(roofYaw), s = Math.sin(roofYaw), put = (x0, y0, x1, y1, w0, w1, side, k) => { pkA[0] = 128 + c * x0 - s * side; pkA[1] = y0; pkA[2] = 128 + s * x0 + c * side; pkB[0] = 128 + c * x1 - s * side; pkB[1] = y1; pkB[2] = 128 + s * x1 + c * side; pkC[0] = v * k; pkC[1] = v * k * 1.04; pkC[2] = v * k; R.ribbon(pkA, pkB, w0, w1, pkC, pkC, 2); };
