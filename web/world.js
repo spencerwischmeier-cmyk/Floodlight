@@ -25,7 +25,7 @@ void place(out vec3 p, out vec3 n, out float h){ p = aP * 0.001; n = aN.xyz; h =
   const VS = `${PLACE}
 out vec3 vN, vW, vP; out vec2 vU; out vec4 vT; out vec3 vM; out float vH, vI, vG, vO, vL, vF; // vP: place on the model in metres. vF: heat of a barrel that has just fired.
 void main(){ float h; place(vW, vN, h); float h2 = fract(h * 91.7), h3 = fract(h * 317.3); vP = aP * 0.001; vF = uSwap > 0.5 || uKind < 10 || uKind == 11 || uKind > 22 ? 0.0 : fract(iB.w) * 2.2; vL = vP.x + vP.z * 1.3 + h * 7.0; vU = aU; vG = aA.x * (uKind == 14 ? 0.8 + vF * 1.6 : 1.0); vF *= uKind > 13 ? 0.0 : aN.w * smoothstep(1.0, 3.0, vP.x); vO = aA.y; vH = iB.x; vI = uSwap > 0.5 ? 0.0 : iB.z; vM = vec3(1.0); vT = vec4(0.0);
-  if (uKind == 8) { vT = vec4(h < 0.24 ? vec3(0.205,0.062,0.046) : h < 0.42 ? vec3(0.190,0.094,0.046) : h < 0.62 ? vec3(0.062,0.088,0.115) : h < 0.78 ? vec3(0.084,0.100,0.074) : h < 0.9 ? vec3(0.170,0.165,0.146) : vec3(0.190,0.150,0.060), aA.w); vM = vec3(0.78 + 0.4 * h3); }
+  if (uKind == 8) { vT = vec4(h < 0.24 ? vec3(0.215,0.046,0.034) : h < 0.36 ? vec3(0.215,0.118,0.036) : h < 0.62 ? vec3(0.036,0.088,0.165) : h < 0.82 ? vec3(0.052,0.112,0.066) : h < 0.92 ? vec3(0.185,0.180,0.155) : vec3(0.220,0.165,0.045), aA.w); vM = vec3(0.78 + 0.4 * h3); }
   else if (uKind == 9) vM = mix(vec3(0.84,0.92,1.04), vec3(1.04,1.0,0.95), h2) * (0.74 + 0.36 * h3);
   else if (uKind == 16) vM = mix(vec3(0.86,0.90,0.94), vec3(1.02,1.0,0.94), h2) * (0.75 + 0.35 * h3);
   else if (uKind == 17) vM = mix(vec3(0.50,0.66,0.46), vec3(0.62,0.62,0.36), h2 * h2) * (0.75 + 0.45 * h3) * (0.6 + 0.4 * smoothstep(0.5, 5.0, aP.y * 0.001));
@@ -44,26 +44,28 @@ void main(){ vec3 n = normalize(vN);
   ${holes ? 'float gone = pow(clamp((0.52 - vH) * 1.95, 0.0, 1.0), 0.65), hn = texture(uNoise, vec2(vL, vW.y) * 0.17).r * 0.72 + g * 0.28, edge = hn - mix(0.0, 0.40, gone) * smoothstep(0.25, 1.0, vW.y); if (edge < 0.0) discard; rim = smoothstep(0.13, 0.0, edge); bool back = !gl_FrontFacing; if (back) n = -n;' : ''}
   if (uKind == 8) k *= 1.0 - rust; else k *= smoothstep(0.18, 0.55, (t.r - t.g) / (t.r + 0.004)) * 0.94;
   vec3 a = mix(t.rgb, vT.rgb * (uKind == 8 ? l * 3.0 : l * 6.0 + 0.25), k) * vM * (0.66 + 0.6 * g);
-  if (uKind == 8 || uKind == 9) a = mix(a, vec3(0.10, 0.042, 0.020) * (0.4 + l * 3.0), smoothstep(0.52, 0.80, g) * 0.50);
+  if (uKind == 8 || uKind == 9) a = mix(a, vec3(0.10, 0.042, 0.020) * (0.4 + l * 3.0), smoothstep(0.52, 0.80, g) * (uKind == 8 ? 0.26 : 0.50));
   ${lite ? '' : 'vec3 dx = dFdx(vW), dy = dFdy(vW), r1 = cross(dy, n), r2 = cross(n, dx); float det = dot(dx, r1), fade = smoothstep(0.09, 0.015, length(dx)); if (uKind != 17) n = normalize(n - sign(det) * (dFdx(l) * r1 + dFdy(l) * r2) / max(abs(det), 1e-6) * (uKind == 8 || uKind == 9 ? 0.05 : 0.035) * fade);'}
   // Rocks and wrecks: weathered, streaked with dirt, moss on top, sunk into the soil.
   if (uKind == 16 || uKind == 18 || uKind == 19) { if (uKind == 16) { float gr = texture(uNoise, vec2(vW.x + vW.z * 0.8, vW.y * 1.4 + vW.x * 0.5) * 0.31).r, g2 = texture(uNoise, vec2(vW.z - vW.x * 0.6, vW.y + vW.z * 0.4) * 0.83).r; n = normalize(n + (vec3(gr, g2, g2) - 0.5) * vec3(0.9, 0.6, 0.9)); a *= 0.40 + 0.70 * gr + 0.45 * g2; a *= 1.0 - 0.40 * smoothstep(0.045, 0.0, abs(gr - 0.47)); } float up = vN.y + (g - 0.5) * 1.5; a = mix(vec3(l), a, 0.75) * (uKind == 16 ? vec3(0.43, 0.42, 0.40) : vec3(0.62, 0.58, 0.54)) * (0.60 + 0.55 * smoothstep(0.30, 0.66, g)); a = mix(a, vec3(0.040, 0.050, 0.022) * (0.5 + l * 2.5), smoothstep(0.35, 0.90, up) * (uKind == 16 ? 0.50 : 0.28)); a = mix(a, vec3(0.040, 0.033, 0.025) * (0.6 + g), (1.0 - smoothstep(0.1, 1.0, vW.y - g * 0.8)) * 0.75) * (0.42 + 0.58 * smoothstep(0.0, 0.6, vW.y)); }
   ${lite ? '' : `if (uKind == 8) { vec2 q = vec2(vL, vW.y) * 0.10; float d0 = texture(uNoise, q).r; vec3 t1 = vec3(n.z, 0.0, -n.x); n = normalize(n + (t1 * (d0 - texture(uNoise, q + vec2(0.012, 0.0)).r) + vec3(0,1,0) * (d0 - texture(uNoise, q + vec2(0.0, 0.012)).r)) * 2.4); a *= 0.82 + 0.36 * d0; }`}
   // Years outdoors: soot in the creases and wear on the edges (the picture against its own blur), rain runs down the walls, dust on what faces up, mud at the feet.
-  bool town = uKind < 16 || uKind > 17, metal = town && uKind > 5; float upw = smoothstep(0.50, 0.82, n.y), s = g, wet = 0.0;
+  bool town = uKind < 16 || uKind > 20, metal = town && uKind > 5; float upw = smoothstep(0.50, 0.82, n.y), s = g, wet = 0.0;
   if (town) { s = texture(uNoise, n.y > 0.62 ? vW.xz * 0.36 : vec2(dot(vW.xz, vec2(n.z, -n.x)) * (metal ? 0.47 : 0.83), vW.y * 0.040)).r; float lb = dot(textureLod(uAtlas, vU, 3.0).rgb, vec3(0.3, 0.59, 0.11));
-    a *= mix(1.0, clamp(l / (lb + 0.012), 0.30, 1.6), uKind == 8 ? 0.25 : 0.55);
-    float run = smoothstep(0.50, 0.76, s) * (1.0 - upw); a = mix(a, metal ? vec3(0.085, 0.036, 0.018) * (0.5 + l * 2.0) : a * vec3(0.34, 0.30, 0.25), run * (metal ? 0.50 : 0.42));
+    a *= mix(1.0, clamp(l / (lb + 0.012), 0.42, 1.6), uKind == 8 ? 0.25 : 0.55);
+    float run = smoothstep(0.50, 0.76, s) * (1.0 - upw); a = mix(a, metal ? vec3(0.085, 0.036, 0.018) * (0.5 + l * 2.0) : a * vec3(0.34, 0.30, 0.25), run * (uKind == 8 ? 0.30 : metal ? 0.46 : 0.42));
     if (uKind == 8 && vT.a > 0.5 && upw > 0.0) { // Container roofs: pressed ribs, faded paint, rust and standing water.
-      float rf = 1.0 - smoothstep(0.07, 0.20, fwidth(vP.x)), rb = sin(vP.x * 21.99); a = mix(a, vec3(dot(a, vec3(0.33))), 0.30) * (0.62 + 0.30 * rb * rf); a = mix(a, vec3(0.105, 0.043, 0.020) * (0.55 + 0.9 * g + 0.25 * rb * rf), smoothstep(0.47, 0.62, s) * 0.85); wet = smoothstep(0.30, 0.24, s + 0.03 * rb * rf); a *= 1.0 - 0.72 * wet; }
+      float rf = 1.0 - smoothstep(0.07, 0.20, fwidth(vP.x)), rb = sin(vP.x * 21.99); a = mix(a, vec3(dot(a, vec3(0.33))), 0.12) * (0.74 + 0.32 * rb * rf); a = mix(a, vec3(0.105, 0.043, 0.020) * (0.55 + 0.9 * g + 0.25 * rb * rf), smoothstep(0.54, 0.72, s) * 0.72); wet = smoothstep(0.30, 0.24, s + 0.03 * rb * rf); a *= 1.0 - 0.72 * wet; }
     if (uKind != 8) a *= mix(1.0, 0.50 + 0.85 * smoothstep(0.30, 0.66, s), upw);
-    a = mix(a, vec3(0.118, 0.096, 0.070) * (0.35 + 0.95 * g), upw * (uKind == 8 ? 0.5 : 1.0) * (0.24 + 0.36 * smoothstep(0.35, 0.65, g)) * (1.0 - wet)); }
-  float low = 1.0 - smoothstep(0.0, 0.5 + 1.5 * s, vW.y); a = mix(a, vec3(0.050, 0.039, 0.027) * (0.6 + g), low * (uKind == 16 ? 0.15 : 0.62)); if (town) a *= mix(1.0, mix(0.34, 1.0, smoothstep(0.0, 0.85, vW.y)), 1.0 - upw);
-  float hurt = 1.0 - smoothstep(0.05, 0.95, vH); a *= 1.0 - hurt * (0.22 + 0.62 * smoothstep(0.40, 0.72, g + hurt * 0.22)); if (uKind == 8 || uKind == 9) a = mix(a, vec3(0.085, 0.007, 0.005), min(hurt * 1.6, 1.0) * smoothstep(0.50, 0.62, s) * (1.0 - upw) * 0.8); a *= town ? 0.20 + 0.80 * vO : 0.4 + 0.6 * vO; ${holes ? 'a = mix(a, vec3(0.010, 0.009, 0.008), max(rim * 0.92, back ? 0.8 : 0.0)); c0 = vec3(1.1, 0.24, 0.035) * smoothstep(0.022, 0.0, edge) * smoothstep(0.62, 0.80, texture(uNoise, vW.xy * 0.4 + uTime * 0.05).r) * gone;' : ''}
+    a = mix(a, vec3(0.118, 0.096, 0.070) * (0.35 + 0.95 * g), upw * (uKind == 8 ? 0.34 : 1.0) * (0.24 + 0.36 * smoothstep(0.35, 0.65, g)) * (1.0 - wet)); }
+  float low = 1.0 - smoothstep(0.0, 0.5 + 1.5 * s, vW.y); a = mix(a, vec3(0.050, 0.039, 0.027) * (0.6 + g), low * (uKind == 16 ? 0.15 : 0.52)); if (town) a *= mix(1.0, mix(0.46, 1.0, smoothstep(0.0, 0.85, vW.y)), 1.0 - upw);
+  float hurt = 1.0 - smoothstep(0.05, 0.95, vH); a *= 1.0 - hurt * (0.22 + 0.62 * smoothstep(0.40, 0.72, g + hurt * 0.22)); if (uKind == 8 || uKind == 9) a = mix(a, vec3(0.085, 0.007, 0.005), min(hurt * 1.6, 1.0) * smoothstep(0.50, 0.62, s) * (1.0 - upw) * 0.8); a *= town ? 0.30 + 0.70 * vO : 0.4 + 0.6 * vO; ${holes ? 'a = mix(a, vec3(0.010, 0.009, 0.008), max(rim * 0.92, back ? 0.8 : 0.0)); c0 = vec3(1.1, 0.24, 0.035) * smoothstep(0.022, 0.0, edge) * smoothstep(0.62, 0.80, texture(uNoise, vW.xy * 0.4 + uTime * 0.05).r) * gone;' : ''}
   vec3 v = normalize(uEye - vW); float sh = moonlit(vW + n * 0.08), nv = max(dot(n, v), 0.0);
-  // Snow and rain lie in patches, thicker in the lee, instead of painting every roof in one flat tone.
-  vec3 nw = n; if (uWx.x + uWx.y > 0.03) { float pt = ${lite ? 'g' : 'texture(uNoise, vW.xz * 0.43 + vW.y * 0.31).r * 0.55 + g * 0.45'}; nw.y *= (uKind == 9 && vW.y > 2.8 ? 0.62 : 0.70) + 0.30 * smoothstep(0.36, 0.60, pt + (l - 0.12) * 0.6); }
-  if (uKind == 8) nw.y = uWx.y > 0.1 && n.y > 0.5 ? mix(0.54, 0.80, smoothstep(0.62, 0.30, s * 0.7 + g * 0.3 + 0.05 * sin(vP.x * 21.99))) : min(nw.y, 0.66); vec3 c = lit(a, nw, vW + n * 0.12, sh);
+  // Snow lies as one soft blanket, thin along edges, ribs and wherever the wind got at it. Rain leaves its sheen in patches.
+  vec3 nw = n; if (uWx.x + uWx.y > 0.03) { float pt = ${lite ? 'g' : 'texture(uNoise, vW.xz * 0.43 + vW.y * 0.31).r * 0.55 + g * 0.45'}; nw.y *= 0.70 + 0.30 * smoothstep(0.30, 0.66, pt); if (uKind == 8) nw.y = min(nw.y, 0.66);
+    if (town && uWx.y > 0.02) { nw.y = min(n.y, 0.52); float sn = smoothstep(0.42, 0.80, n.y) * (0.92 - 0.42 * smoothstep(0.30, 0.85, s * 0.6 + pt * 0.4)); if (uKind == 8 || uKind == 9) sn *= (0.84 + 0.16 * cos(vP.x * 21.99) * (1.0 - smoothstep(0.07, 0.20, fwidth(vP.x)))) * (1.0 - 0.60 * smoothstep(0.70, 1.0, abs(vP.z))); else sn *= 0.78 + 0.22 * smoothstep(0.04, 0.22, l);
+      a = mix(a, vec3(0.37, 0.40, 0.455) * (0.86 + 0.28 * g), sn * min(uWx.y * 1.15, 1.0)); wet *= 1.0 - uWx.y; } }
+  vec3 c = lit(a, nw, vW + n * 0.12, sh);
   float sp = pow(max(dot(n, normalize(v + L)), 0.0), 22.0) * sh * (uKind == 16 || uKind == 17 ? 0.04 : metal ? mix(0.30, 0.07, upw) : 0.05) * (0.25 + g);
   c += moonc() * 0.7 * sp * vO * (1.0 + 1.6 * uWx.x) + vec3(0.030, 0.042, 0.075) * pow(1.0 - nv, 3.0) * vO * (1.0 + uDay);
   if (vH > 0.0) c += (uGlow * (1.0 - t.a) * 2.0 * (0.35 + 0.8 * g + min(l * 2.0, 0.5)) + t.rgb * vG * 7.0) * (1.0 - uDay * 0.985);
@@ -71,7 +73,7 @@ void main(){ vec3 n = normalize(vN);
   c += vec3(0.80, 0.10, 0.012) * vF * vF * (0.35 + l * 1.5) * (1.0 - 0.6 * uDay) + wet * vO * uTop * 0.10;
   // The light map's slope says where a lamp stands: faces turned to it brighten, the others fall dark, and metal glints.
   if (town) { vec3 lm = lamp(vW); float s0 = dot(lm, vec3(0.33)); if (s0 > 0.03) { vec2 g2 = vec2(dot(lamp(vW + vec3(2.5, 0, 0)), vec3(0.33)), dot(lamp(vW + vec3(0, 0, 2.5)), vec3(0.33))) - s0; g2 /= length(g2) + 0.05 * s0 + 0.004; vec3 ld = normalize(vec3(g2.x, 0.55, g2.y));
-    c += a * lm * (max(dot(n, ld), 0.0) * 1.5 - 0.5 - 0.5 * n.y) * 0.75 * dot(g2, g2);
+    c += a * lm * (max(dot(n, ld), 0.0) * 1.5 - facing(n, vW)) * 0.75 * dot(g2, g2);
     if (metal) c += lm * pow(max(dot(n, normalize(v + ld)), 0.0), 24.0) * (uKind == 8 || uKind == 9 ? 0.15 * (1.0 - rust * 0.8) + 0.5 * wet : uKind == 24 ? 0.5 : 0.17) * (0.3 + 1.4 * g) * vO; } }
   o = vec4(fog(c, vW), 1.0); }`;
   P.solid = prog(VS, FS(false)); P.holed = prog(VS, FS(true));
