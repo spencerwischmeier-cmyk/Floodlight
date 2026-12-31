@@ -26,6 +26,11 @@ try:
     def shot(n,o,w=350):g.evaluate(LINE,o);g.wait_for_timeout(w);g.screenshot(path=f'{out}/{n}.png')
     if not want or 'line' in want:
         shot('front',dict(d=20,yaw=0,time=1.0));shot('side',dict(d=20,yaw=90,time=1.0));shot('back',dict(d=20,yaw=180,time=1.0,day=1))
+    if 'crawl' in want:
+        # Seeds whose body crawls, side on, half a second apart; then the same row clawing.
+        S=[x/4001 for x in range(4001) if (int((x/4001*57.3)%1*13)in(1,10,7)) and (x/4001*101.3)%1>.9][:200:20]
+        for k,(t,st) in enumerate(((1.0,0),(1.12,0),(1.24,0),(1.36,0),(1.36,4))):
+            g.evaluate("([S,t,st])=>{const z=[];S.forEach((s,i)=>z.push(128+(i-4.5)*2,206,1,.15,s,st));window.T={z:new Float32Array(z),c:new Float32Array(0),time:t,day:1,cam:m=>m};__game.cam.x=128;__game.cam.z=206;__game.cam.d=22;__game.cam.yaw=0}",[S,t,st]);g.wait_for_timeout(300);g.screenshot(path=f'{out}/crawl{k}.png')
     if 'wall' in want:shot('wall',dict(d=22,yaw=150,time=1.4,k=4))
     if 'die' in want:
         # Steps at true speed inside the page, keeping a picture of each.
