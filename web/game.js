@@ -125,6 +125,7 @@ function gamepad(dt) {
   if (menuPad(b, hit, lx, ly, dt)) { $('#reticle').hidden = true; was = b; return; } // Every open menu, in menus.js.
   const open = !$('#pause').hidden ? '#pRow' : !$('#lab').hidden ? '#lab' : !playing ? '#menu' : null;
   if (open) { $('#reticle').hidden = true; const list = $$(open + ' button'); let i = Math.max(0, list.indexOf(sel)); stickT -= dt; const st = stickT <= 0 && (Math.abs(lx) > .6 || Math.abs(ly) > .6), step = (hit(13) || (st && ly > .6)) ? (open === '#lab' ? 2 : 1) : (hit(12) || (st && ly < -.6)) ? (open === '#lab' ? -2 : -1) : (hit(15) || (st && lx > .6)) ? 1 : (hit(14) || (st && lx < -.6)) ? -1 : 0; if (st) stickT = .22; if (step || !list.includes(sel)) select(list[clamp(i + step, 0, list.length - 1)]); if (hit(0) && sel) sel.click(); else if (hit(1) || hit(9)) { if (open === '#pRow' && !playing) { $('#pause').hidden = true; focusFirst('#menu'); } else if (open === '#lab') lab(false); else if (open === '#pRow' && !ended) menu(); } hints([['dpad', 'Move'], ['x', 'Choose'], ['o', 'Back']]); was = b; return; }
+  if (!pad) { was = b; return; } // Connected but not in use: touch and mouse keep the sight and the ghost to themselves.
   $('#reticle').hidden = false; const c = Math.cos(cam.yaw), s = Math.sin(cam.yaw), v = cam.d * 1.05 * dt; cam.x += (lx * c + ly * s) * v; cam.z += (-lx * s + ly * c) * v; cam.yaw -= rx * dt * 1.9; cam.d = clamp(cam.d * Math.exp(ry * dt * 1.4), 22, 175); bound(); look(); const o = R.ground(0, 0) || [128, 128];
   if (hit(4)) { tab = (tab + 4) % 5; drawItems(); choose(TABS[tab][1][0]); } if (hit(5)) { tab = (tab + 1) % 5; drawItems(); choose(TABS[tab][1][0]); }
   for (const [i, d] of [[14, -1], [15, 1]]) if (hit(i)) { const l = TABS[tab][1], n = l.indexOf(build); choose(n < 0 ? l[0] : l[(n + d + l.length) % l.length]); $('#items .on')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }
@@ -132,7 +133,8 @@ function gamepad(dt) {
   if (build >= 0) ghost = o; if (strike >= 0) { const r = right(); aim = strike === 2 ? { x: o[0] + r[0] * 34, z: o[1] + r[1] * 34, sx: o[0] - r[0] * 34, sz: o[1] - r[1] * 34 } : { x: o[0], z: o[1], sx: o[0], sz: o[1] }; }
   if (hit(0)) { if (strike >= 0) fire(o[0], o[1], ...right()); else if (build >= 0) { put(...o); padPaint = o; } else pick(...o); } else if (b[0] && padPaint && isWall(build)) { if (Math.hypot(o[0]-padPaint[0], o[1]-padPaint[1]) > 1) { putLine(padPaint, o); padPaint = o; } } if (!b[0]) padPaint = null;
   if (hit(1)) done(); if (hit(2)) { const r = cmd(1, 0, ...(picked && picked.k ? [picked.x, picked.z] : o)); if (r) Sound.play('no'); else { toast('Sold'); picked = null; if (build < 0 && strike < 0) info(null); } } if (hit(3)) S[9] || S[16] ? jump() : cmd(4); if (hit(9)) menu(); if (hit(8) || hit(17)) lab(true); if (hit(10)) setSpeed(speed % 3 + 1); if (hit(11)) mapBig();
-  hints(strike >= 0 ? [['x', 'Fire'], ['o', 'Cancel'], ['R2', 'Next strike', 1], ...(strike === 2 ? [['rs', 'Turn']] : [])] : build >= 0 ? [['x', isWall(build) ? 'Hold and drag' : 'Place'], ['o', 'Done'], ['dpad', 'Item'], ['L1 R1', 'Tab']] : picked ? [...(picked.k ? [['s', 'Sell']] : []), ['o', 'Close'], ['L1 R1', 'Build', 1]] : [['L1 R1', 'Build'], ['R2', 'Strikes'], ['t', S[9] || S[16] ? 'Go to attack' : 'Start night'], ['s', 'Sell', 1], ['pad', 'Upgrades', 1], ['L3', 'Speed', 1], ['R3', 'Map', 1]]);
+  const fight = S[9] || S[16], hit4 = Object.keys(marks).some(k => k[0] === 'a');
+  hints(strike >= 0 ? [['x', 'Fire'], ['o', 'Cancel'], ...(strike === 2 ? [['rs', 'Turn the line']] : []), ['L2 R2', 'Other strike', strike === 2]] : build >= 0 ? [['x', isWall(build) ? 'Hold and drag' : 'Place'], ['o', 'Done'], ['dpad', 'Item'], ['L1 R1', 'Tab']] : picked ? [...(picked.k ? [['s', 'Sell']] : []), ['o', 'Close'], ['L1 R1', 'Build', 1]] : fight ? [['L2 R2', 'Strikes'], ...(hit4 ? [['t', 'Go to attack']] : []), ['L1 R1', 'Build'], ['pad', 'Upgrades', 1], ['L3', 'Speed', 1], ['R3', 'Map', 1]] : [['L1 R1', 'Build'], ['t', 'Start night'], ['s', 'Sell', 1], ['pad', 'Upgrades', 1], ['L3', 'Speed', 1], ['R3', 'Map', 1]]);
   was = b;
 }
 
@@ -144,7 +146,7 @@ function events() {
     if (playing) story(t, v, x, z);
     if (t === 5) { if (playing && opts.shake) shake = Math.min(1.6, shake + v * .035 * clamp(1.2 - far / 90, 0, 1)); }
     else if (!playing) { if (t === 9) setTimeout(() => !playing && begin(1), 4000); }
-    else if (t === 3) { if (!S[16] && !(time - attackAt[v] < 25)) toast(`${SIDES[v]} wall under attack`, true); attackAt[v] = time; }
+    else if (t === 3) { if (!S[16] && !(time - attackAt[v] < 25) && $('#card').hidden) toast(`${SIDES[v]} wall under attack`, true); attackAt[v] = time; }
     else if (t === 4) { if (v !== 8 && v !== 9) toast(`${NAMES[v]} destroyed`, true); } else if (t === 9) setTimeout(() => playing && !ended && finish(false), 2200);
     else if (t === 11) { if (v === 2) jet = { x, z, t: 0, dx: aimDir[0], dz: aimDir[1] }; }
     else if (t === 15) { hushToasts(); nightCard(v); glance(1); }
