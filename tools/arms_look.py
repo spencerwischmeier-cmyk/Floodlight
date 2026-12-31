@@ -12,6 +12,7 @@ SW="cam.x=128;cam.z=%s;cam.yaw=0;"
 HORDE="const s=S;for(let i=0;i<1;i++);"
 V={'lineup':(1440,760,"mk(row(),[],0);"+SW%118,38,3),'lineupn':(1440,760,"mk(row(),[],1);"+SW%118,38,9),'usual':(844,390,"mk(row(),[],1);"+SW%118,66,9),
  'traps':(1440,760,"mk(fort,field,0);"+SW%84,40,3),'trapsn':(844,390,"mk(fort,field,1);"+SW%84,60,9),
+ 'salvo':(844,390,"mk([...Array(7)].map((_,i)=>[19,114+i*5,112,i%3]),[],1);"+SW%92,58,24),
  'fight':(1440,760,"mk(fort,field,1);"+SW%88,46,30),'fight2':(844,390,"mk(fort.map(g=>[g[0]>17?g[0]:19,g[1],g[2],2]),field,1);"+SW%88,56,33),'phone':(393,760,"mk(fort,field,1);"+SW%90,62,30)}
 srv=subprocess.Popen(['python3','-m','http.server',str(port),'-d',R+'/web'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 try:
@@ -28,6 +29,7 @@ try:
         if t>20: g.evaluate("()=>{let k=0;while(k++<60&&Math.abs(Math.atan2(Math.sin(S[52]+1.5708),Math.cos(S[52]+1.5708)))>.35){"+js.replace('mk(','mk(')+"S=[...pack(7)[1]]}__game.step(150)}")
         g.evaluate(f'__game.cam.d={d}');g.wait_for_timeout(t*1000)
         if not GPU: g.evaluate('__game.scale=1');g.wait_for_timeout(4000)
+        if n=='salvo': g.wait_for_function('tracers[0]>5&&[...Array(tracers[0]).keys()].filter(i=>tracers[1][i*8+7]===4&&tracers[1][i*8+6]<.7).length>5',timeout=30000);
         g.screenshot(path=f'{out}/{n}.jpg',type='jpeg',quality=88,timeout=120000);print(n,errs[:4],g.evaluate('[S[11],S[14],S[85],S[1]].map(Math.round)'),flush=True);c.close()
     b.close()
 finally:srv.terminate()
