@@ -38,7 +38,7 @@ T=[('z0',1.75,('monster',reach_out,1.15),('unsteady',droop,1.15),((119,34),(136,
    ('z11',1.74,('monster',tilt,1.2),('sprint',sprint,1),((118,38.5),(137,38)),'jogger')]
 # What the special ones do besides walking. u runs from 0 to 1 over the second gait's rows; horde.js decides when.
 sm=lambda a,b,x:(lambda t:t*t*(3-2*t))(min(max((x-a)/(b-a),0),1))
-def hunch(q,s,c):q.spine(27,4*s,5*c);q.arms((.42,.75,-.75+.12*s),(.42,.75,-.75-.12*s),.85,.55);q.head(X(-20)@Y(8*s))
+def hunch(q,s,c):q.spine(27,4*s,5*c);q.arms((.42,.75,-.75+.12*s),(.42,.75,-.75-.12*s),.85,.55);q.head(X(-36)@Y(8*s))
 def lope(q,s,c):q.spine(34,5*s);q.arms((.35,.95,-.75+.5*s),(.35,.95,-.75-.5*s),.9,.1);q.head(X(-34))
 def wail(q,s,c):q.spine(7,-5+3*s);q.arms((.35,.35,-1+.1*c),(.35,.35,-1-.1*c),.8,.15);q.head(X(14)@Y(13+5*c))
 def shield(q,s,c):q.spine(9,1.5*s);q.arms((.45,.62,-.62+.05*s),(.45,.62,-.62-.05*s),.9,.95);q.head(X(4))
@@ -110,16 +110,16 @@ def grade2(i,d,kind,eyes):
         m=c[sd];rgb=m[...,:3].copy();U=np.array((0,math.sin(ti),math.cos(ti))) if sd==0 else np.array((0,-math.sin(ti),math.cos(ti)));at=lambda p:((p[0]+xr)/(2*xr)*W,(p@U-vr[0])/(vr[1]-vr[0])*H);yy,xx=np.mgrid[0:H,0:W]+.5;hd=at(d['heads'][5]);nk=at(d['heads'][4]);hl,hr=at(d['heads'][IX['LeftHand']]),at(d['heads'][IX['RightHand']]);far=lambda p,s:np.clip(1.6-np.hypot(xx-p[0],yy-p[1])/(s*z),0,1)
         inn=m[...,3:]>0;bl=np.stack([GF(rgb[...,q],1.8*z) for q in range(3)],2);wide=np.stack([GF(rgb[...,q],8*z) for q in range(3)],2);rgb=np.clip(rgb+((rgb-bl)*.7+(bl-wide)*.45)*inn,0,1);l=rgb@LUM;mx,mn=rgb.max(2),rgb.min(2);sat=(mx-mn)/np.maximum(mx,1e-3);red=np.clip((rgb[...,0]-rgb[...,2])*6,0,1);hands=np.maximum(far(hl,24),far(hr,24));face=far((hd[0],hd[1]+10*z),20)*(sd==0);a=np.ones((H,W));hgt=yy/H
         n1,n2,n3,n4=[noise(H,W,f,r) for f in(6,20,56,128)];glow=np.zeros((H,W));gore=1.;dirt=.55
-        if kind=='hazmat':y=np.clip((sat-.45)*6,0,1)[...,None];rgb+=(np.minimum(rgb*np.array((1.12,1.0,.45)),1)-rgb)*y;rgb+=(grey(rgb)*np.array((.86,.98,.74))-rgb)*(np.maximum(hands,face)*(1-y[...,0]))[...,None]*.8
+        if kind=='hazmat':y=np.clip((sat-.45)*6,0,1)[...,None];rgb+=(np.minimum(rgb*np.array((1.12,1.0,.45)),1)-rgb)*y;rgb+=(grey(rgb)*np.array((.70,.82,.56))-rgb)*(np.maximum(hands,face)*(1-y[...,0]))[...,None]*.85
         elif kind=='climber':sk=np.clip((rgb[...,2]-rgb[...,0])*12,0,1)*np.clip((l-.22)*8,0,1);sk=np.maximum(sk,np.maximum(hands,face)*(l>.28));rgb+=(grey(rgb)*np.array((.92,1.12,1.22))*1.12-rgb)*(sk*.8)[...,None];o=np.clip((sat-.45)*6,0,1)*red;rgb+=(np.clip(rgb*np.array((2.1,1.35,.55)),0,1)-rgb)*o[...,None]
         elif kind=='coat':w=np.clip((l-.45)*7,0,1)*np.clip((.45-sat)*8,0,1);rgb+=(np.clip(grey(rgb)*np.array((1.22,1.16,1.02)),0,.95)-rgb)*w[...,None]*.85;gore=.75
         elif kind=='armour':
             v=red*np.clip((sat-.45)*8,0,1)*(l>.12)*far((hd[0],hd[1]+4*z),32)*(sd==0);dome=far((hd[0],hd[1]+14*z),21);pl=np.clip((.30-sat)*8,0,1)*np.clip((l-.11)*9,0,1)*(hgt>.40);pl=np.maximum(pl*.75,dome*(1-v));rgb+=(np.clip(grey(rgb)*np.array((1.75,1.95,2.2))+np.array((.05,.065,.085)),0,.8)-rgb)*pl[...,None];st=np.exp(-((xx-hd[0])/(3.2*z))**4)*(yy>hd[1]+(9 if sd==0 else -30)*z)*dome;rgb+=(np.array((.86,.88,.90))-rgb)*(st*.9)[...,None];rgb+=(np.array((1.,.42,.10))-rgb)*v[...,None];a-=.30*pl;gore=.45;dirt=.45
         elif kind=='butcher':
-            sk=red*np.clip((l-.30)*7,0,1)*np.clip((.62-sat)*8,0,1);rgb+=(grey(rgb)*np.array((.98,.93,.78))*.92-rgb)*(sk*.72)[...,None];met=np.clip((.16-sat)*12,0,1)*np.clip((l-.26)*8,0,1);rgb+=(rgb*np.array((1.12,1.12,1.16))-rgb)*met[...,None];a-=.42*met;gore=.9;dirt=.55
+            sk=red*np.clip((l-.30)*7,0,1)*np.clip((.62-sat)*8,0,1);rgb+=(grey(rgb)*np.array((.98,.93,.78))*.92-rgb)*(sk*.72)[...,None];met=np.clip((.16-sat)*12,0,1)*np.clip((l-.26)*8,0,1);rgb+=(rgb*np.array((.70,.71,.75))-rgb)*met[...,None];a-=.42*met;gore=.9;dirt=.55
         elif kind=='colossus':
             em=np.clip((rgb[...,0]-rgb[...,2]*1.9)*4,0,1)*(l>.10)*(np.hypot(xx-hl[0],yy-hl[1])>34*z)*(np.hypot(xx-hr[0],yy-hr[1])>34*z)*(hgt>.40);sk=np.clip((.12-sat)*14,0,1)*np.clip((l-.24)*8,0,1)*(1-em);line=np.clip((GF(l,5*z)-GF(l,.7)-.045)*16,0,1)*np.clip((n1*.6+n2*.4-.44)*9,0,1)*(hgt>.42)*(hgt<.80)*np.clip((GF(l,8*z)-.30)*8,0,1)*(np.hypot(xx-hd[0],yy-hd[1]-8*z)>34*z)
-            rgb+=(grey(rgb)*np.array((.93,.97,.93))-rgb)*(sk*.5)[...,None];rgb*=(1-.55*np.clip(GF(line,3*z)*3,0,1))[...,None];hot=np.clip(np.maximum(em,line*(1 if sd else .8)),0,1);rgb+=(np.array((1.,.30,.05))-rgb)*(line*(1-em))[...,None];rgb+=(np.clip(rgb*1.25,0,1)-rgb)*em[...,None];glow=np.maximum(glow,hot>.42);gore=.25;dirt=.5
+            rgb+=(grey(rgb)*np.array((.80,.84,.82))-rgb)*(sk*.7)[...,None];rgb*=(1-.55*np.clip(GF(line,3*z)*3,0,1))[...,None];hot=np.clip(np.maximum(em,line*(1 if sd else .8)),0,1);rgb+=(np.array((1.,.30,.05))-rgb)*(line*(1-em))[...,None];rgb+=(np.clip(rgb*1.25,0,1)-rgb)*em[...,None];glow=np.maximum(glow,hot>.42);gore=.25;dirt=.5
         f=n2*.35+n3*.40+n4*.25;dk=np.clip((n1*.3+n2*.25+n3*.27+n4*.18-.46)*3.4+np.clip(.34-hgt,0,1)*1.7*(.5+n3),0,.85)*dirt*(1-glow);rgb+=(rgb*np.array((.55,.45,.34))+np.array((.02,.015,.01))-rgb)*dk[...,None]
         ex,ey=(np.mean([e[0] for e in eyes])*z,H-np.mean([e[1] for e in eyes])*z) if eyes else (hd[0],hd[1]);my=ey-(13 if kind!='colossus' else 11)*z;acid=kind=='hazmat'
         drip=np.exp(-((xx-ex)/(((6 if z<2 else 3.2)+(my-yy).clip(0,90*z)/z*.17)*z))**2)*(yy<my+3*z)*np.exp(-np.clip(my-yy,0,None)/(30*z))*(sd==0)*(kind!='armour');spots=(.55 if acid else 1)*np.clip((n1*.30+n2*.32+n3*.24+n4*.14-(.575-.03*gore))*13,0,1)*(hgt>.16);b=np.clip(np.clip(drip*1.9-f*.9,0,1)*1.5+spots*.75*min(gore,1.3)+np.maximum(far(hl,17),far(hr,17))*np.clip((f-.42+.08*gore)*7,0,1),0,1)*(1-glow)
@@ -178,9 +178,9 @@ for i,(n,HT,ga,gb,eyes,kind) in enumerate(T):
         pick=[0,3,7,10,14,17,21,24,28,30,34,36,38,40,42,44,46,47,49,51,53,55,56,58];rows.append([(*skin(P[k],M),M['t'],C,.62/ht*1.75/1.0) for k in pick]);lab.append(n)
 # The two bosses: no table of points, only bones. horde.js bends them on the GPU and blends from one move to the next.
 BW,BS,BR,BC,BF,BH=24,40,24,16,24,32;big=[];strd=[];TT=[('n5',5.0,'butcher',((118.5,64.8),(133.5,64.8))),('n6',8.5,'colossus',((120.2,52.3),(137,52.3)))]
-def bulk(q,s,c):q.spine(9,8*s,9*c);q.arms((.80,.42,-.72+.18*c),(.80,.42,-.72-.18*c),.85,.55);q.head(X(-4)@Y(-6*s))
-def titan(q,s,c):q.spine(20,7*s,12*c);q.arms((.55,.50,-.95+.40*c),(.55,.50,-.95-.40*c),.85,.25);q.head(X(-16)@Y(-5*s))
-def rush(q,s,c):q.spine(22,6*s,10*c);q.arms((.75,.7,-.45+.35*c),(.75,.7,-.45-.35*c),.85,.4);q.head(X(-14))
+def bulk(q,s,c):q.spine(9,8*s,9*c);q.arms((.80,.42,-.72+.18*c),(.80,.42,-.72-.18*c),.85,.55);q.head(X(-20)@Y(-6*s))
+def titan(q,s,c):q.spine(13,7*s,12*c);q.arms((.62,.50,-.95+.40*c),(.62,.50,-.95-.40*c),.85,.25);q.head(X(-30)@Y(-5*s))
+def rush(q,s,c):q.spine(2,6*s,10*c);q.arms((.85,.6,-.35+.45*c),(.85,.6,-.35-.45*c),.9,.5);q.head(X(-34))
 def roar(q,u,big):k=sm(.05,.30,u)-sm(.80,1,u);d=sm(0,.12,u)*(1-sm(.12,.30,u));t=math.sin(u*50)*k;q.spine(10+20*d-26*k,1.5*t);q.arms((.9,.45+.3*d-.55*k,-.8+.55*k+.05*t),(.9,.45+.3*d-.55*k,-.8+.55*k-.05*t),.9,.5);q.head(X(-4+12*d-30*k)@Y(3*t))
 def hurl(q,u):                                         # picks something heavy off the ground, lifts it over the head and throws it
     b=sm(0,.26,u)-sm(.36,.52,u);t=sm(.36,.56,u)-sm(.62,.71,u);f=sm(.62,.71,u)-sm(.82,1,u);z=1-b-t-f;q.spine(14+52*b-34*t+34*f,0,14*t-10*f);A=[.5*z+.22*b+.24*t+.30*f,.4*z+.75*b-.25*t+1.*f,-.85*z-1*b+1.1*t-.15*f];q.arms(A,A,.97,.35*z+.1);q.head(X(-10-26*b+4*t-18*f))
@@ -188,6 +188,7 @@ def hurl(q,u):                                         # picks something heavy o
 for i,(n,HT,kind,eyes) in enumerate(TT):
     d=np.load(f'{npz}/{n}.npz');h=d['heads'].astype(float);ht=float(d['ht']);sc=HT/3/ht;ox,oy=1024,(2+i*2)*CH;atlas[oy:oy+2*CH,ox:ox+2*CW]=grade2(20+i,d,kind,eyes);uv=d['uv0'].astype(float);W=d['w0'].astype(float);p=d['p0'].astype(float).copy()
     for g in('Left','Right'):p+=(p-h[IX[g+'Hand']])*((.28 if i else .15)*W[:,IX[g+'Hand']])[:,None]
+    if i:p+=d['n0'].astype(float)*(ht*(.020*(W[:,6:9].sum(1)+W[:,14:17].sum(1))+.012*W[:,1:4].sum(1)+.010*(W[:,10:12].sum(1)+W[:,18:20].sum(1)))).clip(0,.03)[:,None]   # more meat on the Colossus
     M=dict(p=p,n=d['n0'].astype(float),w=W,uv=np.stack([(ox+uv[:,0]*2*CW)/AW,(oy+uv[:,1]*2*CH)/AH],1),s=np.clip(W[:,5]+W[:,4],0,1),a=d['a0'].astype(float),t=d['t0'].astype(int));P=[]
     for clip,lay,amp,N in((('casual',bulk,1.0,BW),('sprint',rush,.85,BC)) if i==0 else (('march',titan,1.25,BW),('orc',titan,1.2,BC))):
         s,f0,L=G[clip];Q=loop(SRC[s],h,N,f0,L,amp);strd.append(round(stride(Q)*HT/ht,2))
