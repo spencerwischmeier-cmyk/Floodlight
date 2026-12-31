@@ -1,0 +1,253 @@
+/// The horde: crowd grid, steering, chewing on walls, dying.
+namespace floodlight
+
+pub fn zombie_hp(t: u8) -> f32 {
+    match t { 0 => 30.0, 1 => 18.0, 2 => 460.0, _ => 75.0 }
+}
+fn zombie_speed(t: u8) -> f32 {
+    match t { 0 => 3.2, 1 => 6.4, 2 => 2.3, _ => 2.7 }
+}
+fn zombie_bite(t: u8) -> f32 {
+    match t { 0 => 10.0, 1 => 9.0, 2 => 95.0, _ => 12.0 }
+}
+
+/// Health multiplier: by night in the campaign, by the minute in a siege so every siege ends.
+pub fn toughness(s: Sim) -> f32 {
+    if s.mode == 1 {
+        let m = s.time / 60.0
+        return 1.4 + m * std.f32.sqrt(m) * 0.17
+    }
+    1.0 + std.f32.max(0.0, s.day.to_f32() - 3.0) * 0.15
+}
+
+pub fn spawn(mut s: Sim, t: u8, x: f32, z: f32) {
+    if s.zn >= s.cap { return }
+    let i = s.zn
+    s.zx[i] = std.f32.clamp(x, 1.0, 255.0)
+    s.zz[i] = std.f32.clamp(z, 1.0, 255.0)
+    if s.rock[cell_of(s.zx[i], s.zz[i])] != 0 { return }
+    s.zvx[i] = 0.0
+    s.zvz[i] = 0.0
+    s.zhp[i] = zombie_hp(t) * toughness(s)
+    s.zburn[i] = 0.0
+    s.zstun[i] = 0.0
+    s.zseed[i] = s.rnd()
+    s.zt[i] = t
+    s.zatk[i] = 0
+    s.zn += 1
+}
+
+/// Counting sort into 1 m cells, plus 4 m head counts for targeting and the minimap.
+pub fn sort_crowd(mut s: Sim) {
+    for c in 0..s.start.len() { s.start[c] = 0 }
+    for c in 0..CC { s.coarse[c] = 0 }
+    for i in 0..s.zn {
+        let c = fine_of(s.zx[i], s.zz[i])
+        s.cell[i] = c.to_u32()
+        s.start[c + 1] += 1
+        s.coarse[(c / F / 4) * C + (c % F) / 4] += 1
+    }
+    for c in 0..FF {
+        s.fill[c] = s.start[c]
+        s.start[c + 1] += s.start[c]
+    }
+    for i in 0..s.zn {
+        let c = s.cell[i].to_u64()
+        let at = s.fill[c]
+        s.order[at.to_u64()] = i.to_u32()
+        s.fill[c] = at + 1
+    }
+}
+
+pub fn move_horde(mut s: Sim) {
+    let odd = (s.tick & 1).to_u64()
+    let hurry: f32 = if s.night && s.left == 0 && s.zn < 60 { 1.8 } else { 1.0 }
+    for i in 0..s.zn {
+        let x = s.zx[i]
+        let z = s.zz[i]
+        let t = s.zt[i]
+        if s.zstun[i] > 0.0 {
+            s.zstun[i] -= DT
+            s.zvx[i] *= 0.6
+            s.zvz[i] *= 0.6
+            continue
+        }
+        let c = cell_of(x, z)
+        // Each body leans a little to its own side so the stream looks alive.
+        let lean = (s.zseed[i] - 0.5) * 0.9
+        let dx = s.fx[c] - s.fz[c] * lean
+        let dz = s.fz[c] + s.fx[c] * lean
+        let speed = zombie_speed(t) * (0.8 + s.zseed[i] * 0.4) * hurry
+        let vx = s.zvx[i] + (dx * speed - s.zvx[i]) * 0.16
+        let vz = s.zvz[i] + (dz * speed - s.zvz[i]) * 0.16
+        let mx = vx * DT
+        let mz = vz * DT
+        if (i & 1) == odd {
+            let (px, pz) = shove(s, i, x, z, if t == 2 { 1.5 } else { 0.85 })
+            mx += px
+            mz += pz
+        }
+        let hit: u32 = 0
+        let nx = x + mx
+        let nz = z + mz
+        let ex: f32 = if mx > 0.0 { 0.35 } else { -0.35 }
+        let ez: f32 = if mz > 0.0 { 0.35 } else { -0.35 }
+        let a = cell_of(nx + ex, z)
+        if s.grid[a] != 0 {
+            hit = s.grid[a]
+            nx = x
+            vx *= 0.3
+        } else if s.rock[a] != 0 {
+            nx = x
+            vz += (if s.zseed[i] < 0.5 { 1.0 } else { -1.0 }) * 0.9
+        }
+        let b = cell_of(nx, nz + ez)
+        if s.grid[b] != 0 {
+            hit = s.grid[b]
+            nz = z
+            vz *= 0.3
+        } else if s.rock[b] != 0 {
+            nz = z
+            vx += (if s.zseed[i] < 0.5 { 1.0 } else { -1.0 }) * 0.9
+        }
+        s.zx[i] = std.f32.clamp(nx, 0.6, 255.4)
+        s.zz[i] = std.f32.clamp(nz, 0.6, 255.4)
+        s.zvx[i] = vx
+        s.zvz[i] = vz
+        if hit != 0 {
+            s.zatk[i] = 12
+            bite(mut s, (hit - 1).to_u64(), zombie_bite(t) * DT)
+        } else if s.zatk[i] > 0 {
+            s.zatk[i] -= 1
+        }
+    }
+}
+
+/// Pushes one body off its neighbours in the four closest 1 m cells.
+fn shove(s: Sim, i: u64, x: f32, z: f32, reach: f32) -> (f32, f32) {
+    let px: f32 = 0.0
+    let pz: f32 = 0.0
+    let x0 = idx(x - 0.5, 1.0, 254.0)
+    let z0 = idx(z - 0.5, 1.0, 254.0)
+    let seen: u32 = 0
+    for cz in z0..z0 + 2 {
+        // Both cells of a row are contiguous in the sorted order.
+        let from = s.start[cz * F + x0].to_u64()
+        let to = s.start[cz * F + x0 + 2].to_u64()
+        for k in from..to {
+            let j = s.order[k].to_u64()
+            if j == i { continue }
+            let dx = x - s.zx[j]
+            let dz = z - s.zz[j]
+            let d2 = dx * dx + dz * dz
+            if d2 < reach * reach {
+                let d = std.f32.sqrt(d2) + 0.001
+                let f = (reach - d) / d * 0.42
+                px += dx * f
+                pz += dz * f
+            }
+            seen += 1
+            if seen > 10 { break }
+        }
+    }
+    (std.f32.clamp(px, -0.3, 0.3), std.f32.clamp(pz, -0.3, 0.3))
+}
+
+/// Damage to a building, with alarms for the page.
+pub fn bite(mut s: Sim, b: u64, dmg: f32) {
+    if !s.balive[b] || s.over != 0 { return }
+    s.bhp[b] -= dmg
+    s.bhurt[b] = 0.35
+    let sector = sector_of(s.bx[b], s.bz[b])
+    if s.alarm[sector] <= 0.0 { s.event(3.0, s.bx[b], s.bz[b], sector.to_f32()) }
+    s.alarm[sector] = 6.0
+    if s.bhp[b] <= 0.0 { wreck(mut s, b) }
+}
+
+/// Which of the eight compass sectors a point is in: 0 east, then clockwise on the map.
+pub fn sector_of(x: f32, z: f32) -> u64 {
+    let a = std.f32.atan2(z - MID, x - MID) / std.f32.TAU
+    let t = std.f32.floor(std.f32.rem_euclid(a + 0.0625, 1.0) * 8.0)
+    std.f32.clamp(t, 0.0, 7.0).to_u32_sat().to_u64()
+}
+
+/// A building falls: debris, smoke, and a fire when it stored fuel.
+pub fn wreck(mut s: Sim, b: u64) {
+    let k = s.bk[b].to_u64()
+    let x = s.bx[b]
+    let z = s.bz[b]
+    clear_building(mut s, b)
+    let big = kind(k).size.to_f32()
+    for i in 0..(10 + kind(k).size * 14) {
+        let a = s.rnd() * std.f32.TAU
+        let v = 2.0 + s.rnd() * 6.0
+        puff(mut s, if i % 3 == 0 { 4 } else { 7 }, x + s.jit() * big, 0.5 + s.rnd() * 2.0, z + s.jit() * big, std.f32.cos(a) * v, 3.0 + s.rnd() * 6.0, std.f32.sin(a) * v, 0.8 + s.rnd(), 0.25 + s.rnd() * 0.5)
+    }
+    splat(mut s, x, z, big * 1.6, 1.0)
+    s.event(4.0, x, z, k.to_f32())
+    if k == GENERATOR || k == FUEL { shell(mut s, x, z, if k == FUEL { 15.0 } else { 8.0 }, 160.0, 0.1, 1.0) }
+    if k == HQ && s.over == 0 {
+        s.over = 1
+        shell(mut s, x, z, 26.0, 900.0, 0.2, 3.0)
+        s.event(9.0, x, z, 0.0)
+    }
+}
+
+/// Hurts one body. (ix, iz) is the push it dies with and `lift` how high it flies.
+pub fn hurt(mut s: Sim, i: u64, dmg: f32, ix: f32, iz: f32, lift: f32) {
+    if s.zhp[i] <= 0.0 { return }
+    let bonus: f32 = if s.lit[coarse_of(s.zx[i], s.zz[i])] != 0 { 1.3 } else { 1.0 }
+    s.zhp[i] -= dmg * bonus
+    if s.zhp[i] > 0.0 { return }
+    s.kills += 1
+    s.sup += if s.mode == 1 { 0.02 } else if s.zt[i] == BRUTE { 1.0 } else { 0.07 }
+    let x = s.zx[i]
+    let z = s.zz[i]
+    let t = s.zt[i]
+    let blast = lift > 5.0
+    corpse(mut s, t, x, 0.1, z, s.zvx[i] * 0.4 + ix, lift + s.rnd() * 1.5, s.zvz[i] * 0.4 + iz)
+    if blast && s.rnd() < 0.45 {
+        for g: u64 in 0..2 { corpse(mut s, 8, x, 0.8, z, ix * (0.6 + s.rnd() * 0.9) + s.jit() * 3.0, lift * (0.8 + s.rnd() * 0.8), iz * (0.6 + s.rnd() * 0.9) + s.jit() * 3.0) }
+    }
+    let wet: f32 = if t == BRUTE { 1.6 } else { 0.75 }
+    if s.rnd() < 0.7 { splat(mut s, x + ix * 0.1, z + iz * 0.1, wet * (0.7 + s.rnd() * 0.8), 0.0) }
+    if s.rnd() < 0.5 {
+        for g: u64 in 0..3 { puff(mut s, 3, x, 0.9, z, ix * 0.4 + s.jit() * 2.0, 1.5 + s.rnd() * 3.0, iz * 0.4 + s.jit() * 2.0, 0.35 + s.rnd() * 0.35, 0.16 + s.rnd() * 0.25) }
+    }
+    if t == BLOATER { shell(mut s, x, z, 4.5, 34.0, 0.12, 2.0) }
+}
+
+/// Drops the dead from the arrays; the last body takes the hole.
+pub fn sweep(mut s: Sim) {
+    let i = s.zn
+    while i > 0 {
+        i -= 1
+        if s.zhp[i] > 0.0 { continue }
+        let l = s.zn - 1
+        if i != l {
+            s.zx[i] = s.zx[l]
+            s.zz[i] = s.zz[l]
+            s.zvx[i] = s.zvx[l]
+            s.zvz[i] = s.zvz[l]
+            s.zhp[i] = s.zhp[l]
+            s.zburn[i] = s.zburn[l]
+            s.zstun[i] = s.zstun[l]
+            s.zseed[i] = s.zseed[l]
+            s.zt[i] = s.zt[l]
+            s.zatk[i] = s.zatk[l]
+        }
+        s.zn = l
+    }
+}
+
+/// Burning bodies lose health and shed flames.
+pub fn burn_horde(mut s: Sim) {
+    for i in 0..s.zn {
+        if s.zburn[i] <= 0.0 { continue }
+        s.zburn[i] -= DT
+        hurt(mut s, i, 11.0 * DT, 0.0, 0.0, 0.6)
+        if ((s.tick.to_u64() + i) & 15) == 0 {
+            puff(mut s, 0, s.zx[i], 1.0, s.zz[i], s.jit() * 0.4, 1.6, s.jit() * 0.4, 0.45, 0.6)
+        }
+    }
+}

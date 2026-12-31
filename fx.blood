@@ -1,0 +1,234 @@
+/// Corpses that fly and tumble, particles, tracers, lights and blasts.
+namespace floodlight
+
+pub fn corpse(mut s: Sim, k: u8, x: f32, y: f32, z: f32, vx: f32, vy: f32, vz: f32) {
+    let i = s.cw
+    s.cw = (i + 1) % MAXCORPSE
+    s.cpx[i] = x
+    s.cpy[i] = y
+    s.cpz[i] = z
+    s.cvx[i] = vx
+    s.cvy[i] = vy
+    s.cvz[i] = vz
+    s.cyaw[i] = if vx * vx + vz * vz > 0.1 { std.f32.atan2(vx, vz) } else { s.rnd() * std.f32.TAU }
+    s.crot[i] = 0.0
+    s.cspin[i] = 2.5 + s.rnd() * 3.0 + std.f32.max(vy, 0.0) * 0.7
+    s.cage[i] = 0.0
+    s.ck[i] = k
+}
+
+pub fn puff(mut s: Sim, k: u8, x: f32, y: f32, z: f32, vx: f32, vy: f32, vz: f32, life: f32, size: f32) {
+    let i = s.pw
+    s.pw = (i + 1) % MAXPART
+    s.qx[i] = x
+    s.qy[i] = y
+    s.qz[i] = z
+    s.qvx[i] = vx
+    s.qvy[i] = vy
+    s.qvz[i] = vz
+    s.qlife[i] = life
+    s.qmax[i] = life
+    s.qsize[i] = size
+    s.qk[i] = k
+}
+
+pub fn trace(mut s: Sim, k: u8, x0: f32, y0: f32, z0: f32, x1: f32, y1: f32, z1: f32, life: f32) {
+    let i = s.tw
+    s.tw = (i + 1) % MAXTRACE
+    let a = i * 6
+    s.tr[a] = x0
+    s.tr[a + 1] = y0
+    s.tr[a + 2] = z0
+    s.tr[a + 3] = x1
+    s.tr[a + 4] = y1
+    s.tr[a + 5] = z1
+    s.tlife[i] = life
+    s.tk[i] = k
+}
+
+/// tint 0 fire, 1 muzzle, 2 electric, 3 toxic.
+pub fn flash(mut s: Sim, x: f32, z: f32, r: f32, power: f32, life: f32, tint: f32) {
+    let a = s.lw * 6
+    s.lw = (s.lw + 1) % MAXLIGHT
+    s.li[a] = x
+    s.li[a + 1] = z
+    s.li[a + 2] = r
+    s.li[a + 3] = power
+    s.li[a + 4] = life
+    s.li[a + 5] = tint
+}
+
+/// kind 0 gore, 1 scorch.
+pub fn splat(mut s: Sim, x: f32, z: f32, r: f32, k: f32) {
+    if s.spn >= MAXSPLAT { return }
+    let a = s.spn * 4
+    s.sp[a] = x
+    s.sp[a + 1] = z
+    s.sp[a + 2] = r
+    s.sp[a + 3] = k
+    s.spn += 1
+}
+
+/// Queues a blast. Kinds: 0 shell, 1 fuel, 2 bloater gas, 3 hellfire.
+pub fn shell(mut s: Sim, x: f32, z: f32, r: f32, dmg: f32, delay: f32, k: f32) {
+    if s.sn >= MAXSHELL { return }
+    let a = s.sn * 7
+    s.sh[a] = x
+    s.sh[a + 1] = z
+    s.sh[a + 2] = r
+    s.sh[a + 3] = dmg
+    s.sh[a + 4] = delay
+    s.sh[a + 5] = k
+    s.sh[a + 6] = delay
+    s.sn += 1
+}
+
+pub fn run_shells(mut s: Sim) {
+    let i: u64 = 0
+    while i < s.sn {
+        let a = i * 7
+        s.sh[a + 4] -= DT
+        if s.sh[a + 4] > 0.0 {
+            i += 1
+            continue
+        }
+        let x = s.sh[a]
+        let z = s.sh[a + 1]
+        let r = s.sh[a + 2]
+        let d = s.sh[a + 3]
+        let k = s.sh[a + 5]
+        let l = (s.sn - 1) * 7
+        for j: u64 in 0..7 { s.sh[a + j] = s.sh[l + j] }
+        s.sn -= 1
+        blast(mut s, x, z, r, d, k)
+    }
+}
+
+pub fn blast(mut s: Sim, x: f32, z: f32, r: f32, dmg: f32, k: f32) {
+    let gas = k == 2.0
+    let x0 = idx(x - r, 1.0, 255.0)
+    let x1 = idx(x + r, 1.0, 255.0)
+    let z0 = idx(z - r, 1.0, 255.0)
+    let z1 = idx(z + r, 1.0, 255.0)
+    for cz in z0..=z1 {
+        let from = s.start[cz * F + x0].to_u64()
+        let to = s.start[cz * F + x1 + 1].to_u64()
+        for o in from..to {
+            let i = s.order[o].to_u64()
+            let dx = s.zx[i] - x
+            let dz = s.zz[i] - z
+            let d2 = dx * dx + dz * dz
+            if d2 > r * r { continue }
+            let d = std.f32.sqrt(d2) + 0.05
+            let near = 1.0 - d / r
+            let kick = (4.0 + near * 13.0) * (if gas { 0.35 } else { 1.0 })
+            hurt(mut s, i, dmg * (0.35 + near * 0.65), dx / d * kick, dz / d * kick, if gas { 2.0 } else { 5.5 + near * 9.0 })
+            if !gas && s.zhp[i] > 0.0 { s.zburn[i] = std.f32.max(s.zburn[i], 1.2) }
+        }
+    }
+    // Gas and burning fuel eat buildings; your own shells do not.
+    if gas || k == 1.0 {
+        for b in 0..s.bn {
+            if !s.balive[b] { continue }
+            let d = std.f32.hypot(s.bx[b] - x, s.bz[b] - z)
+            if d < r { bite(mut s, b, (if gas { 26.0 } else { 90.0 }) * (1.0 - d / r * 0.6)) }
+        }
+    }
+    // Wrecks and tankers cook off.
+    if !gas {
+        for p in 0..s.pn {
+            if !s.palive[p] || s.pk[p] < 2 { continue }
+            if std.f32.hypot(s.px[p] - x, s.pz[p] - z) < r + 1.5 {
+                s.palive[p] = false
+                s.pver += 1
+                let big = s.pk[p] == 3
+                shell(mut s, s.px[p], s.pz[p], if big { 16.0 } else { 8.5 }, if big { 260.0 } else { 120.0 }, 0.12 + s.rnd() * 0.25, 1.0)
+            }
+        }
+    }
+    show_blast(mut s, x, z, r, k)
+}
+
+fn show_blast(mut s: Sim, x: f32, z: f32, r: f32, k: f32) {
+    if k == 2.0 {
+        for i: u64 in 0..10 { puff(mut s, 5, x + s.jit() * r * 0.4, 0.6, z + s.jit() * r * 0.4, s.jit() * 2.5, 0.6 + s.rnd(), s.jit() * 2.5, 1.0 + s.rnd() * 0.8, 1.4 + s.rnd() * 1.4) }
+        flash(mut s, x, z, r * 1.8, 0.5, 0.4, 3.0)
+        splat(mut s, x, z, r * 0.7, 0.0)
+        s.event(6.0, x, z, r)
+        return
+    }
+    let fires = (r * 3.2).to_u64()
+    for i in 0..fires {
+        let a = s.rnd() * std.f32.TAU
+        let v = s.rnd() * r * 1.25
+        puff(mut s, 0, x + s.jit() * r * 0.25, 0.4 + s.rnd() * r * 0.2, z + s.jit() * r * 0.25, std.f32.cos(a) * v, 1.5 + s.rnd() * r * 0.75, std.f32.sin(a) * v, 0.35 + s.rnd() * 0.55, r * (0.2 + s.rnd() * 0.24))
+    }
+    for i in 0..fires / 2 + 2 {
+        puff(mut s, 1, x + s.jit() * r * 0.5, 1.0 + s.rnd() * r * 0.4, z + s.jit() * r * 0.5, s.jit() * 1.6, 1.8 + s.rnd() * 2.6, s.jit() * 1.6, 1.6 + s.rnd() * 2.2, r * (0.26 + s.rnd() * 0.24))
+    }
+    for i in 0..fires + 6 {
+        let a = s.rnd() * std.f32.TAU
+        let v = r * (0.7 + s.rnd() * 2.2)
+        puff(mut s, 2, x, 0.5, z, std.f32.cos(a) * v, 4.0 + s.rnd() * 11.0, std.f32.sin(a) * v, 0.5 + s.rnd() * 0.8, 0.09 + s.rnd() * 0.1)
+    }
+    flash(mut s, x, z, r * 4.2, 3.2, 0.55, 0.0)
+    splat(mut s, x, z, r * 0.95, 1.0)
+    s.event(5.0, x, z, r)
+}
+
+/// Everything that only looks good: bodies settle, sparks fall, smoke rises.
+pub fn run_fx(mut s: Sim) {
+    for i in 0..MAXCORPSE {
+        let age = s.cage[i]
+        if age > 16.0 { continue }
+        s.cage[i] = age + DT
+        if s.cpy[i] <= 0.0 && s.cvy[i] <= 0.0 {
+            if age > 13.0 { s.cpy[i] = -(age - 13.0) * 0.12 }
+            continue
+        }
+        s.cvy[i] -= 22.0 * DT
+        s.cpx[i] += s.cvx[i] * DT
+        s.cpz[i] += s.cvz[i] * DT
+        s.cpy[i] += s.cvy[i] * DT
+        s.crot[i] += s.cspin[i] * DT
+        if s.cpy[i] <= 0.0 {
+            if s.cvy[i] < -6.0 {
+                s.cvy[i] *= -0.3
+                s.cvx[i] *= 0.5
+                s.cvz[i] *= 0.5
+                s.cpy[i] = 0.01
+            } else {
+                s.cpy[i] = 0.0
+                s.cvy[i] = 0.0
+                // Lie flat on whichever side is closest.
+                let half = std.f32.floor(s.crot[i] / std.f32.PI) + 0.5
+                s.crot[i] = half * std.f32.PI
+            }
+        }
+    }
+    for i in 0..MAXPART {
+        if s.qlife[i] <= 0.0 { continue }
+        s.qlife[i] -= DT
+        let k = s.qk[i]
+        s.qx[i] += s.qvx[i] * DT
+        s.qy[i] += s.qvy[i] * DT
+        s.qz[i] += s.qvz[i] * DT
+        if k == 2 || k == 3 || k == 7 {
+            s.qvy[i] -= 20.0 * DT
+            if s.qy[i] < 0.05 {
+                s.qy[i] = 0.05
+                s.qvy[i] *= -0.3
+                s.qvx[i] *= 0.5
+                s.qvz[i] *= 0.5
+            }
+        } else {
+            let drag: f32 = if k == 1 { 0.97 } else { 0.9 }
+            s.qvx[i] *= drag
+            s.qvz[i] *= drag
+            s.qvy[i] *= 0.96
+        }
+    }
+    for i in 0..MAXTRACE { if s.tlife[i] > 0.0 { s.tlife[i] -= DT } }
+    for i in 0..MAXLIGHT { if s.li[i * 6 + 4] > 0.0 { s.li[i * 6 + 4] -= DT } }
+    for i: u64 in 0..8 { if s.alarm[i] > 0.0 { s.alarm[i] -= DT } }
+}

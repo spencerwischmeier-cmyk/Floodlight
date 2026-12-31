@@ -1,0 +1,57 @@
+# Floodlight
+
+Build by day. Hold the walls by night. A 3D zombie siege with tens of thousands on the field, for phones, controllers and desktops.
+
+**Play:** https://floodlight.onrender.com
+
+![A horde at the wall](web/icons/share.jpg)
+
+## Install it
+
+- **iPhone or iPad:** open the link in Safari, tap Share, then Add to Home Screen.
+- **Android, Windows, Mac:** open the link in Chrome or Edge and choose Install the app.
+
+It opens full screen and plays without a connection. Updates load the next time you are at the menu.
+
+## Controls
+
+| | Touch | PS5 controller | Keyboard and mouse |
+|---|---|---|---|
+| Move, zoom, turn | Drag, pinch, twist | Left stick, right stick | WASD, wheel, Q E |
+| Pick a building | Tabs and cards | L1 R1, D-pad left and right | 1–5, then Z X C V B |
+| Place, or lay a wall | Tap, or drag | Cross, hold to lay | Click, or drag |
+| Strikes | Buttons, then tap the target | L2 R2, then Cross | J K L ; |
+| Sell | Tap a building | Square | Click a building |
+| Start night, or go to an attack | Buttons and markers | Triangle | N, Y |
+| Upgrades | Arrow button | Touchpad or Create | U |
+| Pause | Top right | Options | Space |
+
+## How it works
+
+The whole simulation is written in [Blood](https://github.com/anomalyco/blood) and compiled to WebAssembly: the horde, pathfinding, turrets, strikes, economy, waves, corpses, particles and saves. The page draws what that module packs into its buffers.
+
+| Files | What they do |
+|---|---|
+| `state.blood` | World data and what every building costs |
+| `field.blood` | Map, build grid and the horde's flow field |
+| `horde.blood` | Crowd movement, chewing on walls, dying |
+| `guns.blood` | Turrets and call-in strikes |
+| `econ.blood` | Supplies, crew, power, research, waves |
+| `fx.blood` | Corpses, particles, blasts |
+| `main.blood` | What the page can call |
+| `web/render.js`, `web/models.js` | WebGL2 renderer; every model is built in code |
+| `web/sound.js`, `audio/` | Sound engine, ElevenLabs recordings and the script that mixes them |
+| `web/pwa.js`, `tools/pwa.mjs` | Install button, offline copy, updates |
+
+## Change it
+
+```sh
+blood test                       # the rules
+./build.sh                       # after editing any .blood file: writes web/sim.js
+python3 -m http.server -d web    # then open http://localhost:8000
+node tools/bot.mjs 1,2,3         # bots play whole campaigns, to check balance
+```
+
+Every push to `main` goes live by itself. Editing only files in `web/` needs no build. If you edit a `.blood` file, run `build.sh` and commit `web/sim.js` too.
+
+Typeface: Saira Condensed, SIL Open Font License (`web/fonts/OFL.txt`).

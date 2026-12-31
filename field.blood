@@ -1,0 +1,304 @@
+/// Map generation, the build grid and the horde's flow field.
+namespace floodlight
+
+/// Scatters rocks, trees and wrecks. The centre and the two roads stay clear.
+pub fn make_map(mut s: Sim) {
+    for i in 0..GG { s.rock[i] = 0
+        s.grid[i] = 0 }
+    s.pn = 0
+    let tries: u64 = 0
+    while s.pn < 430 && tries < 4000 {
+        tries += 1
+        let x = 6.0 + s.rnd() * 244.0
+        let z = 6.0 + s.rnd() * 244.0
+        let d = std.f32.hypot(x - MID, z - MID)
+        let road = near_road(x, z)
+        let roll = s.rnd()
+        let k: u8 = if road { 2 } else if roll < 0.16 { 0 } else if roll < 0.93 { 1 } else if roll < 0.975 { 2 } else { 3 }
+        if d < 50.0 || (road && roll > 0.35) { continue }
+        // Trees gather in groves.
+        if k == 1 {
+            let grove = std.f32.sin(x * 0.07 + 1.3) + std.f32.cos(z * 0.06 - x * 0.03)
+            if grove < 0.1 { continue }
+        }
+        let kk: u8 = if road && s.rnd() < 0.2 { 3 } else { k }
+        add_prop(mut s, kk, x, z, s.rnd() * std.f32.TAU, 0.75 + s.rnd() * 0.7)
+        if kk == 0 { block_rock(mut s, x, z) }
+    }
+    s.pver += 1
+    s.flow_dirty = true
+}
+
+pub fn near_road(x: f32, z: f32) -> bool {
+    std.f32.max(x - road_x(z), road_x(z) - x) < 5.0 || std.f32.max(z - road_z(x), road_z(x) - z) < 5.0
+}
+pub fn road_x(z: f32) -> f32 { MID + std.f32.sin((z - MID) * 0.022) * 15.0 }
+pub fn road_z(x: f32) -> f32 { MID + std.f32.sin((x - MID) * 0.019) * -17.0 }
+
+fn add_prop(mut s: Sim, k: u8, x: f32, z: f32, yaw: f32, scale: f32) {
+    let i = s.pn
+    if i >= s.pk.len() { return }
+    s.pk[i] = k
+    s.px[i] = x
+    s.pz[i] = z
+    s.pyaw[i] = yaw
+    s.pscale[i] = scale
+    s.palive[i] = true
+    s.pn += 1
+}
+
+fn block_rock(mut s: Sim, x: f32, z: f32) {
+    let c = cell_of(x, z)
+    s.rock[c] = 1
+}
+
+/// The extra cost of walking into a cell, so walls get flanked before they get chewed.
+fn enter_cost(s: Sim, c: u64) -> u32 {
+    let b = s.grid[c]
+    let gx = c % G
+    let gz = c / G
+    let crowd = std.num.min(s.coarse[(gz / 2) * C + gx / 2], 60) / 3
+    if b == 0 { return crowd }
+    let k = s.bk[(b - 1).to_u64()].to_u64()
+    if k == STEEL { 200 + crowd } else if k == WALL { 150 + crowd } else { 60 + crowd }
+}
+
+/// Dial's bucket queue: a Dijkstra pass outward from the command post over 16k cells.
+pub fn rebuild_flow(mut s: Sim) {
+    let far: u32 = 0xffff_ffff
+    for i in 0..GG { s.dist[i] = far }
+    for i in 0..512 { s.bhead[i] = 0 }
+    let used: u64 = 1
+    let pending: u64 = 0
+    let hc = cell_of(s.bx[s.hq], s.bz[s.hq])
+    s.dist[hc] = 0
+    s.bcell[0] = 0
+    s.bcell[used] = hc.to_u32()
+    s.bnext[used] = 0
+    s.bhead[0] = used.to_u32()
+    used += 1
+    pending += 1
+    let d: u32 = 0
+    let limit = s.bcell.len()
+    while pending > 0 {
+        let slot = (d & 511).to_u64()
+        while s.bhead[slot] != 0 {
+            let e = s.bhead[slot].to_u64()
+            s.bhead[slot] = s.bnext[e]
+            pending -= 1
+            let c = s.bcell[e].to_u64()
+            if s.dist[c] != d { continue }
+            // Cost of standing in c is charged when stepping toward the goal out of a neighbour.
+            let into = enter_cost(s, c)
+            let cx = c % G
+            let cz = c / G
+            for dz: u64 in 0..3 {
+                for dx: u64 in 0..3 {
+                    if dx == 1 && dz == 1 { continue }
+                    let nx1 = cx + dx
+                    let nz1 = cz + dz
+                    if nx1 < 1 || nz1 < 1 || nx1 > G || nz1 > G { continue }
+                    let nx = nx1 - 1
+                    let nz = nz1 - 1
+                    let n = nz * G + nx
+                    if s.rock[n] != 0 { continue }
+                    let diag = dx != 1 && dz != 1
+                    if diag && (solid(s, cz * G + nx) || solid(s, nz * G + cx)) { continue }
+                    let nd = d + into + (if diag { 14 } else { 10 })
+                    if nd < s.dist[n] && used < limit {
+                        s.dist[n] = nd
+                        let ns = (nd & 511).to_u64()
+                        s.bcell[used] = n.to_u32()
+                        s.bnext[used] = s.bhead[ns]
+                        s.bhead[ns] = used.to_u32()
+                        used += 1
+                        pending += 1
+                    }
+                }
+            }
+        }
+        d += 1
+    }
+    for c in 0..GG { aim_cell(mut s, c) }
+    s.flow_dirty = false
+}
+
+pub fn solid(s: Sim, c: u64) -> bool { s.grid[c] != 0 || s.rock[c] != 0 }
+
+/// Points a cell at its cheapest neighbour, blending the two best for smoother paths.
+fn aim_cell(mut s: Sim, c: u64) {
+    let cx = c % G
+    let cz = c / G
+    let best: u32 = s.dist[c]
+    let ax: f32 = 0.0
+    let az: f32 = 0.0
+    if best == 0xffff_ffff {
+        s.fx[c] = signf(MID - cx.to_f32() * 2.0)
+        s.fz[c] = signf(MID - cz.to_f32() * 2.0)
+        return
+    }
+    for dz: u64 in 0..3 {
+        for dx: u64 in 0..3 {
+            if dx == 1 && dz == 1 { continue }
+            let nx1 = cx + dx
+            let nz1 = cz + dz
+            if nx1 < 1 || nz1 < 1 || nx1 > G || nz1 > G { continue }
+            let n = (nz1 - 1) * G + nx1 - 1
+            if s.dist[n] >= s.dist[c] { continue }
+            let diag = dx != 1 && dz != 1
+            if diag && (solid(s, cz * G + nx1 - 1) || solid(s, (nz1 - 1) * G + cx)) { continue }
+            let step: u32 = if diag { 14 } else { 10 }
+            let total = s.dist[n] + step + enter_cost(s, n)
+            if total <= s.dist[c] + 2 {
+                let w: f32 = if diag { 0.7071 } else { 1.0 }
+                ax += (dx.to_f32() - 1.0) * w
+                az += (dz.to_f32() - 1.0) * w
+            }
+        }
+    }
+    let l = std.f32.hypot(ax, az)
+    if l > 0.01 {
+        s.fx[c] = ax / l
+        s.fz[c] = az / l
+    } else {
+        let hx = s.bx[s.hq] - cx.to_f32() * 2.0 - 1.0
+        let hz = s.bz[s.hq] - cz.to_f32() * 2.0 - 1.0
+        let h = std.f32.hypot(hx, hz) + 0.01
+        s.fx[c] = hx / h
+        s.fz[c] = hz / h
+    }
+}
+
+fn signf(v: f32) -> f32 { if v < 0.0 { -0.7 } else { 0.7 } }
+
+/// Marks the 4 m cells a working floodlight can see.
+pub fn relight(mut s: Sim) {
+    for i in 0..CC { s.lit[i] = 0 }
+    for b in 0..s.bn {
+        if !s.balive[b] { continue }
+        let k = s.bk[b].to_u64()
+        let r: f32 = if k == LAMP { 32.0 } else if k == HQ { 22.0 } else { 0.0 }
+        if r == 0.0 { continue }
+        let x0 = idx(s.bx[b] - r, 0.25, 63.0)
+        let x1 = idx(s.bx[b] + r, 0.25, 63.0)
+        let z0 = idx(s.bz[b] - r, 0.25, 63.0)
+        let z1 = idx(s.bz[b] + r, 0.25, 63.0)
+        for z in z0..=z1 {
+            for x in x0..=x1 {
+                let dx = x.to_f32() * 4.0 + 2.0 - s.bx[b]
+                let dz = z.to_f32() * 4.0 + 2.0 - s.bz[b]
+                if dx * dx + dz * dz < r * r { s.lit[z * C + x] = 1 }
+            }
+        }
+    }
+}
+
+/// Low corner cell of a building centred near (x, z).
+pub fn corner(x: f32, size: u64) -> u64 {
+    let half = size.to_f32() * 0.5
+    std.f32.clamp(std.f32.floor(x * 0.5 - half + 0.5), 1.0, 126.0 - size.to_f32()).to_u32_sat().to_u64()
+}
+
+/// 0 when it fits; 2 blocked, 3 too far out, 4 horde in the way.
+pub fn fits(s: Sim, k: u64, x: f32, z: f32) -> i32 {
+    let size = kind(k).size
+    let gx = corner(x, size)
+    let gz = corner(z, size)
+    for j in gz..gz + size {
+        for i in gx..gx + size {
+            let c = j * G + i
+            if s.rock[c] != 0 { return 2 }
+            let b = s.grid[c]
+            if b != 0 {
+                // Steel goes straight over a container wall.
+                if k == STEEL && s.bk[(b - 1).to_u64()].to_u64() == WALL { continue }
+                return 2
+            }
+        }
+    }
+    let wx = (gx.to_f32() + size.to_f32() * 0.5) * 2.0
+    let wz = (gz.to_f32() + size.to_f32() * 0.5) * 2.0
+    if std.f32.hypot(wx - MID, wz - MID) > 78.0 { return 3 }
+    let half = size.to_f32() + 0.3
+    let h2 = half
+    for i in 0..s.zn {
+        if std.f32.max(s.zx[i] - wx, wx - s.zx[i]) < h2 && std.f32.max(s.zz[i] - wz, wz - s.zz[i]) < h2 { return 4 }
+    }
+    0
+}
+
+/// Puts a building down without charging for it. Returns its slot, or MAXB when full.
+pub fn raise(mut s: Sim, k: u64, x: f32, z: f32) -> u64 {
+    let info = kind(k)
+    let gx = corner(x, info.size)
+    let gz = corner(z, info.size)
+    let first = s.grid[gz * G + gx]
+    if k == STEEL && first != 0 { clear_building(mut s, (first - 1).to_u64()) }
+    let b: u64 = 0
+    while b < s.bn && s.balive[b] { b += 1 }
+    if b >= MAXB { return MAXB }
+    if b == s.bn { s.bn += 1 }
+    s.bk[b] = k.to_u8()
+    s.bx[b] = (gx.to_f32() + info.size.to_f32() * 0.5) * 2.0
+    s.bz[b] = (gz.to_f32() + info.size.to_f32() * 0.5) * 2.0
+    s.bhp[b] = max_hp(s, k)
+    s.bcool[b] = s.rnd()
+    s.byaw[b] = std.f32.atan2(s.bz[b] - MID, s.bx[b] - MID)
+    s.baim[b] = s.byaw[b]
+    s.bfire[b] = 0.0
+    s.bhurt[b] = 0.0
+    s.balive[b] = true
+    for j in gz..gz + info.size {
+        for i in gx..gx + info.size { s.grid[j * G + i] = b.to_u32() + 1 }
+    }
+    // Trees and dead cars under the footprint get cleared; rocks were refused earlier.
+    let r = info.size.to_f32() + 1.6
+    for p in 0..s.pn {
+        if s.palive[p] && s.pk[p] != 0 && std.f32.max(s.px[p] - s.bx[b], s.bx[b] - s.px[p]) < r && std.f32.max(s.pz[p] - s.bz[b], s.bz[b] - s.pz[p]) < r {
+            s.palive[p] = false
+            s.pver += 1
+        }
+    }
+    s.bver += 1
+    s.flow_dirty = true
+    b
+}
+
+pub fn max_hp(s: Sim, k: u64) -> f32 {
+    let base = kind(k).hp
+    if is_wall(k) { base * (1.0 + s.up[3].to_f32() * 0.4) } else { base * (1.0 + s.up[3].to_f32() * 0.15) }
+}
+
+/// Removes a building from the grid with no fuss.
+pub fn clear_building(mut s: Sim, b: u64) {
+    if !s.balive[b] { return }
+    let size = kind(s.bk[b].to_u64()).size
+    let gx = corner(s.bx[b], size)
+    let gz = corner(s.bz[b], size)
+    for j in gz..gz + size {
+        for i in gx..gx + size { s.grid[j * G + i] = 0 }
+    }
+    s.balive[b] = false
+    s.bver += 1
+    s.flow_dirty = true
+}
+
+/// Clears trees, wrecks and rocks inside a radius of the post.
+pub fn clear_ground(mut s: Sim, r: f32) {
+    let w: u64 = 0
+    for p in 0..s.pn {
+        if std.f32.hypot(s.px[p] - MID, s.pz[p] - MID) < r {
+            s.rock[cell_of(s.px[p], s.pz[p])] = 0
+            continue
+        }
+        s.pk[w] = s.pk[p]
+        s.px[w] = s.px[p]
+        s.pz[w] = s.pz[p]
+        s.pyaw[w] = s.pyaw[p]
+        s.pscale[w] = s.pscale[p]
+        s.palive[w] = s.palive[p]
+        w += 1
+    }
+    s.pn = w
+    s.pver += 1
+}

@@ -1,0 +1,10 @@
+/// Floodlight: a night-siege horde defense game. The whole simulation is Blood compiled to
+/// WebAssembly; the page only draws what this package packs into its buffers.
+Package {
+    name: "floodlight"
+    version: "0.1.0"
+    src: "."
+    entry: "floodlight.root"
+    caps: []
+    ffi: Ffi { symbols: ["fl_*"] }
+}

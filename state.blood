@@ -1,0 +1,358 @@
+/// World state. The map is 256 m square: 128x128 build cells of 2 m, and a 1 m crowd grid.
+namespace floodlight
+
+pub const WORLD: f32 = 256.0
+pub const MID: f32 = 128.0
+pub const G: u64 = 128
+pub const GG: u64 = 16384
+pub const F: u64 = 256
+pub const FF: u64 = 65536
+pub const C: u64 = 64
+pub const CC: u64 = 4096
+pub const DT: f32 = 0.033333335
+
+pub const MAXB: u64 = 1400
+pub const MAXCORPSE: u64 = 5000
+pub const MAXPART: u64 = 7000
+pub const MAXTRACE: u64 = 500
+pub const MAXSHELL: u64 = 400
+pub const MAXLIGHT: u64 = 90
+pub const MAXSPLAT: u64 = 1500
+
+// Building kinds.
+pub const HQ: u64 = 0
+pub const TENTS: u64 = 1
+pub const CABIN: u64 = 2
+pub const DEPOT: u64 = 3
+pub const SCRAPYARD: u64 = 4
+pub const REPAIR: u64 = 5
+pub const GENERATOR: u64 = 6
+pub const FUEL: u64 = 7
+pub const WALL: u64 = 8
+pub const STEEL: u64 = 9
+pub const GUN: u64 = 10
+pub const LAMP: u64 = 11
+pub const FLAMER: u64 = 12
+pub const MORTAR: u64 = 13
+pub const TESLA: u64 = 14
+pub const CANNON: u64 = 15
+pub const KINDS: u64 = 16
+
+// Horde kinds.
+pub const WALKER: u8 = 0
+pub const RUNNER: u8 = 1
+pub const BRUTE: u8 = 2
+pub const BLOATER: u8 = 3
+
+/// What one building kind costs and does. `crew` and `power` are positive when provided.
+@derive(Copy)
+pub struct Kind {
+    pub size: u64
+    pub hp: f32
+    pub sup: f32
+    pub scrap: f32
+    pub crew: f32
+    pub power: f32
+    pub range: f32
+}
+
+pub fn kind(k: u64) -> Kind {
+    match k {
+        0 => Kind { size: 4, hp: 5000.0, sup: 0.0, scrap: 0.0, crew: 14.0, power: 4.0, range: 0.0 },
+        1 => Kind { size: 2, hp: 220.0, sup: 40.0, scrap: 0.0, crew: 6.0, power: 0.0, range: 0.0 },
+        2 => Kind { size: 2, hp: 600.0, sup: 130.0, scrap: 10.0, crew: 18.0, power: 0.0, range: 0.0 },
+        3 => Kind { size: 2, hp: 450.0, sup: 70.0, scrap: 0.0, crew: -4.0, power: 0.0, range: 0.0 },
+        4 => Kind { size: 2, hp: 500.0, sup: 90.0, scrap: 0.0, crew: -4.0, power: 0.0, range: 0.0 },
+        5 => Kind { size: 2, hp: 500.0, sup: 150.0, scrap: 20.0, crew: -4.0, power: -2.0, range: 26.0 },
+        6 => Kind { size: 2, hp: 400.0, sup: 80.0, scrap: 0.0, crew: -1.0, power: 8.0, range: 0.0 },
+        7 => Kind { size: 2, hp: 500.0, sup: 260.0, scrap: 40.0, crew: -3.0, power: 32.0, range: 0.0 },
+        8 => Kind { size: 1, hp: 420.0, sup: 6.0, scrap: 0.0, crew: 0.0, power: 0.0, range: 0.0 },
+        9 => Kind { size: 1, hp: 1900.0, sup: 10.0, scrap: 3.0, crew: 0.0, power: 0.0, range: 0.0 },
+        10 => Kind { size: 2, hp: 700.0, sup: 90.0, scrap: 0.0, crew: -2.0, power: 0.0, range: 27.0 },
+        11 => Kind { size: 1, hp: 260.0, sup: 40.0, scrap: 0.0, crew: 0.0, power: -1.0, range: 32.0 },
+        12 => Kind { size: 2, hp: 900.0, sup: 150.0, scrap: 15.0, crew: -2.0, power: 0.0, range: 14.0 },
+        13 => Kind { size: 2, hp: 700.0, sup: 210.0, scrap: 25.0, crew: -3.0, power: 0.0, range: 62.0 },
+        14 => Kind { size: 2, hp: 700.0, sup: 260.0, scrap: 45.0, crew: -1.0, power: -6.0, range: 22.0 },
+        _ => Kind { size: 2, hp: 800.0, sup: 340.0, scrap: 70.0, crew: -3.0, power: -4.0, range: 48.0 },
+    }
+}
+
+pub fn is_wall(k: u64) -> bool { k == WALL || k == STEEL }
+pub fn is_gun(k: u64) -> bool { k == GUN || k >= FLAMER }
+
+pub struct Sim {
+    // Horde, structure of arrays.
+    pub zn: u64
+    pub zx: Vec<f32>
+    pub zz: Vec<f32>
+    pub zvx: Vec<f32>
+    pub zvz: Vec<f32>
+    pub zhp: Vec<f32>
+    pub zburn: Vec<f32>
+    pub zstun: Vec<f32>
+    pub zseed: Vec<f32>
+    pub zt: Vec<u8>
+    pub zatk: Vec<u8>
+    // Crowd grids.
+    pub cell: Vec<u32>
+    pub start: Vec<u32>
+    pub fill: Vec<u32>
+    pub order: Vec<u32>
+    pub coarse: Vec<u32>
+    // Build grid and flow field.
+    pub grid: Vec<u32>
+    pub rock: Vec<u8>
+    pub dist: Vec<u32>
+    pub fx: Vec<f32>
+    pub fz: Vec<f32>
+    pub bhead: Vec<u32>
+    pub bnext: Vec<u32>
+    pub bcell: Vec<u32>
+    pub flow_dirty: bool
+    pub flow_wait: f32
+    pub lit: Vec<u8>
+    // Buildings.
+    pub bn: u64
+    pub bk: Vec<u8>
+    pub bx: Vec<f32>
+    pub bz: Vec<f32>
+    pub bhp: Vec<f32>
+    pub bcool: Vec<f32>
+    pub byaw: Vec<f32>
+    pub baim: Vec<f32>
+    pub bfire: Vec<f32>
+    pub bhurt: Vec<f32>
+    pub btgt: Vec<u32>
+    pub balive: Vec<bool>
+    pub bver: u32
+    pub hq: u64
+    // Props: kind 0 rock, 1 tree, 2 wreck, 3 fuel tanker.
+    pub pn: u64
+    pub pk: Vec<u8>
+    pub px: Vec<f32>
+    pub pz: Vec<f32>
+    pub pyaw: Vec<f32>
+    pub pscale: Vec<f32>
+    pub palive: Vec<bool>
+    pub pver: u32
+    // Corpses and gibs, a ring.
+    pub cw: u64
+    pub cpx: Vec<f32>
+    pub cpy: Vec<f32>
+    pub cpz: Vec<f32>
+    pub cvx: Vec<f32>
+    pub cvy: Vec<f32>
+    pub cvz: Vec<f32>
+    pub cyaw: Vec<f32>
+    pub crot: Vec<f32>
+    pub cspin: Vec<f32>
+    pub cage: Vec<f32>
+    pub ck: Vec<u8>
+    // Particles, a ring. Kinds: 0 fire, 1 smoke, 2 spark, 3 goo, 4 dust, 5 gas, 6 flame jet, 7 debris.
+    pub pw: u64
+    pub qx: Vec<f32>
+    pub qy: Vec<f32>
+    pub qz: Vec<f32>
+    pub qvx: Vec<f32>
+    pub qvy: Vec<f32>
+    pub qvz: Vec<f32>
+    pub qlife: Vec<f32>
+    pub qmax: Vec<f32>
+    pub qsize: Vec<f32>
+    pub qk: Vec<u8>
+    // Tracers and bolts. Kinds: 0 bullet, 1 cannon, 2 lightning, 3 falling shell.
+    pub tw: u64
+    pub tr: Vec<f32>
+    pub tlife: Vec<f32>
+    pub tk: Vec<u8>
+    // Shells waiting to land: x, z, radius, damage, delay, kind, total delay.
+    pub sn: u64
+    pub sh: Vec<f32>
+    // Short-lived lights: x, z, radius, power, life, tint.
+    pub lw: u64
+    pub li: Vec<f32>
+    // Ground splats and sound events, drained by the page.
+    pub spn: u64
+    pub sp: Vec<f32>
+    pub evn: u64
+    pub ev: Vec<f32>
+    // Economy.
+    pub sup: f32
+    pub scrap: f32
+    pub crew: f32
+    pub crew_used: f32
+    pub power: f32
+    pub power_used: f32
+    pub sup_rate: f32
+    pub scrap_rate: f32
+    pub up: Vec<u32>
+    pub cool: Vec<f32>
+    // Waves.
+    pub mode: u32
+    pub day: u32
+    pub night: bool
+    pub clock: f32
+    pub time: f32
+    pub left: u64
+    pub wave: u64
+    pub spawn_rate: f32
+    pub spawn_acc: f32
+    pub sides: Vec<f32>
+    pub cap: u64
+    pub kills: u64
+    pub over: u32
+    pub alarm: Vec<f32>
+    pub tick: u32
+    pub rng: u32
+}
+
+pub fn Sim.new(cap: u64) -> Sim {
+    Sim {
+        zn: 0
+        zx: Vec.filled(cap, 0.0)
+        zz: Vec.filled(cap, 0.0)
+        zvx: Vec.filled(cap, 0.0)
+        zvz: Vec.filled(cap, 0.0)
+        zhp: Vec.filled(cap, 0.0)
+        zburn: Vec.filled(cap, 0.0)
+        zstun: Vec.filled(cap, 0.0)
+        zseed: Vec.filled(cap, 0.0)
+        zt: Vec.filled(cap, 0)
+        zatk: Vec.filled(cap, 0)
+        cell: Vec.filled(cap, 0)
+        start: Vec.filled(FF + 1, 0)
+        fill: Vec.filled(FF, 0)
+        order: Vec.filled(cap, 0)
+        coarse: Vec.filled(CC, 0)
+        grid: Vec.filled(GG, 0)
+        rock: Vec.filled(GG, 0)
+        dist: Vec.filled(GG, 0)
+        fx: Vec.filled(GG, 0.0)
+        fz: Vec.filled(GG, 0.0)
+        bhead: Vec.filled(512, 0)
+        bnext: Vec.filled(GG * 9, 0)
+        bcell: Vec.filled(GG * 9, 0)
+        flow_dirty: true
+        flow_wait: 0.0
+        lit: Vec.filled(CC, 0)
+        bn: 0
+        bk: Vec.filled(MAXB, 0)
+        bx: Vec.filled(MAXB, 0.0)
+        bz: Vec.filled(MAXB, 0.0)
+        bhp: Vec.filled(MAXB, 0.0)
+        bcool: Vec.filled(MAXB, 0.0)
+        byaw: Vec.filled(MAXB, 0.0)
+        baim: Vec.filled(MAXB, 0.0)
+        bfire: Vec.filled(MAXB, 0.0)
+        bhurt: Vec.filled(MAXB, 0.0)
+        btgt: Vec.filled(MAXB, 0)
+        balive: Vec.filled(MAXB, false)
+        bver: 0
+        hq: 0
+        pn: 0
+        pk: Vec.filled(600, 0)
+        px: Vec.filled(600, 0.0)
+        pz: Vec.filled(600, 0.0)
+        pyaw: Vec.filled(600, 0.0)
+        pscale: Vec.filled(600, 0.0)
+        palive: Vec.filled(600, false)
+        pver: 0
+        cw: 0
+        cpx: Vec.filled(MAXCORPSE, 0.0)
+        cpy: Vec.filled(MAXCORPSE, 0.0)
+        cpz: Vec.filled(MAXCORPSE, 0.0)
+        cvx: Vec.filled(MAXCORPSE, 0.0)
+        cvy: Vec.filled(MAXCORPSE, 0.0)
+        cvz: Vec.filled(MAXCORPSE, 0.0)
+        cyaw: Vec.filled(MAXCORPSE, 0.0)
+        crot: Vec.filled(MAXCORPSE, 0.0)
+        cspin: Vec.filled(MAXCORPSE, 0.0)
+        cage: Vec.filled(MAXCORPSE, 99.0)
+        ck: Vec.filled(MAXCORPSE, 0)
+        pw: 0
+        qx: Vec.filled(MAXPART, 0.0)
+        qy: Vec.filled(MAXPART, 0.0)
+        qz: Vec.filled(MAXPART, 0.0)
+        qvx: Vec.filled(MAXPART, 0.0)
+        qvy: Vec.filled(MAXPART, 0.0)
+        qvz: Vec.filled(MAXPART, 0.0)
+        qlife: Vec.filled(MAXPART, 0.0)
+        qmax: Vec.filled(MAXPART, 1.0)
+        qsize: Vec.filled(MAXPART, 0.0)
+        qk: Vec.filled(MAXPART, 0)
+        tw: 0
+        tr: Vec.filled(MAXTRACE * 6, 0.0)
+        tlife: Vec.filled(MAXTRACE, 0.0)
+        tk: Vec.filled(MAXTRACE, 0)
+        sn: 0
+        sh: Vec.filled(MAXSHELL * 7, 0.0)
+        lw: 0
+        li: Vec.filled(MAXLIGHT * 6, 0.0)
+        spn: 0
+        sp: Vec.filled(MAXSPLAT * 4, 0.0)
+        evn: 0
+        ev: Vec.filled(256 * 4, 0.0)
+        sup: 0.0
+        scrap: 0.0
+        crew: 0.0
+        crew_used: 0.0
+        power: 0.0
+        power_used: 0.0
+        sup_rate: 0.0
+        scrap_rate: 0.0
+        up: Vec.filled(6, 0)
+        cool: Vec.filled(4, 0.0)
+        mode: 0
+        day: 1
+        night: false
+        clock: 0.0
+        time: 0.0
+        left: 0
+        wave: 0
+        spawn_rate: 0.0
+        spawn_acc: 0.0
+        sides: Vec.filled(8, 0.0)
+        cap: cap
+        kills: 0
+        over: 0
+        alarm: Vec.filled(8, 0.0)
+        tick: 0
+        rng: 0x9e3779b9
+    }
+}
+
+/// Uniform in [0, 1).
+@overflow(wrap)
+pub fn Sim.rnd(mut s: Sim) -> f32 {
+    let r: u32 = s.rng
+    r ^= r << 13
+    r ^= r >> 17
+    r ^= r << 5
+    s.rng = r
+    (r >> 8).to_f32() * 0.000000059604645
+}
+
+/// Uniform in [-1, 1).
+pub fn Sim.jit(mut s: Sim) -> f32 { s.rnd() * 2.0 - 1.0 }
+
+/// Tells the page something happened: sound, toast or shake.
+pub fn Sim.event(mut s: Sim, what: f32, x: f32, z: f32, v: f32) {
+    if s.evn >= 256 { return }
+    let i = s.evn * 4
+    s.ev[i] = what
+    s.ev[i + 1] = x
+    s.ev[i + 2] = z
+    s.ev[i + 3] = v
+    s.evn += 1
+}
+
+pub fn idx(v: f32, scale: f32, hi: f32) -> u64 {
+    std.f32.clamp(v * scale, 0.0, hi).to_u32_sat().to_u64()
+}
+
+/// Build cell under a world position.
+pub fn cell_of(x: f32, z: f32) -> u64 { idx(z, 0.5, 127.0) * G + idx(x, 0.5, 127.0) }
+/// 1 m crowd cell under a world position.
+pub fn fine_of(x: f32, z: f32) -> u64 { idx(z, 1.0, 255.0) * F + idx(x, 1.0, 255.0) }
+/// 4 m coarse cell under a world position.
+pub fn coarse_of(x: f32, z: f32) -> u64 { idx(z, 0.25, 63.0) * C + idx(x, 0.25, 63.0) }

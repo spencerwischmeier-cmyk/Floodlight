@@ -1,0 +1,152 @@
+{
+ "gun1": {
+  "generation_id": "l6JXDBwaMUyMgwfTYJGM",
+  "prompt": "Heavy machine gun, short burst of five rounds, punchy low thump, outdoor, dry",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "mortar": {
+  "generation_id": "1Im803XfwvyCMDZKlNqN",
+  "prompt": "Mortar tube launch, deep hollow metallic thunk, immediate",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "boom1": {
+  "generation_id": "8Rt2M4DTd2izFXPaKrvW",
+  "prompt": "Artillery shell explosion, immediate sharp crack then deep boom, dirt debris falling, outdoor",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "boom2": {
+  "generation_id": "rrcW15fLrxRFs6rR02ZT",
+  "prompt": "Fuel explosion, immediate heavy low thump with roaring fireball whoosh, outdoor",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "huge": {
+  "generation_id": "cOaccevSDnS5v2VDiaV9",
+  "prompt": "Massive missile detonation, immediate earth-shaking sub bass blast, long rolling thunderous echo",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "flame": {
+  "generation_id": "2CjC5Vp4RdUyBwvCoDG7",
+  "prompt": "Flamethrower continuous roaring jet of fire, steady",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "zap": {
+  "generation_id": "UrTnkKxvWxbm22teMJPV",
+  "prompt": "Tesla coil discharge, immediate loud crackling electric arc snap, short",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "cannon": {
+  "generation_id": "dqsu4AT8gNwfjWi82QGR",
+  "prompt": "Railgun shot, immediate sharp electromagnetic crack with deep metallic boom tail",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "gas": {
+  "generation_id": "mr1rBzKCm8WYuxloGl1D",
+  "prompt": "Wet bursting splat with a hiss of escaping gas, immediate, short",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "horde": {
+  "generation_id": "Idai0rJajoVFS4W4eiVw",
+  "prompt": "Huge zombie horde, dense crowd of hundreds of low guttural moans and growls, continuous, outdoor at night",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "growl1": {
+  "generation_id": "sHw984QTd8Ek4iFAXwZW",
+  "prompt": "Single zombie snarling scream, raspy and aggressive, close-mic",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "growl2": {
+  "generation_id": "jHOOSStAAkGx1h6heMN8",
+  "prompt": "Huge brute monster roar, very deep and guttural, chesty",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "bang": {
+  "generation_id": "mnUaQXI4VNspa882Mp9w",
+  "prompt": "Many fists pounding on a steel shipping container wall, frantic hollow metal banging",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "fall": {
+  "generation_id": "NgeFS7U3XqiSwASBw0T9",
+  "prompt": "Steel wall section collapsing, immediate metal crunch and heavy crash with rubble",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "place": {
+  "generation_id": "6gROzu58wYTDmPKeXTwV",
+  "prompt": "Heavy construction block set down, immediate solid thud with a metal clank",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "sell": {
+  "generation_id": "cokSYWevLy1rauyxkYML",
+  "prompt": "Dismantling scrap metal, quick clatter of parts and a ratchet",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "siren": {
+  "generation_id": "xPNK1ZQ7WXJgGePse4Yz",
+  "prompt": "Old hand-cranked air raid siren rising to full wail then falling, outdoor echo",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "jet": {
+  "generation_id": "MMGtou9dNmPcF1FmcNsq",
+  "prompt": "Fighter jet low flyby, roar approaching fast, peaking halfway, then passing away",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "wind": {
+  "generation_id": "zAsAFBnftOkaCdvq8ffY",
+  "prompt": "Cold wind over an open plain at night, soft low gusts, faint distant metal creak, continuous",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "v_urgent": {
+  "generation_id": "WWLGtdgJCdrusUc7EF8t",
+  "prompt": "[urgent] Lights up! Here they come! ... ... That's thousands of them. Hold the wall! ... ... Breach! The wall is down! ... ... Mortars, firing! ... ... Cluster away! ... ... Jets inbound. Danger close! ... ... Hellfire is loose. Everybody down! ... ... Command post is taking damage! ... ... We're losing power! ... ... They're on every side. Hold the line!",
+  "model": "eleven_v4"
+ },
+ "v_calm": {
+  "generation_id": "86ToUmvcbmXDjBuwZJrg",
+  "prompt": "[tired, steady] This is Floodlight. We've got daylight. Build while you can. ... ... Sun's up. They're falling back. ... ... Good morning, Floodlight. Patch those walls. ... ... Tonight's the big one. Everything they've got. ... ... Ten nights. We held. We actually held. ... ... Floodlight is down. I say again, Floodlight is down.",
+  "model": "eleven_v4"
+ },
+ "v_dirs": {
+  "generation_id": "EDb5fO0AAE2Qv9k2TEp7",
+  "prompt": "[urgent, military radio] Contact, east wall! [long pause] Contact, south-east! [long pause] Contact, south wall! [long pause] Contact, south-west! [long pause] Contact, west wall! [long pause] Contact, north-west! [long pause] Contact, north wall! [long pause] Contact, north-east!",
+  "model": "eleven_v4"
+ },
+ "m_night": {
+  "generation_id": "RU5ItiEBITEuUbZPSrDO",
+  "prompt": "Dark industrial orchestral battle score at 120 BPM in D minor. Relentless pounding taiko and metal percussion, distorted low synth bass pulse, driving staccato low strings, ominous brass swells. Tense, aggressive, heroic undertone. Starts immediately at full energy with no intro, keeps a constant groove and energy throughout, no breakdown, no ending, no fade out.",
+  "model": "eleven_music_v2_5"
+ },
+ "m_day": {
+  "generation_id": "BApRjnQZRzgjxWWXUkHD",
+  "prompt": "Sparse post-apocalyptic ambient western at 80 BPM in D minor. Lonely baritone electric guitar with tremolo, warm low synth pad, soft felt piano, slow muted kick like a heartbeat. Weary, hopeful, quietly tense. Starts immediately, steady level throughout, no drums build, no ending, no fade out.",
+  "model": "eleven_music_v2_5"
+ },
+ "m_siege": {
+  "generation_id": "Rz8qHSZyM59SEdeBjRGq",
+  "prompt": "Epic last-stand hybrid orchestral metal at 140 BPM in D minor. Thunderous double-time war drums, chugging distorted baritone guitars, frantic violin ostinato, huge low brass, wordless dark choir stabs. Desperate, furious, triumphant. Starts immediately at full energy with no intro, constant intensity throughout, no breakdown, no ending, no fade out.",
+  "model": "eleven_music_v2_5"
+ },
+ "gun2": {
+  "generation_id": "Vqz4Hfk3MUxuEAj6ovOR",
+  "prompt": "Twin-barrel heavy machine gun, short burst of four rounds, deep and tight, outdoor",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "boom3": {
+  "generation_id": "nvgM76pMdE5pOWxU6nXx",
+  "prompt": "Mortar shell impact, immediate tight punchy blast, gravel scatter, outdoor",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "growl3": {
+  "generation_id": "z95luXN0eq1l8xN1V29h",
+  "prompt": "Zombie pained groan rising into a hiss, wet throat, close-mic",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "up": {
+  "generation_id": "7Gmrh4jMPhZ1OeMJEajk",
+  "prompt": "Machine powering up, servo whir ending in a confident heavy metal latch, short",
+  "model": "eleven_text_to_sound_v3"
+ },
+ "whistle3": {
+  "generation_id": "EbH4Fo8C2WNfjtUYAt2n",
+  "prompt": "Falling bomb whistle, one clear high-pitched whistling tone sliding steadily down in pitch, no impact",
+  "model": "eleven_text_to_sound_v3"
+ }
+}

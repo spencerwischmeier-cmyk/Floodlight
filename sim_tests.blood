@@ -1,0 +1,89 @@
+/// Rules the game depends on.
+namespace floodlight
+
+fn fresh(mode: u32) -> Sim {
+    let s = Sim.new(20000)
+    new_game(mut s, mode, 7)
+    s
+}
+
+test "campaign opens with a standing base and a planned night" {
+    let s = fresh(0)
+    assert s.balive[s.hq]
+    assert s.power >= s.power_used
+    assert s.crew >= s.crew_used
+    assert s.sides[0] == 1.0
+    assert !s.night
+}
+
+test "flow field reaches the map edge and points inward" {
+    let s = fresh(0)
+    let c = cell_of(128.0, 6.0)
+    assert s.dist[c] != 0xffff_ffff
+    assert s.fz[c] > 0.0
+    assert s.fx[cell_of(6.0, 128.0)] > 0.0
+}
+
+test "building charges supplies and blocks the cell" {
+    let s = fresh(0)
+    let before = s.sup
+    assert build(mut s, WALL, 128.0, 112.0) == 0
+    assert s.sup == before - 6.0
+    assert build(mut s, WALL, 128.0, 112.0) == 2
+    assert build(mut s, STEEL, 128.0, 112.0) == 0
+    assert sell(mut s, 128.0, 112.0) == 0
+    assert s.grid[cell_of(128.0, 112.0)] == 0
+}
+
+test "you cannot overspend crew, power or supplies" {
+    let s = fresh(0)
+    s.sup = 5.0
+    assert build(mut s, WALL, 128.0, 112.0) == 1
+    s.sup = 90000.0
+    s.scrap = 9000.0
+    s.crew = 0.0
+    assert build(mut s, GUN, 128.0, 116.0) == 7
+}
+
+test "a blast kills, flings and leaves the arrays consistent" {
+    let s = fresh(0)
+    for i: u64 in 0..200 { spawn(mut s, WALKER, 60.0 + (i % 20).to_f32() * 0.5, 60.0 + (i / 20).to_f32() * 0.5) }
+    let n = s.zn
+    assert n > 100
+    shell(mut s, 64.0, 62.0, 12.0, 900.0, 0.0, 0.0)
+    for t: u64 in 0..3 { tick(mut s) }
+    assert s.zn < n / 4
+    assert s.kills + s.zn == n
+    for i in 0..s.zn { assert s.zhp[i] > 0.0 }
+}
+
+test "an undefended post falls and ends the game" {
+    let s = fresh(0)
+    for b in 0..s.bn { if b != s.hq { clear_building(mut s, b) } }
+    for i: u64 in 0..600 { spawn(mut s, BRUTE, 100.0 + (i % 30).to_f32(), 80.0 + (i / 30).to_f32()) }
+    let t: u64 = 0
+    while s.over == 0 && t < 3000 { tick(mut s)
+        t += 1 }
+    assert s.over == 1
+}
+
+test "a save survives the round trip and junk is refused" {
+    let s = fresh(0)
+    s.day = 4
+    s.sup = 777.0
+    let buf: Vec<f32> = Vec.filled(12000, 0.0)
+    let n = save(s, mut buf)
+    let t = fresh(0)
+    assert load(mut t, buf[0..n]) == 0
+    assert t.day == 4
+    assert t.sup == 777.0
+    assert t.crew == s.crew
+    buf[0] = 1.0
+    assert load(mut t, buf[0..n]) == 2
+}
+
+test "the siege runs a minute without a trap" {
+    let s = fresh(1)
+    for t: u64 in 0..1800 { tick(mut s) }
+    assert s.kills > 500
+}

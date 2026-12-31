@@ -1,0 +1,360 @@
+/// The WebAssembly surface: a handle to one game, commands in, packed draw buffers out.
+namespace floodlight
+
+@export("fl_open")
+pub fn fl_open(cap: u32) -> u64 { std.hot.box_new<Sim>(Sim.new(cap.to_u64())) }
+
+@export("fl_new")
+pub fn fl_new(h: u64, mode: u32, seed: u32) {
+    let .Some(s) = std.hot.try_box_take<Sim>(h) else { return }
+    new_game(mut s, mode, seed)
+    let _ = std.hot.try_box_put<Sim>(h, move s)
+}
+
+@export("fl_step")
+pub fn fl_step(h: u64, ticks: u32) {
+    let .Some(s) = std.hot.try_box_take<Sim>(h) else { return }
+    for i in 0..std.num.min(ticks, 1200) { tick(mut s) }
+    let _ = std.hot.try_box_put<Sim>(h, move s)
+}
+
+/// op 0 build, 1 sell, 2 strike, 3 research, 4 start night, 5 test a spot, 6 keep playing after a win.
+@export("fl_cmd")
+pub fn fl_cmd(h: u64, op: u32, k: u32, x: f32, z: f32, dx: f32, dz: f32) -> i32 {
+    let .Some(s) = std.hot.try_box_take<Sim>(h) else { return -1 }
+    let r: i32 = match op {
+        0 => build(mut s, k.to_u64(), x, z),
+        1 => sell(mut s, x, z),
+        2 => if k < 4 { strike(mut s, k.to_u64(), x, z, dx, dz) } else { 2 },
+        3 => research(mut s, k.to_u64()),
+        4 => { begin_night(mut s)
+            0 },
+        5 => if k < 16 { fits(s, k.to_u64(), x, z) } else { 2 },
+        _ => { if s.over == 2 { s.over = 0 }
+            0 },
+    }
+    let _ = std.hot.try_box_put<Sim>(h, move s)
+    r
+}
+
+/// Draw buffers. `what`: 0 horde (6 floats: x z sin cos phase look), 1 corpses, 2 particles,
+/// 3 tracers, 4 lights, 5 buildings, 6 props, 7 stats, 8 events, 9 splats, 10 save, 11 shells,
+/// 12 kinds, 13 minimap. `view` holds four frustum planes then the frame fraction.
+@export("fl_pack")
+pub fn fl_pack(h: u64, what: u32, view: [f32], mut out: [f32]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<Sim>(h) else { return 0 }
+    let n: u64 = match what {
+        0 => pack_horde(s, view, mut out),
+        1 => pack_corpses(s, view, mut out),
+        2 => pack_particles(s, view, mut out),
+        3 => pack_tracers(s, mut out),
+        4 => pack_lights(s, view, mut out),
+        5 => pack_buildings(s, mut out),
+        6 => pack_props(s, mut out),
+        7 => pack_stats(s, mut out),
+        8 => { let e = s.evn
+            for i in 0..e * 4 { out[i] = s.ev[i] }
+            s.evn = 0
+            e },
+        9 => { let e = s.spn
+            for i in 0..e * 4 { out[i] = s.sp[i] }
+            s.spn = 0
+            e },
+        10 => save(s, mut out),
+        11 => { for i in 0..s.sn * 7 { out[i] = s.sh[i] }
+            s.sn },
+        12 => pack_kinds(mut out),
+        _ => { for i in 0..CC { out[i] = s.coarse[i].to_f32() }
+            CC },
+    }
+    let _ = std.hot.try_box_put<Sim>(h, move s)
+    n.to_u32()
+}
+
+@export("fl_load")
+pub fn fl_load(h: u64, data: [f32]) -> i32 {
+    let .Some(s) = std.hot.try_box_take<Sim>(h) else { return -1 }
+    let r = load(mut s, data)
+    let _ = std.hot.try_box_put<Sim>(h, move s)
+    r
+}
+
+@export("fl_root")
+pub fn root(f: u32) -> u32 { f }
+
+@inline
+fn seen(v: [f32], x: f32, y: f32, z: f32, r: f32) -> bool {
+    for p: u64 in 0..4 {
+        let a = p * 4
+        if v[a] * x + v[a + 1] * y + v[a + 2] * z + v[a + 3] < -r { return false }
+    }
+    true
+}
+
+fn pack_horde(s: Sim, v: [f32], mut out: [f32]) -> u64 {
+    let lead = v[16] * DT
+    let n: u64 = 0
+    let room = out.len() / 6
+    for i in 0..s.zn {
+        let x = s.zx[i] + s.zvx[i] * lead
+        let z = s.zz[i] + s.zvz[i] * lead
+        if !seen(v, x, 1.0, z, 1.6) || n >= room { continue }
+        let c = cell_of(x, z)
+        let dx = s.zvx[i]
+        let dz = s.zvz[i]
+        if s.zatk[i] > 0 {
+            dx = s.fx[c]
+            dz = s.fz[c]
+        }
+        let l = std.f32.sqrt(dx * dx + dz * dz) + 0.0001
+        let o = n * 6
+        out[o] = x
+        out[o + 1] = z
+        out[o + 2] = dx / l
+        out[o + 3] = dz / l
+        out[o + 4] = s.zseed[i]
+        // Look packs kind, chewing, burning and stunned into one number.
+        out[o + 5] = s.zt[i].to_f32() + (if s.zatk[i] > 0 { 4.0 } else { 0.0 }) + (if s.zburn[i] > 0.0 { 8.0 } else { 0.0 }) + (if s.zstun[i] > 0.0 { 16.0 } else { 0.0 })
+        n += 1
+    }
+    n
+}
+
+fn pack_corpses(s: Sim, v: [f32], mut out: [f32]) -> u64 {
+    let lead = v[16] * DT
+    let n: u64 = 0
+    let room = out.len() / 6
+    for i in 0..MAXCORPSE {
+        if s.cage[i] > 16.0 || n >= room { continue }
+        let fly = s.cpy[i] > 0.0
+        let t: f32 = if fly { lead } else { 0.0 }
+        let x = s.cpx[i] + s.cvx[i] * t
+        let z = s.cpz[i] + s.cvz[i] * t
+        if !seen(v, x, 1.0, z, 2.0) { continue }
+        let o = n * 6
+        out[o] = x
+        out[o + 1] = if fly { std.f32.max(0.0, s.cpy[i] + s.cvy[i] * t) } else { s.cpy[i] }
+        out[o + 2] = z
+        out[o + 3] = s.cyaw[i]
+        out[o + 4] = s.crot[i] + s.cspin[i] * t
+        out[o + 5] = s.ck[i].to_f32()
+        n += 1
+    }
+    n
+}
+
+fn pack_particles(s: Sim, v: [f32], mut out: [f32]) -> u64 {
+    let lead = v[16] * DT
+    let n: u64 = 0
+    let room = out.len() / 6
+    for i in 0..MAXPART {
+        let life = s.qlife[i] - lead
+        if life <= 0.0 || n >= room { continue }
+        let x = s.qx[i] + s.qvx[i] * lead
+        let y = s.qy[i] + s.qvy[i] * lead
+        let z = s.qz[i] + s.qvz[i] * lead
+        if !seen(v, x, y, z, 3.0) { continue }
+        let o = n * 6
+        out[o] = x
+        out[o + 1] = y
+        out[o + 2] = z
+        out[o + 3] = s.qsize[i]
+        out[o + 4] = 1.0 - life / s.qmax[i]
+        out[o + 5] = s.qk[i].to_f32()
+        n += 1
+    }
+    n
+}
+
+fn pack_tracers(s: Sim, mut out: [f32]) -> u64 {
+    let n: u64 = 0
+    for i in 0..MAXTRACE {
+        if s.tlife[i] <= 0.0 { continue }
+        for j: u64 in 0..6 { out[n * 8 + j] = s.tr[i * 6 + j] }
+        out[n * 8 + 6] = s.tlife[i]
+        out[n * 8 + 7] = s.tk[i].to_f32()
+        n += 1
+    }
+    n
+}
+
+fn pack_lights(s: Sim, v: [f32], mut out: [f32]) -> u64 {
+    let n: u64 = 0
+    for i in 0..MAXLIGHT {
+        let a = i * 6
+        if s.li[a + 4] <= 0.0 || !seen(v, s.li[a], 0.0, s.li[a + 1], s.li[a + 2]) { continue }
+        for j: u64 in 0..6 { out[n * 6 + j] = s.li[a + j] }
+        n += 1
+    }
+    n
+}
+
+fn pack_buildings(s: Sim, mut out: [f32]) -> u64 {
+    let n: u64 = 0
+    for b in 0..s.bn {
+        if !s.balive[b] { continue }
+        let o = n * 8
+        let k = s.bk[b].to_u64()
+        out[o] = s.bx[b]
+        out[o + 1] = s.bz[b]
+        out[o + 2] = k.to_f32()
+        out[o + 3] = s.byaw[b]
+        out[o + 4] = s.bhp[b] / max_hp(s, k)
+        out[o + 5] = s.bfire[b]
+        out[o + 6] = s.bhurt[b]
+        out[o + 7] = b.to_f32()
+        n += 1
+    }
+    n
+}
+
+fn pack_props(s: Sim, mut out: [f32]) -> u64 {
+    let n: u64 = 0
+    for i in 0..s.pn {
+        let o = n * 6
+        out[o] = s.px[i]
+        out[o + 1] = s.pz[i]
+        out[o + 2] = s.pk[i].to_f32()
+        out[o + 3] = s.pyaw[i]
+        out[o + 4] = s.pscale[i]
+        out[o + 5] = if s.palive[i] { 1.0 } else { 0.0 }
+        n += 1
+    }
+    n
+}
+
+fn pack_stats(s: Sim, mut out: [f32]) -> u64 {
+    out[0] = s.sup
+    out[1] = s.scrap
+    out[2] = s.crew
+    out[3] = s.crew_used
+    out[4] = s.power
+    out[5] = s.power_used
+    out[6] = s.sup_rate
+    out[7] = s.scrap_rate
+    out[8] = s.day.to_f32()
+    out[9] = if s.night { 1.0 } else { 0.0 }
+    out[10] = s.clock
+    out[11] = s.zn.to_f32()
+    out[12] = s.left.to_f32()
+    out[13] = s.wave.to_f32()
+    out[14] = s.kills.to_f32()
+    out[15] = s.over.to_f32()
+    out[16] = s.mode.to_f32()
+    out[17] = s.time
+    out[18] = s.bver.to_f32()
+    out[19] = s.pver.to_f32()
+    out[20] = s.bhp[s.hq] / max_hp(s, HQ)
+    for i: u64 in 0..4 {
+        out[21 + i] = s.cool[i]
+        out[25 + i] = strike_wait(s, i)
+        out[29 + i] = strike_cost(i)
+    }
+    for i: u64 in 0..6 {
+        out[33 + i] = s.up[i].to_f32()
+        out[39 + i] = research_sup(s.up[i])
+        out[45 + i] = research_scrap(s.up[i])
+    }
+    for i: u64 in 0..8 {
+        out[51 + i] = s.sides[i]
+        out[59 + i] = s.alarm[i]
+    }
+    67
+}
+
+fn pack_kinds(mut out: [f32]) -> u64 {
+    for k in 0..KINDS {
+        let i = kind(k)
+        out[k * 7] = i.size.to_f32()
+        out[k * 7 + 1] = i.hp
+        out[k * 7 + 2] = i.sup
+        out[k * 7 + 3] = i.scrap
+        out[k * 7 + 4] = i.crew
+        out[k * 7 + 5] = i.power
+        out[k * 7 + 6] = i.range
+    }
+    KINDS
+}
+
+const SAVE_MARK: f32 = 7301.0
+
+/// A dawn save: the economy, research, wrecks and every building.
+fn save(s: Sim, mut out: [f32]) -> u64 {
+    out[0] = SAVE_MARK
+    out[1] = s.day.to_f32()
+    out[2] = s.sup
+    out[3] = s.scrap
+    out[4] = s.kills.to_f32()
+    out[5] = s.time
+    for i: u64 in 0..6 { out[6 + i] = s.up[i].to_f32() }
+    let w: u64 = 14
+    let props: u64 = 0
+    for i in 0..s.pn {
+        let o = w + i * 6
+        out[o] = s.pk[i].to_f32()
+        out[o + 1] = s.px[i]
+        out[o + 2] = s.pz[i]
+        out[o + 3] = s.pyaw[i]
+        out[o + 4] = s.pscale[i]
+        out[o + 5] = if s.palive[i] { 1.0 } else { 0.0 }
+        props += 1
+    }
+    w += props * 6
+    let n: u64 = 0
+    for b in 0..s.bn {
+        if !s.balive[b] { continue }
+        let o = w + n * 4
+        out[o] = s.bk[b].to_f32()
+        out[o + 1] = s.bx[b]
+        out[o + 2] = s.bz[b]
+        out[o + 3] = s.bhp[b]
+        n += 1
+    }
+    out[12] = props.to_f32()
+    out[13] = n.to_f32()
+    w + n * 4
+}
+
+/// Refuses anything that is not a whole save, so a damaged one cannot break the game.
+fn load(mut s: Sim, d: [f32]) -> i32 {
+    if d.len() < 14 || d[0] != SAVE_MARK { return 2 }
+    let props = d[12].to_u32_sat().to_u64()
+    let n = d[13].to_u32_sat().to_u64()
+    if props > 600 || n > MAXB || d.len() < 14 + props * 6 + n * 4 { return 2 }
+    new_game(mut s, 0, 77)
+    for b in 0..s.bn { clear_building(mut s, b) }
+    s.bn = 0
+    for i in 0..GG { s.rock[i] = 0 }
+    for i in 0..props {
+        let o = 14 + i * 6
+        s.pk[i] = std.f32.clamp(d[o], 0.0, 3.0).to_u8()
+        s.px[i] = std.f32.clamp(d[o + 1], 0.0, 255.0)
+        s.pz[i] = std.f32.clamp(d[o + 2], 0.0, 255.0)
+        s.pyaw[i] = d[o + 3]
+        s.pscale[i] = d[o + 4]
+        s.palive[i] = d[o + 5] > 0.5
+        if s.pk[i] == 0 { s.rock[cell_of(s.px[i], s.pz[i])] = 1 }
+    }
+    s.pn = props
+    s.pver += 1
+    for i in 0..n {
+        let o = 14 + props * 6 + i * 4
+        let k = std.f32.clamp(d[o], 0.0, 15.0).to_u32_sat().to_u64()
+        let b = raise(mut s, k, d[o + 1], d[o + 2])
+        if b >= MAXB { continue }
+        s.bhp[b] = d[o + 3]
+        if k == HQ { s.hq = b }
+    }
+    if s.bk[s.hq].to_u64() != HQ { s.hq = raise(mut s, HQ, MID, MID) }
+    s.day = std.f32.clamp(d[1], 1.0, 999.0).to_u32_sat()
+    s.sup = d[2]
+    s.scrap = d[3]
+    s.kills = d[4].to_u32_sat().to_u64()
+    s.time = d[5]
+    for i: u64 in 0..6 { s.up[i] = std.f32.clamp(d[6 + i], 0.0, 3.0).to_u32_sat() }
+    plan_night(mut s)
+    tally(mut s)
+    relight(mut s)
+    rebuild_flow(mut s)
+    0
+}
