@@ -42,13 +42,13 @@ const Weather = (() => {
     blend(d, sunny, sunny, 0); const thick = sunny.sun[0] > 1 ? 1 : .35; d.sun[0] *= mix(1, 1.12, gold * thick); d.sun[1] *= mix(1, .86, gold * thick); d.sun[2] *= mix(1, .56, gold * thick); d.top[0] *= mix(1, 1.06, gold); d.top[1] *= mix(1, .90, gold); d.top[2] *= mix(1, 1.02, gold); d.mist += gold * .16 * (ph < .5); d.air[1] *= 1 - gold * .16; d.air[2] *= 1 - gold * .28;
     blend(w, n, d, day);
     // Between the two the sun is gone and the moon not yet up: only a violet sky. That is also when the light changes sides unseen.
-    const sun = step(.46, 1, day), mn = step(.45, .05, day), dusk = 4 * day * (1 - day); for (let i = 0; i < 3; i++) w.sun[i] = d.sun[i] * sun + n.sun[i] * mn; w.top[0] += dusk * .105; w.top[1] += dusk * .062; w.top[2] += dusk * .135; w.low[0] += dusk * .050; w.low[1] += dusk * .022; w.low[2] += dusk * .035; w.air[0] += dusk * .035; w.air[2] += dusk * .02;
+    const sun = step(.46, 1, day), mn = step(.45, .05, day), dusk = 4 * day * (1 - day); for (let i = 0; i < 3; i++) w.sun[i] = d.sun[i] * sun + n.sun[i] * mn; w.top[0] += dusk * .088; w.top[1] += dusk * .064; w.top[2] += dusk * .118; w.low[0] += dusk * .050; w.low[1] += dusk * .022; w.low[2] += dusk * .035; w.air[0] += dusk * .035; w.air[2] += dusk * .02;
     if (day > .455) aim(78 + 128 * ph, el); else aim(moon.az, moon.el);
     // Snow lies and rain soaks in over time.
     if (cover < 0 || dt > 4) { cover = w.cover * (S[9] ? .6 : 1); wet = w.wet; } cover += Math.max(-dt * .025, Math.min(dt * .02, w.cover - cover)); wet += Math.max(-dt * .03, Math.min(dt * .14, w.wet - wet)); w.lying = cover; w.soaked = wet;
     // Lightning: a double beat, then dark for a while. One in two is seen to strike, far out.
     w.flash = 0; w.strike = null; if (w.bolt > .5 && dt) { bolt += dt; if (bolt > next) { bolt = 0; seed++; next = 5 + hash(seed) * 11; const g = hash(seed + .5) * 6.283, r = 92 + hash(seed + .9) * 26; w.at = [128 + Math.cos(g) * r, 128 + Math.sin(g) * r]; w.hit = hash(seed + .2) < .6; } }
-    if (w.bolt > .5 && bolt < 1) { const t = bolt; w.flash = (Math.exp(-t * 16) * .75 + (t > .13 ? Math.exp(-(t - .13) * 7) : 0)) * (calm ? .22 : 1); if (w.hit && t < .32) w.strike = [w.at[0], w.at[1], seed, t]; const f = w.flash; w.sun[0] += f * 1.5; w.sun[1] += f * 1.8; w.sun[2] += f * 2.5; w.top[0] += f * .13; w.top[1] += f * .16; w.top[2] += f * .23; w.air[0] += f * .03; w.air[1] += f * .04; w.air[2] += f * .06; }
+    if (w.bolt > .5 && bolt < 1) { const t = bolt; w.flash = (Math.exp(-t * 16) * .75 + (t > .13 ? Math.exp(-(t - .13) * 7) : 0)) * (calm ? .22 : 1); if (w.hit && t < .32) w.strike = [w.at[0], w.at[1], seed, t]; const f = w.flash; w.sun[0] += f * 2.2; w.sun[1] += f * 2.6; w.sun[2] += f * 3.5; w.top[0] += f * .13; w.top[1] += f * .16; w.top[2] += f * .23; w.air[0] += f * .03; w.air[1] += f * .04; w.air[2] += f * .06; }
     return w;
   }
   return { now: w, tick, reset() { cover = wet = -1; bolt = 3; next = 6; }, force(v) { force = v ? (Array.isArray(v) ? v : [v in D ? v : 'clear', v in N ? v : 'clear']) : null; cover = wet = -1; }, night: x => pair(x)[1], hash };
