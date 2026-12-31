@@ -59,7 +59,7 @@ more['guns']=(line(),True);more['hitC']=(loop('n_hitC1',-20,1.,6.),True);more['h
 A=sprite(core,f'{OUT}/sfx.mp3','112k');B=sprite(more,f'{OUT}/sfx2.mp3','96k')
 # Wide loops, one file each with a little of the ring wrapped round both ends: decoders pad mp3 files by a few hundredths of a second.
 C={};PAD=int(.1*SR)
-for n,ln,to,lo in(('few',12.,-24,5200),('crowd',14.,-21,7500),('swarm',14.,-18,None),('wind',12.,-24,None),('day',15.,-30,11000),('base',9.,-24,6000)):
+for n,ln,to,lo in(('few',11.,-24,5200),('crowd',12.5,-21,7500),('swarm',12.5,-18,None),('wind',11.,-24,None),('day',13.,-30,6000),('base',9.,-24,6000)):
     a=loop('n_'+{'few':'few1','crowd':'crowd1','swarm':'swarm1','wind':'wind1','day':'day4','base':'base2'}[n],to,1.,ln,2.5,lo,True,160 if n=='day'else 35);enc(np.concatenate([a[-PAD:],a,a[:PAD]]),f'{OUT}/sfx-{n}.mp3','80k'if n in('few','base')else'96k',2);C[n]=round(len(a)/SR,4)
 enc(cut('n_jet3',4.2,-9,start=.35,out=1.,stereo=True),f'{OUT}/sfx-jet.mp3','112k',2)
 enc(hp(cut('n_dawn4',7.9,-19,start=0,out=2.,stereo=True),180),f'{OUT}/sfx-dawn.mp3','96k',2)

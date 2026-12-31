@@ -84,7 +84,7 @@ function Sfx(K) {
     if (!K.ac) return; quiet = false; close = clamp((100 - m.zoom) / 55); const n = clamp(Math.sqrt((m.near || 0) / 2600)), far = 1 - close, st = clamp(m.steel || 0), kills = m.S?.[14] || 0;
     // Three crowds, handed over by size. Close in you hear throats and shuffling, far out one roar.
     bed('few', ease(n, .01, .12) * (1 - ease(n, .3, .6)) * .5); bed('crowd', ease(n, .12, .42) * (1 - .45 * ease(n, .6, 1)) * (.24 + .2 * close)); bed('swarm', ease(n, .4, .95) * (.26 + .14 * far));
-    bed('wind', m.night ? .4 - n * .2 : .18); bed('day', m.night ? 0 : .5); bed('base', close * (m.night ? .3 * (1 - n) : .5));
+    bed('wind', m.night ? .4 - n * .2 : .18); bed('day', m.night ? 0 : .42); bed('base', close * (m.night ? .3 * (1 - n) : .5));
     bed('hitC', m.wall * (1 - st) * .36); bed('hitS', m.wall * st * .32); bed('flame', Math.min(.32, fire * .32)); bed('fire', Math.min(.22, burn * .25) * (.4 + .6 * close)); bed('guns', ease(heat, .3, 1.1) * .2);
     fire *= .72; burn *= .965; heat *= .87;
     if (n > .03 && Math.random() < .05 + n * .2) { const q = Math.random(); play(q < .5 - m.wall * .25 ? 'moan' : q < .88 ? 'snarl' : 'shriek', (.3 + .6 * close) * rnd(.6, 1.1), rnd(-.8, .8)); }
