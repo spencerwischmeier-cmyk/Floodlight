@@ -1,0 +1,67 @@
+{
+ "v2_cmd_story": {
+  "generation_id": "GURUPaClFSYWoVflrEoo",
+  "voice_id": "z6IL64JEh0CBzgxqqwsE",
+  "voice": "Marina Parrish - Calm & Friendly",
+  "model": "eleven_v4",
+  "prompt": "[tired] [warmly] This is Floodlight. You've got daylight and a few good people. Build while you can. [long pause] Floodlight here. Glad someone's picking up. Get those walls ready before dark. [long pause] There you are. We kept the lights on for you. [long pause] Welcome back. Everything's where you left it. [long pause] That's sunrise. Good work, everyone. Get some rest. [long pause] Morning, Floodlight. Walls first, then breakfast. [long pause] Sun's up, and so are we. Nicely done. [long pause] That was too close. Patch what you can. [long pause] We made it. Barely. Let's not do it like that again. [long pause] Tonight's the one they've been building to. Spend everything you've got. [long pause] Last quiet day for a while. Make it count."
+ },
+ "v2_cmd_chat": {
+  "generation_id": "kuzBLCMlKfC8hlsyVD67",
+  "voice_id": "z6IL64JEh0CBzgxqqwsE",
+  "voice": "Marina Parrish - Calm & Friendly",
+  "model": "eleven_v4",
+  "prompt": "[warmly] [casual] Put the guns behind the walls. They shoot over the top just fine. [long pause] Keep a floodlight near the wall. Everything hits harder in the light. [long pause] Repair bays work all night, as long as they've got power. [long pause] Mortars can't hit anything up close. Set them further back. [long pause] Tesla coils love a crowd. Put one where they bunch up. [long pause] The crew patches things up in daylight. After dark, you want a repair bay. [long pause] Coffee's on. It's terrible, but it's hot. [long pause] [tired] Someone's singing in the mess tent. Badly. I'll allow it."
+ },
+ "v2_wall_dirs_a": {
+  "generation_id": "sV0zbXvbhwdkYhMY7QIh",
+  "voice_id": "qQ6yw8h6WDUGtFoZPHRq",
+  "voice": "Jacob L. - Military & Tactical Commander",
+  "model": "eleven_v4",
+  "prompt": "[tense] [urgent] Contact, east wall! [long pause] Contact, southeast! [long pause] Contact, south wall! [long pause] Contact, southwest! [long pause] Contact, west wall! [long pause] Contact, northwest! [long pause] Contact, north wall! [long pause] Contact, northeast!"
+ },
+ "v2_wall_dirs_b": {
+  "generation_id": "QyCuQYDjjaV31guCuFjt",
+  "voice_id": "qQ6yw8h6WDUGtFoZPHRq",
+  "voice": "Jacob L. - Military & Tactical Commander",
+  "model": "eleven_v4",
+  "prompt": "[tense] [breathless] East side, they're on us! [long pause] Southeast, here they come! [long pause] South side, they're right here! [long pause] Movement, southwest! [long pause] West side, heads up! [long pause] Northwest, they're close! [long pause] North side, they're hitting it! [long pause] Northeast, get eyes on it!"
+ },
+ "v2_wall_calls": {
+  "generation_id": "iUMCDtFIytZBoJjZG7RF",
+  "voice_id": "qQ6yw8h6WDUGtFoZPHRq",
+  "voice": "Jacob L. - Military & Tactical Commander",
+  "model": "eleven_v4",
+  "prompt": "[shouting] [urgent] They're through the wall! [long pause] Wall's down! Fill that gap! [long pause] Breach! They're inside! [long pause] [tense] Big one coming. Put everything on it. [long pause] Brute in the crowd! Don't let it reach the wall. [long pause] Bloaters in the pack. Drop them early. [long pause] Bloater coming. Keep it off the wall! [long pause] Lost a gun up here! [long pause] That gun's gone. Cover the gap!"
+ },
+ "v2_strike": {
+  "generation_id": "juXCYkMbkW8FyCtBfDIN",
+  "voice_id": "EaCGZNIZYoLgxVzmLOPI",
+  "voice": "David - Airline Captain",
+  "model": "eleven_v4",
+  "prompt": "[cool] [clipped] Mortars away. [long pause] Rounds out. Heads down. [long pause] Shells on the way. [long pause] Cluster's away. [long pause] Scattering now. Stay clear. [long pause] Cluster out. Watch it spread. [long pause] Inbound now. Keep your heads down. [long pause] On your line. Coming in low. [long pause] Lined up. Dropping now. [long pause] Hellfire's loose. Get down. [long pause] Heavy one falling. Cover your eyes. [long pause] Hellfire away. Hold on to something. [long pause] [calm] Back on station. Give me a line. [long pause] Rearmed and overhead, when you need me. [long pause] Hellfire's ready again. Your call. [long pause] Got another heavy one. Say when."
+ },
+ "v2_cmd_night": {
+  "generation_id": "UZaGljyHUgD8FezeoHOJ",
+  "voice_id": "z6IL64JEh0CBzgxqqwsE",
+  "voice": "Marina Parrish - Calm & Friendly",
+  "model": "eleven_v4",
+  "prompt": "[calm] [serious] Light's going. Everyone to your posts. [long pause] Here they come. Nice and steady. [long pause] Getting dark. Lamps on, eyes open. [long pause] That's a lot of them. More than last night. Hold the walls. [long pause] The whole tree line is moving. Stay on your guns. [long pause] I won't lie to you. It's a big one tonight. [long pause] This is it. Everything they have. Everything we have. [long pause] One more night, Floodlight. Just one more. [long pause] They're on every side, and they're not stopping. Hold as long as you can. [long pause] No dawn coming on this one. Just us and the walls. [long pause] [tired] [warmly] Still here. Honestly, I didn't think we would be. [long pause] You're making this look possible. [long pause] Whatever you're doing, keep doing it. [long pause] They keep coming. So do we. [long pause] [quietly] It's gone quiet. I don't trust it. [long pause] Breathe. Reload. They'll be back."
+ },
+ "v2_cmd_urgent": {
+  "generation_id": "70S3BIf9SpxhXkrlBoEw",
+  "voice_id": "z6IL64JEh0CBzgxqqwsE",
+  "voice": "Marina Parrish - Calm & Friendly",
+  "model": "eleven_v4",
+  "prompt": "[tense] [urgent] We're short on power. Get a generator up. [long pause] Lights are dipping. We're drawing more than we make. [long pause] They're hitting the command post. [long pause] Command post's taking hits. Get them off us. [long pause] We're losing the command post. We need help in here! [long pause] The roof's coming in. Push them back! [long pause] We can't take much more. Everything you have, right here! [long pause] If you've got a strike left, use it now! [long pause] We just lost a generator. [long pause] Generator's down. Watch the power. [long pause] There goes a shelter. Everyone got out. [long pause] We lost some bunks. We'll double up. [long pause] [warmly] [calm] Good. That'll help. [long pause] Workshop's done. You'll feel the difference. [long pause] New kit's ready. Good call. [long pause] [relieved] [tired] That's the sun. We held. We actually held. [long pause] It's over. Look at that sunrise. You got us here. [long pause] [sad] [quietly] Floodlight is down. If anyone can hear this, keep your lights on. [long pause] That's it. Everyone out. Go, go now."
+ },
+ "_flow": "bbzDHvAHKESguerlP4Jy",
+ "_shipped": {
+  "files": [
+   "voice.mp3",
+   "voice2.mp3"
+  ],
+  "script": "lines.py",
+  "steps": "get_voice.py <status.json> -> bake_voice.py -> check_voice.py; match_voice.py compares a transcription with the script"
+ }
+}

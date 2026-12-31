@@ -1,0 +1,506 @@
+{
+ "n_base2": {
+  "generation_id": "R3lMrqXKmDZaCkWMNip1",
+  "prompt": "Survivor camp at rest, steady diesel generator hum with a small campfire crackle, close, continuous",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 19.998
+ },
+ "n_body2": {
+  "generation_id": "7OqDJHOsRftZYMCrGBPA",
+  "prompt": "Body collapsing onto dirt, immediate dull thud with cloth and limbs flopping",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 1.6665
+ },
+ "n_body3": {
+  "generation_id": "IxDOhDtvWzb13xtI9ZZN",
+  "prompt": "Body collapsing onto dirt, immediate dull thud with cloth and limbs flopping",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 1.6665
+ },
+ "n_boomM1": {
+  "generation_id": "96D6UwXQXYbU374tq6GN",
+  "prompt": "Artillery shell explosion, immediate hard crack and heavy bass boom, debris raining down, outdoor",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 4.9995
+ },
+ "n_boomM2": {
+  "generation_id": "deKcAZJRwpPJLDUn704d",
+  "prompt": "Artillery shell explosion, immediate hard crack and heavy bass boom, debris raining down, outdoor",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 4.9995
+ },
+ "n_boomM3": {
+  "generation_id": "sDA3PCwv1rSnOBMJMgZN",
+  "prompt": "Artillery shell explosion, immediate hard crack and heavy bass boom, debris raining down, outdoor",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 4.9995
+ },
+ "n_boomS2": {
+  "generation_id": "9k7iuiC6CtSaBI8IWKKs",
+  "prompt": "Small grenade explosion, immediate tight punchy blast, dirt and gravel scatter, outdoor",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 2.9997000000000003
+ },
+ "n_boomS3": {
+  "generation_id": "EyH209QLEcTZV4Kfm5Oe",
+  "prompt": "Small grenade explosion, immediate tight punchy blast, dirt and gravel scatter, outdoor",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 2.9997000000000003
+ },
+ "n_boomS4": {
+  "generation_id": "k7v56pBS6btEROkZYGyK",
+  "prompt": "Small grenade explosion, immediate tight punchy blast, dirt and gravel scatter, outdoor",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 2.9997000000000003
+ },
+ "n_boomfar1": {
+  "generation_id": "BnDecEdqsAQ2wIAU0U2z",
+  "prompt": "Distant artillery explosion several miles away, one low muffled boom rolling like thunder",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 5.83275
+ },
+ "n_boomfar2": {
+  "generation_id": "wJbUVyi2TImzSTJPPj69",
+  "prompt": "Distant artillery explosion several miles away, one low muffled boom rolling like thunder",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 5.83275
+ },
+ "n_boomfar3": {
+  "generation_id": "XKlv1fONs116fNQIK0Tj",
+  "prompt": "Distant artillery explosion several miles away, one low muffled boom rolling like thunder",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 5.83275
+ },
+ "n_cluster1": {
+  "generation_id": "MHAZljKWU9ju4ZpSdXL1",
+  "prompt": "Cluster bomblets, immediate rapid ripple of a dozen small sharp explosions overlapping",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 3.9996000000000005
+ },
+ "n_cluster3": {
+  "generation_id": "7akjbcZtFbY1IXA5rqDr",
+  "prompt": "Cluster bomblets, immediate rapid ripple of a dozen small sharp explosions overlapping",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 3.9996000000000005
+ },
+ "n_crowd1": {
+  "generation_id": "PVmX2YvzXicAKsX1aCMn",
+  "prompt": "Crowd of a hundred shambling zombies, overlapping low moans and growls with shuffling feet, continuous, wide stereo, outdoor",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 26.664
+ },
+ "n_dawn4": {
+  "generation_id": "SNlmk48sOnSNM7J5ybft",
+  "prompt": "Bright morning birdsong, several songbirds singing clearly, close, peaceful",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 13.332
+ },
+ "n_day4": {
+  "generation_id": "Ga6VTuKbqQFPDsJQQtwg",
+  "prompt": "Dry grass rustling in a light breeze with a few songbirds chirping now and then, clear, full level recording",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 26.664
+ },
+ "n_deny2": {
+  "generation_id": "rBi4F9xON3puP1iyilQm",
+  "prompt": "Dull low double buzz, denied, immediate, short, dry",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 1.0
+ },
+ "n_fallC1": {
+  "generation_id": "hQNfdIwkIDxTIMYWZvps",
+  "prompt": "Shipping container crushed and toppling, immediate thin sheet metal crumple then hollow booming crash",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 4.3329
+ },
+ "n_fallC2": {
+  "generation_id": "y9CaORW245RaQ5J2nJMo",
+  "prompt": "Shipping container crushed and toppling, immediate thin sheet metal crumple then hollow booming crash",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 4.3329
+ },
+ "n_fallS1": {
+  "generation_id": "hkCAblnyURVfs3glcKUJ",
+  "prompt": "Thick steel wall breaking and falling, immediate massive metal snap, groaning girders and heavy clang on the ground",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 4.6662
+ },
+ "n_fallS3": {
+  "generation_id": "Kbz07geLRDbz5pBzzZaD",
+  "prompt": "Thick steel wall breaking and falling, immediate massive metal snap, groaning girders and heavy clang on the ground",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 4.6662
+ },
+ "n_few1": {
+  "generation_id": "k6gl4OzVi7GVhgpZbZQk",
+  "prompt": "A few scattered zombies moaning in the distance at night, sparse, wide stereo, outdoor",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 26.664
+ },
+ "n_fire1": {
+  "generation_id": "5IF3y9O14vfk6kXsAPl9",
+  "prompt": "Large open fire burning, low roar with crackles and pops, continuous",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 16.665
+ },
+ "n_flame1": {
+  "generation_id": "xmrhpqjiW6UM90Rj8Buo",
+  "prompt": "Flamethrower continuous roaring jet of burning fuel, steady, full and fierce",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 9.999
+ },
+ "n_gas1": {
+  "generation_id": "5hVHmcHvnc5UfCgMqEiv",
+  "prompt": "Bloated creature bursting, immediate wet heavy splat with a hiss of escaping gas",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 2.49975
+ },
+ "n_gas2": {
+  "generation_id": "0JfDCHFCgRIrNeC6XPUf",
+  "prompt": "Bloated creature bursting, immediate wet heavy splat with a hiss of escaping gas",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 2.49975
+ },
+ "n_gas3": {
+  "generation_id": "LQPphpscsgVofJX2mCwM",
+  "prompt": "Bloated creature bursting, immediate wet heavy splat with a hiss of escaping gas",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 2.49975
+ },
+ "n_gun1": {
+  "generation_id": "It23rtTxPFYH6Tk4EJsl",
+  "prompt": "Heavy machine gun, one short burst of four rounds, immediate, deep punchy thump with sharp crack, outdoor",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 1.9998000000000002
+ },
+ "n_gun2": {
+  "generation_id": "aTP3ts9C4Pt5B9VZDgfn",
+  "prompt": "Heavy machine gun, one short burst of four rounds, immediate, deep punchy thump with sharp crack, outdoor",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 1.9998000000000002
+ },
+ "n_gun3": {
+  "generation_id": "MYz948WEWZxUnwljBJ1t",
+  "prompt": "Heavy machine gun, one short burst of four rounds, immediate, deep punchy thump with sharp crack, outdoor",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 1.9998000000000002
+ },
+ "n_gun4": {
+  "generation_id": "7305Ufxvg4g9wdJ91kZY",
+  "prompt": "Heavy machine gun, one short burst of four rounds, immediate, deep punchy thump with sharp crack, outdoor",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 1.9998000000000002
+ },
+ "n_gunfar1": {
+  "generation_id": "0g67je2d70y29hLt9lIW",
+  "prompt": "Distant heavy machine gun fire, muffled long burst echoing across an open valley",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 4.9995
+ },
+ "n_gunfar2": {
+  "generation_id": "682xMXnTqjbIfeTfGEM6",
+  "prompt": "Distant heavy machine gun fire, muffled long burst echoing across an open valley",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 4.9995
+ },
+ "n_gunfar3": {
+  "generation_id": "45Ie16Indm1wCnQK6PjM",
+  "prompt": "Distant heavy machine gun fire, muffled long burst echoing across an open valley",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 4.9995
+ },
+ "n_heavy1": {
+  "generation_id": "QDa9xhuE7OLgHVMMc0Bv",
+  "prompt": "Very heavy machine dropped onto a concrete pad, immediate deep slam with metal rattle",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 2.16645
+ },
+ "n_heavy3": {
+  "generation_id": "wBuFxlpyTYoVpxzZejaF",
+  "prompt": "Very heavy machine dropped onto a concrete pad, immediate deep slam with metal rattle",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 2.16645
+ },
+ "n_hitC1": {
+  "generation_id": "AAUbX4NHhkyHSy5cGj8L",
+  "prompt": "Many fists pounding on a hollow corrugated shipping container, frantic booming metal banging, continuous",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 13.332
+ },
+ "n_hitS1": {
+  "generation_id": "MKUvEEaaAoio1gT4D9s1",
+  "prompt": "Many hands and claws battering and scraping a thick solid steel plate wall, dull heavy clangs, continuous",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 13.332
+ },
+ "n_horn2": {
+  "generation_id": "3LqrFepzzhrtZurzRegW",
+  "prompt": "Low tense alarm horn, two short urgent brassy blasts, immediate, outdoor",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 2.6664000000000003
+ },
+ "n_huge2": {
+  "generation_id": "rUdjRmTEv0ZLtjtX9O4T",
+  "prompt": "Massive bomb detonation, immediate earth-shaking sub bass blast, long rolling thunder tail echoing off hills",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 11.6655
+ },
+ "n_huge3": {
+  "generation_id": "ffGFto6qKJripuIEVCH4",
+  "prompt": "Massive bomb detonation, immediate earth-shaking sub bass blast, long rolling thunder tail echoing off hills",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 11.6655
+ },
+ "n_ignite2": {
+  "generation_id": "DAYXj4c623tDGR7ifn8R",
+  "prompt": "Flamethrower igniting, immediate whoosh of fuel catching fire",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 2.3331
+ },
+ "n_ignite3": {
+  "generation_id": "xxOBR33scMA2J5I1081r",
+  "prompt": "Flamethrower igniting, immediate whoosh of fuel catching fire",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 2.3331
+ },
+ "n_jet3": {
+  "generation_id": "BlpbXyfAQoTLni1nJvxz",
+  "prompt": "Fighter jet very low flyby from left to right in stereo, tearing roar rising fast, peaking in the middle, fading away",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 8.3325
+ },
+ "n_lose1": {
+  "generation_id": "Rs5K6g9wDsVMB4qfN4Rp",
+  "prompt": "Deep ominous sub bass rumble, immediate low impact then slowly dying power-down drone",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 9.999
+ },
+ "n_metal1": {
+  "generation_id": "qeQYRHwelI8mi7JKBliY",
+  "prompt": "Steel frame clamped into place, immediate metal clank and latch",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 1.4998500000000001
+ },
+ "n_metal2": {
+  "generation_id": "bAMDYAqlDrtS94VpQx3W",
+  "prompt": "Steel frame clamped into place, immediate metal clank and latch",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 1.4998500000000001
+ },
+ "n_metal3": {
+  "generation_id": "w8s1xtRz6KZvoP2HEukc",
+  "prompt": "Steel frame clamped into place, immediate metal clank and latch",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 1.4998500000000001
+ },
+ "n_moan1": {
+  "generation_id": "YIe01XgSQWTwW2MsPsDb",
+  "prompt": "Single zombie long hollow moan, low male voice, hungry, outdoors",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 3.9996000000000005
+ },
+ "n_moan3": {
+  "generation_id": "HTSDB5yZzE1Cz6SsxKFl",
+  "prompt": "Single zombie long hollow moan, low male voice, hungry, outdoors",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 3.9996000000000005
+ },
+ "n_mortar1": {
+  "generation_id": "WFdLDZ6emAMdKh9zMgIE",
+  "prompt": "Mortar tube launch, immediate deep hollow metallic thoomp, short outdoor echo",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 2.49975
+ },
+ "n_mortar4": {
+  "generation_id": "Pp9mNKbUyWvjaL1MmaEa",
+  "prompt": "Mortar tube launch, immediate deep hollow metallic thoomp, short outdoor echo",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 2.49975
+ },
+ "n_open1": {
+  "generation_id": "SPVxrJpzOlHRksOyim2h",
+  "prompt": "Metal ammo box lid flipped open, immediate, short, soft, close-mic",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 1.0
+ },
+ "n_open2": {
+  "generation_id": "8LMS6CT8lV2IdxMm9zqp",
+  "prompt": "Metal ammo box lid flipped open, immediate, short, soft, close-mic",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 1.0
+ },
+ "n_rail1": {
+  "generation_id": "nrveSKQbdtO7xtXSh3ID",
+  "prompt": "Railgun firing, very short rising electric charge whine then a sharp thunderous supersonic crack with metallic ringing tail",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 4.3329
+ },
+ "n_rail3": {
+  "generation_id": "oluNqteAicCOB7b47vwE",
+  "prompt": "Railgun firing, very short rising electric charge whine then a sharp thunderous supersonic crack with metallic ringing tail",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 4.3329
+ },
+ "n_roar1": {
+  "generation_id": "Fx9JccGatdmiUjDDVWY6",
+  "prompt": "Giant brute monster roar, very deep guttural bellow, huge chest, outdoor echo",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 4.6662
+ },
+ "n_roar4": {
+  "generation_id": "epQ9dqgPGNE53J5eb1gA",
+  "prompt": "Giant brute monster roar, very deep guttural bellow, huge chest, outdoor echo",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 4.6662
+ },
+ "n_ruin3": {
+  "generation_id": "vG5bXCaCV48iR2if6Xik",
+  "prompt": "Wooden and tin building collapsing, immediate splintering crash, planks and roof sheets falling",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 4.9995
+ },
+ "n_ruin4": {
+  "generation_id": "M2614am50zZfwxC7yyk1",
+  "prompt": "Wooden and tin building collapsing, immediate splintering crash, planks and roof sheets falling",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 4.9995
+ },
+ "n_sell1": {
+  "generation_id": "5cPV0mPkwSKPolez8ZIv",
+  "prompt": "Scrap metal parts dropped into a bin, immediate quick clatter",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 1.8331499999999998
+ },
+ "n_sell3": {
+  "generation_id": "vLOizS9X5OWe8CPyDIkX",
+  "prompt": "Scrap metal parts dropped into a bin, immediate quick clatter",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 1.8331499999999998
+ },
+ "n_shriek3": {
+  "generation_id": "wrkjdnUSoWZ35DDRPC57",
+  "prompt": "Fast infected zombie shriek, high raspy piercing scream, enraged, outdoor",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 2.9997000000000003
+ },
+ "n_shriek4": {
+  "generation_id": "8u4lq15ytmi1VyoNhFAo",
+  "prompt": "Fast infected zombie shriek, high raspy piercing scream, enraged, outdoor",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 2.9997000000000003
+ },
+ "n_siren1": {
+  "generation_id": "FGjnt3jcqR2ejBhNsiOJ",
+  "prompt": "Old air raid siren winding up to a full mournful wail then winding down, wide outdoor echo",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 14.9985
+ },
+ "n_snarl1": {
+  "generation_id": "vNMylJ7IucbevdpP6NsQ",
+  "prompt": "Single zombie vicious snarl, wet raspy throat, aggressive, close-mic",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 2.6664000000000003
+ },
+ "n_snarl2": {
+  "generation_id": "ZocMhmHXkfNBBVXk0S4k",
+  "prompt": "Single zombie vicious snarl, wet raspy throat, aggressive, close-mic",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 2.6664000000000003
+ },
+ "n_snarl3": {
+  "generation_id": "oJZ5dtwVe9D5xWCGJpCV",
+  "prompt": "Single zombie vicious snarl, wet raspy throat, aggressive, close-mic",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 2.6664000000000003
+ },
+ "n_stomp2": {
+  "generation_id": "wpZeY4qX24MDIs4PNIeE",
+  "prompt": "One giant heavy footstep stomp on dirt, immediate deep ground-shaking thud",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 1.9998000000000002
+ },
+ "n_stomp3": {
+  "generation_id": "TSZnyL1IFb2hFWkGXNb2",
+  "prompt": "One giant heavy footstep stomp on dirt, immediate deep ground-shaking thud",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 1.9998000000000002
+ },
+ "n_swarm1": {
+  "generation_id": "tLmb2bh3TcmigHRJ1Key",
+  "prompt": "Massive roaring swarm of thousands of zombies, dense wall of growls and screams, continuous, wide stereo",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 26.664
+ },
+ "n_tap1": {
+  "generation_id": "1wsOaFiDHIln3UeheFHy",
+  "prompt": "Small mechanical switch click, immediate, soft, dry, close-mic",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 1.0
+ },
+ "n_tap2": {
+  "generation_id": "J6ILyFHK0mEJQyePSupr",
+  "prompt": "Small mechanical switch click, immediate, soft, dry, close-mic",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 1.0
+ },
+ "n_tap3": {
+  "generation_id": "J5XF9pLS4aJaEgR7Dj8v",
+  "prompt": "Small mechanical switch click, immediate, soft, dry, close-mic",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 1.0
+ },
+ "n_tesla1": {
+  "generation_id": "eg2owT0uixXuiyfCdXGA",
+  "prompt": "Tesla coil discharge, immediate loud electric arc snap with crackling chain sparks, short",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 2.3331
+ },
+ "n_tesla3": {
+  "generation_id": "2LkZmsXoAEyoketVqJ1k",
+  "prompt": "Tesla coil discharge, immediate loud electric arc snap with crackling chain sparks, short",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 2.3331
+ },
+ "n_tesla4": {
+  "generation_id": "mCnBcpmQWh7ZUGlqoKN0",
+  "prompt": "Tesla coil discharge, immediate loud electric arc snap with crackling chain sparks, short",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 2.3331
+ },
+ "n_up1": {
+  "generation_id": "pPsigCNvDHE289nh56aL",
+  "prompt": "Machine powering up, quick rising servo whir ending in a confident heavy metal latch",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 2.9997000000000003
+ },
+ "n_whistle1": {
+  "generation_id": "PCvtXvoTM4j7x7CN9kjQ",
+  "prompt": "Falling bomb whistle, one clear whistling tone sliding steadily down in pitch, no impact",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 2.9997000000000003
+ },
+ "n_whistle3": {
+  "generation_id": "JsrwibMCqnZZh3wErFg7",
+  "prompt": "Falling bomb whistle, one clear whistling tone sliding steadily down in pitch, no impact",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 2.9997000000000003
+ },
+ "n_wind1": {
+  "generation_id": "WvADopUF0iwBlT9ORoCV",
+  "prompt": "Cold night wind over an open plain, low hollow gusts, wide stereo, continuous",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 23.331
+ },
+ "n_wood1": {
+  "generation_id": "4CVMoObQvMLHmHiylItu",
+  "prompt": "Heavy wooden crate set down on dirt, immediate solid woody thud",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 1.3332000000000002
+ },
+ "n_wood2": {
+  "generation_id": "D5itjS8nr4Vu1cl3MwKc",
+  "prompt": "Heavy wooden crate set down on dirt, immediate solid woody thud",
+  "model": "eleven_text_to_sound_v3",
+  "credits": 1.3332000000000002
+ }
+}
