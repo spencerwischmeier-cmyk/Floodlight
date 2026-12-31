@@ -2,7 +2,7 @@
 namespace floodlight
 
 pub fn zombie_hp(t: u8) -> f32 {
-    match t { 0 => 30.0, 1 => 18.0, 2 => 460.0, 3 => 75.0, 4 => 60.0, 5 => 34.0, 6 => 70.0, 7 => 210.0, 8 => 9000.0, _ => 42000.0 }
+    match t { 0 => 30.0, 1 => 18.0, 2 => 460.0, 3 => 75.0, 4 => 60.0, 5 => 34.0, 6 => 70.0, 7 => 210.0, 8 => 11500.0, _ => 38000.0 }
 }
 pub fn zombie_speed(t: u8) -> f32 {
     match t { 0 => 3.2, 1 => 6.4, 2 => 2.3, 3 => 2.7, 4 => 2.6, 5 => 4.4, 6 => 3.4, 7 => 2.5, 8 => 2.0, _ => 1.5 }
@@ -21,6 +21,7 @@ pub fn pace(s: Sim, i: u64) -> f32 {
 
 /// Share of a hit that gets through. `heavy` is true for cannon, rockets, blasts and other big blows.
 pub fn soak(s: Sim, i: u64, heavy: bool) -> f32 {
+    if is_boss(s.zt[i]) { return boss_soak(heavy) }
     if s.zt[i] == ARMORED && !heavy { return 0.22 }
     1.0
 }

@@ -278,6 +278,15 @@ pub struct Sim {
     /// Acid in the air: from x, z, to x, z, seconds left, seconds in all.
     pub vn: u64
     pub va: Vec<f32>
+    /// The boss's body this tick, what it is doing (0 walking, 1 arms up, 2 charging, 3 lifting wreckage, 4 roaring) and for how much longer.
+    pub boss_i: u64
+    pub boss_act: u32
+    pub boss_t: f32
+    /// Seconds until its next charge or throw, and how many times it has roared.
+    pub boss_rush: f32
+    pub boss_rage: u32
+    /// Seconds the horde holds back after a boss falls.
+    pub hush: f32
 }
 
 pub fn Sim.new(cap: u64) -> Sim {
@@ -426,6 +435,12 @@ pub fn Sim.new(cap: u64) -> Sim {
         zgoal: Vec.filled(cap, 0)
         vn: 0
         va: Vec.filled(MAXSPIT * 6, 0.0)
+        boss_i: 0
+        boss_act: 0
+        boss_t: 0.0
+        boss_rush: 0.0
+        boss_rage: 0
+        hush: 0.0
     }
 }
 

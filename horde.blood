@@ -47,7 +47,7 @@ pub fn sort_crowd(mut s: Sim) {
 
 pub fn move_horde(mut s: Sim) {
     let odd = (s.tick & 1).to_u64()
-    let hurry: f32 = if s.night && s.left == 0 && s.zn < 60 { 1.8 } else { 1.0 }
+    let hurry: f32 = if s.hush > 0.0 { 0.25 } else if s.night && s.left == 0 && s.zn < 60 { 1.8 } else { 1.0 }
     for i in 0..s.zn {
         let x = s.zx[i]
         let z = s.zz[i]
@@ -82,12 +82,12 @@ pub fn move_horde(mut s: Sim) {
             dx = (s.bx[g] - x) / l
             dz = (s.bz[g] - z) / l
         }
-        let speed = zombie_speed(t) * (0.8 + s.zseed[i] * 0.4) * hurry * pace(s, i) * (if still { 0.0 } else { 1.0 })
+        let speed = zombie_speed(t) * (0.8 + s.zseed[i] * 0.4) * (if is_boss(t) { 1.0 } else { hurry }) * pace(s, i) * (if still { 0.0 } else { 1.0 })
         let vx = s.zvx[i] + (dx * speed - s.zvx[i]) * 0.16
         let vz = s.zvz[i] + (dz * speed - s.zvz[i]) * 0.16
         let mx = vx * DT
         let mz = vz * DT
-        if (i & 1) == odd {
+        if (i & 1) == odd && !is_boss(t) {
             let (px, pz) = shove(s, i, x, z, zombie_girth(t))
             mx += px
             mz += pz
@@ -102,7 +102,7 @@ pub fn move_horde(mut s: Sim) {
             hit = s.grid[a]
             nx = x
             vx *= 0.3
-        } else if s.rock[a] != 0 {
+        } else if s.rock[a] != 0 && !is_boss(t) {
             nx = x
             vz += (if s.zseed[i] < 0.5 { 1.0 } else { -1.0 }) * 0.9
         }
@@ -111,7 +111,7 @@ pub fn move_horde(mut s: Sim) {
             hit = s.grid[b]
             nz = z
             vz *= 0.3
-        } else if s.rock[b] != 0 {
+        } else if s.rock[b] != 0 && !is_boss(t) {
             nz = z
             vx += (if s.zseed[i] < 0.5 { 1.0 } else { -1.0 }) * 0.9
         }
