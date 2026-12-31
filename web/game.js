@@ -18,7 +18,7 @@ let mod; try { mod = new WebAssembly.Module(Uint8Array.from(atob(SIM_WASM), c =>
 function boot() { X = new WebAssembly.Instance(mod, {}).exports; X.__wasm_call_ctors?.(); H = X.fl_open(CAP); view = X.blood_alloc(68, 16) >>> 0; ptr = SIZE.map(n => X.blood_alloc(n * 4, 16) >>> 0); }
 const mem = (p, n) => new Float32Array(X.memory.buffer, p, n);
 // Hooks for the parts in their own files (boss.js, perks.js, unlocks.js, arms.js): begin() for a new or loaded game, event(t,x,z,v) in play, hud() ten times a second in play, over(F) for rings and ghosts each frame.
-const MORE = { begin: [], event: [], hud: [], over: [] }, tell = (w, ...a) => { for (const f of MORE[w]) f(...a); };
+const MORE = { begin: [], event: [], hud: [], over: [], step: [] }, tell = (w, ...a) => { for (const f of MORE[w]) f(...a); };
 const pack = w => { const n = X.fl_pack(H, w, view, 17, ptr[w], SIZE[w]); return [n, mem(ptr[w], SIZE[w])]; };
 const cmd = (op, k = 0, x = 0, z = 0, dx = 0, dz = 0) => X.fl_cmd(H, op, k, x, z, dx, dz);
 boot();

@@ -126,7 +126,7 @@ fn pack_horde(s: Sim, v: [f32], mut out: [f32]) -> u64 {
     for i in 0..s.zn {
         let x = s.zx[i] + s.zvx[i] * lead
         let z = s.zz[i] + s.zvz[i] * lead
-        if !seen(v, x, 1.0, z, 1.6) || n >= room { continue }
+        if !seen(v, x, 1.0, z, if is_boss(s.zt[i]) { 14.0 } else { 1.6 }) || n >= room { continue }
         let c = cell_of(x, z)
         let dx = s.zvx[i]
         let dz = s.zvz[i]
