@@ -8,7 +8,7 @@ SZ=tuple(int(v) for v in os.environ.get('SIZE','1200x800').split('x'));OUT=tuple
 FIRE="const [n,d]=g.things;let b=null,m=1e9;for(let i=0;i<n;i++){const o=i*8,q=Math.hypot(d[o]-c.x,d[o+1]-c.z);if(d[o+2]===%d&&q<m){m=q;b=[d[o],d[o+1]]}};"
 # name: (script, seconds before the picture)
 V={'siege':("g.play(1);c.d=70",7),'edge':("g.play(1);c.x=128;c.z=40;c.d=90",6),'full':("g.play(1);c.x=128;c.z=128;c.d=175",8),'low':("g.play(1);c.d=24",8),'town':("g.play(1);c.x=128;c.z=128;c.d=46",5),
- 'day':("g.play(0);c.d=60",3),'daywide':("g.play(0);c.d=150",3),'dusk':("g.play(0);c.d=70;g.step(2500);setTimeout(()=>g.cmd(4),500)",4.2),'evening':("g.play(0);c.d=70;g.step(2350)",2),'dayfort':("g.play(1);c.d=80;c.x=128;c.z=100;window.__noon=1",3),
+ 'day':("g.play(0);c.d=60",3),'daywide':("g.play(0);c.d=150",3),'dusk':("g.play(0);c.d=70;g.step(2500);setTimeout(()=>g.cmd(4),500)",4.2),'evening':("g.play(0);c.d=70;g.step(2350)",2),'noon':("g.play(0);c.d=110;g.step(1000)",2),'evewide':("g.play(0);c.d=120;g.step(2500)",1.5),'dayfort':("g.play(1);c.d=80;c.x=128;c.z=100",3),
  'title':("0",4),'ui':("g.play(1);c.d=70",4),'build':("g.play(0);g.choose(10);c.d=60",2),
  'mortar':("g.play(1);c.d=60;setTimeout(()=>g.cmd(2,0,c.x+(c.x-128)*.3,c.z+(c.z-128)*.3),3000)",4.75),
  'air':("g.play(1);c.d=90;setTimeout(()=>g.cmd(2,2,c.x+(c.x-128)*.3,c.z+(c.z-128)*.3,-(c.z-128),c.x-128),3000)",6.4),
