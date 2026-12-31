@@ -178,10 +178,13 @@ for i,(n,HT,ga,gb,eyes,kind) in enumerate(T):
         pick=[0,3,7,10,14,17,21,24,28,30,34,36,38,40,42,44,46,47,49,51,53,55,56,58];rows.append([(*skin(P[k],M),M['t'],C,.62/ht*1.75/1.0) for k in pick]);lab.append(n)
 # The two bosses: no table of points, only bones. horde.js bends them on the GPU and blends from one move to the next.
 BW,BS,BR,BC,BF,BH=24,40,24,16,24,32;big=[];strd=[];TT=[('n5',5.0,'butcher',((118.5,64.8),(133.5,64.8))),('n6',8.5,'colossus',((120.2,52.3),(137,52.3)))]
-def bulk(q,s,c):q.spine(9,8*s,9*c);q.arms((.80,.42,-.72+.18*c),(.80,.42,-.72-.18*c),.85,.55);q.head(X(-20)@Y(-6*s))
-def titan(q,s,c):q.spine(13,7*s,12*c);q.arms((.62,.50,-.95+.40*c),(.62,.50,-.95-.40*c),.85,.25);q.head(X(-30)@Y(-5*s))
+def bulk(q,s,c):q.spine(5,8*s,9*c);q.arms((.80,.42,-.72+.18*c),(.80,.42,-.72-.18*c),.85,.55);q.head(X(-20)@Y(-6*s))
+def titan(q,s,c):q.spine(6,7*s,12*c);q.arms((.62,.50,-.95+.40*c),(.62,.50,-.95-.40*c),.85,.25);q.head(X(-24)@Y(-5*s))
 def rush(q,s,c):q.spine(2,6*s,10*c);q.arms((.85,.6,-.35+.45*c),(.85,.6,-.35-.45*c),.9,.5);q.head(X(-34))
 def roar(q,u,big):k=sm(.05,.30,u)-sm(.80,1,u);d=sm(0,.12,u)*(1-sm(.12,.30,u));t=math.sin(u*50)*k;q.spine(10+20*d-26*k,1.5*t);q.arms((.9,.45+.3*d-.55*k,-.8+.55*k+.05*t),(.9,.45+.3*d-.55*k,-.8+.55*k-.05*t),.9,.5);q.head(X(-4+12*d-30*k)@Y(3*t))
+def settle(q,k):                                       # flat on its back the limbs drop to the ground
+    for g,m in(('Left',1),('Right',-1)):q.aim(g+'UpLeg',g+'Leg',(m*(.30 if m>0 else .16),-1,-.02),k);q.aim(g+'Leg',g+'Foot',(m*.12,-1,-.06),k);q.aim(g+'Arm',g+'ForeArm',(m*1,.35*m+.1,-.06),k);q.aim(g+'ForeArm',g+'Hand',(m*.75,-.55*m+.2,-.05),k)
+    return q
 def hurl(q,u):                                         # picks something heavy off the ground, lifts it over the head and throws it
     b=sm(0,.26,u)-sm(.36,.52,u);t=sm(.36,.56,u)-sm(.62,.71,u);f=sm(.62,.71,u)-sm(.82,1,u);z=1-b-t-f;q.spine(14+52*b-34*t+34*f,0,14*t-10*f);A=[.5*z+.22*b+.24*t+.30*f,.4*z+.75*b-.25*t+1.*f,-.85*z-1*b+1.1*t-.15*f];q.arms(A,A,.97,.35*z+.1);q.head(X(-10-26*b+4*t-18*f))
     for g in('Left','Right'):q.rot(g+'UpLeg',X(-48*b-10*f));q.rot(g+'Leg',X(80*b+18*f));q.rot(g+'Foot',X(-32*b-8*f))
@@ -199,7 +202,7 @@ for i,(n,HT,kind,eyes) in enumerate(TT):
     w=max(P[:BW],key=lambda q:-abs(q.pos()[IX['LeftFoot'],1]-q.pos()[IX['RightFoot'],1]))
     for k in range(BR):q=Pose(h,w.R,w.hips);roar(q,k/(BR-1),i);P.append(ground(q,M))
     for s,f0,f1 in(("z9",37,80),('z10',1,52)):
-        for k in range(BF):q=fit(SRC[s],f0+(f1-f0)*k/(BF-1),h);o=fit(SRC[s],f0,h).hips[:2];q.hips[:2]=(q.hips[:2]-o)*.8;P.append(ground(q,M))
+        for k in range(BF):q=fit(SRC[s],f0+(f1-f0)*k/(BF-1),h);o=fit(SRC[s],f0,h).hips[:2];q.hips[:2]=(q.hips[:2]-o)*.8;P.append(ground(settle(q,sm(.42,.85,k/(BF-1))) if s=='z9' else q,M))
     for k in range(BH):q=Pose(h,w.R,w.hips);hurl(q,k/(BH-1));P.append(ground(q,M))
     for z0 in(BW+BC+BS+BR,BW+BC+BS+BR+BF):print('falls: chest height by frame',[round(float(q.pos()[3,2]),2) for q in P[z0:z0+BF:2]])
     hz=[min(q.pos()[IX['LeftHand'],2],q.pos()[IX['RightHand'],2]) for q in P[BW+BC:BW+BC+BS]];print(n,'strides',strd[-2:],'slam: hands lowest at',int(np.argmin(hz)),'highest',int(np.argmax([max(q.pos()[IX['LeftHand'],2],q.pos()[IX['RightHand'],2]) for q in P[BW+BC:BW+BC+BS]])),'of',BS);big.append(dict(h=h,s=sc,mesh=[M],poses=P))
