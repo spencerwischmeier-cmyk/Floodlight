@@ -96,11 +96,11 @@ void main(){ float h = fract(iB.x * 3.17 + iA.x * 0.37), h2 = fract(iB.x * 9.7);
   float c2 = cos(iB.x), s2 = sin(iB.x); vec3 w = vec3(p.x * c2 + p.z * s2, p.y, -p.x * s2 + p.z * c2) + iA + vec3(0, 0.04, 0); n = vec3(n.x * c2 + n.z * s2, n.y, -n.x * s2 + n.z * c2);
   vUV = vec2(0.5, 0.9985) + vec2(aP.x * 0.2 + h - 0.5, aP.z * 0.001); vS = vec3(0); vY = 0.0; vec3 f = fog(vec3(0), w); float k = fog(vec3(1), w).g - f.g; vL = lit(vec3(1), n, w, 0.8) * k * vec3(0.60,0.42,0.38); vE = f; gl_Position = uVP * vec4(w, 1.0); }`, FRAG);
   // Soft shadow under each body, stretched away from the moon. For the fallen it slides from the feet to under the body.
-  P.blob = prog(`layout(location=0) in vec2 aP; layout(location=4) in vec3 iA; layout(location=5) in vec3 iB; layout(location=6) in vec4 iC; out vec2 vP; out float vS;
+  P.blob = prog(`layout(location=0) in vec2 aP; layout(location=4) in vec3 iA; layout(location=5) in vec3 iB; layout(location=6) in vec4 iC; out vec2 vP; out float vS; out vec3 vC;
 uniform float uDead; void main(){ float k = mod(iB.z, 4.0), s = k > 1.5 && k < 2.5 ? 2.1 : k > 2.5 ? 1.35 : 1.0; if (uDead > 0.5 && iB.z > 7.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   float fw = step(1.5, iC.z), g = (iC.z - 2.0 * fw); g *= g; vec2 a = vec2(0.7071, -0.7071), q = aP * vec2(0.78, 0.40) * s + vec2(0.42 * s, 0), o = iA.xy;
-  if (uDead > 0.5) { vec2 u = vec2(sin(iC.y), cos(iC.y)); o = iA.xz + u * (fw * 1.25 - 0.85) * s * g * (1.0 - iC.w); a = iC.w > 0.5 ? vec2(sin(iB.x), cos(iB.x)) : u; q = aP * mix(vec2(0.5, 0.45), vec2(1.05, 0.58), max(g, iC.w)) * s; }
-  vec3 w = vec3(o.x + q.x * a.x - q.y * a.y, 0.05, o.y + q.x * a.y + q.y * a.x); vP = aP; vS = uDead > 0.5 ? 0.62 * exp(-iA.y * 1.5) : 0.62; gl_Position = uVP * vec4(w, 1.0); }`, `in vec2 vP; in float vS; out vec4 o; void main(){ float d = max(0.0, 1.0 - dot(vP, vP)); o = vec4(0, 0, 0, vS * d * (1.0 - 0.45 * smoothstep(-0.4, 1.0, vP.x))); }`);
+  if (uDead > 0.5) { vec2 u = vec2(sin(iC.y), cos(iC.y)); o = iA.xz + u * (fw * 1.25 - 0.85) * s * g * (1.0 - iC.w); a = iC.w > 0.5 ? vec2(sin(iB.x), cos(iB.x)) : u; q = aP * mix(vec2(0.5, 0.45), vec2(1.12, 0.68), max(g, iC.w)) * s; }
+  vec3 w = vec3(o.x + q.x * a.x - q.y * a.y, 0.05, o.y + q.x * a.y + q.y * a.x); vP = aP; vS = uDead > 0.5 ? 0.70 * exp(-iA.y * 1.5) : 0.62; vC = vec3(0.0); if (uDead > 0.5 && iC.x < 2.0) vC = lit(vec3(0.060,0.006,0.004), vec3(0,1,0), w, 1.0) * max(g, iC.w); gl_Position = uVP * vec4(w, 1.0); }`, `in vec2 vP; in float vS; in vec3 vC; out vec4 o; void main(){ float d = max(0.0, 1.0 - dot(vP, vP)), a = vS * d * (1.0 - 0.45 * smoothstep(-0.4, 1.0, vP.x)); o = vec4(vC * a, a); }`); // a pool of blood spreads with it
 
   // One vertex buffer and one index buffer hold every mesh. gl_VertexID finds the column in the pose table.
   const I = { z: dyn(), c: dyn() }, SZ = [3, 3], SC = [3, 3, 4], vb = buf(rig.uvs); gl.bindVertexArray(null); const ib = gl.createBuffer();

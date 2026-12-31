@@ -40,7 +40,7 @@ The whole simulation is written in [Blood](https://github.com/anomalyco/blood) a
 | `fx.blood` | Corpses, particles, blasts |
 | `main.blood` | What the page can call |
 | `web/render.js` | WebGL2 renderer: camera, shared lighting, frame order |
-| `web/world.js`, `web/horde.js`, `web/fx.js` | Buildings and props; the animated dead; ground, fire, light and the final grade |
+| `web/world.js`, `web/horde.js`, `web/crew.js`, `web/fx.js` | Buildings and props; the animated dead; the survivors; ground, fire, light and the final grade |
 | `web/art/`, `web/art-*.js` | Baked models and textures. Made with Higgsfield, packed by `tools/bake_*.py` |
 | `web/sound.js`, `web/sfx.js`, `web/music.js`, `web/radio.js` | Sound engine; battle and ambience; the score that follows the fight; the radio cast |
 | `audio/` | ElevenLabs recordings, their prompts, every radio line (`lines.md`) and the `bake_*.py` scripts that mix them |
