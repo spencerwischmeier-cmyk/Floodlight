@@ -24,7 +24,7 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
   ${lite ? '' : 'vec3 dx = dFdx(vW), dy = dFdy(vW), r1 = cross(dy, n), r2 = cross(n, dx); float det = dot(dx, r1), hx = dFdx(l), hy = dFdy(l), fade = smoothstep(0.10, 0.02, length(dx)); n = normalize(n - sign(det) * (hx * r1 + hy * r2) / max(abs(det), 1e-5) * 0.10 * fade);'}
   c = lit(a, n, vW + n * 0.12, sh); float nv = max(dot(n, v), 0.0); c += mix(vec3(0.24,0.34,0.60), vec3(0.7,0.58,0.45), uDay) * pow(max(dot(n, normalize(v + L)), 0.0), 24.0) * sh * 0.16 * (0.3 + g) * vO + vec3(0.030,0.042,0.075) * pow(1.0 - nv, 3.0) * vO * 0.8;
   c += t.rgb * vG * 7.0 * (1.0 - uDay * 0.985);`}
-  if (uKind == 7) { c *= 0.6; float e = smoothstep(100.0, 172.0, length(vW.xz - 128.0)); c = mix(c, mix(vec3(0.0055,0.0085,0.0145), vec3(0.27,0.255,0.25), uDay) * 0.72, e * 0.86); } else if (uKind == 9) {} else c = fog(c, vW);
+  if (uKind == 7) { c *= 0.6; float e = smoothstep(100.0, 172.0, length(vW.xz - 128.0)); c = mix(c, mix(vec3(0.0055,0.0085,0.0145), vec3(0.27,0.255,0.25), uDay) * 0.72, e * 0.86); } else if (uKind == 9) {} else { float e = smoothstep(100.0, 172.0, length(vW.xz - 128.0)) * mix(1.0, 0.80, smoothstep(0.0, 4.0, vW.y)); c = mix(c, mix(vec3(0.0055,0.0085,0.0145), vec3(0.27,0.255,0.25), uDay), max(smoothstep(120.0, 420.0, distance(vW, uEye)) * 0.9, e)); }
   o = vec4(c, al); }`;
   P.scen = prog(VS, FS(false)); P.leaf = prog(VS, FS(true));
   P.scenSh = prog(`${PLACE} uniform mat4 uSh; out vec2 vU; void main(){ vec3 p, n; place(p, n, -1.0); vU = aU; gl_Position = uSh * vec4(p, 1.0); }`, `in vec2 vU; uniform sampler2D uAtlas; void main(){ if (texture(uAtlas, vU).a < 0.4) discard; }`, true);
@@ -85,7 +85,7 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
     // Round the landmarks everything has grown over.
     for (const t of taken) for (let i = 0; i < 12 * k; i++) { const a = rnd() * 6.28, r = t[2] + rnd() * 2.2, x = t[0] + Math.cos(a) * r, z = t[1] + Math.sin(a) * r; if (offRoad(x, z) > 4.6) put(L, rnd() < .3 ? 'bush' : 'grass', x, z, a, .6 + rnd() * .6, .6 + rnd() * .5, rnd()); }
     // Past the edge of the map: woods, then only their outline.
-    for (let i = 0; i < 520; i++) { const a = i * 2.39996, r = 138 + 62 * Math.sqrt((i + .5) / 520), x = MID + Math.cos(a) * r, z = MID + Math.sin(a) * r; if (Math.max(Math.abs(x - MID), Math.abs(z - MID)) < 130 || offRoad(x, z) < 6) continue; put(L, 'pineF', x, z, a * 3, .9 + rnd() * .7, 1 + rnd() * .6); }
+    for (let i = 0; i < 1100; i++) { const a = i * 2.39996, r = 130 + 75 * Math.sqrt((i + .5) / 1100), x = MID + Math.cos(a) * r, z = MID + Math.sin(a) * r; if (Math.max(Math.abs(x - MID), Math.abs(z - MID)) < 125 || Math.sin(x * .07) + Math.cos(z * .06) < -.9 || offRoad(x, z) < 6) continue; put(L, 'pineF', x, z, a * 3, .9 + rnd() * .7, 1 + rnd() * .6); }
     for (let i = 0; i < 90; i++) { const a = i / 90 * 6.2832, r = 196 + (i % 3) * 9; put(L, 'firs', MID + Math.cos(a) * r, MID + Math.sin(a) * r, a - 1.5708, 1.5 + rnd() * .5, 1.4 + rnd() * .9); }
     land = pack(L);
   }
