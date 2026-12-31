@@ -97,9 +97,11 @@ put('sw', sw)
 def suv(k, u, v):
     if k in ('grate', 'plate'): return tuv('sw', np.stack([(128*(k == 'plate')+3+u*122)/256, (131+v*122)/256], -1))
     i = KEYS.index(k); return tuv('sw', (np.array([i % 8, i//8])*32+5+np.stack([u, v], -1)*22)/256)
+def rows_(n): return np.asarray(Image.fromarray(rng.random((n, 10)).astype(np.float32)).resize((n, n), Image.BICUBIC))
 n1, n2 = noise(256, 4), noise(256, 24); yy, xx = np.mgrid[0:256, 0:256]/255; ed = np.minimum(np.minimum(xx, 1-xx), np.minimum(yy, 1-yy))
 pd = np.array([.36, .35, .325])*(.62+.4*n1+.32*n2)[..., None]; dirt = np.clip(1.25-ed*7+(n1-.5)*2.2, 0, 1)[..., None]; pd = pd*(1-dirt*.8)+np.array([.17, .15, .12])*(.7+.6*n2)[..., None]*dirt*.8
 for q in (.5,): pd[np.abs(xx-q) < .006] *= .55; pd[np.abs(yy-q) < .006] *= .55
+oil = np.clip((noise(256, 7)-.60)*7, 0, 1)[..., None]*.75; scr = np.clip((rows_(256)-.80)*6, 0, 1)[..., None]; pd = pd*.74*(1-oil)+np.array([.045, .040, .036])*oil+scr*.035
 put('pad', np.dstack([pd, np.ones((256, 256))]))
 
 # container sides and armour plate, painted here so that they stay sharp up close. Grey is paint for the shader to tint, brown is rust. Upper half: first side, lower half: second side.
@@ -218,7 +220,7 @@ def chevrons(s, r, h=.12):  # one worn painted mark on each side of the pad for 
     for lv in (1, 2):
         for i in range(4):
             a = i*math.pi/2; c, n = math.cos(a), math.sin(a); q = r-.12-(lv-1)*.30; p = lambda u, v, y: [c*u-n*v, y, n*u+c*v]
-            for sg in (1, -1): A_, B_ = (q, 0), (q-.26, sg*.62); s.quad(*[p(u, v, h+(.10 if u > q-.1 else .05)) for u, v in ((A_, B_, (B_[0]-.20, B_[1]), (A_[0]-.20, 0)) if sg < 0 else ((A_[0]-.20, 0), (B_[0]-.20, B_[1]), B_, A_))], 'mark', glow=.11, var=lv)
+            for sg in (1, -1): A_, B_ = (q, 0), (q-.26, sg*.62); s.quad(*[p(u, v, h+(.10 if u > q-.1 else .05)) for u, v in ((A_, B_, (B_[0]-.20, B_[1]), (A_[0]-.20, 0)) if sg < 0 else ((A_[0]-.20, 0), (B_[0]-.20, B_[1]), B_, A_))], 'mark', glow=.19, var=lv)
 def shield(s, x, y, w, h, var=1, z=0, k='plate'):  # sloped armour plate in front of the crew, turns with the gun
     s.box([x, y, z], [.10, h, w], k, rz=.22, part=1, var=var); s.box([x-.02, y+h-.04, z], [.14, .07, w+.05], 'steel', rz=.22, part=1, var=var)
 def lantern(s, x, z, h=2.5, lean=.06): s.pipe([[x, 0, z], [x+lean, h, z]], .045, 'wood', 4); s.box([x+lean, h-.22, z], [.15, .20, .15], 'bulb', glow=.7); s.box([x+lean, h, z], [.26, .05, .26], 'dark')
@@ -248,6 +250,10 @@ def build():
     for x, y, z, w, h, k, a in ((-3.9, .09, 3.75, .8, .5, 'crate', .1), (-3.0, .09, 3.7, .7, .55, 'olive', -.15), (-3.85, .59, 3.72, .6, .38, 'olive', .3), (3.3, .09, 3.7, .75, .5, 'crate', .2), (4.05, .09, 3.65, .55, .7, 'olive', 0)): s.box([x, y, z], [w, h, .55], k, ry=a)
     for x, z in ((3.55, 3.2), (4.2, .3), (-4.25, -.4)): s.pipe([[x, .09, z], [x, .98, z]], .30, 'rust' if x > 4 else 'olive', 8)
     s.box([2.55, 3.05, 3.33], [1.15, .95, .07], 'plate', rz=.06); s.box([-.15, 2.95, 3.33], [.8, 1.1, .06], 'rust', rz=-.08); s.box([-2.75, 2.9, 3.33], [.7, .85, .06], 'plate', rz=.05)
+    n = 8 if LOD == 1 else 4  # a torn flag on the mast: part 1 of a post is cloth, the shader waves it
+    for i in range(n):
+        for y0, y1, k in ((10.98, 10.52, 'red'), (10.52, 10.30, 'bag'), (10.30, 9.84+.10*math.sin(i*2.6), 'red')):
+            a, b = -2.92+i*2.2/n, -2.92+(i+1)*2.2/n; q = [[a, y1, -3.0], [b, y1, -3.0], [b, y0, -3.0], [a, y0, -3.0]]; s.quad(*q, k, part=1); s.quad(*q[::-1], k, part=1)
     for sg in (1, -1): s.box([sg*3.62, 3.0, -.8*sg], [.07, 1.1, 1.5], 'plate', rz=0); s.box([sg*3.62, 1.0, 1.3], [.06, 1.3, 1.1], 'rust')
     M.append(s)
     s = plain('b1', 2400, [4, 5, 4]); lantern(s, 1.75, 1.7, 2.3); lantern(s, -1.8, -1.75, 2.5); bulbs(s, [1.8, 2.25, 1.7], [-1.74, 2.45, -1.75], 4, .1); M.append(s); s = roofs(plain('b2', 2300, [3.95, 5.1, 4.2], 4), (-1.2, .5, .1, 1.5)); lantern(s, 1.85, 1.85); lantern(s, -1.85, -1.85, 2.2); M.append(s); s = roofs(plain('b3', 2100, [4.2, 4.3, 3.95]), (-.9, .8, .2, 1.6)); lantern(s, -1.85, 1.8); lantern(s, 1.9, -1.8, 2.2); M.append(s); s = plain('b4', 2500, [4.2, 4.8, 4.0]); lantern(s, 1.85, 1.8, 3.0); M.append(s)
