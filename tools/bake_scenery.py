@@ -16,7 +16,7 @@ for n in ('pine', 'leaf', 'bush', 'grass', 'firs', 'reed', 'litter'):
 yy, xx = np.mgrid[0:256, 0:256]; pn = noise(256, 8); grain = np.asarray(Image.fromarray(rng.random((256, 10)).astype(np.float32)).resize((256, 256), Image.BICUBIC)); row = yy//32; wd = np.array([.36, .29, .21])*(.55+.55*grain+.25*pn)[..., None]*(.8+.4*np.sin(row*7.3+2)**2)[..., None]; wd[(yy % 32 < 2)] *= .22; wd[((xx+row*83) % 128 < 2)] *= .35
 wd[(((xx+row*83) % 128-8)**2+(yy % 32-16)**2) < 5] = [.12, .09, .07]; put('wood', np.dstack([wd, np.ones((256, 256))]))
 cv = np.array([.30, .33, .24])*(.6+.35*pn+.3*noise(256, 32))[..., None]*(.9+.12*np.sin(xx*.35))[..., None]; put('canvas', np.dstack([cv, np.ones((256, 256))]))
-GR = {'d0': (.95, .8), 'd1': (1.12, .66), 'd2': (1.2, .8), 'd3': (.9, .8), 'd4': (.95, .85), 'd5': (.72, .72), 'd6': (.62, .7), 'd7': (1.1, .8), 'd9': (1.2, .7), 'd11': (1.35, .5), 'd12': (.85, .8), 'd14': (.85, .75), 'd15': (.95, .8), 'd16': (.95, .8), 'd17': (.95, .85)}; GRADE.update(GR)
+GR = {'d0': (.95, .8), 'd1': (1.12, .66), 'd2': (1.2, .8), 'd3': (.9, .8), 'd4': (.95, .85), 'd5': (.72, .72), 'd6': (.62, .7), 'd7': (1.1, .8), 'd9': (1.2, .7), 'd11': (.95, .5), 'd12': (.85, .8), 'd14': (.85, .75), 'd15': (.95, .8), 'd16': (.95, .8), 'd17': (.95, .85)}; GRADE.update(GR)
 
 def src3(name, target, crop=None):
     P, U, im = load(f'{RAW}/{name}.glb')
