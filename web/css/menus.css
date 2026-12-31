@@ -10,7 +10,7 @@ body:has(.sheet:not([hidden])) #keys,body:has(#title:not([hidden])) #keys{displa
 .sheet .gl,#padhint .gl{display:block;height:24px;width:auto}
 
 /* Controls shared by every sheet */
-.btn{position:relative;flex:1 1 130px;min-height:46px;border-radius:3px;background:var(--plate2);box-shadow:inset 0 1px var(--edge);padding:0 16px;font-size:calc(18px*var(--k));font-weight:700;transition:background .14s,box-shadow .14s}
+.btn{position:relative;flex:1 1 130px;min-height:46px;border-radius:3px;background:var(--plate2);box-shadow:inset 0 1px var(--edge);padding:0 10px;white-space:nowrap;font-size:calc(18px*var(--k));font-weight:700;transition:background .14s,box-shadow .14s}
 .btn.main{background:var(--sodium);color:#1d1502;box-shadow:inset 0 1px #ffe2a4}
 .btn.warn{color:#ffb3a2}
 .btn.thin{flex:none;min-height:44px;font-size:calc(16px*var(--k))}
@@ -177,6 +177,7 @@ label.opt>span{flex:0 0 4.2em}
 @keyframes fall{from{opacity:0;transform:translateY(-10px)}}
 
 @media(max-width:639px){
+ .end .btn.main,.paused .btn.main{flex-basis:100%}
  #howTabs{order:3;flex:1 0 100%}
  #lab .plate{display:grid;grid-template-columns:auto 1fr;align-items:center}
  #lab header{display:contents}
@@ -239,6 +240,8 @@ label.opt>span{flex:0 0 4.2em}
  .hands dl{margin-top:4px}.hands dl div{min-height:29px}.hands .seg button{min-height:38px}
  .end h2{font-size:calc(36px*var(--k))}
  .end .tip{margin-top:9px!important}
+ .end .facts{grid-template-columns:repeat(3,1fr)}.end .facts div:last-child:nth-child(3n+2){grid-column:span 2}.end .facts div:last-child:nth-child(3n+1){grid-column:span 3}
+ .end .facts div{padding:5px 8px;column-gap:7px}
  .facts{margin-top:9px}.facts div{padding:5px 10px}
  #card{top:24%;padding:9px 20px 11px}#card b{font-size:calc(44px*var(--k))}#card p{margin-top:5px;font-size:calc(17px*var(--k))}
 }
