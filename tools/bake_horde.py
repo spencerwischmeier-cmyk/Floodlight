@@ -55,12 +55,12 @@ def grade(i,d,kind,eyes):
         l=rgb@LUM;sat=(rgb.max(2)-rgb.min(2))/np.maximum(rgb.max(2),1e-3)
         # Skin turns grey-green: hands, forearms and face, where the colour is fleshy.
         flesh=np.clip((rgb[...,0]-rgb[...,2])*9+.2,0,1)*np.clip((.62-sat)*8,0,1);hands=np.maximum(far(hl,26),far(hr,26));face=far((hd[0],hd[1]+12),21)*(sd==0)
-        k=np.zeros((H,W));tone=np.array((.80,.92,.74))
+        k=np.zeros((H,W));tone=np.array((.88,.92,.80))
         if kind=='farmer':k=np.maximum(hands,face)*flesh
-        elif kind=='woman':k=np.clip((rgb[...,1]-np.maximum(rgb[...,0],rgb[...,2]))*14,0,1);tone=np.array((.86,.92,.76))
+        elif kind=='woman':k=np.clip((rgb[...,1]-np.maximum(rgb[...,0],rgb[...,2]))*14,0,1);tone=np.array((.88,.92,.80))
         elif kind in('doctor','jogger','work','soldier','fire'):k=np.maximum(hands,face)*np.clip((.45-sat)*8,0,1)*.8
-        elif kind=='brute':k=np.clip((.20-sat)*9,0,1)*np.clip((l-.30)*8,0,1);tone=np.array((.92,.97,.86))
-        elif kind=='bloat':k=np.maximum(hands,face)*.6;tone=np.array((.85,.92,.70))
+        elif kind=='brute':k=np.clip((.20-sat)*9,0,1)*np.clip((l-.30)*8,0,1);tone=np.array((.92,.95,.88))
+        elif kind=='bloat':k=np.maximum(hands,face)*.6;tone=np.array((.90,.93,.78))
         rgb+=(l[...,None]*tone*(.66 if kind!='brute' else .52)-rgb)*k[...,None]
         # Worn, washed-out cloth: strong hues lose the most.
         l=(rgb@LUM)[...,None];sat=(rgb.max(2)-rgb.min(2))/np.maximum(rgb.max(2),1e-3);own=kind in('work','soldier','woman','fire','farmer','doctor','jogger')
