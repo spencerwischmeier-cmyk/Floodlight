@@ -23,7 +23,8 @@ function toast(t, bad, secs = 2.6) {
   const m = { t, big, end() { clearTimeout(m.T); const i = said.indexOf(m); if (i < 0) return; said.splice(i, 1); e.classList.add('out'); setTimeout(() => e.remove(), 180); const n = sayNext.shift(); if (n) setTimeout(() => toast(...n), 200); } }; m.T = setTimeout(m.end, secs * 1000); said.push(m);
 }
 function hushToasts() { sayNext = []; for (const m of [...said]) m.end(); }
-function toastTop() { if (!playing) return; let y = 0; for (const q of ['#state', '#hq', '#warn']) { const e = $(q); if (!e.hidden) y = Math.max(y, e.getBoundingClientRect().bottom); } hVar($('#toast'), '--y', `${Math.round(y + 8)}px`); }
+// The night and dawn cards stand under the strip and its notices, and messages stand under the card, so the three never overlap.
+let cardOn = false; function toastTop() { if (!playing) return; let y = 0; for (const q of ['#state', '#hq', '#warn']) { const e = $(q); if (!e.hidden) y = Math.max(y, e.getBoundingClientRect().bottom); } const c = $('#card'); hVar(c, '--ny', `${Math.round(y + 8)}px`); cardOn = !c.hidden; if (cardOn) y = y + 8 + c.offsetHeight; hVar($('#toast'), '--y', `${Math.round(y + 8)}px`); }
 
 $('#go').insertAdjacentHTML('beforeend', glyph('t')); $('#tabs').innerHTML = TABS.map((t, i) => `<button data-t="${i}">${hSvg(hP(TABI[i]))}<span>${t[0]}</span></button>`).join('') + glyph('L1') + glyph('R1');
 $('#strikes').innerHTML = STRIKES.map((s, i) => `<button class="panel" data-k="${i}" aria-label="${s[0]}">${hSvg(s[2])}<span>${s[0]}</span><em></em><kbd>${'JKL;'[i]}</kbd><i hidden><b></b></i></button>`).join('');
@@ -83,7 +84,7 @@ function hud() {
   // The command post and what is short, one calm line each.
   let hit = 0; const [n, d] = bd; for (let i = 0; i < n; i++) if (d[i * 8 + 2] === 0) { hit = d[i * 8 + 6]; break; }
   const hq = $('#hq'), h = Math.ceil(S[20] * 100), warn = $('#warn'), wasOff = hq.hidden + 2 * warn.hidden; hHide(hq, !(h < 100)); if (h < 100) { hTxt(hq.lastElementChild, `${Math.max(0, h)}%`); hVar(hq, '--f', clamp(S[20], 0, 1).toFixed(2)); hCls(hq, 'hit', hit > 0); hCls(hq, 'low', h < 40); }
-  const w = S[5] > S[4] ? 'Low power. Build a generator.' : S[3] > S[2] ? `Short ${Math.ceil(S[3] - S[2])} crew. Build homes.` : ''; hHide(warn, !w); if (w) hHtml(warn, `${hSvg(IC[S[5] > S[4] ? 'pow' : 'crew'])}${w}`); if (hq.hidden + 2 * warn.hidden !== wasOff) { hudBox = []; toastTop(); }
+  const w = S[5] > S[4] ? 'Low power. Build a generator.' : S[3] > S[2] ? `Short ${Math.ceil(S[3] - S[2])} crew. Build homes.` : ''; hHide(warn, !w); if (w) hHtml(warn, `${hSvg(IC[S[5] > S[4] ? 'pow' : 'crew'])}${w}`); if (hq.hidden + 2 * warn.hidden !== wasOff || cardOn === $('#card').hidden) { hudBox = []; toastTop(); }
   // Laying a wall or drawing a bombing line: the panels fade so that the ground behind them shows.
   hCls($('#hud'), 'drawing', drag && drag.moved && !drag.pan && (build >= 0 || strike >= 0)); if (pad) hudReticle();
 }
@@ -99,7 +100,7 @@ function drawMarks() {
   if (playing && !ended) { const low = new Array(8).fill(1), [n, d] = bd; for (let i = 0; i < n; i++) { const o = i * 8, b = d[o+2]; if (b > 7 && b < 10 && d[o+6] > 0) { const s = side(Math.atan2(d[o+1]-128, d[o]-128)); low[s] = Math.min(low[s], d[o+4]); } }
     for (let i = 0; i < 8; i++) if (S[59 + i] > 0 && (!S[16] || low[i] < .4)) want['a' + i] = [i / 8 * 6.28318, `${SIDES[i]} wall${low[i] < 1 ? ` ${Math.ceil(low[i] * 100)}%` : ''}`, '<svg viewBox="0 0 24 24"><path d="M12 4v10M12 19v.5"/></svg>', 0, low[i]]; if (!S[9]) for (let i = 1; i <= S[51]; i++) want['s' + i] = [S[51 + i], `Horde, ${SIDES[side(S[51 + i])].toLowerCase()}`, '<svg viewBox="0 0 24 24"><path d="M20 14A8.5 8.5 0 0110 4a8.500 8.500 0 1010 10z"/></svg>', 1]; }
   // At most three: the worst first, close ones folded into one, all kept clear of the panels.
-  const w = vw, h = vh, top = frames % 15 && hudBox.length ? 0 : (hudBox = ['#res', '#util', '#state', '#hq', '#warn', '#info', '#mapBox', '#strikes', '#dock', '.msg', '#keys'].flatMap(q => $$(q)).filter(e => !e.hidden && e.childNodes.length).map(e => e.getBoundingClientRect())), shown = [];
+  const w = vw, h = vh, top = frames % 15 && hudBox.length ? 0 : (hudBox = ['#res', '#util', '#state', '#hq', '#warn', '#info', '#mapBox', '#strikes', '#dock', '.msg', '#card', '#keys'].flatMap(q => $$(q)).filter(e => !e.hidden && e.childNodes.length).map(e => e.getBoundingClientRect())), shown = [];
   const all = Object.keys(want).map(k => { const [a, , , soon] = want[k]; let r = soon ? 84 : 40, at = null; if (!soon) { const [n, d] = bd; let m = 0, x = 0, z = 0; for (let i = 0; i < n; i++) { const o = i * 8; if (d[o+6] > 0 && side(Math.atan2(d[o+1]-128, d[o]-128)) === +k[1]) { x += d[o]; z += d[o+1]; m++; } } if (m) lastAt[k] = [x / m, z / m]; at = lastAt[k]; }
     at = at || [128 + Math.cos(a) * r, 128 + Math.sin(a) * r]; const [px, py, pw] = R.project(at[0], 3, at[1]); let sx = px, sy = py; if (pw < 0) { sx = -px * 9; sy = -Math.abs(py) * 9 - 1; } sx = clamp((sx * .5 + .5) * w, 58, w - 58); sy = clamp((.5 - sy * .5) * h - 14, 30, h - 44);
     for (let q = 0; q < 2; q++) for (const b of hudBox) if (sx + 42 > b.left && sx - 42 < b.right && sy + 34 > b.top && sy - 16 < b.bottom) sy = b.top + b.bottom < h ? b.bottom + 18 : b.top - 36; return { k, at, sx, sy, soon, n: 1, rank: (want[k][4] ?? 1) - (marks[k] ? .15 : 0) }; }).sort((p, q) => p.rank - q.rank);

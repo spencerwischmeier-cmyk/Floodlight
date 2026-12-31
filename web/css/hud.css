@@ -81,6 +81,7 @@
 #warn{color:#ffd9a0}
 
 /* Messages */
+body #card{top:var(--ny,27%)}
 #toast{position:fixed;left:0;right:0;top:var(--y,calc(108px + var(--t)));padding:0 12px;pointer-events:none;display:grid;justify-items:center;gap:5px;z-index:3}
 #toast.mid{top:44%}
 .msg{--cut:7px;padding:6px 14px 6px 12px;text-align:center;font-size:16px;line-height:20px;max-width:min(100%,460px);text-wrap:balance;border-left:3px solid var(--sodium);animation:drop .18s ease-out both}
