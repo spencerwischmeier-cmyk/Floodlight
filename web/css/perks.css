@@ -94,3 +94,5 @@
  #labFoot{margin-top:7px;font-size:calc(14px*var(--k))}
  #labTabs button{min-width:74px}
 }
+/* On a touch screen nothing is chosen before a finger lands, so no card looks chosen. */
+@media(pointer:coarse){body:not(.pad) #lab .pickme:focus-visible{outline:none!important;box-shadow:inset 0 1px #55634f,inset 0 0 0 1px #2f392d}}
