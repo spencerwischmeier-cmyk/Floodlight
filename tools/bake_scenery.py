@@ -75,11 +75,11 @@ def wob(P, k, a, seed=0): q = P*k+seed; return np.stack([np.sin(q[..., 1]*1.7+q[
 
 # ---- trees ----
 def pine(full):
-    s = S2(); s.pipe([[0, -.1, 0], [.04, 3.2, .03], [0, 7.4, 0]], .2, 'wood', 6 if full else 3, r2=.03, cap=False); H = 7.9; rows = 11 if full else 6
+    s = S2(); s.pipe([[0, -.1, 0], [.04, 3.2, .03], [0, 7.4, 0]], .2, 'wood', 6 if full else 3, r2=.03, cap=False); H = 7.9; rows = 11 if full else 7
     for i in range(rows):
-        u = i/(rows-1); y = 1.15+(H-1.75)*u**.93; L = (2.55*(1-u)**.8+.42)*(1 if full else 1.12); n = (6 if u < .7 else 5 if u < .9 else 3) if full else (4 if u < .8 else 3); off = i*2.4
+        u = i/(rows-1); y = 1.15+(H-1.75)*u**.93; L = (2.55*(1-u)**.8+.42)*(1 if full else 1.12); n = (8 if u < .6 else 6 if u < .9 else 3) if full else (5 if u < .8 else 3); off = i*2.4
         for j in range(n):
-            a = off+j/n*6.283+r_(-.2, .2); l = L*r_(.82, 1.12); d = np.array([math.cos(a), 0, math.sin(a)]); q = np.array([-d[2], 0, d[0]]); drop = .30+.2*(1-u); w = l*.5*(1 if full else 1.25); tw = r_(-.18, .18)
+            a = off+j/n*6.283+r_(-.2, .2); l = L*r_(.82, 1.12); d = np.array([math.cos(a), 0, math.sin(a)]); q = np.array([-d[2], 0, d[0]]); drop = .34+.24*(1-u); w = l*(.36 if full else .52); tw = r_(-.18, .18)
             A, B, C = np.array([0, y, 0])+d*.02, np.array([0, y+.05-l*drop*.38, 0])+d*l*.52, np.array([0, y-l*drop, 0])+d*l; n1 = d*.55+np.array([0, .85, 0]); W = q*w+np.array([0, tw*w, 0])
             f = lambda x, v: tuv('pine', np.array([x, v])); P0, P1, P2, P3, P4, P5 = A-W, A+W, B-W, B+W, C-W, C+W
             s.add([[P0, P3, P1], [P0, P2, P3], [P2, P5, P3], [P2, P4, P5]], [[f(0, 1), f(.52, 0), f(0, 0)], [f(0, 1), f(.52, 1), f(.52, 0)], [f(.52, 1), f(1, 0), f(.52, 0)], [f(.52, 1), f(1, 1), f(1, 0)]], part=.25+.5*u); s.N[len(s.P)-1] = n1
