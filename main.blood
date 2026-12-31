@@ -309,6 +309,7 @@ fn pack_stats(s: Sim, mut out: [f32]) -> u64 {
     out[86] = s.mver.to_f32()
     out[87] = s.open.to_f32()
     out[89] = if s.mode == 1 { 0.0 } else { night_plan(s.day).to_f32() }
+    out[88] = s.owed.to_f32()
     for i in 0..PERKS { out[90 + i] = s.perk[i].to_f32() }
     122
 }
@@ -349,6 +350,7 @@ fn save(s: Sim, mut out: [f32]) -> u64 {
     out[17] = s.open.to_f32()
     out[18] = if s.offer_open { 1.0 } else { 0.0 }
     for i: u64 in 0..3 { out[19 + i] = s.offer[i].to_f32() }
+    out[22] = s.owed.to_f32()
     for i in 0..PERKS { out[24 + i] = s.perk[i].to_f32() }
     let w = HEAD
     let props: u64 = 0
@@ -444,6 +446,7 @@ fn load(mut s: Sim, d: [f32]) -> i32 {
     if old { offer_perks(mut s) } else {
         for i: u64 in 0..3 { s.offer[i] = std.num.min(d[19 + i].to_u32_sat(), 31) }
         s.offer_open = d[18] > 0.5
+        s.owed = std.f32.clamp(d[22], 0.0, 9.0).to_u32_sat()
     }
     tally(mut s)
     relight(mut s)

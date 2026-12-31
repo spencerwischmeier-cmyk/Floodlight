@@ -268,7 +268,7 @@ pub fn raise(mut s: Sim, k: u64, x: f32, z: f32) -> u64 {
 }
 
 pub fn max_hp(s: Sim, k: u64) -> f32 {
-    let base = kind(k).hp * post_hp(s, k)
+    let base = kind(k).hp * post_hp(s, k) * perk_hp(s, k)
     if is_wall(k) { base * (1.0 + s.up[3].to_f32() * 0.4) } else { base * (1.0 + s.up[3].to_f32() * 0.15) }
 }
 

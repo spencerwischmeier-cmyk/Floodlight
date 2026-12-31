@@ -295,3 +295,127 @@ test "the Colossus throws at the guns and roars twice on its way down" {
         tick(mut s) }
     assert s.boss_rage == 2
 }
+
+// Perks.
+test "an offer holds three different perks, at most one of them plain, and never a locked one" {
+    let s = fresh(0)
+    s.day = 6
+    for n: u64 in 0..60 {
+        s.offer_open = false
+        offer_perks(mut s)
+        assert s.offer_open
+        assert s.offer[0] != s.offer[1] && s.offer[1] != s.offer[2] && s.offer[0] != s.offer[2]
+        let plain: u64 = 0
+        for i: u64 in 0..3 {
+            if s.offer[i] < 6 { plain += 1 }
+            assert s.offer[i] < 24
+            // No coil, no mortar and no cannon stands in the opening base.
+            assert s.offer[i].to_u64() != P_ARCS && s.offer[i].to_u64() != P_TWIN && s.offer[i].to_u64() != P_RAIL
+        }
+        assert plain <= 1
+    }
+}
+
+test "earned perks turn up, a pick can wait, and picks do not run out of bounds" {
+    let s = fresh(0)
+    s.open = 0xff00
+    let seen = false
+    for n: u64 in 0..200 {
+        s.offer_open = false
+        offer_perks(mut s)
+        for i: u64 in 0..3 { if s.offer[i] >= 24 { seen = true } }
+    }
+    assert seen
+    offer_perks(mut s)
+    offer_perks(mut s)
+    assert s.owed == 2
+    assert take_perk(mut s, 0) == 0
+    assert s.offer_open && s.owed == 1
+    let n: u64 = 0
+    while s.offer_open && n < 200 {
+        assert take_perk(mut s, n % 3) == 0
+        if !s.offer_open { offer_perks(mut s) }
+        n += 1
+    }
+    assert n > 25 && n < 200
+    for p in 0..PERKS { assert s.perk[p] <= perk_max(p) }
+}
+
+test "long arcs double a coil's draw and the watch rotation frees crew" {
+    let s = fresh(0)
+    let _ = raise(mut s, TESLA, 120.0, 118.0)
+    tally(mut s)
+    let p = s.power_used
+    let c = s.crew_used
+    s.perk[P_ARCS] = 1
+    s.perk[P_WATCH] = 1
+    tally(mut s)
+    assert s.power_used == p + 6.0
+    assert s.crew_used == c - 2.0
+}
+
+test "a second chance works once" {
+    let s = fresh(0)
+    s.perk[P_SECOND] = 1
+    bite(mut s, s.hq, 99999.0)
+    assert s.over == 0 && s.balive[s.hq] && s.bhp[s.hq] > 1000.0
+    bite(mut s, s.hq, 99999.0)
+    assert s.over == 1
+}
+
+test "masons put a fallen wall back at dawn" {
+    let s = fresh(0)
+    s.perk[P_MASONS] = 1
+    let _ = raise(mut s, REPAIR, 128.0, 112.0)
+    let w: u64 = 0
+    for b in 0..s.bn { if s.balive[b] && s.bk[b].to_u64() == WALL && std.f32.hypot(s.bx[b] - 128.0, s.bz[b] - 112.0) < 20.0 { w = b } }
+    let c = cell_of(s.bx[w], s.bz[w])
+    wreck(mut s, w)
+    assert s.grid[c] == 0
+    perk_dawn(mut s)
+    assert s.grid[c] != 0
+}
+
+test "scorched ground, live wire and spiked walls kill" {
+    let s = fresh(0)
+    s.perk[P_LIVEWIRE] = 1
+    s.power = 50.0
+    for i: u64 in 0..4 { assert lay(mut s, WIRE, 60.0 + i.to_f32() * 2.0, 60.0) }
+    tally(mut s)
+    assert wire_power(s) == 1.0
+    for i: u64 in 0..20 { spawn(mut s, WALKER, 61.0 + (i % 6).to_f32(), 61.0) }
+    for t: u64 in 0..90 { tick(mut s) }
+    assert s.kills > 3
+    let z = fresh(0)
+    z.perk[P_SPIKES] = 2
+    for i in 0..z.bn { if is_gun(z.bk[i].to_u64()) { clear_building(mut z, i) } }
+    for i: u64 in 0..30 { spawn(mut z, WALKER, 120.0 + (i % 15).to_f32(), 97.0) }
+    for t: u64 in 0..500 { tick(mut z) }
+    assert z.kills > 5
+}
+
+test "a save keeps perks, the open offer and the picks behind it" {
+    let s = fresh(0)
+    s.day = 5
+    s.perk[P_SPIKES] = 2
+    offer_perks(mut s)
+    offer_perks(mut s)
+    let buf: Vec<f32> = Vec.filled(12000, 0.0)
+    let n = save(s, mut buf)
+    let t = fresh(0)
+    assert load(mut t, buf[0..n]) == 0
+    assert t.perk[P_SPIKES] == 2 && t.offer_open && t.owed == 1 && t.offer[1] == s.offer[1]
+}
+
+test "a siege with every perk runs without a trap" {
+    let s = fresh(1)
+    for p in 0..PERKS { s.perk[p] = perk_max(p) }
+    s.sup = 90000.0
+    for i: u64 in 0..60 { let _ = lay(mut s, if i % 2 == 0 { WIRE } else { MINE }, 40.0 + i.to_f32() * 3.0, 58.0) }
+    tally(mut s)
+    for t: u64 in 0..1500 {
+        if t % 200 == 0 { for k: u64 in 0..4 { let _ = strike(mut s, k, 128.0, 60.0, 1.0, 0.0) } }
+        tick(mut s)
+    }
+    assert s.kills > 500
+}

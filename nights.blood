@@ -71,7 +71,7 @@ pub fn plan_night(mut s: Sim) {
         s.sides[i + 1] = wrap_angle(a)
         a += std.f32.TAU / n.to_f32() * (0.75 + s.rnd() * 0.5)
     }
-    s.wave = (wave_size(s.day).to_f32() * diff_count(s)).to_u64()
+    s.wave = (wave_size(s.day).to_f32() * diff_count(s) * perk_horde(s)).to_u64()
     s.mix = mix_of(s)
     s.boss_next = boss_for(s.day)
 }

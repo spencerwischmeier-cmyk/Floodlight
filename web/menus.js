@@ -7,11 +7,6 @@ const ICO = {
   time: '<path d="M12 21a8.500 8.500 0 100-17 8.500 8.500 0 000 17zM12 7.500V12.500l3.500 2"/>', bldg: '<path d="M4 21V9l8-5 8 5v12zM9 21v-6h6v6"/>', star: '<path d="M12 3.500l2.600 5.600 6 .7-4.500 4.100 1.200 6L12 17l-5.300 2.900 1.200-6L3.400 9.800l6-.7z"/>',
   wrench: '<path d="M15 4a5 5 0 00-5 6.500L4 16.500 7.500 20l6-6A5 5 0 0020 9l-3 2.500-3-1.500-.5-3z"/>', broken: '<path d="M4 21V8l5-3 2 6-2 3 3 7M12 21l1-8 3-3-1-4 5 3v12z"/>', tick: '<path d="M5 12.500l4.500 4.500L19 7"/>',
 };
-const UPI = ['<path d="M8 21V9c0-3 2-5 4-6 2 1 4 3 4 6v12zM8 16h8M8 19h8"/>', '<path d="M5 7h3v10H5zM10.500 7h3v10h-3zM16 7h3v10h-3zM3 20.500h18M3 4h13M13 1.500L16 4l-3 2.500"/>', '<path d="M12 19a7 7 0 100-14 7 7 0 000 14zM12 2v6M12 16v6M2 12h6M16 12h6"/>', '<path d="M4 5h16v14H4zM4 12h16M12 5v7M8 12v7M16 12v7"/>', '<path d="M2 7h11v9H2zM13 10h4.500L21 13v3h-8M6 19.500a2 2 0 100-4 2 2 0 000 4zM17 19.500a2 2 0 100-4 2 2 0 000 4z"/>', '<path d="M8 10a4 4 0 118 0M5 10a7 7 0 1114 0M12 10v5M9 21v-4a3 3 0 016 0v4z"/>'];
-// Perks by number, as in perks.blood: name and what it does.
-const PERK = UPS;
-// What each level gives, worded for the plate.
-const GAIN = [['Damage', 20], ['Fire rate', 12], ['Range', 10], ['Wall strength', 40], ['Income', 30], ['Strike power', 20]];
 const tag = (i, t, c = '') => `<span class="chip ${c}">${svg(ICO[i])}${t}</span>`, plural = (n, a, b = a + 's') => `${fmt(n)} ${n === 1 ? a : b}`;
 const listed = a => a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`;
 
@@ -55,7 +50,7 @@ addEventListener('keydown', e => {
   const t = topSheet(); if (!t || e.metaKey || e.ctrlKey || e.altKey) return; Sound.start(); if (pad) usePad(false); const k = e.key, d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k], c = current(t); e.stopImmediatePropagation();
   hadPad = false; if (d) { if (!(d[0] && c?.type === 'range')) { e.preventDefault(); go(...d); } }
   else if (k === 'Tab') { e.preventDefault(); const l = stops(t), i = l.indexOf(c); hold(l[(i + (e.shiftKey ? -1 : 1) + l.length) % l.length]); }
-  else if (e.repeat) return; else if (k === 'Escape' || (t.id === 'pause' && k.toLowerCase() === 'p') || (t.id === 'lab' && k.toLowerCase() === 'u')) { e.preventDefault(); back(); }
+  else if (e.repeat) return; else if (t.id === 'lab' && '123'.includes(k)) { e.preventDefault(); if (!labKept) pickPerk(+k - 1); } else if (k === 'Escape' || (t.id === 'pause' && k.toLowerCase() === 'p') || (t.id === 'lab' && k.toLowerCase() === 'u')) { e.preventDefault(); back(); }
   else if ((k === 'Enter' || k === ' ') && c !== document.activeElement) { e.preventDefault(); c ? c.click() : hold(stops(t)[0]); }
 }, true);
 $('#padhint').innerHTML = `<span>${glyph('x')}Select</span><span class="b">${glyph('o')}Back</span>`;
@@ -106,14 +101,7 @@ function drawHow() {
 }
 $('#howTabs').onclick = e => { const b = e.target.closest('button'); if (b) { page = +b.dataset.h; Sound.play('tap'); drawHow(); hold(b); } };
 
-// ── Upgrades ────────────────────────────────────────────────────────────────
-$('#bMenu').onclick = () => menu(); $('#bLab').onclick = () => lab(true); $('#labX').onclick = () => lab(false);
-function lab(open) { if (open === !$('#lab').hidden || (open && (!playing || ended || topSheet()))) return; paused = open; Sound.dim(open); if (open) { S = [...pack(7)[1]]; drawLab(); show('lab', '#ups button'); } else hide('lab'); }
-function drawLab() {
-  $('#lab .purse').innerHTML = `${tag('sup', fmt(S[0]))}${tag('scr', fmt(S[1]))}`; const open = S[78] > 0;
-  $('#ups').innerHTML = open ? [0, 1, 2].map(i => { const p = S[75 + i], u = PERK[p] || [`Perk ${p}`, '']; return `<button data-u="${i}" class="can"><span class="art">${svg(UPI[p] || UPI[0])}</span><span class="txt"><b>${u[0]}</b><em>${u[1]}</em></span></button>`; }).join('') : PERK.map((u, p) => S[90 + p] ? `<button class="max"><span class="art">${svg(UPI[p] || UPI[0])}</span><span class="txt"><b>${u[0]}</b><em>${u[1]}</em></span></button>` : '').join('');
-}
-$('#ups').onclick = e => { const b = e.target.closest('button'); if (!b || !b.dataset.u) return; if (cmd(8, +b.dataset.u)) { Sound.play('no'); return; } S = [...pack(7)[1].subarray(0, 122)]; navigator.vibrate?.(12); lab(false); };
+$('#bMenu').onclick = () => menu(); // Upgrades are in perks.js.
 
 // ── Pause ───────────────────────────────────────────────────────────────────
 function sheet(h, p, btns, o = {}) { const e = $('#pause'), had = !e.hidden; kind = o.kind || ''; e.className = `sheet ${o.cls || ''}`; e.querySelector('h2').textContent = h; e.querySelector('p').textContent = p; $('#pMore').innerHTML = o.more || ''; $('#pRow').replaceChildren(...btns.filter(Boolean).map(([t, f, m]) => { const b = document.createElement('button'); b.className = 'btn' + (m ? ' main' : ''); b.textContent = t; b.onclick = () => { Sound.play('tap'); f(b); }; return b; })); if (had) hold(stops($('#pRow'))[0]); else show('pause', '#pRow button'); }
