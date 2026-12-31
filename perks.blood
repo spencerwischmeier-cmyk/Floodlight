@@ -38,8 +38,8 @@ pub const P_WILDFIRE: u64 = 30
 pub const P_BIGGAME: u64 = 31
 
 // Shell kinds of our own, see perk_blast.
-const ICE: f32 = 8.0
-const NAPALM: f32 = 9.0
+const ICE: f32 = 20.0
+const NAPALM: f32 = 21.0
 const MAXFALLEN: u64 = 300
 
 /// How often a perk can be taken.
@@ -283,7 +283,8 @@ pub fn rail_burst(mut s: Sim, x: f32, z: f32, c: f32, n: f32, far: f32, dmg: f32
 }
 /// Strikes: jellied fuel after the shells.
 pub fn burn_strike(mut s: Sim, k: u64, x: f32, z: f32, dx: f32, dz: f32) {
-    if has(s, P_NAPALM) == 0.0 { return }
+    // Strike 4 burns by itself.
+    if has(s, P_NAPALM) == 0.0 || k == 4 { return }
     if k == 2 {
         let l = std.f32.hypot(dx, dz) + 0.001
         for i: u64 in 0..6 {
@@ -301,10 +302,10 @@ pub fn burn_strike(mut s: Sim, k: u64, x: f32, z: f32, dx: f32, dz: f32) {
     }
 }
 
-/// A mine went off: true when it can go off again.
+/// A mine went off: true when it is still good. It then takes two seconds to come live again.
 pub fn mine_holds(mut s: Sim, i: u64) -> bool {
-    if has(s, P_HOP) == 0.0 || s.mhp[i] < 0.5 { return false }
-    s.mhp[i] -= 0.33
+    if has(s, P_HOP) == 0.0 || s.rnd() > 0.67 { return false }
+    s.mhp[i] = 0.2
     true
 }
 pub fn mine_blow(s: Sim) -> f32 { if has(s, P_HOP) > 0.0 { 0.75 } else { 1.0 } }

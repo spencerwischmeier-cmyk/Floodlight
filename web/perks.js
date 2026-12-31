@@ -19,7 +19,7 @@ const PERK = [
   ['Watch rotation', 'Every gun with a crew of two or more needs one less.', 'All guns fire 10% slower.'],
   ['Day shift', 'Supplies and scrap come in three times as fast by day.', 'Nothing comes in at night.'],
   ['Killing light', 'Bodies in floodlight take 60% more damage instead of 30%.', 'In the dark they take 15% less.'],
-  ['Hop mines', 'Every mine goes off three times.', 'Each blast is 25% weaker.'],
+  ['Hop mines', 'Two mines in three are still good after they go off.', 'Each blast is 25% weaker.'],
   ['Second chance', 'When the command post falls, it gets back up once at half health, and a blast clears the ground around it.', 'Works once.'],
   ['Burning strikes', 'Every strike leaves the ground burning for 9 seconds.', 'Strikes take 20% longer to come back.'],
   ['Backs to the wall', 'All guns fire 60% faster while the command post is under 70% health.', 'The command post has 15% less health.'],
