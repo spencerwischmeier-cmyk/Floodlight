@@ -8,6 +8,7 @@ import bpy
 from mathutils.bvhtree import BVHTree
 from mathutils import Vector
 from PIL import Image, ImageDraw
+LOD = 1.0  # second pass bakes far versions with this share of the triangles
 RAW = sys.argv[1]; WEB = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'web'); A = 2048
 rng = np.random.default_rng(4)
 
@@ -23,6 +24,7 @@ def load(f):
 
 # Welds corners by place, thins with Blender's collapse, returns triangle soup again.
 def thin(P, UV, target):
+    target = int(target*LOD)
     if len(P) <= target: return P, UV
     q, inv = np.unique(np.round(P.reshape(-1, 3), 4), axis=0, return_inverse=True); F = inv.reshape(-1, 3)
     ok = (F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2]); F = F[ok]; U = UV[ok]
@@ -62,25 +64,35 @@ def fill(rgb, mask):  # grow the used texels into the empty ones so mips never f
     for c, m in lev[-2::-1]: u = out.repeat(2, 0).repeat(2, 1); out = np.where((m > 0)[..., None], c/np.maximum(m, 1e-6)[..., None], u)
     return out
 # per model: brightness, saturation, warm shift
-GRADE = {'b0': (1.15, 1.1), 'b1': (1.45, .9), 'b2': (1.2, .9), 'b3': (1.1, .8), 'b4': (1.12, .62), 'b5': (1.0, .9), 'b6': (.9, .72), 'b7': (.78, .7), 'b8': (1.15, 1), 'b9': (1.0, 1), 'b10': (1.35, .85), 'b11': (.95, .9), 'b12': (1.05, .45), 'b13': (1.0, .85), 'b14': (1.05, .95), 'b15': (1.2, 1), 'p0': (.8, .7), 'p1': (.85, .75), 'p2': (.95, .85), 'p3': (1.1, .8)}
-def texture(name, im, UV):
+GRADE = {'b0': (1.15, 1.1), 'b1': (1.45, .9), 'b2': (1.2, .9), 'b3': (1.1, .8), 'b4': (1.12, .62), 'b5': (1.0, .9), 'b6': (.9, .72), 'b7': (.78, .7), 'b8': (1.15, 1), 'b9': (.8, .85), 'b10': (1.35, .85), 'b11': (.6, .8), 'b12': (1.0, .38), 'b13': (1.0, .85), 'b14': (1.05, .95), 'b15': (1.2, 1), 'p0': (.95, .12), 'p1': (.85, .75), 'p2': (.95, .85), 'p3': (1.1, .8)}
+def texture(name, im, UV, P):
     c = np.asarray(im.resize((1024, 1024), Image.LANCZOS)).astype(float)/255; m = Image.new('L', (1024, 1024)); d = ImageDraw.Draw(m)
     for t in UV*1024: d.polygon([tuple(p) for p in t], fill=1, outline=1)
     r, g, b = c[..., 0], c[..., 1], c[..., 2]; mx = c.max(-1); sat = (mx-c.min(-1))/(mx+1e-3); e = np.zeros_like(r)
+    if name == 'p0': c = np.clip(.45+(c-.45)*1.9, .06, 1)
     if name == 'b1': e = np.clip((r-.62)*4, 0, 1)*(sat > .55)
     if name == 'b2': e = np.clip((b-r-.05)*9, 0, 1)*(b > .2)
     if name == 'b3': e = np.clip((b-r-.13)*8, 0, 1)*(b > .45)
     if name == 'b0': e = np.clip((g-r-.035)*20, 0, 1)*(mx < .33)*(g > .1)
     if name == 'b11': e = np.clip((c.min(-1)-.86)*12, 0, 1)
     if name == 'b15': e = np.clip((b-r-.3)*5, 0, 1)*(g > .4)
+    if name == 'b0':  # the door is painted like the windows but must stay dark
+        c = c**.86; q = P.mean(1); w = Image.new('L', (1024, 1024), 1); d = ImageDraw.Draw(w)
+        for t in UV[(q[:, 0] > .02) & (q[:, 0] < .17) & (q[:, 1] < -.23) & (q[:, 2] > .3)]*1024: d.polygon([tuple(p) for p in t], fill=0, outline=0)
+        e = e*np.asarray(w)
     k, s = GRADE[name]; l = (c @ [.3, .59, .11])[..., None]; c = np.clip((l+(c-l)*s)*k, 0, 1)
     c = fill(c, np.asarray(m) > 0); put(name, np.dstack([c, 1-e*.5]))
 # plain painted swatches for the parts built here
-SW = dict(steel=0x59636b, dark=0x2a2e32, rust=0x7a4a30, bag=0x8a7c5c, bag2=0x776a4c, wood=0x6f5638, crate=0x86683e, olive=0x4c5540, red=0x7c2e22, yellow=0xa58330, copper=0xb8713c, cyan=0x8fdcff, warm=0xffb050, lampred=0xff3a20, jet=0x59616a, jetdark=0x3c444c, wire=0x6f777c, conc=0x57564f, tarp=0x40503f, flame=0xffa040, tyre=0x1b1c1e, white=0xe8f0ff)
+SW = dict(steel=0x59636b, dark=0x2a2e32, rust=0x5e4030, bag=0x8a7c5c, bag2=0x776a4c, wood=0x6f5638, crate=0x86683e, olive=0x4c5540, red=0x7c2e22, yellow=0xa58330, copper=0xb8713c, cyan=0x8fdcff, warm=0xd6a262, lampred=0xff3a20, jet=0x59616a, jetdark=0x3c444c, wire=0x6f777c, conc=0x57564f, tarp=0x40503f, flame=0xffa040, tyre=0x1b1c1e, white=0xe8f0ff)
 KEYS = list(SW); sw = np.ones((256, 256, 4)); nz = noise(256, 16)
 for i, k in enumerate(KEYS): y, x = i//8*32, i % 8*32; sw[y:y+32, x:x+32, :3] = np.array([SW[k]>>16&255, SW[k]>>8&255, SW[k]&255])/255*(.72+.5*nz[y:y+32, x:x+32, None])
+yy, xx = np.mgrid[0:128, 0:128]; gr = np.array([.17, .19, .2])*np.where((xx % 8 < 3) | (yy % 32 < 4), 1.25, .22)[..., None]*(.6+.7*nz[:128, :128, None]); gr[(yy < 7) | (yy > 120)] = [.2, .15, .11]; sw[128:, :128, :3] = gr
+pl = np.array([.23, .255, .275])*(.55+.8*nz[128:, 128:, None]); pl[(xx % 64 < 2) | (yy % 64 < 2)] *= .35; bolt = ((xx % 16-8)**2+(np.minimum(yy % 64, 63-yy % 64)-8)**2); pl[bolt < 5] *= 1.7; pl[(bolt >= 5) & (bolt < 10)] *= .5
+rs = np.clip((nz[:128, 128:]-.55)*5, 0, 1)[..., None]*.7; sw[128:, 128:, :3] = pl*(1-rs)+np.array([.3, .15, .08])*rs
 put('sw', sw)
-def suv(k, u, v): i = KEYS.index(k); return tuv('sw', (np.array([i % 8, i//8])*32+5+np.stack([u, v], -1)*22)/256)
+def suv(k, u, v):
+    if k in ('grate', 'plate'): return tuv('sw', np.stack([(128*(k == 'plate')+3+u*122)/256, (131+v*122)/256], -1))
+    i = KEYS.index(k); return tuv('sw', (np.array([i % 8, i//8])*32+5+np.stack([u, v], -1)*22)/256)
 n1, n2 = noise(256, 4), noise(256, 24); yy, xx = np.mgrid[0:256, 0:256]/255; ed = np.minimum(np.minimum(xx, 1-xx), np.minimum(yy, 1-yy))
 pd = np.array([.36, .35, .325])*(.62+.4*n1+.32*n2)[..., None]; dirt = np.clip(1.25-ed*7+(n1-.5)*2.2, 0, 1)[..., None]; pd = pd*(1-dirt*.8)+np.array([.17, .15, .12])*(.7+.6*n2)[..., None]*dirt*.8
 for q in (.5,): pd[np.abs(xx-q) < .006] *= .55; pd[np.abs(yy-q) < .006] *= .55
@@ -88,6 +100,7 @@ put('pad', np.dstack([pd, np.ones((256, 256))]))
 
 # ---- geometry built here ----
 class Soup:
+    sharp = .72
     def __init__(s): s.P, s.U, s.A = [], [], []
     def add(s, P, U, glow=0, part=0, var=0, tint=0): P = np.asarray(P, float); s.P.append(P); s.U.append(np.asarray(U, float)); s.A.append(np.tile([glow, part, var, tint], (len(P), 1)).astype(float))
     def quad(s, a, b, c, d, k, **o): U = suv(k, np.array([0, 1, 1, 0.]), np.array([0, 0, 1, 1.])); s.add([[a, b, c], [a, c, d]], [U[[0, 1, 2]], U[[0, 2, 3]]], **o)
@@ -97,6 +110,7 @@ class Soup:
         v = [p(-1,0,-1), p(1,0,-1), p(1,0,1), p(-1,0,1), p(-1,1,-1), p(1,1,-1), p(1,1,1), p(-1,1,1)]
         for a in ((4,7,6,5), (3,2,6,7), (1,0,4,5), (2,1,5,6), (0,3,7,4)): s.quad(*[v[i] for i in a], k, **o)
     def pipe(s, pts, r, k, n=5, r2=None, cap=True, **o):
+        n = n if LOD == 1 or n < 4 else 4
         pts = np.asarray(pts, float); rs = np.linspace(r, r if r2 is None else r2, len(pts)); rings = []
         for i, q in enumerate(pts):
             t = pts[min(i+1, len(pts)-1)]-pts[max(i-1, 0)]; t /= np.linalg.norm(t); u = np.cross(t, [0, 1, 0] if abs(t[1]) < .9 else [1, 0, 0]); u /= np.linalg.norm(u); w = np.cross(t, u)
@@ -107,6 +121,7 @@ class Soup:
             for g, q, f in ((rings[0], pts[0], 1), (rings[-1], pts[-1], 0)):
                 for i in range(n): j = (i+1) % n; t = [q, g[j], g[i]] if f else [q, g[i], g[j]]; s.add([t], [suv(k, np.array([.5, 0, 1]), np.array([.5, 1, 1]))], **o)
     def torus(s, y, R, r, k, n=14, m=5, sy=1, **o):
+        if LOD < 1: n, m = 8, 3
         p = lambda i, j: [math.cos(i/n*6.28318)*(R+r*math.cos(j/m*6.28318)), y+r*sy*math.sin(j/m*6.28318), math.sin(i/n*6.28318)*(R+r*math.cos(j/m*6.28318))]
         for i in range(n):
             for j in range(m): s.quad(p(i, j), p(i, j+1), p(i+1, j+1), p(i+1, j), k, **o)
@@ -119,7 +134,7 @@ class Soup:
         s.add([[T[0], T[3], T[2]], [T[0], T[2], T[1]]], [tuv('pad', I[[0, 3, 2]]), tuv('pad', I[[0, 2, 1]])])
         for i in range(4): j = (i+1) % 4; s.add([[L[j], L[i], T[i]], [L[j], T[i], T[j]]], [tuv('pad', np.array([E[j], E[i], I[i]])), tuv('pad', np.array([E[j], I[i], I[j]]))])
     def coil(s, y, L=1.9, r=.3, turns=5, z=0, **o):  # loose razor wire along x
-        t = np.linspace(0, 1, turns*6+1); s.pipe(np.stack([(t-.5)*L, y+r+r*np.sin(t*turns*6.28318), z+r*np.cos(t*turns*6.28318)], -1), .022, 'wire', n=3, cap=False, **o)
+        q = 6 if LOD == 1 else 3; t = np.linspace(0, 1, turns*q+1); s.pipe(np.stack([(t-.5)*L, y+r+r*np.sin(t*turns*6.28318), z+r*np.cos(t*turns*6.28318)], -1), .035, 'wire', n=2, cap=False, **o)
 
 def bake(k, s):  # joins the pieces, smooths normals, adds soft shade, packs
     P = np.concatenate(s.P); U = np.concatenate(s.U); X = np.repeat(np.concatenate(s.A)[:, None], 3, 1)
@@ -127,7 +142,7 @@ def bake(k, s):  # joins the pieces, smooths normals, adds soft shade, packs
     _, inv = np.unique(np.round(P.reshape(-1, 3), 3), axis=0, return_inverse=True); inv = inv.reshape(-1); by = {}
     for i, v in enumerate(inv): by.setdefault(v, []).append(i//3)
     N = np.empty((len(P)*3, 3))
-    for i, v in enumerate(inv): f = np.array(by[v]); m = fn[f] @ fn[i//3] > .72; q = e[f[m]].sum(0); N[i] = q/(np.linalg.norm(q)+1e-12)
+    for i, v in enumerate(inv): f = np.array(by[v]); m = fn[f] @ fn[i//3] > s.sharp; q = e[f[m]].sum(0); N[i] = q/(np.linalg.norm(q)+1e-12)
     still = X[:, 0, 2] == 0; big = max(np.abs(P[..., 0]).max(), 1)*3
     V = np.concatenate([P[still].reshape(-1, 3), [[-big, 0, -big], [-big, 0, big], [big, 0, big], [big, 0, -big]]]); T = np.arange(still.sum()*3).reshape(-1, 3).tolist()+[[len(V)-4, len(V)-3, len(V)-2], [len(V)-4, len(V)-2, len(V)-1]]
     tree = BVHTree.FromPolygons(V.tolist(), T); g = (1+5**.5)/2; D = np.array([[math.sqrt(1-(1-(i+.5)/40)**2)*math.cos(2*math.pi*i/g), 1-(i+.5)/40, math.sqrt(1-(1-(i+.5)/40)**2)*math.sin(2*math.pi*i/g)] for i in range(40)])
@@ -145,7 +160,8 @@ def bake(k, s):  # joins the pieces, smooths normals, adds soft shade, packs
     return raw.tobytes(), idx.reshape(-1).astype('<u2').tobytes()
 
 def model(name, target, drop=None):
-    P, U, im = load(f'{RAW}/{name}.glb'); texture(name, im, U)
+    P, U, im = load(f'{RAW}/{name}.glb')
+    if LOD == 1: texture(name, im, U, P)
     if drop: keep = np.ones(len(P), bool); C = P.mean(1); keep[drop(C)] = False; P, U = P[keep], U[keep]
     P, U = thin(P, U, target); return P, tuv(name, U)
 R = lambda P, d: {'+x': P, '-x': P*[-1, 1, -1], '+z': np.stack([P[..., 2], P[..., 1], -P[..., 0]], -1), '-z': np.stack([-P[..., 2], P[..., 1], P[..., 0]], -1)}[d]  # turns that side to +x
@@ -157,23 +173,31 @@ def plain(name, target, sc, pad=0, face='+x', sink=0, tint=0, drop=None):
 def build():
     M = []
     # 0 command post
-    s = plain('b0', 4000, [9.8, 9.2, 8.9]); s.box([-1.62, 8.95, -1.38], [.26, .26, .26], 'lampred', glow=1); M.append(s)
+    s = plain('b0', 4000, [9.8, 9.2, 8.9]); s.box([-1.62, 8.95, -1.38], [.26, .26, .26], 'lampred', glow=1)
+    for i in range(6): s.box([-2.7+i*.52, 6.05, 3.0], [.5, .34, .36], 'bag' if i % 2 else 'bag2', ry=(i % 3-1)*.08); s.box([3.0, 6.05, -2.8+i*.52], [.36, .34, .5], 'bag2' if i % 2 else 'bag', ry=(i % 3-1)*.08)
+    s.box([1.6, 6.05, -1.9], [1.5, .5, 1.1], 'tarp', ry=.2); s.box([.95, 2.62, 3.36], [.5, .14, .2], 'warm', glow=.9); M.append(s)
     M.append(plain('b1', 2400, [4, 5, 4])); M.append(plain('b2', 2300, [3.95, 5.1, 4.2], 4)); M.append(plain('b3', 2100, [4.2, 4.3, 3.95])); M.append(plain('b4', 2500, [4.2, 4.8, 4.0]))
-    s = plain('b5', 1500, [4.9, 6, 3.75], 4); s.box([0, 2.35, 1.85], [.5, .16, .14], 'warm', glow=.8); M.append(s)
+    s = plain('b5', 1500, [4.9, 6, 3.75], 4); q = s.P[-1].reshape(-1, 3); s.box([0, 2.3, q[(q[:, 1] > 2.0) & (np.abs(q[:, 0]) < 1)][:, 2].max()], [.5, .14, .14], 'warm', glow=.8); M.append(s)
     s = plain('b6', 2100, [3.6, 3.7, 5.0], 4, '+z', drop=None); s.pipe([[1.2, .1, 1.5], [1.2, .95, 1.5]], .3, 'red', 8); s.pipe([[.45, .1, 1.55], [.45, .95, 1.55]], .3, 'olive', 8); s.box([-1.2, .1, 1.5], [.8, .55, .6], 'crate', ry=.2); s.pipe([[-1.7, .14, -.6], [-1.8, .13, -1.5], [-.6, .13, -1.75], [.9, .13, -1.6], [1.9, .13, -1.8]], .06, 'dark', 4); s.box([1.55, 1.5, .6], [.07, .2, .3], 'warm', glow=.7); M.append(s)
     s = plain('b7', 2200, [3.85, 5, 5.4], 4); s.pipe([[1.6, .1, -1.6], [1.6, 4.6, -1.6]], .11, 'steel', 6); s.pipe([[1.6, 4.6, -1.6], [1.6, 5.1, -1.6]], .16, 'flame', 6, r2=.03, glow=1); s.pipe([[1.6, .7, -1.6], [-1.6, .7, -1.6], [-1.6, .1, -1.6]], .1, 'rust', 5); M.append(s)
     # 8 container wall: tint 1 lets the paint change per cell; tops differ by variant
-    s = plain('b8', 230, [2.03/.871, 2.5, 2.03/.77], tint=1)
+    s = plain('b8', 200, [2.03/.871, 2.5, 2.03/.77], tint=1)
     for i in range(4): s.box([-.74+i*.49, 2.46, .68], [.47, .26, .4], 'bag' if i % 2 else 'bag2', ry=(i % 3-1)*.09, var=1)
     s.coil(2.46, var=2, turns=4); s.box([-.35, 2.44, .2], [.95, .42, 1.0], 'tarp', ry=.25, var=3); M.append(s)
-    # 9 steel wall: plates, then wire or raked spikes on top
-    s = plain('b9', 170, [2.02/.95, 4.45, 2.02/.95], drop=lambda C: np.where(C[:, 1] > .27)[0]); P = s.P[0]; P[..., 0] = np.clip(P[..., 0], -1.04, 1.04); P[..., 2] = np.clip(P[..., 2], -1.04, 1.04)
-    s.coil(3.08, var=1, turns=4)
-    for i in range(5): a = -.8+i*.4; s.pipe([[a, 3.05, .3], [a, 3.75, .95]], .055, 'rust' if i % 2 else 'steel', 3, r2=.004, cap=False, var=2)
-    s.box([0, 3.04, 0], [1.3, .1, 1.3], 'steel', ry=.12, var=3); s.box([.1, 3.12, -.1], [.8, .09, .9], 'rust', ry=-.2, var=3); M.append(s)
+    # 9 steel wall: +z faces out. Ribs and rails on both faces, a grated walkway on top, plate parapets, wire that runs on into the next cell
+    s = plain('b9', 110, [2.02/.95, 4.3, 2.0/.95], drop=lambda C: np.where(C[:, 1] > .26)[0]); P = s.P[0]; P[..., 0] = np.clip(P[..., 0], -1.01, 1.01); P[..., 2] = np.clip(P[..., 2], -1.0, 1.0)
+    s.quad([-1.01, 3.06, .82], [1.01, 3.06, .82], [1.01, 3.06, -.82], [-1.01, 3.06, -.82], 'grate')
+    for z in (-.9, .9): s.box([0, 2.9, z], [2.02, .62 if z > 0 else .34, .13], 'plate')
+    for x in (-.52, .48):
+        for z in (-1.05, 1.05): s.box([x, 0, z], [.16, 3.2 if z > 0 else 3.0, .14], 'plate')
+    s.box([0, 1.5, 1.04], [2.02, .16, .1], 'steel'); s.box([0, 1.5, -1.04], [2.02, .16, .1], 'steel')
+    s.coil(3.3, L=2.02, r=.25, turns=4, z=.95)
+    for i in range(3): s.box([-.55+i*.5, 3.06, .55], [.48, .27, .36], 'bag' if i % 2 else 'bag2', ry=(i-1)*.09, var=1)
+    for i in range(3): a = -.7+i*.7; s.pipe([[a, 2.5, 1.0], [a+.05, 3.15, 1.75]], .06, 'rust' if i % 2 else 'steel', 3, r2=.004, cap=False, var=2)
+    s.box([.35, 3.06, -.35], [.75, .36, .5], 'olive', ry=.3, var=3); s.box([-.4, 3.06, .1], [.5, .3, .4], 'crate', ry=-.4, var=4); M.append(s)
     # 10 gun nest
-    s = Soup(); s.pad(3.6, .07, 14); P, U = model('b10', 3000); C = P.mean(1); r = np.hypot(C[:, 0]+.02, C[:, 2]+.02); h = (C[:, 1] > .055) & (r < .36); B = (P[~h]+[0, .237, 0])*[4, 4.3, 4]; s.add(B, U[~h])
-    H = R(P[h]-[-.02, .055, -.02], '-z'); a = math.radians(-9); H = np.stack([H[..., 0]*math.cos(a)-H[..., 1]*math.sin(a), H[..., 0]*math.sin(a)+H[..., 1]*math.cos(a), H[..., 2]], -1)*[7.6, 6.6, 7.4]+[0, 1.24, 0]; s.add(H, U[h], part=1); s.pipe([[0, .5, 0], [0, 1.3, 0]], .3, 'dark', 7); M.append(s)
+    s = Soup(); s.pad(3.6, .07, 14); P, U = model('b10', 2500, lambda C: np.where((C[:, 1] < -.13) & (np.hypot(C[:, 0], C[:, 2]) < .35))[0]); C = P.mean(1); r = np.hypot(C[:, 0]+.02, C[:, 2]+.02); h = (C[:, 1] > .055) & (r < .36); B = (P[~h]+[0, .237, 0])*[4, 4.3, 4]; s.add(B, U[~h])
+    H = R(P[h]-[-.02, .055, -.02], '-z'); a = math.radians(-9); H = np.stack([H[..., 0]*math.cos(a)-H[..., 1]*math.sin(a), H[..., 0]*math.sin(a)+H[..., 1]*math.cos(a), H[..., 2]], -1)*[7.6, 6.6, 7.4]+[0, 1.24, 0]; s.add(H, U[h], part=1); s.pipe([[0, .05, 0], [0, 1.3, 0]], .3, 'dark', 7); s.box([-1.0, .07, .75], [.7, .4, .45], 'olive', ry=.9); s.box([-.95, .07, -.8], [.6, .32, .4], 'crate', ry=-.6); M.append(s)
     # 11 floodlight: every lamp turns with the beam
     s = Soup(); P, U = model('b11', 1150); fixed = Soup()
     for c in comps(P):
@@ -181,11 +205,12 @@ def build():
         if m[1] > .33: s.add(R(P[c], '-x')*sc+[0, 3.8, 0], U[c], part=1)
         elif m[1] > .19 and m[2] > .075: s.add(R(P[c], '+z')*sc+[0, 3.8, 0], U[c], part=1)
         else: s.add(P[c]*sc+[0, 3.8, 0], U[c])
+    for z in (.375, -.275): s.box([.70, 6.56, z], [.09, .97, .58], 'white', rz=-.31, glow=1, part=1); s.box([.60, 5.3, z-.05], [.09, .92, .56], 'white', rz=-.39, glow=1, part=1)
     M.append(s)
     # 12 flamethrower: cone stays, gun and tanks turn
     s = Soup(); s.pad(4); P, U = model('b12', 2300); Q = P.copy(); y = Q[..., 1]+.373; Q[..., 1] = np.where(y < .27, y*.55, y-.27*.45)*3.7; Q[..., 0] *= 3.9; Q[..., 2] = (Q[..., 2]+.06)*3.9; Q = R(Q, '+z'); Q[..., 1] += .09
     for c in comps(P): m = P[c].reshape(-1, 3); s.add(Q[c], U[c], part=0 if m[:, 1].max() < -.03 and m[:, 2].mean() > -.3 else 1)
-    s.box([2.12, 1.95, 0], [.14, .16, .16], 'flame', glow=.9, part=1); M.append(s)
+    s.box([2.16, 2.17, 0], [.1, .12, .12], 'flame', glow=.9, part=1); M.append(s)
     # 13 mortar: the loose muzzle slides back down onto the tube
     s = Soup(); s.pad(3.7, .07, 14); P, U = model('b13', 2500)
     for c in comps(P):
@@ -202,11 +227,12 @@ def build():
     M.append(s)
     # 15 rail cannon: twin rails replace the stubby barrel
     s = Soup(); s.pad(4); P, U = model('b15', 2500, lambda C: np.where((C[:, 2] > .13) & (np.abs(C[:, 0]) < .07) & (C[:, 1] > .04))[0]); C = P.mean(1); h = C[:, 1] > -.165; Q = R((P+[0, .358, .14])*[5.4, 4.5, 5.4], '+z')+[0, .09, 0]; s.add(Q[~h], U[~h]); s.add(Q[h], U[h], part=1)
-    for z in (-.27, .27): s.box([2.45, 1.86, z], [2.5, .5, .17], 'dark', part=1); s.box([2.45, 2.36, z], [2.5, .07, .1], 'steel', part=1)
-    for x in (1.4, 2.0, 2.6, 3.2): s.box([x, 1.78, 0], [.17, .68, .86], 'steel', part=1)
-    s.box([2.45, 2.02, 0], [2.3, .14, .14], 'cyan', glow=.75, part=1); s.box([3.6, 1.8, 0], [.16, .6, .8], 'jetdark', part=1); M.append(s)
+    for z in (-.22, .22): s.box([2.45, 1.92, z], [2.6, .36, .15], 'dark', part=1); s.box([2.45, 2.28, z], [2.6, .06, .09], 'steel', part=1)
+    for x in (1.4, 2.0, 2.6, 3.2): s.box([x, 1.84-(2-x)*-.02, 0], [.12, .54-(x-1.4)*.04, .7-(x-1.4)*.05], 'steel', part=1)
+    s.box([2.45, 2.04, 0], [2.4, .12, .12], 'cyan', glow=.75, part=1); s.box([3.68, 1.86, 0], [.14, .46, .62], 'jetdark', part=1); M.append(s)
     # 16 rock 17 tree 18 car 19 tanker
-    M.append(plain('p0', 290, [3.5, 3.0, 4.0], sink=.35)); s = plain('p1', 690, [7.6, 6.7, 7.6]); M.append(s); M.append(plain('p2', 1000, [4.3, 4.6, 4.1], face='+z', tint=1))
+    s = plain('p0', 280, [3.5, 3.2, 4.0], sink=.35); P = s.P[0]; q, inv = np.unique(np.round(P.reshape(-1, 3), 3), axis=0, return_inverse=True)  # chipped into hard facets
+    q2 = np.round(np.sin(q @ np.array([[2.1, 1.3, -.7], [1.7, -2.3, 1.1], [-1.2, .9, 2.6]])+[.3, 1.9, 4]), 3); s.P[0] = (q*(1+.13*q2[:, :1]*np.array([1, .8, 1]))+rng.normal(0, .045, q.shape))[inv.reshape(-1)].reshape(-1, 3, 3); s.sharp = .93; M.append(s); s = plain('p1', 690, [7.6, 6.7, 7.6]); M.append(s); M.append(plain('p2', 1000, [4.3, 4.6, 4.1], face='+z', tint=1))
     s = plain('p3', 1300, [6.4, 5.9, 5.6], face='+z'); C = s.P[0].mean(1); s.A[0][:, 3] = (C[:, 0] < .75) & (C[:, 1] > .95); M.append(s)
     # 20 jet
     s = Soup(); s.pipe([[-7, 0, 0], [-6, 0, 0], [0, 0, 0], [3, 0, 0], [5.4, -.1, 0]], .72, 'jet', 9); s.P = [np.where((p[..., :1] > 2.5), p*[1, .55, .55], p) for p in s.P]; s.pipe([[1.2, .55, 0], [2.6, .62, 0], [3.7, .3, 0]], .4, 'cyan', 6, r2=.1)
@@ -217,9 +243,9 @@ def build():
         s.pipe([[-3, -.35, q*3], [-.6, -.35, q*3]], .16, 'white', 5, r2=.05)
     M.append(s); return M
 
-heads, V, I, nv, ni = [], b'', b'', 0, 0
-for k, s in enumerate(build()): v, i = bake(k, s); heads.append([len(V), len(I), len(i)//2]); V += v; I += i
+heads, V, I = [], b'', b''; near = build(); LOD = .3; far = build()
+for k, s in enumerate(near+far[:20]): v, i = bake(k, s); heads.append([len(V), len(I), len(i)//2]); V += v; I += i
 V += b'\0'*(-len(V) % 4); d = V+I
-open(WEB+'/art-world.js', 'w').write('// Written by tools/bake_world.py: [vertex byte, index byte, index count] per model, then the data.\nconst ART_WORLD = { m: %s, i: %d, d: "%s" };\n' % (json.dumps(heads, separators=(',', ':')), len(V), base64.b64encode(d).decode()))
+open(WEB+'/art-world.js', 'w').write('// Written by tools/bake_world.py: [vertex byte, index byte, index count] per model (0-15 buildings, 16-19 props, 20 jet, 21-40 far versions of 0-19), then the data.\nconst ART_WORLD = { m: %s, i: %d, d: "%s" };\n' % (json.dumps(heads, separators=(',', ':')), len(V), base64.b64encode(d).decode()))
 os.makedirs(WEB+'/art', exist_ok=True); im = Image.fromarray(atlas, 'RGBA'); im.save(WEB+'/art/world.webp', quality=86, method=5, exact=True); im.convert('RGB').resize((1024, 1024)).save('/tmp/world_atlas.jpg')
 print('geometry', len(d), 'webp', os.path.getsize(WEB+'/art/world.webp'), 'tris', len(I)//6)
