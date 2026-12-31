@@ -135,7 +135,7 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
   }
   // ---- Life around the buildings ----
   // Low tufts and pebbles inside the walls, only where nothing stands.
-  const sod = []; seed = 5; for (let i = 0; i < (lite ? 420 : 800); i++) { const a = rnd() * 6.283, r = 26 + 56 * Math.sqrt(rnd()), x = MID + Math.cos(a) * r, z = MID + Math.sin(a) * r, l = Math.sin(x * .13 + 2) * Math.cos(z * .11) + rnd() * .8; if (l > .35 && offRoad(x, z) > 4.8) sod.push(x, z, rnd() * 6.283, .55 + rnd() * .5, 1); }
+  const sod = []; seed = 5; for (let i = 0; i < (lite ? 420 : 800); i++) { const a = rnd() * 6.283, r = 26 + 56 * Math.sqrt(rnd()), x = MID + Math.cos(a) * r, z = MID + Math.sin(a) * r, l = Math.sin(x * .13 + 2) * Math.cos(z * .11) + rnd() * .8; if (l > .35 && offRoad(x, z) > 4.8) sod.push(x, z, rnd() * 6.283, .55 + rnd() * .5, rnd() < .84); }
   let sig = -1; const occ = new Uint8Array(128 * 128), cell = (x, z) => (z >> 1) * 128 + (x >> 1), size = k => k === 0 ? 4 : k === 8 || k === 9 || k === 11 ? 1 : 2;
   const walls = new Set(), wallAt = (x, z) => walls.has(x * 512 + z);
   const KIT = { 1: ['line', 'crates', 'wood', 'boards'], 2: ['wood', 'line', 'crates', 'boards'], 3: ['crates', 'tarp', 'drums', 'boards'], 4: ['drums', 'crates', 'boards', 'tarp'], 5: ['tarp', 'crates', 'boards', 'drums'], 6: ['drums', 'boards', 'crates', 'drums'], 7: ['drums', 'boards', 'drums', 'crates'] };
@@ -148,6 +148,8 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
     for (let i = 0; i < n; i++) { const o = i * 8, x = d[o], z = d[o+1], k = d[o+2], h = hash(x, z); if (k === 0) hq = [x, z]; 
       // Every few metres of wall somebody has left a ladder, a lantern and spare ammunition on the inside.
       if ((k === 8 || k === 9) && h < .13) { const alongX = wallAt(x - 2, z) || wallAt(x + 2, z), alongZ = wallAt(x, z - 2) || wallAt(x, z + 2); if (alongX !== alongZ) { const c = alongX ? [0, z > MID ? -1 : 1] : [x > MID ? -1 : 1, 0], X = x + c[0] * 2, Z = z + c[1] * 2; if (free(X - 1, Z - 1, X + 1, Z + 1)) put(L, 'ladder', x + c[0] * 1.06, z + c[1] * 1.06, c[1] > 0 ? 0 : c[1] < 0 ? 3.1416 : c[0] > 0 ? -1.5708 : 1.5708, 1, 1, h * 5); } }
+      // Broken stone, offcuts and torn sheet lie along the foot of the wall, on both sides of it.
+      if (k === 8 || k === 9) { const h2 = hash(z + 3, x), a = h2 * 6.28, q = 1.75 + h * 1.1, sx = Math.sign(x - MID) || 1, sz = Math.sign(z - MID) || 1, out = h2 > .6 ? 1 : -1, X = x + (Math.abs(x - MID) > Math.abs(z - MID) ? sx * q * out : h - .5), Z = z + (Math.abs(x - MID) > Math.abs(z - MID) ? h - .5 : sz * q * out); if (h > .52 && !occ[cell(X, Z)]) put(L, h > .9 ? 'torn' : h > .8 ? 'stones' : 'bits', X, Z, a, h > .9 ? .42 : h > .8 ? .5 : .75 + h2 * .5, h > .9 ? .3 : h > .8 ? .45 : .8, h2, 0, .35); }
       if (k > 7 && k !== 10 && k < 12) continue;
       const w = size(k) * 1.0; K.push(x, z, 0, 2, w * 1.75, w * 1.75, .75, h);
       // Trodden paths, or wheel ruts for the works, down to the nearer road.
@@ -178,7 +180,7 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
   let ruin = {}, still = 0;
   // ---- Drawing ----
   // Small things are left out once a metre covers fewer pixels than this.
-  const FINE = { grass: 8, nest: 10, wood: 10, crates: 10, drums: 10, line: 9, tarp: 9, boards: 11, ladder: 9, bulb: 6, branch: 8, bush: 6 };
+  const FINE = { grass: 8, nest: 10, wood: 10, crates: 10, drums: 10, line: 9, tarp: 9, boards: 11, ladder: 9, bulb: 6, branch: 8, bush: 6, bits: 11 };
   // Trees turn see-through while the dead walk under them, or when the camera looks closely at that spot. One value per 8 m of ground, eased over time.
   const thick = new Float32Array(1024), clear8 = new Float32Array(1024), TREE = { pine: 1, broad: 1, thin: 1 }; let tick = 0;
   function crowd(F) { if (tick++ % 6 === 0) { thick.fill(0); const d = F.horde; for (let i = 0, o = 0; i < F.nZ; i++, o += 6) { const c = (d[o+1] >> 3) * 32 + (d[o] >> 3); if (c >= 0 && c < 1024) thick[c]++; } }
