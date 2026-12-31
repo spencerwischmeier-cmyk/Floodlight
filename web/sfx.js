@@ -26,9 +26,9 @@ function Sfx(K) {
     boomS: [4, .47, .05, 5, .13, 4, .2], boomfar: [3, .5, .11, 4, .12, 3, .5], mortar: [2, .6, .07, 3, .1, 4, .15], tesla: [3, .36, .08, 3, .14, 4, .15], gas: [3, .5, .1, 3, .16, 4, .1], ignite: [2, .45, .6, 1, .08, 5, .1], roar: [2, .55, 3, 1, .1, 6, .35], stomp: [2, .34, .3, 2, .1, 3, .1],
     gun: [5, .42, .065, 5, .09, 3, .14], gunfar: [3, .34, .12, 3, .1, 2, .5], snarl: [3, .24, .35, 2, .14, 2, .15], moan: [3, .32, .6, 2, .12, 1, .3], shriek: [2, .24, 1.2, 1, .1, 2, .3], body: [2, .3, .09, 2, .18, 0, .05],
     // Third file: bosses, the special dead, traps, the locked guns and strikes, perks.
-    roarA: [2, .95, 2.5, 1, .04, 9, .4], roarB: [2, 1.05, 2.5, 1, .03, 9, .45], step: [3, .62, .16, 3, .07, 7, .15], slam: [2, 1, .2, 2, .05, 8, .25], throw: [2, .8, .8, 1, .05, 8, .3], bossdie: [2, 1.1, 3, 1, .03, 9, .35], charge: [2, .85, 1.5, 1, .05, 8, .2],
-    spit: [2, .42, .12, 3, .12, 4, .12], acid: [2, .42, .14, 3, .12, 4, .12], scream: [2, .62, .7, 2, .07, 7, .4], climb: [2, .42, .16, 3, .12, 4, .1], ping: [3, .3, .11, 3, .14, 3, .12], wire: [2, .4, .14, 2, .14, 2, .05],
-    rocket: [2, .72, .25, 3, .07, 6, .25], napalm: [2, .95, .5, 2, .05, 8, .25], flare: [1, .6, .5, 2, .04, 8, .2], raise: [2, .72, .1, 2, .04, 8, .1], perk: [2, .8, .1, 1, .03, 9, .1], unlock: [1, .8, 1.5, 1, 0, 9, .2] };
+    roarA: [2, .86, 2.5, 1, .04, 9, .4], roarB: [2, 1.05, 2.5, 1, .03, 9, .45], step: [3, .62, .16, 3, .07, 7, .15], slam: [2, .82, .2, 2, .05, 8, .25], throw: [2, .8, .8, 1, .05, 8, .3], bossdie: [2, .95, 3, 1, .03, 9, .35], charge: [2, .85, 1.5, 1, .05, 8, .2],
+    spit: [2, .42, .12, 3, .12, 4, .12], acid: [2, .42, .14, 3, .12, 4, .12], scream: [2, .52, .7, 2, .07, 7, .4], climb: [2, .42, .16, 3, .12, 4, .1], ping: [3, .3, .11, 3, .14, 3, .12], wire: [2, .4, .14, 2, .14, 2, .05],
+    rocket: [2, .72, .25, 3, .07, 6, .25], napalm: [2, .95, .5, 2, .05, 8, .25], flare: [1, .6, .5, 2, .04, 8, .2], raise: [2, .5, .1, 2, .04, 8, .1], perk: [2, .8, .1, 1, .03, 9, .1], unlock: [1, .8, 1.5, 1, 0, 9, .2] };
   const FAR = { gun: 'gunfar', boomS: 'boomfar', boomM: 'boomfar' }, ALIAS = { no: 'deny', place: 'wood', growl: 'snarl', boom: 'boomM', alarm: 'horn', cannon: 'rail', zap: 'tesla' }, WIDE = { jet: .85, dawn: .5 };
   const spot = k => { for (const f of ['sfx', 'sfx2', 'sfx3']) if (AUDIO[f]?.[k] && buf[f] && off[f] != null) return [f, ...AUDIO[f][k]]; };
   // Deals the takes like cards: all of them before any comes round again, and never the same one twice running.
@@ -37,7 +37,7 @@ function Sfx(K) {
   function out(node, pan) { if (pan && K.ac.createStereoPanner) { const p = K.ac.createStereoPanner(); p.pan.value = clamp(pan, -.85, .85); node.connect(p); node = p; } return node; }
   function play(n, v = 1, pan = 0, speed = 1) {
     if (n === 'tap' || n === 'no') clicks++; n = ALIAS[n] || n; if (n === 'tap' && /items|strikes/.test(over)) n = 'select';
-    if (!K.ac || K.muted || !(v >= .02) || (n === 'up' && K.ac.currentTime - (last.raise ?? -9) < .3)) return; chain(); if (WIDE[n]) return wide(n, v, pan);
+    if (!K.ac || K.muted || !(v >= .02)) return; chain(); if (WIDE[n]) return wide(n, v, pan);
     if (v < .42 && FAR[n]) { v = Math.min(1, v * 1.9); n = FAR[n]; } // a far-off fight has its own recordings
     const t = K.ac.currentTime, f = FX[n]; if (!f || t - (last[n] ?? -9) < f[2] * (n === 'gun' ? 1 + heat * 2.4 : 1)) return;
     live = live.filter(q => q.end > t); const same = live.filter(q => q.n === n); if (same.length >= f[3]) { if (f[5] < 6) return; drop(same[0]); }

@@ -1,11 +1,15 @@
 // A plain-minded player: economy, homes, then guns on the threatened side, steel over containers, strikes on crowds.
+// Options by name: DIFF=0-3 POST=0-3 OPEN=unlock bits TILL=last night to play GOOD=1 spends like a decent player (outer guns, gun levels, all strikes).
 import {open} from './sim.mjs';
+// PICK=old|new|none chooses which kind of perk it takes, GIVE=6,11 starts it with perks, OPEN=65280 unlocks the earned ones, TRAPS=1 lays wire and mines.
+const PICK=process.env.PICK||'',GIVE=(process.env.GIVE||'').split(',').filter(Boolean).map(Number),OPEN=+(process.env.OPEN||0),TRAPS=!!process.env.TRAPS;
+const E=process.env,DIFF=+(E.DIFF??1),POST=+(E.POST||0),TILL=+(E.TILL||10),GOOD=+(E.GOOD||0),cost=(S,k)=>k<4?S[29+k]:S[69+k],wait=(S,k)=>k<4?S[21+k]:S[65+k];
 const SLOW=+(process.argv[4]||2),NOSTR=process.argv[5]==="x";const seeds=(process.argv[2]||'1,2,3').split(',').map(Number),skill=+(process.argv[3]||1);
-for(const seed of seeds){const g=open(26000);g.e.fl_new(g.h,0,seed);let rng=seed*7919;const rnd=()=>(rng=(rng*16807)%2147483647)/2147483647;let pk=0,log=[],prevDay=1,minHq=1,rep={},nightT=0;
+for(const seed of seeds){const g=open(26000),got=[];g.e.fl_setup(g.h,DIFF,POST,OPEN);g.e.fl_new(g.h,0,seed);if(GIVE.length){const [n,d]=g.pack(10);for(const p of GIVE)d[24+p]++;const b=g.e.blood_alloc(n*4,16)>>>0;new Float32Array(g.e.memory.buffer,b,n).set(d.subarray(0,n));g.e.fl_load(g.h,b,n)}let rng=seed*7919;const rnd=()=>(rng=(rng*16807)%2147483647)/2147483647;let pk=0,log=[],prevDay=1,minHq=1,rep={},nightT=0,worst=0;
 const cnt=k=>{const [n,d]=g.pack(5);let c=0;for(let i=0;i<n;i++)if(d[i*8+2]===k)c++;return c};
 const spot=(k,r0,r1,a=null,w=.5)=>{for(let i=0;i<14;i++){const an=a===null?rnd()*6.283:a+(rnd()-.5)*2*w,r=r0+rnd()*(r1-r0);const c=g.cmd(0,k,128+Math.cos(an)*r,128+Math.sin(an)*r);if(c===0)return 0;if(c!==2&&c!==4)return c}return 9};
-for(let step=0;step<2400*2;step++){g.e.fl_step(g.h,15);const S=g.pack(7)[1];if(S[15]===1)break;minHq=Math.min(minHq,S[20]);pk=Math.max(pk,S[11]);
-if(S[8]!==prevDay){log.push(`n${prevDay}:${nightT.toFixed(0)}s hq${minHq.toFixed(2)} pk${pk} b${g.pack(5)[0]} $${S[0]|0}`);prevDay=S[8];minHq=1;pk=0}nightT=S[10];if(S[15]===2)break;
+for(let step=0;step<2400*(TILL>10?12:2);step++){const t0=performance.now();g.e.fl_step(g.h,15);worst=Math.max(worst,(performance.now()-t0)/15);const S=g.pack(7)[1];if(S[15]===1)break;minHq=Math.min(minHq,S[20]);pk=Math.max(pk,S[11]);
+if(S[8]!==prevDay){log.push(`n${prevDay}:${nightT.toFixed(0)}s hq${minHq.toFixed(2)} pk${pk} b${g.pack(5)[0]} $${S[0]|0}`);prevDay=S[8];minHq=1;pk=0}nightT=S[10];if(S[15]===2){if(TILL<=10)break;g.cmd(6)}if(S[8]>TILL)break;
 const sides=[...S.slice(52,52+S[51])];
 if(step%SLOW===0&&skill>0){let c;const crewFree=S[2]-S[3],pw=S[4]-S[5];
  if(crewFree<4)spot(S[1]>30&&S[0]>130?2:1,9,22);
@@ -19,7 +23,14 @@ if(step%SLOW===0&&skill>0){let c;const crewFree=S[2]-S[3],pw=S[4]-S[5];
   for(let q=0;q<2;q++){const an=a+(rnd()-.5)*1.2;const rr=28/Math.max(Math.abs(Math.cos(an)),Math.abs(Math.sin(an)),(Math.abs(Math.cos(an))+Math.abs(Math.sin(an)))*.7071);g.cmd(0,8,128+Math.cos(an)*rr,128+Math.sin(an)*rr)}
  }
  }
-if(S[78])g.cmd(8,(rnd()*3)|0);
-if(S[9]&&skill>0&&S[11]>80){const m=g.pack(13)[1];let b=0,bi=0;for(let i=0;i<4096;i++)if(m[i]>b){b=m[i];bi=i}const x=(bi%64)*4+2,z=(bi/64|0)*4+2;if(b>5&&S[0]>150&&step%(SLOW*4)===0&&!NOSTR)for(const k of [0,1,2,3])if(S[21+k]<=0&&S[0]>S[29+k]*1.6&&(k<2||S[11]>400*k)){g.cmd(2,k,x,z,-(z-128),x-128);break}}
+if(S[78]&&PICK!=='none'){const of=[0,1,2],good=of.filter(i=>PICK==='old'?S[75+i]<6:PICK==='new'?S[75+i]>5:1),i=good.length?good[(rnd()*good.length)|0]:(rnd()*3)|0;got.push(S[75+i]);g.cmd(8,i)}
+if(TRAPS&&!S[9]&&S[8]>2&&step%SLOW===1&&S[0]>120&&S[85]<16+S[8]*6){const a=sides[(rnd()*sides.length)|0]+(rnd()-.5),r=31+rnd()*9;g.cmd(0,rnd()<.7?17:16,128+Math.cos(a)*r,128+Math.sin(a)*r)}
+// Rich: more homes and power, guns farther out on every side to come, better guns, steel under the threatened wall.
+if(GOOD&&S[0]>900&&step%2===0)for(let q=0;q<Math.min(6,S[0]/900);q++){const a=sides[(rnd()*sides.length)|0]+(rnd()-.5)*1.3,r=rnd();
+ if(S[2]-S[3]<8)spot(S[1]>60?2:1,9,40);else if(S[4]-S[5]<8)spot(S[1]>80?7:6,9,40);
+ else if(r<.45){const [n,d]=g.pack(5);let i=(rnd()*n)|0;for(let j=0;j<30;j++,i=(i+1)%n){const o=i*8;if(d[o+2]>=10&&g.cmd(7,0,d[o],d[o+1])===0)break}}
+ else if(r<.6)spot(5,16,24);else spot(r<.7?13:r<.8?14:r<.88&&S[1]>90?15:r<.93?12:10,r<.7?14:22,r<.7?30:40,a,.6);
+ if(S[1]>30)for(let w=0;w<8;w++){const an=a+(rnd()-.5)*1.2,rr=(28+2*(w%2))/Math.max(Math.abs(Math.cos(an)),Math.abs(Math.sin(an)),(Math.abs(Math.cos(an))+Math.abs(Math.sin(an)))*.7071);g.cmd(0,9,128+Math.cos(an)*rr,128+Math.sin(an)*rr)}}
+if(S[9]&&skill>0&&S[11]>80){const m=g.pack(13)[1];let b=0,bi=0;for(let i=0;i<4096;i++)if(m[i]>b){b=m[i];bi=i}const x=(bi%64)*4+2,z=(bi/64|0)*4+2;if(b>5&&S[0]>150&&step%(SLOW*4)===0&&!NOSTR)for(const k of GOOD?[2,1,4,3,5,0]:[0,1,2,3])if(wait(S,k)<=0&&(k<4||OPEN>>(k-2)&1)&&S[0]>cost(S,k)*1.6&&(k<2||S[11]>400*k)){g.cmd(2,k,x,z,-(z-128),x-128);break}}
 }
-const S=g.pack(7)[1];console.log(`seed ${seed}: ${S[15]===1?'LOST on':S[15]===2?'WON':'at'} night ${S[8]} t=${S[17]|0}s kills=${S[14]} | ${log.join(' | ')}`)}
+const S=g.pack(7)[1];console.log(`seed ${seed}: ${S[15]===1?'LOST on':S[15]===2?'WON':'at'} night ${S[8]} t=${S[17]|0}s kills=${S[14]} worst ${worst.toFixed(1)} ms | perks ${got} | ${log.join(' | ')}`)}
