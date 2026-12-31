@@ -39,7 +39,8 @@
 #state[data-m=siege] #sTime{color:var(--ink)}
 #st s{text-decoration:none}
 #st p>b,#sTime{flex:none}
-@container(max-width:270px){#sSky span,#st s{display:none}#st p{gap:7px}}
+@container(max-width:270px){#sSky span,#st .t{display:none}#st p{gap:7px}}
+@container(max-width:215px){#st s{display:none}}
 #bar{position:relative;height:5px;background:#000a}
 #bar i{position:absolute;inset:0;transform-origin:left;transform:scaleX(var(--f,0));background:var(--alarm);transition:transform .3s linear}
 #bar u{display:none}
@@ -137,8 +138,8 @@
 #items .lock u{display:block}
 #items .on{background:linear-gradient(#5b4a20,#2c2717 70%);box-shadow:inset 0 0 0 1.5px var(--sodium)}
 #items .on span{color:var(--ink)}
-#items kbd{display:none;position:absolute;left:5px;top:3px;font:600 13px "Saira Condensed";color:var(--dim)}
-@media(hover:hover) and (pointer:fine){body:not(.pad) #items kbd{display:block;text-transform:uppercase}#items button:hover{background:linear-gradient(#3d4a3d,#222b22 62%)}#items .on:hover{background:linear-gradient(#6b5726,#332c19 70%)}}
+#hud kbd{display:none;position:absolute;left:5px;top:3px;font:600 13px "Saira Condensed";color:var(--dim)}
+@media(hover:hover) and (pointer:fine){body:not(.pad) #hud kbd{display:block;text-transform:uppercase}#items button:hover{background:linear-gradient(#3d4a3d,#222b22 62%)}#items .on:hover{background:linear-gradient(#6b5726,#332c19 70%)}}
 
 /* What is selected */
 #info{display:flex;align-items:stretch;min-height:52px;animation:open .16s ease-out}
@@ -207,13 +208,13 @@ body.pad #tabs .gl,body.pad #go .gl{display:block}
 }
 @media(orientation:landscape) and (max-height:620px){
  #hud{gap:5px}
- #res{min-height:42px;column-gap:12px;padding:0 9px}
+ #res{min-height:44px;column-gap:12px;padding:0 9px}
  #res b{font-size:17px}
  #res u{margin-right:0}
- #state{min-height:42px;width:min(100%,470px)}
+ #state{min-height:44px;width:min(100%,470px)}
  #st{padding:4px 10px;gap:5px}
  #st p>b,#sTime,#sKill b{font-size:17px}
- .icon{min-height:42px}
+ .icon{min-height:44px}
  #right{width:min(394px,46vw)}
  #tabs button{height:44px}
  #items button{flex-basis:72px;padding:4px 2px 6px}
@@ -241,8 +242,8 @@ body.pad #tabs .gl,body.pad #go .gl{display:block}
  #go{padding:0 9px;font-size:16px}
  #speed{width:42px}
 }
-/* With a controller on a phone held sideways the sight is mid-screen, so the dock keeps below it. */
-@media(orientation:landscape) and (max-height:620px){
+/* With a controller on a phone the sight is mid-screen, so the dock keeps below it. */
+@media(orientation:landscape) and (max-height:620px),(max-width:560px){
  .pad #tabs button{height:28px}
  .pad #tabs .ic{display:none}
  .pad #info{min-height:28px}
