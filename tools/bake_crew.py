@@ -6,7 +6,7 @@ from PIL import Image
 from scipy.ndimage import gaussian_filter as GF
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from rig import *
-npz,out=sys.argv[1:3];look=sys.argv[3] if len(sys.argv)>3 else None;CW,CH=1024,512;AW,AH=1024,1024
+npz,out=sys.argv[1:3];look=sys.argv[3] if len(sys.argv)>3 else None;CW,CH=1024,512;AW,AH=1024,2048;FOLK=(('s1',1.78),('s2',1.70),('s3',1.80),('s4',1.72));ARMED=(0,3);gain=[]
 SRC={n:Src(f'{npz}/{n}.npz') for n in('z0','z1','s1','s2')}
 CLIPS=dict(idle=10,walk=14,run=10,shoot=6,man=6,work=10,carry=14,sit=8)
 atlas=np.zeros((AH,AW,4),np.float32);atlas[...,3]=1;LUM=np.array((.3,.59,.11));bodies=[];rows=[];speed={}
@@ -32,16 +32,23 @@ def join(*M):
     for m in M:t.append(m['t']+o);o+=len(m['p'])
     for k in('p','n','uv','w','s','a'):r[k]=np.concatenate([m[k] for m in M])
     r['t']=np.concatenate(t);return r
-for i,(n,HT) in enumerate((('s1',1.78),('s2',1.70))):
-    d=np.load(f'{npz}/{n}.npz');c=d['cells'].astype(np.float32)/255;y0=i*CH
+for i,(n,HT) in enumerate(FOLK):
+    d=np.load(f'{npz}/{n}.npz');c=d['cells'].astype(np.float32)/255;y0=i*CH;G=[[0,1e-6],[0,1e-6]]
     for sd in(0,1):
         rgb=c[sd][...,:3];bl=np.stack([GF(rgb[...,q],2.5) for q in range(3)],2);rgb=np.clip(rgb+(rgb-bl)*.8*(c[sd][...,3:]>0),0,1);sat=(rgb.max(2)-rgb.min(2))/np.maximum(rgb.max(2),1e-3);yy=np.mgrid[0:CH,0:CW//2][0]/CH;r,g,b=rgb[...,0],rgb[...,1],rgb[...,2]
-        if i:top=np.clip((sat-.55)*6,0,1)*(g>b*1.5)*(yy>.5);leg=(yy<.55)*(yy>.13)*np.clip((r-b)*14-.3,0,1)*np.clip((.8-sat)*6,0,1)
+        if i==2:top=(yy>.50)*(yy<.90)*np.clip((b-r)*25+.4,0,1);leg=(yy<.52)*(yy>.10)*np.clip((r-b)*14-.6,0,1)
+        elif i==3:top=(yy>.40)*(yy<.84)*np.clip((b-r)*30-.1,0,1)*np.clip((.45-rgb@LUM)*8,0,1);leg=(yy<.40)*(yy>.14)*np.clip((.35-rgb@LUM)*8,0,1)*.8
+        elif i:top=np.clip((sat-.55)*6,0,1)*(g>b*1.5)*(yy>.5);leg=(yy<.55)*(yy>.13)*np.clip((r-b)*14-.3,0,1)*np.clip((.8-sat)*6,0,1)
         else:top=(yy>.5)*np.clip((g-b)*20-.5,0,1)*np.clip((g-r)*40+1.2,0,1)*(yy<.86);leg=(yy<.53)*(yy>.12)*np.clip((g-b)*20-.5,0,1)
-        m=np.clip(top+leg,0,1);l=rgb@LUM;rgb=rgb+(l[...,None]-rgb)*(.10+.25*sat)[...,None];rgb=np.where((m>.5)[...,None],rgb,rgb*.92)
+        m=np.clip(top+leg,0,1);l=rgb@LUM;li=l**2.2*(c[sd][...,3]>0)
+        for q,mk in enumerate((top,leg)):G[q][0]+=float((li*mk).sum());G[q][1]+=float((mk*(c[sd][...,3]>0)).sum())
+        rgb=rgb+(l[...,None]-rgb)*(.10+.25*sat)[...,None];rgb=np.where((m>.5)[...,None],rgb,rgb*.92)
         atlas[y0:y0+CH,sd*CW//2:(sd+1)*CW//2]=np.concatenate([np.clip(rgb,0,1),(1-.8*m)[...,None]],2)
+    gain.append([round(min(.30/max(a/b,.004),12),2) for a,b in G]) # how much a tint must lift this cloth
+print('gain',gain)
+
 SW=[swatch(0,(.16,.17,.18)),swatch(1,(.30,.19,.11)),swatch(2,(.42,.43,.45)),swatch(3,(.44,.33,.20))]
-for i,(n,HT) in enumerate((('s1',1.78),('s2',1.70))):
+for i,(n,HT) in enumerate(FOLK):
     d=np.load(f'{npz}/{n}.npz');h=d['heads'].astype(float);ht=float(d['ht']);sc=HT/ht;k=1.62/HT*sc;k=1/sc      # k: metres to model units
     B=lambda *L:[(np.array(a)*k,np.array(b)*k,SW[u]) for a,b,u in L];Ms=[]
     rifle=B(((0,-.02,.055),(.045,.30,.075),0),((0,-.30,.06),(.05,.26,.055),1),((0,-.56,.07),(.022,.34,.022),0),((0,.24,.03),(.04,.26,.10),1),((0,-.12,-.05),(.03,.07,.16),0),((0,.03,-.03),(.03,.05,.11),0),((0,-.04,.125),(.03,.16,.04),0));rfar=B(((0,-.10,.05),(.055,1.0,.085),0))
@@ -60,7 +67,7 @@ for i,(n,HT) in enumerate((('s1',1.78),('s2',1.70))):
     ready=(-.12,-.20,1.02)
     for f in range(CLIPS['idle']):
         a=f/CLIPS['idle']*2*math.pi;s,c=math.sin(a),math.cos(a);q=stand();q.hips[0]+=.012*s;q.spine(3+1.2*s,1.2*s,3*c);q.head(Z(26*s)@X(4))
-        if i==0:put(q,lambda q:hold(q,(ready[0],ready[1],ready[2]+.012*s),(.72,-.45,-.42)))
+        if i in ARMED:put(q,lambda q:hold(q,(ready[0],ready[1],ready[2]+.012*s),(.72,-.45,-.42)))
         else:q.limb('LeftArm','LeftForeArm','LeftHand',(.55,.25,-1),(-.25,-.35,-.85));q.limb('RightArm','RightForeArm','RightHand',(-.22,-.05,-1),(-.05,-.35,-1));q.hand('Left',(-.6,-.5,-.5));q.hand('Right',(0,-.2,-1));put(q)
     L=loop(SRC['z0'],h,CLIPS['walk'],41,33,1.0);speed.setdefault('walk',[]).append(round(stride(L)*sc,2))
     for f,q in enumerate(L):
@@ -70,7 +77,7 @@ for i,(n,HT) in enumerate((('s1',1.78),('s2',1.70))):
     L=loop(SRC['z1'],h,CLIPS['run'],0,13.6,.92);speed.setdefault('run',[]).append(round(stride(L)*sc,2))
     for f,q in enumerate(L):
         a=f/CLIPS['run']*2*math.pi;s=math.sin(a);q.spine(-9)
-        if i==0:put(q,lambda q:hold(q,(ready[0]+.03*s,ready[1]-.10,ready[2]+.03*math.cos(2*a)),(.8,-.35,-.2)))
+        if i in ARMED:put(q,lambda q:hold(q,(ready[0]+.03*s,ready[1]-.10,ready[2]+.03*math.cos(2*a)),(.8,-.35,-.2)))
         else:q.arms((.25,.55*s+.1,-.8),(.25,-.55*s+.1,-.8),.8,.9);put(q)
     for f in range(CLIPS['shoot']):
         kick=(.035,.018,.006,0,0,0)[f];q=stand(.13);q.limb('LeftUpLeg','LeftLeg','LeftFoot',(.14,-.42,-1),(.05,.12,-1));q.limb('RightUpLeg','RightLeg','RightFoot',(-.2,.18,-1),(-.12,.45,-1));q.spine(9-kick*60,0,-14);q.head(Z(12)@Y(-9)@X(6));put(q,lambda q:hold(q,(-.115,-.33+kick,1.36+kick*.3),(.02,-1,.03+kick)))
@@ -102,9 +109,9 @@ for i,(n,HT) in enumerate((('s1',1.78),('s2',1.70))):
                     if x[j]:v[s]=Ms[0]['p'][s]@x[j][0].T+x[j][1];nn[s]=Ms[0]['n'][s]@x[j][0].T
                 r.append((v,nn,Ms[0]['t'],C,1))
             rows.append(r);o+=z
-if look:sheet(rows,look,cell=170,ortho=1.0,labels=list(CLIPS)*2,yaw=40)
+if look:sheet(rows,look,cell=170,ortho=1.0,labels=list(CLIPS)*4,yaw=40)
 os.makedirs(out+'/art',exist_ok=True);Image.fromarray((np.clip(atlas,0,1)*255+.5).astype(np.uint8),'RGBA').save(out+'/art/crew.webp',quality=80,method=6,alpha_quality=50,exact=True)
 o=0;cl={}
 for name,z in CLIPS.items():cl[name]=[o,z];o+=z
-pack(bodies,out+'/art-crew.js','CREW',dict(clip=cl,step=speed),'Written by tools/bake_crew.py: guard and engineer. Unpacked by Rig in horde.js.')
+pack(bodies,out+'/art-crew.js','CREW',dict(clip=cl,step=speed,gain=gain),'Written by tools/bake_crew.py: guard, engineer, mechanic and medic. Unpacked by Rig in horde.js.')
 print(speed,'webp',os.path.getsize(out+'/art/crew.webp'),'js',os.path.getsize(out+'/art-crew.js'))

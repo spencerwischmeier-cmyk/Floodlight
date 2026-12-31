@@ -64,4 +64,4 @@ for arg in sys.argv[sys.argv.index('--')+6:]:
         sc.frame_set(f)
         for j,b in enumerate(BN):C[f,j]=np.array(arm.pose.bones[b].matrix.to_3x3().normalized()@RI[j])
         H[f]=arm.pose.bones['Hips'].matrix.translation
-    R.update(clip=C,hips=H,end=act.frame_range[1]);np.savez_compressed(f'{out}/{name}.npz',**R);print('OK',name,act.name,'verts',len(R['p0']),len(R['p1']),'tris',len(R['t0']),len(R['t1']),'frames',n,flush=True)
+    R.update(clip=C,hips=H,end=act.frame_range[1]);R['cells']=np.clip(R['cells']*255+.5,0,255).astype(np.uint8);R={k:v.astype(np.float32) if getattr(v,'dtype',None)==np.float64 else v for k,v in R.items()};np.savez_compressed(f'{out}/{name}.npz',**R);print('OK',name,act.name,'verts',len(R['p0']),len(R['p1']),'tris',len(R['t0']),len(R['t1']),'frames',n,flush=True)
