@@ -267,6 +267,15 @@ pub struct Sim {
     pub alarm: Vec<f32>
     pub tick: u32
     pub rng: u32
+    /// The boss's body this tick, what it is doing (0 walking, 1 arms up, 2 charging, 3 lifting wreckage, 4 roaring) and for how much longer.
+    pub boss_i: u64
+    pub boss_act: u32
+    pub boss_t: f32
+    /// Seconds until its next charge or throw, and how many times it has roared.
+    pub boss_rush: f32
+    pub boss_rage: u32
+    /// Seconds the horde holds back after a boss falls.
+    pub hush: f32
 }
 
 pub fn Sim.new(cap: u64) -> Sim {
@@ -408,6 +417,12 @@ pub fn Sim.new(cap: u64) -> Sim {
         alarm: Vec.filled(8, 0.0)
         tick: 0
         rng: 0x9e3779b9
+        boss_i: 0
+        boss_act: 0
+        boss_t: 0.0
+        boss_rush: 0.0
+        boss_rage: 0
+        hush: 0.0
     }
 }
 
