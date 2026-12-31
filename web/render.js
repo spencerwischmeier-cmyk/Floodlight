@@ -34,7 +34,8 @@ uniform vec3 uL, uSun, uTop, uLow, uAir; uniform vec4 uWx; // Set by weather.js.
 float cloud(vec3 p){ return mix(0.40, 1.0, smoothstep(0.36, 0.56, textureLod(uNoise, p.xz * 0.0034 + uTime * vec2(0.0062, 0.0026), 0.0).r)); }
 float moonlit(vec3 p){ vec4 s = uSh * vec4(p, 1.0); vec3 q = s.xyz * 0.5 + 0.5; q.z -= 0.0016;
   ${lite ? 'return textureLod(uShadow, q, 0.0); }' : `float t = 1.0 / 2048.0; return cloud(p) * 0.25 * (textureLod(uShadow, q + vec3(-t,-t,0), 0.0) + textureLod(uShadow, q + vec3(t,-t,0), 0.0) + textureLod(uShadow, q + vec3(-t,t,0), 0.0) + textureLod(uShadow, q + vec3(t,t,0), 0.0)); }`}
-vec3 lamp(vec3 p){ vec3 l = textureLod(uLight, p.xz / 256.0, 0.0).rgb * ${(1 / LS).toFixed(1)} * exp(-max(p.y, 0.0) * 0.07); return l / (1.0 + max(l.r, max(l.g, l.b)) * 0.34); }
+vec3 lampAt = vec3(0.0); // The last look at the lamps, so that the mist need not look again.
+vec3 lamp(vec3 p){ vec3 l = textureLod(uLight, p.xz / 256.0, 0.0).rgb * ${(1 / LS).toFixed(1)} * exp(-max(p.y, 0.0) * 0.07); lampAt = l / (1.0 + max(l.r, max(l.g, l.b)) * 0.34); return lampAt; }
 // The lamps stand in the base, so what is outside takes their light on the side that faces it.
 float facing(vec3 n, vec3 p){ vec2 q = 128.0 - p.xz; float r = length(q) + 0.1; return max(0.5 + 0.5 * n.y + dot(n.xz, q) / r * 0.55 * smoothstep(16.0, 48.0, r), 0.10); }
 vec3 sky(vec3 n){ return mix(uLow, uTop, 0.5 + 0.5 * n.y); }
@@ -45,7 +46,7 @@ float thick(float d, float far){ return max(1.0 - exp(-max(d - 30.0, 0.0) * uWx.
 vec3 airc(vec3 p){ vec2 q = p.xz - uEye.xz; float s = 0.5 + 0.5 * dot(q, L.xz) / (length(q) * length(L.xz) + 1e-3); return uAir + uSun * (s * s * s * mix(0.050, 0.045, uDay)); }
 // Haze with distance, dark (or pale) beyond the map's edge, and a low layer of fog that drifts, thins out in town and takes the colour of the lamps.
 vec3 fog(vec3 c, vec3 p){ float d = distance(p, uEye), far = length(p.xz - 128.0);
-  if (uWx.z > ${lite ? '0.2' : '0.03'}) { float k = uWx.z * exp(-max(p.y - 0.2, 0.0) * 0.85) * smoothstep(14.0, 84.0, far) * mix(0.42, 1.0, smoothstep(22.0, 90.0, d)) * (0.18 + 1.25 * smoothstep(0.26, 0.76, textureLod(uNoise, p.xz * 0.0085 + uTime * vec2(0.0042, 0.0017), 0.0).r)); c = mix(c, uAir * 1.7 + uTop * 0.35 + uSun * 0.05 + lamp(p) * 0.055, min(k, 0.80)); }
+  if (uWx.z > ${lite ? '0.2' : '0.03'}) { float k = uWx.z * exp(-max(p.y - 0.2, 0.0) * 0.85) * smoothstep(14.0, 84.0, far) * mix(0.42, 1.0, smoothstep(22.0, 90.0, d)) * (0.18 + 1.25 * smoothstep(0.26, 0.76, textureLod(uNoise, p.xz * 0.0085 + uTime * vec2(0.0042, 0.0017), 0.0).r)); c = mix(c, uAir * 1.7 + uTop * 0.35 + uSun * 0.05 + ${lite ? 'lampAt' : 'lamp(p)'} * 0.055, min(k, 0.80)); }
   return mix(c, airc(p), thick(d, far)); }
 // Rain darkens things and puts a sheen on what faces up; snow settles there.
 // Moon and sun also catch the edges of what stands between them and the eye.
@@ -149,5 +150,5 @@ vec3 lit(vec3 a, vec3 n, vec3 p, float sh){ vec3 l = lamp(p), v = normalize(uEye
       const v = document.createElement('canvas'); v.width = v.height = S; v.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(px), S, S), 0, 0); list[k] = v; }
     gl.clearColor(0, 0, 0, 1); gl.deleteTexture(pic.t); gl.deleteFramebuffer(pic.fb); Object.assign(wx, old); for (let i = 0; i < 3; i++) sunAt[i] = at[i]; W = 0; return list;
   }
-  return { gl, size, buildings: (d, n, lv) => tell('buildings', d, n, lv), props: (d, n) => tell('props', d, n), shadows: () => tell('shadows'), event: (t, x, z, v) => tell('event', t, x, z, v), reset: () => { Weather.reset(); sunT = -9; tell('reset'); }, glow: fx.glow, lite, splats: fx.splats, camera, ground, project, ribbon: fx.ribbon, frame, icons, get cam() { return view.cam; }, get detail() { return view.detail; }, set detail(v) { view.detail = v; } };
+  return { gl, size, buildings: (d, n, lv) => tell('buildings', d, n, lv), props: (d, n) => tell('props', d, n), shadows: () => tell('shadows'), event: (t, x, z, v) => tell('event', t, x, z, v), reset: () => { Weather.reset(); sunT = -9; tell('reset'); }, glow: fx.glow, lite, splats: fx.splats, camera, ground, project, ribbon: fx.ribbon, burst: fx.burst, frame, icons, get cam() { return view.cam; }, get detail() { return view.detail; }, set detail(v) { view.detail = v; } };
 }
