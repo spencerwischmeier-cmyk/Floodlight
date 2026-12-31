@@ -9,7 +9,7 @@ window.eye=(k,d)=>{mem(view,17).fill(0);for(let i=0;i<4;i++)mem(view,17)[i*4+3]=
 window.busy=(k,d,t=0)=>{let n=0;const f=()=>{X.fl_step(H,2);mem(view,17).fill(0);const m=mem(view,17);for(let i=0;i<4;i++)m[i*4+3]=1;const [c,h]=pack(0);let hit=null;for(let i=0;i<c;i++){const o=i*6;if((h[o+5]&15)===k&&(h[o+5]&(1024|256))&&(k!==5||(h[o+5]>>11)>20))hit=[h[o],h[o+1]]}if(hit){cam.x=hit[0];cam.z=hit[1];cam.d=d;return true}return n++<900?f():false};return f()};
 window.zones=l=>{MORE.over.push(F=>{F.nZones=l.length;F.zones=new Float32Array(l.flat())})};0'''
 S={'spit':(1440,960,"post(4,[10],34);busy(4,34)",1.2),'spitwide':(1440,960,"post(4,[10],44);busy(4,95);cam.x=(cam.x+128)/2;cam.z=(cam.z+128)/2",1.5),'climb':(1440,960,"post(5,[10],24);busy(5,26)",.35),'scream':(1440,960,"post(6,[10,13],20);busy(6,48)",.5),'armour':(1440,960,"post(7,[10],24);eye(7,30)",.4),
- 'crowd':(1440,960,"post(7,[10,13,15],30);cam.x=128;cam.z=170;cam.d=120",1.5),'phone':(393,760,"post(7,[10,13,15],30);cam.x=128;cam.z=160;cam.d=90",1.5),
+ 'crowd':(1440,960,"post(7,[10,13,15],30);cam.x=128;cam.z=170;cam.d=120",1.5),'climbday':(1440,960,"post(5,[11],23);busy(5,30);day=1",.2),'climbside':(1440,960,"post(5,[11],25);busy(5,22);cam.yaw+=1.57",.3),'phone':(393,760,"post(7,[10,13,15],30);cam.x=128;cam.z=160;cam.d=90",1.5),
  'ground':(1440,960,"post(4,[10],1);zones([[116,166,5,9,0],[130,166,6,9,1],[143,166,3,9,2],[150,172,3,9,2],[108,176,3,9,0],[128,180,9,9,1]]);cam.x=130;cam.z=170;cam.d=44",2),'groundday':(1440,960,"play(0);day=1;zones([[116,166,5,9,0],[130,166,6,9,1],[143,166,3,9,2]]);cam.x=130;cam.z=168;cam.d=40",3)}
 srv=subprocess.Popen(['python3','-m','http.server',str(port),'-d',R+'/web'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 try:
