@@ -89,15 +89,15 @@
   "model": "eleven_text_to_sound_v3",
   "credits": 26.664
  },
- "n_dawn1": {
-  "generation_id": "bzZPSfgOzlNnGrT0iemR",
-  "prompt": "Calm sunrise, birdsong gently swelling up as the wind dies down, hopeful, wide stereo",
+ "n_dawn4": {
+  "generation_id": "SNlmk48sOnSNM7J5ybft",
+  "prompt": "Bright morning birdsong, several songbirds singing clearly, close, peaceful",
   "model": "eleven_text_to_sound_v3",
   "credits": 13.332
  },
- "n_day2": {
-  "generation_id": "ChyrEGg90ZW8ed993Zsp",
-  "prompt": "Quiet daytime prairie ambience, soft wind in dry grass, a few distant birds, faint metal creak, wide stereo",
+ "n_day4": {
+  "generation_id": "Ga6VTuKbqQFPDsJQQtwg",
+  "prompt": "Dry grass rustling in a light breeze with a few songbirds chirping now and then, clear, full level recording",
   "model": "eleven_text_to_sound_v3",
   "credits": 26.664
  },

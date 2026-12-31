@@ -19,10 +19,10 @@ def ring(a,x):
 def level(a,to,w=1.5):
     # Even out slow swells in a loop without touching its detail.
     n=len(a);e=(a**2 if a.ndim<2 else (a**2).mean(1));k=int(w*SR);f=np.fft.rfft(e);g=np.fft.rfft(np.r_[np.hanning(k)/np.hanning(k).sum(),np.zeros(n-k)]);e=np.sqrt(np.maximum(np.roll(np.fft.irfft(f*g,n),-k//2),1e-12));g=(e/np.sqrt((e**2).mean()))**-.6;a=a*(g if a.ndim<2 else g[:,None]);return knee(a*db(to)/np.sqrt((a**2).mean()),.5,.9)
-def loop(n,to,x=.4,ln=None,w=1.5,lo=None,stereo=False):
+def loop(n,to,x=.4,ln=None,w=1.5,lo=None,stereo=False,low=35):
     a=raw(n);a=a if stereo else a.mean(1)
     if ln:a=a[:int(ln*SR)]
-    a=hp(a,35);a=lp(a,lo)if lo else a;return level(ring(a,x),to,w)
+    a=hp(a,low);a=lp(a,lo)if lo else a;return level(ring(a,x),to,w)
 # Dozens of guns at once: near bursts and far ones scattered round a ring. Plays under the single bursts when the line is hot.
 def line(ln=6.,rate=13):
     n=int(ln*SR);o=np.zeros(n);src=[cut(f'n_gun{i}',.5,-14)for i in(1,2,3,4)]+[cut(f'n_gunfar{i}',.95,-15,f=2600)for i in(1,3)];t=0
@@ -59,10 +59,10 @@ more['guns']=(line(),True);more['hitC']=(loop('n_hitC1',-20,1.,6.),True);more['h
 A=sprite(core,f'{OUT}/sfx.mp3','112k');B=sprite(more,f'{OUT}/sfx2.mp3','96k')
 # Wide loops, one file each with a little of the ring wrapped round both ends: decoders pad mp3 files by a few hundredths of a second.
 C={};PAD=int(.1*SR)
-for n,ln,to,lo in(('few',12.,-24,5200),('crowd',14.,-21,7500),('swarm',14.,-18,None),('wind',12.,-24,None),('day',15.,-28,9000),('base',9.,-24,6000)):
-    a=loop('n_'+{'few':'few1','crowd':'crowd1','swarm':'swarm1','wind':'wind1','day':'day2','base':'base2'}[n],to,1.,ln,2.5,lo,True);enc(np.concatenate([a[-PAD:],a,a[:PAD]]),f'{OUT}/sfx-{n}.mp3','80k'if n in('few','base')else'96k',2);C[n]=round(len(a)/SR,4)
+for n,ln,to,lo in(('few',12.,-24,5200),('crowd',14.,-21,7500),('swarm',14.,-18,None),('wind',12.,-24,None),('day',15.,-30,11000),('base',9.,-24,6000)):
+    a=loop('n_'+{'few':'few1','crowd':'crowd1','swarm':'swarm1','wind':'wind1','day':'day4','base':'base2'}[n],to,1.,ln,2.5,lo,True,160 if n=='day'else 35);enc(np.concatenate([a[-PAD:],a,a[:PAD]]),f'{OUT}/sfx-{n}.mp3','80k'if n in('few','base')else'96k',2);C[n]=round(len(a)/SR,4)
 enc(cut('n_jet3',4.2,-9,start=.35,out=1.,stereo=True),f'{OUT}/sfx-jet.mp3','112k',2)
-enc(cut('n_dawn1',7.9,-20,start=0,out=2.,f=9000,stereo=True),f'{OUT}/sfx-dawn.mp3','96k',2)
+enc(hp(cut('n_dawn4',7.9,-19,start=0,out=2.,stereo=True),180),f'{OUT}/sfx-dawn.mp3','96k',2)
 open('../web/audio-sfx.js','w').write('// Written by audio/bake_sfx.py. Seconds from the marker click, length, 1 = loop. sfx loads first, sfx2 after it; beds are stereo loops in files of their own, with .1 s wrapped round each end.\n'+''.join(f'AUDIO.{k} = {json.dumps(v)};\n'for k,v in(('sfx',A),('sfx2',B),('beds',C))))
 if __name__=='__main__':
     for d in(core,more):
