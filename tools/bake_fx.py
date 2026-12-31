@@ -12,6 +12,7 @@ def noise(seed,octs=((8,1.),(16,.5),(32,.25),(64,.13)),c=1):
     return v[0] if c==1 else v
 def samp(f,p): return Fn.grid_sample(f[None],(p.permute(1,2,3,0)/(N-1)*2-1)[None],mode='bilinear',padding_mode='border',align_corners=True)[0]
 def adv(f,u,dt):
+    u=u.clamp(-5,5)
     a=samp(f,G-u*dt);b=samp(a,G+u*dt);r=a+.5*(f-b);lo=-Fn.max_pool3d(-f[None],3,1,1)[0];hi=Fn.max_pool3d(f[None],3,1,1)[0];return torch.maximum(torch.minimum(r,samp(hi,G-u*dt)),samp(lo,G-u*dt))
 def proj(u,S=None):
     U=torch.fft.rfftn(u,dim=(1,2,3));d=kx*U[0]+ky*U[1]+kz*U[2]
@@ -32,24 +33,28 @@ frames=[]
 n=noise(3);u=noise(9,((6,1.),(12,.8),(24,.5)),3)*.5;core=torch.sigmoid((N*.115+n*N*.05-R)*.6);d=core.clone();T=core*1.0;src=core
 for f in range(32):
     for q in range(4):
-        dt=.5;st=f*4+q;push=math.exp(-st/9.)*.16;S=T*push;u=proj(u+swirl(u,.42)*dt*.5+torch.stack([X*0,T*.10-d*.006,X*0])*dt,S)
+        dt=.5;st=f*4+q;push=math.exp(-st/7.)*.85;S=T*push;u=proj(u+swirl(u,.2)*dt*.5+torch.stack([X*0,T*.10-d*.006,X*0])*dt,S)
         u=u*.988;u=adv(u,u,dt);d=adv(d[None],u,dt)[0]*(1-.0035);T=adv(T[None],u,dt)[0]
         T=(T-dt*(.004+.012*T*T*min(1,st/20)+.007*(st>40))).clamp(0,1);d=(d+T*.012*(st<50)).clamp(0,3)
-    frames.append(shot(d*rim,T*rim,.055+.0*f,.11))
+    frames.append(shot(d*rim,T*rim,.17,.16))
 print('blast',float(d.max()),float(u.abs().max()))
 # Flame: a steady burner, looped by fading its end into its start
-u=torch.zeros(3,N,N,N,device=D);d=torch.zeros(N,N,N,device=D);T=d.clone();seq=[];base=torch.exp(-(((X-N/2)/(N*.13))**2+((Z-N/2)/(N*.13))**2+((Y-N*.13)/(N*.05))**2)*1.3)
+u=torch.zeros(3,N,N,N,device=D);d=torch.zeros(N,N,N,device=D);T=d.clone();seq=[];base=torch.exp(-(((X-N/2)/(N*.085))**2+((Z-N/2)/(N*.085))**2+((Y-N*.13)/(N*.05))**2)*1.3)
 for f in range(74):
     for q in range(3):
         dt=.6;s=noise(100+(f*3+q)//4,((8,1.),(16,.8)));b=(base*(1+.9*s)).clamp(0,1);T=torch.maximum(T,b);d=torch.maximum(d,b*.6)
-        u=u+swirl(u,.4)*dt*.5+torch.stack([X*0,T*.30,X*0])*dt;u[0]+=(s*.10*T+(-(X-N/2)/N*.22*T))*dt;u[2]+=-(Z-N/2)/N*.22*T*dt;u=proj(u)*.985;u=adv(u,u,dt);d=adv(d[None],u,dt)[0]*.975;T=(adv(T[None],u,dt)[0]-dt*(.012+.014*Y/N)).clamp(0,1)
-    if f>=50: seq.append(shot(d*rim,T*rim,.05,.12))
+        u=u+swirl(u,.18)*dt*.5+torch.stack([X*0,T*.30,X*0])*dt;u[0]+=(s*.10*T+(-(X-N/2)/N*.22*T))*dt;u[2]+=-(Z-N/2)/N*.22*T*dt;u=proj(u)*.985;u=adv(u,u,dt);d=adv(d[None],u,dt)[0]*.955;T=(adv(T[None],u,dt)[0]-dt*(.010+.034*Y/N)).clamp(0,1)
+    if f>=50: seq.append(shot(d*rim,T*rim,.07,.2))
 for i in range(16): w=max(0,(i-7)/8.);frames.append(seq[i+8]*(1-w)+w*seq[i-8] if i>7 else seq[i+8])
 # Smoke
 n=noise(21);u=noise(33,((5,1.),(10,.8),(20,.5)),3)*.9;d=torch.sigmoid((N*.20+n*N*.075-R)*.35)*(.8+.4*noise(5));d=d.clamp(0,2);u=proj(u)
 for f in range(16):
     for q in range(4):
-        dt=.6;u=proj(u+swirl(u,.35)*dt*.5+torch.stack([X*0,d*.035,X*0])*dt,d*.012*math.exp(-f/5.));u=u*.99;u=adv(u,u,dt);d=adv(d[None],u,dt)[0]*.998
-    frames.append(shot(d*rim,d*0,.05,.1))
+        dt=.6;u=proj(u+swirl(u,.16)*dt*.5+torch.stack([X*0,d*.035,X*0])*dt,d*.012*math.exp(-f/5.));u=u*.99;u=adv(u,u,dt);d=adv(d[None],u,dt)[0]*.998
+    frames.append(shot(d*rim,d*0,.11,.1))
 A=torch.cat([torch.cat(frames[r*8:r*8+8],2) for r in range(8)],1)
 im=Image.fromarray((A.permute(1,2,0).cpu().numpy()*255+.5).astype('uint8'));im.save(out,quality=88,method=6);im.save(out+'.png')
+
+# Preview in colour on grey
+import numpy as np
+a=np.asarray(im).astype(float)/255;h,c,l=a[...,0:1],a[...,1:2],a[...,2:3];fire=np.concatenate([np.clip(h*2.6,0,1)**1.0,np.clip(h*1.9-.35,0,1)**1.2,np.clip(h*1.8-.95,0,1)],2);o=(.25*(1-c)+c*l*np.array([.45,.44,.43])+fire*1.0).clip(0,1);Image.fromarray((o*255).astype('uint8')).resize((1152,1152)).save(out+'.jpg',quality=85)
