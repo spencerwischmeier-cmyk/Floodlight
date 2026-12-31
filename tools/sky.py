@@ -15,6 +15,7 @@ V={'siege':("g.play(1);c.d=70",7),'edge':("g.play(1);c.x=128;c.z=40;c.d=90",6),'
  'air':("g.play(1);c.d=90;setTimeout(()=>g.cmd(2,2,c.x+(c.x-128)*.3,c.z+(c.z-128)*.3,-(c.z-128),c.x-128),3000)",6.4),
  'cluster':("g.play(1);c.d=80;setTimeout(()=>g.cmd(2,1,c.x+(c.x-128)*.3,c.z+(c.z-128)*.3),3000)",5.2),
  'hell':("g.play(1);c.d=105;setTimeout(()=>g.cmd(2,3,c.x+(c.x-128)*.45,c.z+(c.z-128)*.45),3000)",8)}
+for i in range(1,8): V['siege%d'%i]=("g.play(1);c.d=80;let k=0;const f=()=>{g.step(120);if(g.S[17]<%d)setTimeout(f,10)};f()"%(i*80-20 if i<7 else 72),12)  # siege weather over time; 7 is in the middle of a change
 try:
   with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox','--ignore-gpu-blocklist','--use-angle=vulkan','--enable-features=Vulkan','--disable-vulkan-surface','--enable-gpu'])
