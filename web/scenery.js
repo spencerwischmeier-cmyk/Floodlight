@@ -9,17 +9,17 @@ void place(out vec3 p, out vec3 n, float t){ p = spin(aP * 0.001 * iB.xyx, iA.w)
   if (t >= 0.0 && aN.w > 0.0) { float g = sin(t * 0.9 + p.x * 0.05 + p.z * 0.035) * 0.6 + sin(t * 2.3 + p.x * 0.21 + p.z * 0.17 + iB.z * 6.0) * 0.4, f = sin(t * 5.1 + p.x * 2.3 + p.y * 1.9 + p.z * 2.7); float w = aN.w * (uKind == 1 || uKind == 2 ? 0.16 * smoothstep(0.0, 7.0, p.y) + 0.03 : 0.20 * smoothstep(0.0, 1.2, p.y - iA.y)); p += vec3(g + 0.45, f * 0.25, g * 0.6 + f * 0.2) * w; } }
 `;
   const VS = `${PLACE} out vec3 vN, vW, vM; out vec2 vU; out float vG, vO, vC; void main(){ place(vW, vN, uTime); vU = aU; vG = aA.x; vO = aA.y; vC = iB.w; float h = iB.z + aA.z, h2 = fract(h * 57.31); vM = vec3(0.80 + 0.35 * h); if (uKind == 10) vM = vec3(0.34,0.33,0.34) * (0.7 + 0.4 * h);
-  if (uKind == 1) vM = mix(vec3(0.84,0.84,0.95), vec3(1.05,0.90,0.75), h2 * h2) * (0.58 + 0.4 * h);
+  if (uKind == 1) vM = mix(vec3(0.84,0.84,0.95), vec3(1.05,0.90,0.75), h2 * h2) * (0.50 + 0.34 * h); 
   else if (uKind == 2) vM = (h < 0.22 ? vec3(0.44,0.27,0.17) : h < 0.48 ? vec3(0.42,0.35,0.20) : h < 0.78 ? vec3(0.27,0.29,0.18) : vec3(0.31,0.24,0.17)) * (0.62 + 0.4 * h2);
   else if (uKind == 3) vM = mix(vec3(0.44,0.45,0.46), vec3(0.30,0.36,0.34), h2) * (0.75 + 0.45 * h);
   else if (uKind == 4) vM = mix(vec3(0.58,0.50,0.42), vec3(0.42,0.46,0.34), h2) * (0.65 + 0.4 * h);
   else if (uKind == 5) vM = vec3(0.50,0.47,0.36) * (0.7 + 0.4 * h);
   gl_Position = uVP * vec4(vW, 1.0); }`;
   const FS = leaf => `in vec3 vN, vW, vM; in vec2 vU; in float vG, vO, vC; out vec4 o; uniform sampler2D uAtlas; uniform int uKind;
-void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU * 2048.0; float lod = max(0.0, 0.5 * log2(max(dot(dFdx(q), dFdx(q)), dot(dFdy(q), dFdy(q))))); al = clamp((t.a * (1.0 + lod * 0.22) - 0.42) / max(fwidth(t.a), 0.12) + 0.5, 0.0, 1.0); if (uKind == 3 || uKind == 5) al = mix(al, min(t.a * 1.15, 1.0), smoothstep(0.8, 2.6, lod)); if (al < 0.06) discard;' : ''}
+void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU * 2048.0; float lod = max(0.0, 0.5 * log2(max(dot(dFdx(q), dFdx(q)), dot(dFdy(q), dFdy(q))))); al = clamp((t.a * (1.0 + lod * 0.22) - 0.42) / max(fwidth(t.a), 0.12) + 0.5, 0.0, 1.0); if (uKind == 3 || uKind == 5) al = mix(al, min(t.a * 1.15, 1.0), smoothstep(0.8, 2.6, lod)); if (uKind == 1 || uKind == 2) al *= 1.0 - vC * smoothstep(0.8, 2.6, vW.y); if (al < 0.06) discard;' : ''}
   vec3 n = normalize(vN); float g = texture(uNoise, vW.xz * 0.11 + vW.y * 0.17).r, l = dot(t.rgb, vec3(0.3, 0.59, 0.11)); vec3 a = t.rgb * vM * (0.70 + 0.55 * g);
   float sh = moonlit(vW + n * ${leaf ? '0.35' : '0.09'}); vec3 v = normalize(uEye - vW), c;
-  ${leaf ? `float up = 0.45 + 0.55 * vO; if (uKind == 3) up *= 0.35 + 0.65 * smoothstep(0.0, 0.55, vW.y); a *= up; if (uKind == 2) a = mix(a, vec3(dot(a, vec3(0.3, 0.59, 0.11))) * vec3(1.06, 1.0, 0.9), 0.30); c = a * (sky(n) + moonc() * (0.30 + 0.70 * max(dot(n, L), 0.0)) * sh + lamp(vW) * (0.6 + 0.4 * n.y)); c += a * moonc() * sh * pow(max(dot(-v, L), 0.0), 3.0) * 0.8;`
+  ${leaf ? `float up = 0.45 + 0.55 * vO; if (uKind == 3) up *= 0.35 + 0.65 * smoothstep(0.0, 0.55, vW.y); a *= up; if (uKind == 2) a = mix(a, vec3(dot(a, vec3(0.3, 0.59, 0.11))) * vec3(1.06, 1.0, 0.9), 0.30); c = a * (sky(n) + moonc() * (0.30 + 0.70 * max(dot(n, L), 0.0)) * sh + lamp(vW) * (uKind == 1 ? vec3(0.50, 0.40, 0.44) : vec3(0.85)) * (0.6 + 0.4 * n.y)); c += a * moonc() * sh * pow(max(dot(-v, L), 0.0), 3.0) * 0.8;`
   : `float low = 1.0 - smoothstep(0.0, 1.1, vW.y - g * 0.8); if (uKind != 9) a = mix(a, vec3(0.055, 0.047, 0.036) * (0.6 + g), low * 0.5); a *= 1.0 - vC * (0.55 + 0.4 * smoothstep(0.35, 0.6, g)); a *= 0.32 + 0.68 * vO;
   ${lite ? '' : 'vec3 dx = dFdx(vW), dy = dFdy(vW), r1 = cross(dy, n), r2 = cross(n, dx); float det = dot(dx, r1), hx = dFdx(l), hy = dFdy(l), fade = smoothstep(0.10, 0.02, length(dx)); n = normalize(n - sign(det) * (hx * r1 + hy * r2) / max(abs(det), 1e-5) * 0.10 * fade);'}
   c = lit(a, n, vW + n * 0.12, sh); float nv = max(dot(n, v), 0.0); c += mix(vec3(0.24,0.34,0.60), vec3(0.7,0.58,0.45), uDay) * pow(max(dot(n, normalize(v + L)), 0.0), 24.0) * sh * 0.16 * (0.3 + g) * vO + vec3(0.030,0.042,0.075) * pow(1.0 - nv, 3.0) * vO * 0.8;
@@ -42,7 +42,7 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
 
   // Models, one vertex and one index buffer.
   const data = Art.bytes(A.d), vb = gl.createBuffer(), ib = gl.createBuffer(); gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(data, 0, A.i), gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint8Array(data, A.i), gl.STATIC_DRAW);
-  const LEAF = { pine: 1, pineF: 1, broad: 2, broadF: 2, grass: 3, bush: 4, reed: 5, firs: 7, branch: 10 }, GROUP = { ...LEAF, stones: 6, rubble: 8, crush: 8, torn: 8, jet: 9 }, FAR = { pine: 'pineF', broad: 'broadF' }, M = {};
+  const LEAF = { pine: 1, pineF: 1, broad: 2, broadF: 2, thin: 2, grass: 3, bush: 4, reed: 5, firs: 7, branch: 10 }, GROUP = { ...LEAF, stones: 6, rubble: 8, crush: 8, torn: 8, jet: 9 }, FAR = { pine: 'pineF', broad: 'broadF' }, M = {};
   const I = { v: dyn(), s: dyn(), one: dyn(), m: dyn(), w: dyn(), c: dyn() };
   const layout = v => [[0, 3, gl.SHORT, false, 0], [1, 4, gl.BYTE, true, 8], [2, 2, gl.UNSIGNED_SHORT, true, 12], [3, 4, gl.UNSIGNED_BYTE, true, 16]].forEach(([l, c, t, q, o]) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, c, t, q, 20, v + o); });
   for (const k in A.m) { const [v, i, n, r] = A.m[k], vao = gl.createVertexArray(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
@@ -76,7 +76,9 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
   function props(d, n) {
     let q = n; for (let i = 0; i < n; i++) q = (q * 31 + d[i*6] * 64 + d[i*6+1]) % 2147483647; if (q !== landSig) { landSig = q; landscape(d, n); }
     // The simulation's trees keep their place and size; which wood grows where changes slowly over the land.
-    const L = {}; for (let i = 0; i < n; i++) { const o = i * 6; if (d[o+2] !== 1 || !d[o+5]) continue; const x = d[o], z = d[o+1], h = hash(x, z), s = d[o+4]; if (taken.some(t => Math.hypot(t[0] - x, t[1] - z) < t[2] + .5)) continue; put(L, h > .95 && Math.hypot(x - MID, z - MID) > 60 ? 'dead' : Math.sin(x * .045 + .6) + Math.cos(z * .05 - x * .02) + (h - .5) * 1.1 > .55 ? 'broad' : 'pine', x, z, d[o+3], s * .92, s * (.86 + .3 * hash(z, x)), hash(x + 3, z)); }
+    const L = {}; for (let i = 0; i < n; i++) { const o = i * 6; if (d[o+2] !== 1 || !d[o+5]) continue; const x = d[o], z = d[o+1], h = hash(x, z), s = d[o+4]; if (taken.some(t => Math.hypot(t[0] - x, t[1] - z) < t[2] + .5)) continue; const near = Math.hypot(x - MID, z - MID) < 105, oak = Math.sin(x * .045 + .6) + Math.cos(z * .05 - x * .02) + (h - .5) * 1.1 > 1.0;
+      // Near the walls the woods are thin: slim firs, half bare trees and dead ones, so that the horde stays in sight.
+      put(L, h > (near ? .8 : .95) ? 'dead' : oak ? near ? 'thin' : 'broad' : 'pine', x, z, d[o+3], s * (near ? .68 : .92), s * (.86 + .3 * hash(z, x)) * (near ? .9 : 1), hash(x + 3, z)); }
     land = { ...fixed, ...pack(L) };
   }
   function landscape(d, n) {
@@ -152,16 +154,21 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
   // ---- Drawing ----
   // Small things are left out once a metre covers fewer pixels than this.
   const FINE = { grass: 7, bits: 10, nest: 9, wood: 9, crates: 9, drums: 8, line: 8, tarp: 8, boards: 10, ladder: 8, reed: 6, branch: 7, bush: 5 };
+  // Trees turn see-through while the dead walk under them, or when the camera looks closely at that spot. One value per 8 m of ground, eased over time.
+  const thick = new Float32Array(1024), clear8 = new Float32Array(1024), TREE = { pine: 1, broad: 1, thin: 1 }; let tick = 0;
+  function crowd(F) { if (tick++ % 6 === 0) { thick.fill(0); const d = F.horde; for (let i = 0, o = 0; i < F.nZ; i++, o += 6) { const c = (d[o+1] >> 3) * 32 + (d[o] >> 3); if (c >= 0 && c < 1024) thick[c]++; } }
+    const cx = F.at ? F.at[0] : 0, cz = F.at ? F.at[1] : 0, look = view.cam.dist < 60 && F.playing ? .5 : 0; for (let c = 0; c < 1024; c++) { const x = (c & 31) * 8 + 4, z = (c >> 5) * 8 + 4, near = look && Math.hypot(x - cx, z - cz) < 15 ? look : 0, w = Math.max(near, Math.min(.72, thick[c] * .12)); clear8[c] += (w - clear8[c]) * .05; } }
   const vis = new Float32Array(9000 * 8); let list = [];
   function sift(set, o) {
     const { pl, vp, e } = view.cam, ppm = gl.drawingBufferHeight * .5 * Math.hypot(vp[1], vp[5], vp[9]) / 15, q2 = ppm * ppm;
     for (const k in set) { const src = set[k], fk = M[FAR[k]] ? FAR[k] : 0, m = M[k], lim = FINE[k] ? (ppm * 15 / FINE[k] / (lite ? 1.6 : 1)) ** 2 : 1e9; if (!m) continue; for (let pass = 0; pass < (fk ? 2 : 1); pass++) { const start = o; for (let a = 0; a < src.length; a += 8) { const x = src[a], z = src[a+2], s = src[a+4], r = m.r * s, y = src[a+1] + Math.min(r * .5, 5);
-        let ok = true; for (let c = 0; c < 16 && ok; c += 4) ok = pl[c]*x + pl[c+1]*y + pl[c+2]*z + pl[c+3] > -r; if (!ok || o >= 8999 || lim < 1e9 && (x-e[0])**2 + (y-e[1])**2 + (z-e[2])**2 > lim) continue; if (fk && ((x-e[0])**2 + (y-e[1])**2 + (z-e[2])**2 > q2) !== (pass > 0)) continue; for (let c = 0; c < 8; c++) vis[o*8+c] = src[a+c]; o++; } if (o > start) list.push([M[pass ? fk : k], start, o - start]); } }
+        let ok = true; for (let c = 0; c < 16 && ok; c += 4) ok = pl[c]*x + pl[c+1]*y + pl[c+2]*z + pl[c+3] > -r; if (!ok || o >= 8999 || lim < 1e9 && (x-e[0])**2 + (y-e[1])**2 + (z-e[2])**2 > lim) continue; if (fk && ((x-e[0])**2 + (y-e[1])**2 + (z-e[2])**2 > q2) !== (pass > 0)) continue; for (let c = 0; c < 8; c++) vis[o*8+c] = src[a+c]; if (TREE[k]) vis[o*8+7] = x > 0 && z > 0 && x < 256 && z < 256 ? clear8[(z >> 3) * 32 + (x >> 3)] : 0; o++; } if (o > start) list.push([M[pass ? fk : k], start, o - start]); } }
     return o;
   }
   const bindAtlas = u => { gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, atlas); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(u.uAtlas, 8); };
   const run = (u, m, b, f, n) => { gl.uniform1i(u.uKind, m.g); gl.bindVertexArray(m.vao); attach(b, [4, 4], f * 32); gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, m.i, n); };
   function draw(F) {
+    crowd(F);
     if (wreck.some(w => w.age < 1 || w.life >= 0) || still !== wreck.length) { ruin = wreckage(F.dt); still = wreck.length; } list = []; let o = sift(land, 0); o = sift(base, o); o = sift(ruin, o);
     const pl = view.cam.pl; for (const s of slabs) { let ok = o < 8900; for (let c = 0; c < 16 && ok; c += 4) ok = pl[c] * (s.x + (pl[c] > 0 ? 56 : -56)) + pl[c+1] * (pl[c+1] > 0 ? 20 : 0) + pl[c+2] * (s.z + (pl[c+2] > 0 ? 56 : -56)) + pl[c+3] > 0; if (!ok) continue; vis.set([s.x, 0, s.z, 0, 2, 2, 0, 0], o * 8); list.push([s, o, 1]); o++; }
     if (F.jet && M.jet) { vis.set([F.jet[0], F.jet[1], F.jet[2], F.jet[3], 1, 1, .4, 0], o * 8); list.push([M.jet, o, 1]); o++; }
