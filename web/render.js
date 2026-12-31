@@ -38,7 +38,7 @@ vec3 lamp(vec3 p){ vec3 l = textureLod(uLight, p.xz / 256.0, 0.0).rgb * ${(1 / L
 vec3 sky(vec3 n){ return mix(uLow, uTop, 0.5 + 0.5 * n.y); }
 vec3 moonc(){ return uSun; }
 // How much of a thing the air has swallowed. It counts from the middle of the picture outwards, so near and far part at every zoom.
-float thick(float d, float far){ return max(1.0 - exp(-max(d - 30.0, 0.0) * uWx.w - max(d / max(uEye.y, 6.0) - 1.25, 0.0) * min(uWx.w * 260.0, 0.6)), max(smoothstep(120.0, 420.0, d) * 0.8, smoothstep(100.0, 172.0, far))); }
+float thick(float d, float far){ return max(1.0 - exp(-max(d - 30.0, 0.0) * uWx.w - clamp(d / max(uEye.y, 6.0) - 1.25, 0.0, 1.2) * min(uWx.w * 260.0, 0.6)), max(smoothstep(120.0, 420.0, d) * 0.8, smoothstep(100.0, 172.0, far))); }
 // The haze glows on the side where the moon or sun stands.
 vec3 airc(vec3 p){ vec2 q = p.xz - uEye.xz; float s = 0.5 + 0.5 * dot(q, L.xz) / (length(q) * length(L.xz) + 1e-3); return uAir + uSun * (s * s * s * mix(0.050, 0.045, uDay)); }
 // Haze with distance, dark (or pale) beyond the map's edge, and a low layer of fog that drifts, thins out in town and takes the colour of the lamps.
