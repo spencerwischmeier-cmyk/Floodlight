@@ -135,8 +135,10 @@ vec3 crisp(vec2 p){ vec3 c = uFine.z > 0.5 ? cubic(p) : dim(texture(uT, p).rgb),
   vec3 lo = min(c, min(min(a, b), min(d, e))), hi = max(c, max(max(a, b), max(d, e))); c = clamp(c + (c - (a + b + d + e) * 0.25) * uFine.z, lo, hi); return c / max(1.0 - max(c.r, max(c.g, c.b)), 0.01); }
 vec3 film(vec3 c){ return (c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14); }
 void main(){ vec2 at = vU; ${lite ? '' : 'for (int i = 0; i < 4; i++) if (uWave[i].w > 0.0) { vec2 q = (vU - uWave[i].xy) * vec2(uAsp, 1.45); float l = length(q) + 1e-4, k = (l - uWave[i].z) / (uWave[i].z * 0.16 + 0.004); at -= q / l * exp(-k * k) * uWave[i].w * vec2(1.0 / uAsp, 0.7); }'}
-  vec3 c = crisp(at) + texture(uB, at).rgb * mix(0.24, 0.10, uDay); c *= uTone.z; float m = max(c.r, max(c.g, c.b)) + 1e-4; c = mix(film(c), c / m * film(vec3(m)), 0.38); c = clamp(c, 0.0, 1.0); c = pow(c, vec3(1.0 / 2.2));
-  float l = dot(c, vec3(0.3, 0.59, 0.11)); c *= mix(uCold, uWarm, smoothstep(0.05, 0.65, l)); c = max(mix(vec3(l), c, uTone.y), 0.0); c = min(c, 1.0); c = mix(c, c * c * (3.0 - 2.0 * c), uTone.x);
+  vec3 c = crisp(at) + texture(uB, at).rgb * mix(0.30, 0.12, uDay); c *= uTone.z; float m = max(c.r, max(c.g, c.b)) + 1e-4; c = mix(film(c), c / m * film(vec3(m)), 0.38); c = clamp(c, 0.0, 1.0); c = pow(c, vec3(1.0 / 2.2));
+  float l = dot(c, vec3(0.3, 0.59, 0.11)); c *= mix(uCold, uWarm, smoothstep(0.08, 0.55, l)); c = max(mix(vec3(l), c, uTone.y * mix(0.80, 1.10, smoothstep(0.04, 0.38, l))), 0.0); c = min(c, 1.0);
+  // Contrast turns about a dark middle, so that shadows sink but never close; the blackest keep a breath of the sky.
+  c = mix(c, c * c * (3.0 - 2.0 * c), uTone.x); c += (1.0 - c) * (1.0 - c) * uCold * uCold * mix(0.016, 0.010, uDay);
   vec2 q = (vU - 0.5) * 2.0; float v = dot(q * q, vec2(0.5)); c *= 1.0 - v * v * mix(0.42, 0.22, uDay); float e = smoothstep(0.86, 1.06, max(abs(q.x), abs(q.y))); c = mix(c, vec3(0.40,0.025,0.018), e * e * uRed * 0.22);
   float g = fract(sin(dot(gl_FragCoord.xy + uTime * 61.0, vec2(12.9898, 78.233))) * 43758.5453) + fract(sin(dot(gl_FragCoord.xy - uTime * 37.0, vec2(39.346, 11.135))) * 24634.6345); o = vec4(c + (g - 1.0) * mix(0.013, 0.008, l), 1.0); }`, true);
 
