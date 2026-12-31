@@ -81,8 +81,8 @@ def texture(name, im, UV, P):
         for t in UV[(q[:, 0] > .02) & (q[:, 0] < .17) & (q[:, 1] < -.23) & (q[:, 2] > .3) | (q[:, 1] < -.375)]*1024: d.polygon([tuple(p) for p in t], fill=0, outline=0)
         e = e*np.asarray(w)
         pane = (b > g*.94) & (b-r > .035) & (mx < .5) & (sat > .3); e = np.maximum(e*.25, pane*np.asarray(w)*(.55+.45*noise(1024, 40)))  # lamps burn behind the glass, not on the frames
-        l = c @ [.3, .59, .11]; z = np.clip((l-.42)*5, 0, 1)[..., None]*(1-pane[..., None]); q1, q2 = noise(1024, 5), noise(1024, 60); plaster = (c*.55+l[..., None]*.45)*np.array([.50, .475, .425])*(.55+.62*q1+.28*q2)[..., None]
-        c = c*(1-z)+plaster*z; bare = np.clip((q2*.45+q1*.55-.60)*22, 0, 1)[..., None]*z; c = c*(1-bare)+np.array([.235, .150, .115])*(.6+.7*q2)[..., None]*bare; gr = np.clip((g-np.maximum(r, b)-.02)*14, 0, 1)[..., None]; c = c*(1-gr*.75)+np.array([.20, .21, .15])*(.5+.9*q1)[..., None]*gr*.75
+        l = c @ [.3, .59, .11]; z = np.clip((l-.42)*5, 0, 1)[..., None]*(1-pane[..., None]); q1, q2 = noise(1024, 5), noise(1024, 60); plaster = (c*.55+l[..., None]*.45)*np.array([.50, .475, .425])*(.74+.34*q1+.30*q2)[..., None]
+        c = c*(1-z)+plaster*z; bare = np.clip((q2*.5+q1*.5-.68)*22, 0, 1)[..., None]*z; c = c*(1-bare)+np.array([.235, .150, .115])*(.6+.7*q2)[..., None]*bare; gr = np.clip((g-np.maximum(r, b)-.02)*14, 0, 1)[..., None]; c = c*(1-gr*.75)+np.array([.20, .21, .15])*(.5+.9*q1)[..., None]*gr*.75
     if name == 'b2': pane = (b > r*1.18) & (b > g*1.05) & (b > .13) & (mx < .5); e = np.maximum(e*.4, pane*.9)
     k, s = GRADE[name]; l = (c @ [.3, .59, .11])[..., None]; c = np.clip((l+(c-l)*s)*k, 0, 1)
     c = fill(c, np.asarray(m) > 0); put(name, np.dstack([c, 1-e*.5]))

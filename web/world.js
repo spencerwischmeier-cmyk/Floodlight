@@ -50,9 +50,9 @@ void main(){ vec3 n = normalize(vN);
   ${lite ? '' : `if (uKind == 8) { vec2 q = vec2(vL, vW.y) * 0.10; float d0 = texture(uNoise, q).r; vec3 t1 = vec3(n.z, 0.0, -n.x); n = normalize(n + (t1 * (d0 - texture(uNoise, q + vec2(0.012, 0.0)).r) + vec3(0,1,0) * (d0 - texture(uNoise, q + vec2(0.0, 0.012)).r)) * 2.4); a *= 0.82 + 0.36 * d0; }`}
   // Years outdoors: soot in the creases and wear on the edges (the picture against its own blur), rain runs down the walls, dust on what faces up, mud at the feet.
   bool town = uKind < 16 || uKind > 17, metal = town && uKind > 5; float upw = smoothstep(0.50, 0.82, n.y), s = g, wet = 0.0;
-  if (town) { s = texture(uNoise, n.y > 0.62 ? vW.xz * 0.36 : vec2(dot(vW.xz, vec2(n.z, -n.x)) * 0.47, vW.y * 0.040)).r; float lb = dot(textureLod(uAtlas, vU, 3.0).rgb, vec3(0.3, 0.59, 0.11));
+  if (town) { s = texture(uNoise, n.y > 0.62 ? vW.xz * 0.36 : vec2(dot(vW.xz, vec2(n.z, -n.x)) * (metal ? 0.47 : 0.83), vW.y * 0.040)).r; float lb = dot(textureLod(uAtlas, vU, 3.0).rgb, vec3(0.3, 0.59, 0.11));
     a *= mix(1.0, clamp(l / (lb + 0.012), 0.30, 1.6), uKind == 8 ? 0.25 : 0.55);
-    float run = smoothstep(0.50, 0.76, s) * (1.0 - upw); a = mix(a, metal ? vec3(0.085, 0.036, 0.018) * (0.5 + l * 2.0) : a * vec3(0.34, 0.30, 0.25), run * (metal ? 0.50 : 0.62));
+    float run = smoothstep(0.50, 0.76, s) * (1.0 - upw); a = mix(a, metal ? vec3(0.085, 0.036, 0.018) * (0.5 + l * 2.0) : a * vec3(0.34, 0.30, 0.25), run * (metal ? 0.50 : 0.42));
     if (uKind == 8 && vT.a > 0.5 && upw > 0.0) { // Container roofs: pressed ribs, faded paint, rust and standing water.
       float rf = 1.0 - smoothstep(0.07, 0.20, fwidth(vP.x)), rb = sin(vP.x * 21.99); a = mix(a, vec3(dot(a, vec3(0.33))), 0.30) * (0.62 + 0.30 * rb * rf); a = mix(a, vec3(0.105, 0.043, 0.020) * (0.55 + 0.9 * g + 0.25 * rb * rf), smoothstep(0.47, 0.62, s) * 0.85); wet = smoothstep(0.30, 0.24, s + 0.03 * rb * rf); a *= 1.0 - 0.72 * wet; }
     a = mix(a, vec3(0.118, 0.096, 0.070) * (0.35 + 0.95 * g), upw * (uKind == 8 ? 0.5 : 1.0) * (0.24 + 0.36 * smoothstep(0.35, 0.65, g)) * (1.0 - wet)); }
@@ -61,7 +61,7 @@ void main(){ vec3 n = normalize(vN);
   vec3 v = normalize(uEye - vW); float sh = moonlit(vW + n * 0.08), nv = max(dot(n, v), 0.0);
   // Snow and rain lie in patches, thicker in the lee, instead of painting every roof in one flat tone.
   vec3 nw = n; if (uWx.x + uWx.y > 0.03) { float pt = ${lite ? 'g' : 'texture(uNoise, vW.xz * 0.43 + vW.y * 0.31).r * 0.55 + g * 0.45'}; nw.y *= (uKind == 9 && vW.y > 2.8 ? 0.62 : 0.70) + 0.30 * smoothstep(0.36, 0.60, pt + (l - 0.12) * 0.6); }
-  if (uKind == 8) nw.y *= mix(0.50, uWx.y > 0.1 ? 1.0 : 0.72, smoothstep(0.50, 0.30, s)); vec3 c = lit(a, nw, vW + n * 0.12, sh);
+  if (uKind == 8) nw.y = uWx.y > 0.1 ? nw.y * mix(0.50, 1.0, smoothstep(0.50, 0.30, s)) : min(nw.y, 0.66); vec3 c = lit(a, nw, vW + n * 0.12, sh);
   float sp = pow(max(dot(n, normalize(v + L)), 0.0), 22.0) * sh * (uKind == 16 || uKind == 17 ? 0.04 : metal ? mix(0.30, 0.07, upw) : 0.05) * (0.25 + g);
   c += moonc() * 0.7 * sp * vO * (1.0 + 1.6 * uWx.x) + vec3(0.030, 0.042, 0.075) * pow(1.0 - nv, 3.0) * vO * (1.0 + uDay);
   if (vH > 0.0) c += (uGlow * (1.0 - t.a) * 2.0 * (0.35 + 0.8 * g + min(l * 2.0, 0.5)) + t.rgb * vG * 7.0) * (1.0 - uDay * 0.985);
