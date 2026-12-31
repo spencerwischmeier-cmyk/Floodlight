@@ -22,7 +22,7 @@ void place(out vec3 p, out vec3 n, out float h){ p = aP * 0.001; n = aN.xyz; h =
   const VS = `${PLACE}
 out vec3 vN, vW; out vec2 vU; out vec4 vT; out vec3 vM; out float vH, vI, vG, vO, vL;
 void main(){ float h; place(vW, vN, h); float h2 = fract(h * 91.7), h3 = fract(h * 317.3); vL = aP.x * 0.001 + aP.z * 0.0013 + h * 7.0; vU = aU; vG = aA.x; vO = aA.y; vH = iB.x; vI = uSwap > 0.5 ? 0.0 : iB.z; vM = vec3(1.0); vT = vec4(0.0);
-  if (uKind == 8) { vT = vec4(h < 0.24 ? vec3(0.205,0.062,0.046) : h < 0.42 ? vec3(0.190,0.094,0.046) : h < 0.62 ? vec3(0.052,0.090,0.135) : h < 0.78 ? vec3(0.078,0.112,0.080) : h < 0.9 ? vec3(0.170,0.165,0.146) : vec3(0.190,0.150,0.060), aA.w); vM = vec3(0.78 + 0.4 * h3); }
+  if (uKind == 8) { vT = vec4(h < 0.24 ? vec3(0.205,0.062,0.046) : h < 0.42 ? vec3(0.190,0.094,0.046) : h < 0.62 ? vec3(0.062,0.088,0.115) : h < 0.78 ? vec3(0.084,0.100,0.074) : h < 0.9 ? vec3(0.170,0.165,0.146) : vec3(0.190,0.150,0.060), aA.w); vM = vec3(0.78 + 0.4 * h3); }
   else if (uKind == 9) vM = mix(vec3(0.84,0.92,1.04), vec3(1.04,1.0,0.95), h2) * (0.74 + 0.36 * h3);
   else if (uKind == 16) vM = mix(vec3(0.86,0.90,0.94), vec3(1.02,1.0,0.94), h2) * (0.75 + 0.35 * h3);
   else if (uKind == 17) vM = mix(vec3(0.50,0.66,0.46), vec3(0.62,0.62,0.36), h2 * h2) * (0.75 + 0.45 * h3) * (0.6 + 0.4 * smoothstep(0.5, 5.0, aP.y * 0.001));
@@ -39,9 +39,10 @@ void main(){ vec3 n = normalize(vN);
   ${holes ? 'float gone = pow(clamp((0.52 - vH) * 1.95, 0.0, 1.0), 0.65), hn = texture(uNoise, vec2(vL, vW.y) * 0.17).r * 0.72 + g * 0.28, edge = hn - mix(0.0, 0.40, gone) * smoothstep(0.25, 1.0, vW.y); if (edge < 0.0) discard; rim = smoothstep(0.13, 0.0, edge); bool back = !gl_FrontFacing; if (back) n = -n;' : ''}
   if (uKind == 8) k *= 1.0 - rust; else k *= smoothstep(0.18, 0.55, (t.r - t.g) / (t.r + 0.004)) * 0.94;
   vec3 a = mix(t.rgb, vT.rgb * (uKind == 8 ? l * 3.0 : l * 6.0 + 0.25), k) * vM * (0.66 + 0.6 * g);
-  if (uKind == 8 || uKind == 9) a = mix(a, vec3(0.10, 0.042, 0.020) * (0.4 + l * 3.0), smoothstep(0.60, 0.88, g) * 0.35);
+  if (uKind == 8 || uKind == 9) a = mix(a, vec3(0.10, 0.042, 0.020) * (0.4 + l * 3.0), smoothstep(0.52, 0.80, g) * 0.50);
   ${lite ? '' : 'vec3 dx = dFdx(vW), dy = dFdy(vW), r1 = cross(dy, n), r2 = cross(n, dx); float det = dot(dx, r1), fade = smoothstep(0.09, 0.015, length(dx)); if (uKind != 17) n = normalize(n - sign(det) * (dFdx(l) * r1 + dFdy(l) * r2) / max(abs(det), 1e-6) * (uKind == 8 || uKind == 9 ? 0.05 : 0.035) * fade);'}
   if (uKind == 16) a = mix(a, vec3(0.040, 0.050, 0.022) * (0.5 + l * 2.5), smoothstep(0.55, 0.95, vN.y + (g - 0.5) * 1.5) * 0.6);
+  ${lite ? '' : `if (uKind == 8) { vec2 q = vec2(vL, vW.y) * 0.10; float d0 = texture(uNoise, q).r; vec3 t1 = vec3(n.z, 0.0, -n.x); n = normalize(n + (t1 * (d0 - texture(uNoise, q + vec2(0.012, 0.0)).r) + vec3(0,1,0) * (d0 - texture(uNoise, q + vec2(0.0, 0.012)).r)) * 2.4); a *= 0.82 + 0.36 * d0; }`}
   float low = 1.0 - smoothstep(0.0, 0.9, vW.y - g * 0.7); a = mix(a, vec3(0.055, 0.045, 0.034) * (0.6 + g), low * (uKind == 16 ? 0.15 : 0.42));
   float hurt = 1.0 - smoothstep(0.05, 0.95, vH); a *= 1.0 - hurt * (0.22 + 0.62 * smoothstep(0.40, 0.72, g + hurt * 0.22)); a *= 0.4 + 0.6 * vO; ${holes ? 'a = mix(a, vec3(0.010, 0.009, 0.008), max(rim * 0.92, back ? 0.8 : 0.0)); c0 = vec3(1.1, 0.24, 0.035) * smoothstep(0.022, 0.0, edge) * smoothstep(0.62, 0.80, texture(uNoise, vW.xy * 0.4 + uTime * 0.05).r) * gone;' : ''}
   vec3 v = normalize(uEye - vW); float sh = moonlit(vW + n * 0.08), nv = max(dot(n, v), 0.0);

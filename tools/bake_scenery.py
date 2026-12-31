@@ -24,6 +24,7 @@ GR = {'d0': (.95, .8), 'd1': (1.12, .66), 'd2': (1.2, .8), 'd3': (.9, .8), 'd4':
 def src3(name, target, crop=None):
     P, U, im = load(f'{RAW}/{name}.glb')
     if name not in done: texture(name, im, U, P); done.add(name)
+    if name == 'd9': crop = lambda C: ~((C[:, 1] < -.478) | (C[:, 0] < -.11) & (np.abs(C[:, 1]) < .05))  # without its yellow leaf blob and ground disc
     if crop is not None: C = P.mean(1); k = crop(C); P, U = P[k], U[k]
     P, U = thin(P, U, target); return P, tuv(name, U)
 done = set(); thin0 = thin
