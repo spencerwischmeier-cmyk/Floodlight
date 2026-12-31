@@ -14,16 +14,21 @@ S={'spit':(1440,960,"post(4,[10],34);busy(4,34)",1.2),'spitwide':(1440,960,"post
  'ground':(1440,960,"post(4,[10],1);zones([[116,166,5,9,0],[130,166,6,9,1],[143,166,3,9,2],[150,172,3,9,2],[108,176,3,9,0],[128,180,9,9,1]]);cam.x=130;cam.z=170;cam.d=44",2),'boss':(1440,960,"post(5,[10,13,15],30);cam.x=S[81]||128;cam.z=S[82]||165;const q=[...pack(7)[1]];cam.x=q[81];cam.z=q[82];cam.d=60",1),
  'uiphone':(844,390,"post(5,[10,13],26);foeSaid=0;busy(4,80);cam.x=(cam.x+128)/2;cam.z=(cam.z+128)/2",2.4),'uitall':(393,760,"post(7,[10,13],26);foeSaid=0;busy(6,95);cam.x=(cam.x+128)/2;cam.z=(cam.z+128)/2",2.4),'uiday':(844,390,"post(5,[10],0);play(0,(()=>{const d=[...pack(10)[1].slice(0,pack(10)[0])];return d})())",1.4),
  'mix':(1440,960,"post(7,[10,13],30);busy(4,60);{const a=[cam.x,cam.z];zones([[a[0]+6,a[1],4,9,0],[a[0]-6,a[1]+4,4.5,9,1],[a[0],a[1]-8,3,9,2]])}",1.2),
+ 'nights':(844,390,'nights(4)',14),
  'groundday':(1440,960,"play(0);day=1;zones([[116,166,5,9,0],[130,166,6,9,1],[143,166,3,9,2]]);cam.x=130;cam.z=168;cam.d=40",3)}
+NIGHTS='''window.log=[];window.late=0;window.wall=[];window.nights=(day)=>{game.open=15;post(day,[10,10,13,15,18,12],0);foeSaid=0;const lay=()=>{const n=S[51];for(let i=0;i<14;i++)for(let j=0;j<n;j++){const a=S[52+j]+(i-7)*.07,o=31/Math.max(Math.abs(Math.cos(a)),Math.abs(Math.sin(a)),(Math.abs(Math.cos(a))+Math.abs(Math.sin(a)))*.7071);cmd(0,17,128+Math.cos(a)*o,128+Math.sin(a)*o)}};setSpeed(2);window.__n=setInterval(()=>{if(ended){clearInterval(__n);return}const last=log.at(-1);if(!last||last[0]!==S[8]||last[1]!==S[9])log.push([S[8],S[9],Math.round(S[20]*100),bd[0]]);if(S[78])cmd(8,0);if(!S[9]){const w=cmd(0,15,128+Math.cos(S[52])*17,128+Math.sin(S[52])*17);lay();cmd(4)}else{const m=pack(13)[1];let b=0,q=0;for(let i=0;i<4096;i++)if(m[i]>b){b=m[i];q=i}if(b>6)for(const k of[0,1,2])if(S[21+k]<=0){cmd(2,k,q%64*4+2,(q/64|0)*4+2,1,0);break}}},700)}'''
 srv=subprocess.Popen(['python3','-m','http.server',str(port),'-d',R+'/web'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 try:
   with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=args)
     for n,(w,h,js,t) in S.items():
-        if want and n not in want: continue
+        if want and n not in want or n=='nights' and not want: continue
         c=b.new_context(viewport={'width':w,'height':h},device_scale_factor=2 if w<900 else 1,service_workers='block');g=c.new_page();er=[]
         g.on('pageerror',lambda e:er.append(str(e)[:300]));g.on('console',lambda m:m.type in('error','warning') and not any(q in m.text for q in('ReadPixels','ervice Worker','offline copy')) and er.append(m.text[:600]))
-        g.goto(f'http://localhost:{port}/{q}',wait_until='commit');g.wait_for_function('window.__game',timeout=90000);g.wait_for_timeout(600);g.evaluate(JS);r=g.evaluate(js+(';0' if n.startswith('ui') else ";['#hud','#marks','#toast','#card'].forEach(q=>document.querySelector(q).style.display='none')"));g.wait_for_timeout(int(t*1000))
+        g.goto(f'http://localhost:{port}/{q}',wait_until='commit');g.wait_for_function('window.__game',timeout=90000);g.wait_for_timeout(600);g.evaluate(JS);g.evaluate(NIGHTS+';0');r=g.evaluate(js+(';0' if n[:2] in('ui','ni') else ";['#hud','#marks','#toast','#card'].forEach(q=>document.querySelector(q).style.display='none')"));g.wait_for_timeout(int(t*1000))
+        if n=='nights':
+            for i in range(int(os.environ.get('SHOTS','8'))): g.screenshot(path=f'{out}/n{i}.png',timeout=120000);g.evaluate("cam.x=128+Math.cos(S[52])*24;cam.z=128+Math.sin(S[52])*24;cam.d=70");g.wait_for_timeout(8000)
+            print(g.evaluate('JSON.stringify([log,S[8],S[20],ended])'))
         g.screenshot(path=f'{out}/{n}.png',timeout=120000);print(n,g.evaluate('cost()') if os.environ.get('FPS') else '',er[:3],g.evaluate('[S[8],S[11],S[15]]'));c.close()
     b.close()
 finally:srv.terminate()
