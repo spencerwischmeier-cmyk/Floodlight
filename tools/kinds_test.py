@@ -7,7 +7,7 @@ WRAP=r"""
 ;{const real=Horde;Horde=C=>{const h=real(C);window.HR=h;let G=null;const fix=F=>{const t=window.T;if(!t)return F;t.t0??=F.time;const [z,c]=t.f(F.time-t.t0,h);return G={...F,S:undefined,nZ:z.length/6,horde:new Float32Array(z),nC:c.length/6,corpses:new Float32Array(c)}};return{...h,before(F){G=null;h.before(fix(F))},draw(F){h.draw(G||fix(F))},shade(F){h.shade(G||F)}}}}
 """
 # Each scene: camera distance, yaw, seconds to wait, function of the time that gives the horde and the bodies. The middle is 128,204.
-WALK="const Z=[],C=[],X=128,Y=204,put=(x,z,a,s,k)=>Z.push(X+x,Y+z,Math.sin(a),Math.cos(a),s,k),W=(i)=>(i*7+.5)/13/57.3+(i*5+3)/57.3;"
+WALK="const Z=[],C=[],X=128,Y=ZZ,put=(x,z,a,s,k)=>Z.push(X+x,Y+z,Math.sin(a),Math.cos(a),s,k),W=(i)=>(i*7+.5)/13/57.3+(i*5+3)/57.3;"
 S={
  'line':(26,0,2.2,WALK+"[0,1,2,3,4,5,6,7].forEach((k,i)=>{put((i-3.5)*2.3,-1+(t%6)*1.2,0,W(i),k);put((i-3.5)*2.3+.9,-4+(t%6)*1.2,0,W(i+9),k)});return[Z,C]"),
  'back':(26,2.6,2.2,WALK+"[0,1,2,3,4,5,6,7].forEach((k,i)=>{put((i-3.5)*2.3,-1+(t%6)*1.2,0,W(i),k);put((i-3.5)*2.3+.9,-4+(t%6)*1.2,0,W(i+9),k)});return[Z,C]"),
@@ -39,7 +39,8 @@ try:
   with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=args);w=b.new_page();w.goto(f'http://localhost:{port}/',wait_until='commit');w.wait_for_timeout(2500);w.close();g=b.new_context(viewport={'width':1280,'height':720},service_workers='block').new_page();g.on('pageerror',lambda e:print('ERR',str(e)[:900]));L=[];g.on('console',lambda m:m.type in('error','warning') and 'ReadPixels' not in m.text and m.text not in L and (L.append(m.text),print(m.text[:900])))
     g.route('**/horde.js',lambda r:r.fulfill(body=open(R+'/web/horde.js').read()+WRAP,content_type='text/javascript'));g.goto(f'http://localhost:{port}/'+os.environ.get('Q',''),wait_until='commit');g.wait_for_function('window.__game',timeout=90000);g.evaluate(f"__game.play({os.environ.get('NIGHT','1')})");g.wait_for_timeout(1500);g.add_style_tag(content='body>*:not(canvas){visibility:hidden!important}')
-    def scene(js,d,yaw):g.evaluate("([js,d,yaw])=>{window.HR.reset();window.T={f:new Function('t','h',js)};const c=__game.cam;c.x=128;c.z=204;c.d=d;c.yaw=yaw}",[js,d,yaw])
+    ZZ=os.environ.get('Z','204')   # 204 stands in the floodlights, 236 out in the dark
+    def scene(js,d,yaw):js=js.replace('ZZ',ZZ);g.evaluate("([js,d,yaw])=>{window.HR.reset();window.T={f:new Function('t','h',js)};const c=__game.cam;c.x=128;c.z="+ZZ+";c.d=d;c.yaw=yaw}",[js,d,yaw])
     for n,(d,yaw,t,js) in S.items():
         if want and n not in want:continue
         scene(js,d,yaw);g.wait_for_timeout(int(t*1000));g.screenshot(path=f'{out}/{n}.png');print(n,g.evaluate('[HR.stats.near,HR.stats.mid,HR.stats.far,HR.stats.tris]'),flush=True)
