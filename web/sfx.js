@@ -8,7 +8,7 @@ function Sfx(K) {
     mix = ac.createGain(); wet = ac.createGain(); soft = ac.createGain(); wet.gain.value = .8;
     // Open ground at night: a few early slaps off the walls, then a dark tail.
     for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let y = 0; for (let i = 0; i < n; i++) { const t = i / ac.sampleRate; y += (Math.random() * 2 - 1 - y) * (.5 * Math.exp(-t * 2.2) + .05); d[i] = t < .018 ? 0 : y * Math.exp(-t * 4.6); } for (const [t, g] of [[.031, .5], [.057, .38], [.093, .3], [.141, .22]]) d[(t + ch * .006) * ac.sampleRate | 0] += g; }
-    rev.buffer = ir; comp.threshold.value = -15; comp.knee.value = 9; comp.ratio.value = 5; comp.attack.value = .003; comp.release.value = .16; trim.gain.value = .7;
+    rev.buffer = ir; comp.threshold.value = -9; comp.knee.value = 6; comp.ratio.value = 4; comp.attack.value = .003; comp.release.value = .16; trim.gain.value = .8;
     for (let i = 0; i < 1025; i++) { const x = i / 512 - 1, a = Math.abs(x); c[i] = Math.sign(x) * (a < .45 ? a : .45 + .23 * Math.tanh((a - .45) / .23)); } top.curve = c;
     soft.connect(mix); wet.connect(rev); rev.connect(mix); mix.connect(comp); comp.connect(trim); trim.connect(top); top.connect(bus.effects);
   }
@@ -35,13 +35,13 @@ function Sfx(K) {
     if (n === 'tap' || n === 'no') clicks++; n = ALIAS[n] || n; if (n === 'tap' && /items|strikes/.test(over)) n = 'select';
     if (!K.ac || K.muted || !(v >= .02)) return; chain(); if (WIDE[n]) return wide(n, v, pan);
     if (v < .42 && FAR[n]) { v = Math.min(1, v * 1.9); n = FAR[n]; } // a far-off fight has its own recordings
-    const t = K.ac.currentTime, f = FX[n]; if (!f || t - (last[n] ?? -9) < f[2] * (n === 'gun' ? 1 + heat * 1.6 : 1)) return;
+    const t = K.ac.currentTime, f = FX[n]; if (!f || t - (last[n] ?? -9) < f[2] * (n === 'gun' ? 1 + heat * 2.4 : 1)) return;
     live = live.filter(q => q.end > t); const same = live.filter(q => q.n === n); if (same.length >= f[3]) { if (f[5] < 6) return; drop(same[0]); }
-    if (live.length >= 22) { const low = live.reduce((a, b) => b.rank < a.rank ? b : a); if (low.rank >= f[5]) return; drop(low); }
+    if (live.length >= 18) { const low = live.reduce((a, b) => b.rank < a.rank ? b : a); if (low.rank >= f[5]) return; drop(low); }
     const at = pick(n, f[0]); last[n] = t; if (!at) { small[n]?.(t, v); return; }
     const s = K.ac.createBufferSource(), g = K.ac.createGain(), r = speed * (1 + rnd(-1, 1) * f[4]), len = at[2]; s.buffer = buf[at[0]]; s.playbackRate.value = r; g.gain.value = f[1] * v * rnd(.88, 1.06) / (1 + same.length * .22); s.connect(g);
     // Distance takes the top end off and adds echo; everything sits left or right where it happened.
-    let end = g; if (v < .8 && f[5] < 8) { const lp = K.ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900 + v * v * 17000; end.connect(lp); end = lp; } end = out(end, pan); end.connect(mix);
+    let end = g; if (v < .8 && f[5] < 8) { const lp = K.ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900 + v * v * 17000; end.connect(lp); end = lp; } end = out(end, pan); end.connect(f[5] < 5 ? soft : mix);
     if (f[6]) { const e = K.ac.createGain(); e.gain.value = f[6] * (1.5 - clamp(v)); end.connect(e); e.connect(wet); }
     s.start(t, off[at[0]] + at[1], len); const q = { n, s, g, rank: f[5], end: t + len / r }; live.push(q);
   }
@@ -58,7 +58,7 @@ function Sfx(K) {
       if (v < .01 || busy[n] > t) return; let b, a, len;
       if (LAND[n]) { len = AUDIO.beds?.[n]; if (!len) return; b = buf['sfx-' + n]; a = .1; if (!b) { busy[n] = t + 12; K.decode('sfx-' + n).then(() => { busy[n] = 0; bed(n, want[n]); }).catch(() => {}); return; } }
       else { const at = spot(n); if (!at) return; b = buf[at[0]]; a = off[at[0]] + at[1] + .02; len = at[2]; }
-      const s = K.ac.createBufferSource(), g = K.ac.createGain(); s.buffer = b; s.loop = true; s.loopStart = a; s.loopEnd = a + len; g.gain.value = 0; s.connect(g); g.connect(LAND[n] ? soft : mix); s.start(0, a + Math.random() * len * .8); l = loops[n] = { s, g, on: t };
+      const s = K.ac.createBufferSource(), g = K.ac.createGain(); s.buffer = b; s.loop = true; s.loopStart = a; s.loopEnd = a + len; g.gain.value = 0; s.connect(g); g.connect(soft); s.start(0, a + Math.random() * len * .8); l = loops[n] = { s, g, on: t };
     }
     if (v >= .01) l.on = t; else if (LAND[n] && t - l.on > 25) { l.s.stop(); l.g.disconnect(); delete loops[n]; K.forget('sfx-' + n); return; }
     l.g.gain.setTargetAtTime(v, t, n === 'flame' ? .09 : n === 'guns' ? .25 : LAND[n] ? .7 : .3);
@@ -67,11 +67,11 @@ function Sfx(K) {
   // Every event from the simulation. t is the event number in state.blood, v its value; at has vol and pan for where it happened.
   function on(t, v, at) {
     const { vol, pan, S, playing } = at, P = (n, k = 1) => play(n, vol * k, pan), now = K.ac?.currentTime ?? 0;
-    if (t === 1) { heat = Math.min(1.4, heat + vol * .05); P('gun', 1 - Math.min(.35, heat * .3)); }
+    if (t === 1) { heat = Math.min(1.4, heat + vol * .05); P('gun', 1 - Math.min(.45, heat * .4)); }
     else if (t === 2) { if (vol > .1 && now - lit > 2) P('ignite'); if (vol > .1) lit = now; fire = Math.max(fire, vol); burn = Math.min(1, burn + vol * .03); }
     else if (t === 5) {
       burn = Math.min(1, burn + vol * v * .01);
-      if (v > 20) { P('huge', 1.1); if (vol > .05 && mix) duck(.3, 1.1); } else if (v > 5.6) { P('boomM', clamp(v / 8, .75, 1.1)); if (vol > .35 && mix) duck(.6, .25); }
+      if (v > 20) { P('huge', 1.1); if (vol > .05 && mix) duck(.18, 1.2); } else if (v > 5.6) { P('boomM', clamp(v / 8, .75, 1.1)); if (vol > .35 && mix) duck(.5, .22); }
       else if (now < ripple && spot('cluster1')) { play('cluster', vol, pan); ripple = 0; last.boomS = now + .25; } else P('boomS');
     } else if (t === 6) P('gas'); else if (t === 7) P('mortar'); else if (t === 8) P('tesla'); else if (t === 10) P('rail');
     else if (!playing) return;
@@ -83,9 +83,9 @@ function Sfx(K) {
   function mood(m) {
     if (!K.ac) return; quiet = false; close = clamp((100 - m.zoom) / 55); const n = clamp(Math.sqrt((m.near || 0) / 2600)), far = 1 - close, st = clamp(m.steel || 0), kills = m.S?.[14] || 0;
     // Three crowds, handed over by size. Close in you hear throats and shuffling, far out one roar.
-    bed('few', ease(n, .01, .12) * (1 - ease(n, .3, .6)) * .8); bed('crowd', ease(n, .12, .42) * (1 - .45 * ease(n, .6, 1)) * (.5 + .35 * close)); bed('swarm', ease(n, .4, .95) * (.5 + .2 * far));
+    bed('few', ease(n, .01, .12) * (1 - ease(n, .3, .6)) * .5); bed('crowd', ease(n, .12, .42) * (1 - .45 * ease(n, .6, 1)) * (.24 + .2 * close)); bed('swarm', ease(n, .4, .95) * (.26 + .14 * far));
     bed('wind', m.night ? .4 - n * .2 : .18); bed('day', m.night ? 0 : .5); bed('base', close * (m.night ? .3 * (1 - n) : .5));
-    bed('hitC', m.wall * (1 - st) * .55); bed('hitS', m.wall * st * .5); bed('flame', Math.min(.5, fire * .5)); bed('fire', Math.min(.45, burn * .5) * (.4 + .6 * close)); bed('guns', ease(heat, .3, 1.1) * .5);
+    bed('hitC', m.wall * (1 - st) * .36); bed('hitS', m.wall * st * .32); bed('flame', Math.min(.32, fire * .32)); bed('fire', Math.min(.22, burn * .25) * (.4 + .6 * close)); bed('guns', ease(heat, .3, 1.1) * .2);
     fire *= .72; burn *= .965; heat *= .87;
     if (n > .03 && Math.random() < .05 + n * .2) { const q = Math.random(); play(q < .5 - m.wall * .25 ? 'moan' : q < .88 ? 'snarl' : 'shriek', (.3 + .6 * close) * rnd(.6, 1.1), rnd(-.8, .8)); }
     if (m.brutes && n > .05) { if (Math.random() < .02) play('roar', .45 + .5 * close, rnd(-.7, .7)); if (close > .25 && Math.random() < .1) play('stomp', close * rnd(.4, .9), rnd(-.7, .7)); }
