@@ -62,7 +62,7 @@ def fill(rgb, mask):  # grow the used texels into the empty ones so mips never f
     for c, m in lev[-2::-1]: u = out.repeat(2, 0).repeat(2, 1); out = np.where((m > 0)[..., None], c/np.maximum(m, 1e-6)[..., None], u)
     return out
 # per model: brightness, saturation, warm shift
-GRADE = {'b0': (1.15, 1.1), 'b1': (1.45, .9), 'b2': (1.2, .9), 'b3': (1.1, .8), 'b4': (1.35, .85), 'b5': (1.0, .9), 'b6': (.9, .72), 'b7': (.82, .9), 'b8': (1.15, 1), 'b9': (1.0, 1), 'b10': (1.35, .85), 'b11': (.95, .9), 'b12': (1.25, .62), 'b13': (1.0, .85), 'b14': (1.05, .95), 'b15': (1.7, 1), 'p0': (.8, .7), 'p1': (.85, .75), 'p2': (.95, .85), 'p3': (1.1, .8)}
+GRADE = {'b0': (1.15, 1.1), 'b1': (1.45, .9), 'b2': (1.2, .9), 'b3': (1.1, .8), 'b4': (1.12, .62), 'b5': (1.0, .9), 'b6': (.9, .72), 'b7': (.78, .7), 'b8': (1.15, 1), 'b9': (1.0, 1), 'b10': (1.35, .85), 'b11': (.95, .9), 'b12': (1.05, .45), 'b13': (1.0, .85), 'b14': (1.05, .95), 'b15': (1.2, 1), 'p0': (.8, .7), 'p1': (.85, .75), 'p2': (.95, .85), 'p3': (1.1, .8)}
 def texture(name, im, UV):
     c = np.asarray(im.resize((1024, 1024), Image.LANCZOS)).astype(float)/255; m = Image.new('L', (1024, 1024)); d = ImageDraw.Draw(m)
     for t in UV*1024: d.polygon([tuple(p) for p in t], fill=1, outline=1)
