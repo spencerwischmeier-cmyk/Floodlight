@@ -45,7 +45,7 @@ MORE.over.push(F => {
   const [m, h] = pack(11), beat = still ? 1 : .72 + .28 * Math.sin(time * 16);
   for (let i = 0; i < m; i++) { const o = i * 7, k = h[o+5], t = h[o+4]; if (k !== 20 && k !== 21) continue; const u = clamp(1 - t / h[o+6], 0, 1); bossRing[3] = .95 * beat;
     F.rings.push({ x: h[o], z: h[o+1], r: h[o+2], c: bossRing, fill: 1 }, { x: h[o], z: h[o+1], r: Math.max(.6, h[o+2] * u), c: bossCore });
-    if (k === 20) { const top = 9.5, a = bossHand && t < 2.2 ? bossHand : [S[81], S[82]], q = clamp(1 - t / 2.2, 0, 1), y = t > 2.2 ? top * clamp((3.2 - t) / .7, 0, 1) : top * (1 - q) + 46 * q * (1 - q), x = a[0] + (h[o] - a[0]) * q, z = a[1] + (h[o+1] - a[1]) * q;
+    if (k === 20 && t < 2.8) { const top = 10, a = bossHand && t < 2.2 ? bossHand : [S[81], S[82]], q = clamp(1 - t / 2.2, 0, 1), y = t > 2.2 ? top * clamp((2.65 - t) / .35, 0, 1) : top * (1 - q) + 46 * q * (1 - q), x = a[0] + (h[o] - a[0]) * q, z = a[1] + (h[o+1] - a[1]) * q;
       F.ghosts.push({ k: 8, x, y, z, yaw: time * 6, hp: .35 }, { k: 8, x: x + .9, y: y + .8, z: z + .5, yaw: time * 6 + 1.9, hp: .2 });
       if (q > .02) { const p = Math.max(0, q - .10); R.ribbon([a[0] + (h[o] - a[0]) * p, top * (1 - p) + 46 * p * (1 - p) + 1, a[1] + (h[o+1] - a[1]) * p], [x, y + 1, z], .1, 1.1, [0,0,0,0], [.035,.03,.025,.2], 1); } } }
   if (!S[79]) return;

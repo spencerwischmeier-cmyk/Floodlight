@@ -261,6 +261,8 @@ pub fn boss_falls(mut s: Sim, x: f32, z: f32) {
             s.sn -= 1
         } else { i += 1 }
     }
-    shell(mut s, x, z, if k == COLOSSUS.to_u32() + 1 { 11.0 } else { 7.0 }, 0.0, 1.1, TOPPLE)
+    // When the drawn body reaches the ground.
+    let giant = k == COLOSSUS.to_u32() + 1
+    shell(mut s, x, z, if giant { 11.0 } else { 7.0 }, 0.0, if giant { 2.0 } else { 1.5 }, TOPPLE)
     s.event(19.0, x, z, k.to_f32())
 }
