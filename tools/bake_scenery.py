@@ -140,7 +140,7 @@ def build():
     for i in range(5): a = r_(0, 6.28); c = [math.cos(a)*1.2, r_(.35, .75), math.sin(a)*1.0]; s.tbox(c, [r_(.9, 1.5), .05, r_(.5, .9)], 'wood' if i % 2 else 'canvas', ry=a, rz=r_(-.5, .5))
     M['rubble'] = s
     # crushed container for a 2 m wall cell
-    s = S2(); P, U = src3('d12', 500, lambda C: C[:, 2] < .47); P = fit(P, [3.1, 4.4, 2.1]); P, U = cut(P, U, 1); y = P[..., 1:2]/2.1; f = .42+.22*np.sin(P[..., :1]*2.1+.8)+.16*np.sin(P[..., 2:]*2.9); P = P*np.concatenate([1+.22*y*(1-y)*4, f, 1+.25*y*(1-y)*4], -1)+wob(P, 2.6, .07)*[1, 0, 1]; P[..., 1] = np.maximum(P[..., 1], 0); s.add(P, U); s.sharp = .6
+    s = S2(); P, U = src3('d12', 230, lambda C: C[:, 2] < .47); P = fit(P, [3.1, 4.4, 2.1]); P, U = cut(P, U, 1); y = P[..., 1:2]/2.1; f = .42+.22*np.sin(P[..., :1]*2.1+.8)+.16*np.sin(P[..., 2:]*2.9); P = P*np.concatenate([1+.22*y*(1-y)*4, f, 1+.25*y*(1-y)*4], -1)+wob(P, 2.6, .07)*[1, 0, 1]; P[..., 1] = np.maximum(P[..., 1], 0); s.add(P, U); s.sharp = .6
     for i in range(4): a = r_(0, 6.28); s.tbox([math.cos(a)*.9, .05, math.sin(a)*.9], [r_(.4, .9), .04, r_(.3, .6)], 'd12', ry=a, rz=r_(-.4, .4), uv=.4)
     M['crush'] = s
     # torn steel wall: bent plates and posts
@@ -155,7 +155,7 @@ def build():
     M['pine'] = pine(True); M['pineF'] = pine(False); M['broad'] = broad(True); M['broadF'] = broad(False)
     M['grass'] = tufts('grass', 6, .75, .62, .82); M['bush'] = tufts('bush', 5, .22, .95, 1.35, .1, .5); M['reed'] = tufts('reed', 6, .6, .5, 1.5, .08, .7)
     s = S2()  # scattered stones
-    for i in range(7):
+    for i in range(5):
         a, d, q = r_(0, 6.28), r_(0, 1.5), r_(.1, .34); c = np.array([math.cos(a)*d, q*.25, math.sin(a)*d]); g = 5; ring = lambda y, r: [c+np.array([math.cos(k/g*6.283+i)*r*q*r_(.8, 1.2), y*q, math.sin(k/g*6.283+i)*r*q*r_(.8, 1.2)]) for k in range(g)]; lo, mid, hi = ring(-.5, 1.1), ring(.3, 1.0), ring(.75, .55); top = c+[0, q*.85, 0]
         for A, B in ((lo, mid), (mid, hi)):
             for k in range(g): j = (k+1) % g; s.quad(A[j], A[k], B[k], B[j], 'conc')
@@ -186,7 +186,7 @@ def build():
     for a, k in ((2.45, 0), (2.8, 1), (3.6, 2)):
         x, z = math.cos(a)*2.05, math.sin(a)*2.05; s.box([x, 0, z], [.6, .26, .3], 'olive', ry=-a+1.57); s.box([x, .26, z], [.62, .035, .32], 'tarp', ry=-a+1.57)
         if k == 1: s.box([x+.02, .3, z], [.55, .24, .28], 'olive', ry=-a+1.8); s.box([x, .54, z], [.4, .05, .16], 'yellow', ry=-a+1.8)
-    for i in range(46): a, d = r_(0, 6.28), r_(.45, 2.3)**1; x, z = math.cos(a)*d, math.sin(a)*d; y = .1 if d < 1.5 else .02; s.box([x, y, z], [.15, .035, .035], 'yellow', ry=r_(0, 6.28))
+    for i in range(30): a, d = r_(0, 6.28), r_(.45, 2.3); x, z = math.cos(a)*d, math.sin(a)*d; y = .1 if d < 1.5 else .02; s.box([x, y, z], [.15, .035, .035], 'yellow', ry=r_(0, 6.28))
     jerry(s, math.cos(4.1)*2.0, math.sin(4.1)*2.0, 'olive', .8); M['nest'] = s
     # strike jet, nose to +x: gear and middle fin cut away
     P, U = src3('d0', 2600, lambda C: ~((C[:, 1] < -.085) & (np.abs(C[:, 0]) < .16) & ((C[:, 2] > .2) | (C[:, 2] < -.02) & (np.abs(C[:, 0]) > .07) & (C[:, 1] < -.11))) & ~((np.abs(C[:, 0]) < .022) & (C[:, 1] > .035) & (C[:, 2] < .0))); s = S2(); P = fit(P, [21, 15, 17]); P = np.stack([P[..., 2], P[..., 1]-1.2, -P[..., 0]], -1); s.add(P, U)

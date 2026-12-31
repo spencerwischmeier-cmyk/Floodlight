@@ -63,9 +63,10 @@ uniform mat4 uSh; void main(){ vec3 p, n; float h; place(p, n, h); gl_Position =
     for (let i = 0; i < n; i++) { const x = d[i*8], z = d[i*8+1], q = key(x, z); if (!wallYaw.has(q)) continue; const len = (a, b) => { let c = 0; for (const s of [1, -1]) for (let j = 1; j < 7 && wallYaw.has(key(x + a * j * s * 2, z + b * j * s * 2)); j++) c++; return c; }, u = len(1, 0), v = len(0, 1), ox = x - 128, oz = z - 128;
       const alongX = u === v ? Math.abs(oz) >= Math.abs(ox) : u > v; wallYaw.set(q, alongX ? (oz >= 0 ? 0 : Math.PI) : (ox >= 0 ? -Math.PI / 2 : Math.PI / 2)); }
   }
+  // Trees (kind 1) and the jet are drawn by scenery.js.
   // Groups instances by model so each kind is one draw.
   function buildings(d, n) { runsOf(d, n); bRuns = []; let o = 0; for (let k = 0; k < 16; k++) { const from = o; for (let i = 0; i < n; i++) if (d[i*8+2] === k) { const a = o * 8, s = i * 8; bInst[a] = d[s]; bInst[a+1] = 0; bInst[a+2] = d[s+1]; bInst[a+3] = k === 8 || k === 9 ? wallYaw.get(key(d[s], d[s+1])) : d[s+3]; bInst[a+4] = d[s+4]; bInst[a+5] = d[s+5]; bInst[a+6] = d[s+6]; bInst[a+7] = d[s+7]; o++; } bRuns.push([from, o - from]); } up(I.b, bInst, o * 8); }
-  function props(d, n) { pRuns = []; let o = 0; for (let k = 0; k < 4; k++) { const from = o; for (let i = 0; i < n; i++) if (d[i*6+2] === k && (d[i*6+5] || k < 1)) { pInst.set([d[i*6], 0, d[i*6+1], d[i*6+3], 1, 0, 0, k > 1 ? 1 : d[i*6+4]], o * 8); o++; } pRuns.push([from, o - from]); } up(I.p, pInst, o * 8); }
+  function props(d, n) { pRuns = []; let o = 0; for (let k = 0; k < 4; k++) { const from = o; for (let i = 0; i < n; i++) if (k !== 1 && d[i*6+2] === k && (d[i*6+5] || k < 1)) { pInst.set([d[i*6], 0, d[i*6+1], d[i*6+3], 1, 0, 0, k > 1 ? 1 : d[i*6+4]], o * 8); o++; } pRuns.push([from, o - from]); } up(I.p, pInst, o * 8); }
   const kind = (u, k) => { gl.uniform1i(u.uKind, k); u.uGlow && gl.uniform3fv(u.uGlow, GLOW[k] || WARM); };
   function run(u, k, m, b, from, n) { if (!n) return; kind(u, k); gl.bindVertexArray(m.vao); attach(b, [4, 4], from * 32); gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, m.i, n); }
   // Keeps only what the camera sees, near models first and the light far versions behind them.
@@ -81,7 +82,6 @@ uniform mat4 uSh; void main(){ vec3 p, n; float h; place(p, n, h); gl_Position =
   function draw(F) {
     const u = begin(F); gl.uniform4f(u.uGhost, 0, 0, 0, 0); const list = [], nb = sift(list, bInst, bRuns, 0, 0), n = sift(list, pInst, pRuns, 16, nb); up(I.v, vis, n * 8);
     gl.uniform1f(u.uSwap, 0); list.forEach(([k, m, f, c]) => { if (k > 15) gl.uniform1f(u.uSwap, 1); run(u, k, m, I.v, f, c); }); gl.uniform1f(u.uSwap, 1);
-    if (F.jet) one(16, F.jet[0], F.jet[1], F.jet[2], F.jet[3], 1, F);
   }
   return { buildings, props, shadows, one, draw };
 }
