@@ -15,11 +15,11 @@ try:
     for w,h in ((844,390),(667,375),(393,760)):
         c=b.new_context(viewport={'width':w,'height':h},device_scale_factor=2 if GPU else 1,service_workers='block',has_touch=True);g=c.new_page();er=[];g.on('pageerror',lambda e:er.append(str(e)[:300]));g.add_init_script('window.__pad=null;navigator.getGamepads=()=>[window.__pad];')
         g.goto(f'http://localhost:{port}/?lite',wait_until='commit');g.wait_for_function('window.__game',timeout=120000);g.evaluate(MK);GPU or g.evaluate('__game.scale=.2')
-        g.evaluate("()=>{mk(fort.map(q=>[q[0],q[1],104,q[3]]),field,1,5);cam.x=128;cam.z=100;cam.d=66;let i=0;while(!S[79]&&i++<60){__game.step(60);S=[...pack(7)[1]]}__game.step(900)}");g.wait_for_timeout(2500)
+        g.evaluate("()=>{const more=[];for(const z of [104,148])for(let i=0;i<9;i++)more.push([i%3?12:18,110+i*4,z===104?109:z,2]);for(let i=0;i<8;i++)more.push([12,106,112+i*4,2],[12,148,112+i*4,2]);mk([...fort.map(q=>[q[0],q[1],104,q[3]]),...more],field,1,5);cam.x=128;cam.z=100;cam.d=66;let i=0;while(!S[79]&&i++<90){__game.step(30);S=[...pack(7)[1]]}__game.step(240);S=[...pack(7)[1]];paused=true}");g.wait_for_timeout(2500)
         for pd in (0,1):
             g.evaluate('()=>{'+(PAD if pd else 'window.__pad=null;usePad(false)')+'}')
             for n,js in ST.items():
-                g.evaluate('()=>{cam.x=128;cam.z=100;'+js+'}');g.wait_for_timeout(1900 if pd else 700);o,k=g.evaluate(CHECK);bad+=len(o);print('ok  ' if not o else 'FAIL',f'{w}x{h}','pad' if pd else 'touch',n,f'covers {k}%',o[:6],flush=True);g.screenshot(path=f'{out}/{w}_{"pad" if pd else "touch"}_{n}.jpg',type='jpeg',quality=85)
+                g.evaluate('()=>{cam.x=128;cam.z=100;hushToasts();'+js+'}');g.wait_for_timeout(1900 if pd else 700);o,k=g.evaluate(CHECK);bad+=len(o);print('ok  ' if not o else 'FAIL',f'{w}x{h}','pad' if pd else 'touch',n,f'covers {k}%',o[:6],flush=True);g.screenshot(path=f'{out}/{w}_{"pad" if pd else "touch"}_{n}.jpg',type='jpeg',quality=85)
         print(g.evaluate('[S[79],S[80].toFixed(2),S[20].toFixed(2)]'),er[:3]);c.close()
     b.close()
 finally: srv.terminate()
