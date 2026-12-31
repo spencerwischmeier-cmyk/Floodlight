@@ -35,6 +35,7 @@
 .earn p b small{font-size:calc(17px*var(--k));font-weight:700}
 .earn.some p b{color:#ffd884}
 .end .earn p b{font-size:calc(60px*var(--k));line-height:.84}
+.earn p u{text-decoration:none}
 .earn p span{font-size:calc(15px*var(--k));line-height:1.15;font-weight:600;color:#d3d6c4;text-align:right}
 .earn .bar{grid-column:1;height:14px;margin-top:5px;padding:3px;border-radius:3px 0 0 3px;background:#000;box-shadow:0 1px #ffffff24,inset 0 0 0 1px #0f140f;overflow:hidden}
 .earn .bar i{display:block;height:100%;background:linear-gradient(#ffe6a6,var(--sodium) 45%,#c98a22);transform-origin:0 0;transform:scaleX(0)}
@@ -69,6 +70,7 @@
 #rail button{z-index:auto!important}
 #rail .on:not(.sel,:focus-visible)::after{content:"";position:absolute;inset:-3px 6px -3px;border-radius:4px;border:2px solid #f1efe2b0;pointer-events:none}
 #rail .new .emb{animation:gift .5s .3s cubic-bezier(.2,1.5,.4,1) backwards}
+#rail .d:not(.next) em{padding:0 5px;border-radius:2px;background:#1a201a}
 /* The line runs under the nodes and turns at the end of a row. */
 #rail :is(.r,.l,.d)::before{content:"";position:absolute;background:#070a07;box-shadow:0 0 0 1.5px #5a6654}
 #rail :is(.r,.l)::before{top:23px;height:7px;left:50%;width:100%}#rail .l::before{left:-50%}
@@ -107,5 +109,5 @@
  #new .plate{padding-bottom:6px}
  .foes .step{min-height:58px}.foes .pic{height:50px}
 }
-@media(orientation:landscape) and (max-width:740px){#unlBody{grid-template-columns:230px 1fr;gap:12px}}
-@media(max-width:639px){.end .earn p{flex-wrap:wrap}.end .earn p span{flex:1 0 100%;text-align:left;margin-top:5px}.earn .won .emb{width:24px;height:24px}.earn .won b{font-size:calc(15.5px*var(--k))}.earn .won span{padding:2px 9px 2px 3px;gap:5px}#how #howTabs button{padding:0 4px;min-width:0;font-size:calc(15px*var(--k))}}
+@media(orientation:landscape) and (max-width:740px){.earn p u,.end .facts b small{display:none}html.big .end .facts b{font-size:19px}html.big .end .facts div{padding:4px 6px 5px}html.big #menu .util{padding:0 2px 0 6px;font-size:15px;gap:4px}#unlBody{grid-template-columns:230px 1fr;gap:12px}}
+@media(max-width:639px){.end .earn p,html.big .earn p{flex-wrap:wrap}html.big #menu .tune i{font-size:14px}.end .earn p span{flex:1 0 100%;text-align:left;margin-top:5px}.earn .won .emb{width:24px;height:24px}.earn .won b{font-size:calc(15.5px*var(--k))}.earn .won span{padding:2px 9px 2px 3px;gap:5px}#how #howTabs button{padding:0 4px;min-width:0;font-size:calc(15px*var(--k))}}

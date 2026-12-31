@@ -174,6 +174,7 @@ label.opt>span{flex:0 0 4.2em}
 #card .dial .ic{width:50px;height:50px;stroke-width:1.6;color:#ff8a62;fill:#ff5a3c55}#card.dawn .dial .ic{color:#fff6d8;fill:#fff3c0aa}
 #card b{display:block;font-size:calc(52px*var(--k));line-height:.86;font-weight:800;text-shadow:0 2px 0 #0009}
 #card.dusk b{color:#ffdccc}#card.dawn b{color:#ffd987}
+#card .chip{white-space:normal}
 #card p{margin:7px 0 0;display:flex;flex-wrap:wrap;gap:2px 16px;font-size:calc(17px*var(--k));line-height:1.2}
 #card .ic{color:var(--sodium)}#card .bad .ic{color:inherit}
 #card.out{opacity:0;transition:opacity .25s}
@@ -182,7 +183,7 @@ body:has(#card:not([hidden])) .mark{visibility:hidden}
 
 @media(max-width:639px){
  #menu .util{padding:0 2px 0 9px;gap:4px;font-size:calc(15px*var(--k))}#menu .util .ic{width:17px;height:17px}#menu .util em{font-size:calc(14px*var(--k))}
- #menu .tune{padding:6px 3px 6px 19px}#menu .tune i{padding:0 4px}
+ #menu .go.half{grid-column:1/8}#menu .tune{grid-column:8/13;padding:6px 4px 6px 20px}#menu .tune i{padding:0 4px}
  .end .head{padding-top:64px}.end h2{font-size:calc(48px*var(--k))}
  .end .btn.main,.paused .btn.main{flex-basis:100%}
  .end .facts div:last-child:nth-child(odd){grid-column:1/3}
