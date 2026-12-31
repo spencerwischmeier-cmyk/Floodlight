@@ -20,8 +20,8 @@ void main(){ vec2 p = vW.xz; float n1 = texture(uNoise, p * 0.006).r, n2 = textu
   float tr = smoothstep(0.42, 0.12, abs(abs(rr - 1.75) - 0.62)) * smoothstep(0.32, 0.6, n4 + n3 * 0.15); a *= 1.0 - tr * 0.34;
   // Frost lies in the hollows away from the town.
   float frost = smoothstep(0.54, 0.80, n1 * 0.62 + n4 * 0.36 + (1.0 - ht) * 0.13) * (1.0 - town * 0.85) * (1.0 - road * 0.55); a = mix(a, vec3(0.21,0.23,0.26) * (0.72 + 0.5 * n3), frost * mix(0.34, 0.5, uDay)); nn.xy *= 1.0 - frost * 0.45;
-  vec2 d = texture(uDecal, p / 256.0).rg; float gore = smoothstep(0.22, 0.52, d.r * (0.45 + n3 * 0.8 + (0.5 - ht) * 0.6)), burn = smoothstep(0.08, 0.85, d.g * (0.55 + n2 * 0.5 + ht * 0.35));
-  a = mix(a, vec3(0.012,0.011,0.011) * (0.6 + t0.r), burn * 0.9); a = mix(a, vec3(0.034,0.0055,0.004), gore * 0.86);
+  vec2 d = texture(uDecal, p / 256.0).rg; float gore = smoothstep(0.28, 0.64, d.r * (0.45 + n3 * 0.8 + (0.5 - ht) * 0.6)), burn = smoothstep(0.08, 0.85, d.g * (0.55 + n2 * 0.5 + ht * 0.35));
+  a = mix(a, vec3(0.012,0.011,0.011) * (0.6 + t0.r), burn * 0.9); a = mix(a, vec3(0.024,0.0040,0.003), gore * 0.80);
   float pud = smoothstep(0.60, 0.68, texture(uNoise, p * 0.027 + 0.17).r * 0.75 + (1.0 - ht) * 0.28) * max(road, town * 0.7) * (1.0 - burn), wet = max(pud, gore * 0.55); a *= 1.0 - pud * 0.55;
   vec3 n = normalize(vec3(nn.x * (1.0 - pud), 1.0, nn.y * (1.0 - pud)));
   // The light map's slope says where the light comes from, so lamps rake across the bumps.
