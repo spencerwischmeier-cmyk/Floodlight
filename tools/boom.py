@@ -15,14 +15,16 @@ try:
     g.evaluate('__game.play(1);__game.cam.d=62');g.wait_for_timeout(6000);snap()
     # A lost and restored context must come back with everything in place.
     g.evaluate("window.__x=document.querySelector('#view').getContext('webgl2').getExtension('WEBGL_lose_context');__x.loseContext()");g.wait_for_timeout(500);print('toast:',g.inner_text('#toast'));g.evaluate('__x.restoreContext()');g.wait_for_timeout(2500);snap()
-    out='(()=>{const c=__game.cam,a=Math.atan2(c.z-128,c.x-128);return [c.x+Math.cos(a)*10,c.z+Math.sin(a)*10]})()'
-    print(g.evaluate(f'(()=>{{const [x,z]={out};return [__game.cmd(2,0,x,z),__game.cmd(2,3,x+12,z+6)]}})()'))
-    for t in (560,120,200,350,900): g.wait_for_timeout(t); snap()
     g.evaluate('(()=>{const [n,d]=__game.things;let b=[1e9];for(let i=0;i<n;i++){const o=i*8;if(d[o+2]===12){const q=Math.hypot(d[o]-__game.cam.x,d[o+1]-__game.cam.z);if(q<b[0])b=[q,d[o],d[o+1]]}}__game.cam.x=128+(b[1]-128)*1.1;__game.cam.z=128+(b[2]-128)*1.1;__game.cam.d=34})()')
     for t in range(60):
         if g.evaluate('(()=>{const [n,d]=__game.things;for(let i=0;i<n;i++){const o=i*8;if(d[o+2]===12&&d[o+5]>0&&Math.hypot(d[o]-__game.cam.x,d[o+1]-__game.cam.z)<9)return 1}return 0})()'): break
         g.wait_for_timeout(200)
     snap();g.wait_for_timeout(500);snap()
+    g.evaluate('__game.play(0);__game.cmd(4);__game.cam.d=95')
+    for i in range(40):
+        g.evaluate('__game.step(60)');g.wait_for_timeout(120)
+        if g.evaluate('[...__game.S.slice(59,67)].filter(v=>v>0).length')>1: break
+    g.wait_for_timeout(400);snap();g.wait_for_timeout(1500);snap()
     g.evaluate('__game.play(0);__game.cam.d=60;__game.choose(10)');g.wait_for_timeout(2500);g.mouse.move(700,560);g.wait_for_timeout(300);snap()
     g.evaluate('__game.choose(-1);__game.title()');g.wait_for_timeout(3000);snap()
     b.close()
