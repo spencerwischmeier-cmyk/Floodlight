@@ -1,0 +1,240 @@
+/* The fight's interface as one steel console: kit.css gives the material, this file fits it to the panels. Loaded last. */
+#hud{--rw:5px;--dial:60px}
+#hud .steel{box-shadow:0 3px 8px #000a}
+#hud .rim{position:relative;border-width:var(--rw);border-image-width:9px;border-image-source:url(../art/ui/thin.webp)}
+/* The red rim lies over the steel one and only its opacity moves. */
+#hud .rim::after{content:"";position:absolute;inset:calc(-1*var(--rw));border:var(--rw) solid transparent;border-image:url(../art/ui/hot.webp) 20/9px;opacity:0;transition:opacity 1.2s;pointer-events:none}
+body.dark #hud .rim::after{opacity:1}
+
+/* Stores: one glass, four readings */
+#res{min-height:44px;padding:0;background:radial-gradient(110% 130% at 30% -20%,#4a6a3c 0,#1b2b1a 50%,#0a110a)!important;box-shadow:inset 0 0 0 1px #000,0 3px 8px #000a!important;column-gap:0!important;color:#eef4d8;transition:background .3s}
+#res::before{content:"";position:absolute;inset:0 0 58% 0;background:linear-gradient(#ffffff1c,#ffffff05);pointer-events:none}
+#res>div{padding:0 7px}
+#res>div+div{box-shadow:-1px 0 #000,inset 1px 0 #ffffff14}
+#res svg{color:#a8c08a}
+#rScr svg{color:var(--t-loot)}#rCrew svg{color:var(--t-base)}#rPow svg{color:var(--t-volt)}
+#res small{color:#b3c49a}
+#res s{color:#c2cbae}
+#res u{height:5px;background:#000;box-shadow:0 0 0 1px #ffffff1a;-webkit-mask:repeating-linear-gradient(90deg,#000 0 5px,#0000 5px 6px);mask:repeating-linear-gradient(90deg,#000 0 5px,#0000 5px 6px)}
+
+/* The strip and its clock */
+#state{min-height:46px;align-items:stretch}
+#st{flex:1 0 auto;padding:0 8px;container-type:normal;display:grid;align-content:center;gap:0;line-height:17px}
+#st p{font-size:14px;line-height:15px;gap:6px;color:#c9ccba}
+#st p>b,#sTime{font-size:17px!important;line-height:18px;font-weight:800;color:var(--ink)}
+#state:not([data-m=day]) p>b{color:#ff9a78}
+#state[data-m=siege] #sTime{color:var(--ink)}
+#sSky,#state:not([data-m=day]) #sSky{display:flex;margin:0}
+#sSky:empty{display:none!important}
+#sSky .ic{width:14px;height:14px}
+#dial{position:relative;flex:none;width:var(--dial);height:var(--dial);align-self:start;margin:-10px 0 -30px;z-index:2;filter:drop-shadow(0 3px 3px #000a)}
+#dial svg{display:block;width:100%;height:100%}
+#dTime{position:absolute;inset:0;display:grid;place-items:center;font-size:17px;font-weight:800!important;color:#fff1c4;text-shadow:0 1px 2px #000;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+#dial .lit{stroke:#ffb93f;transition:stroke .6s}
+#dial.late .lit{stroke:#ff6a35}
+#dial.late #dTime{color:#ff9a6a}
+#dial .gn,#dial .gd,#dial .sun,#dial .tip{transition:opacity .9s}
+#dial .gn,#dial .tip{opacity:0}
+[data-m=night] #dial .lit{stroke:#ff4a2a}
+[data-m=siege] #dial .lit{stroke:#ff7a3c}
+#state:not([data-m=day]) .gn,#state:not([data-m=day]) .tip{opacity:1}
+#state:not([data-m=day]) .sun{opacity:0}
+#ctl{flex:1 1 auto;display:flex;align-items:stretch}
+#sInfo{flex:1;padding:0 6px 0 10px;align-self:center;font-size:14px;line-height:15px;color:#c9ccba;white-space:nowrap}
+#sInfo b{display:block;font-size:17px;line-height:17px;font-weight:800;color:var(--ink)}
+#state s{text-decoration:none}
+#sInfo .a{display:none}
+#sKill{display:flex;margin:0 10px 0 0}
+#state[data-m=day] #sKill{display:none}
+#sKill .ic{width:18px;height:18px;color:#ff9a78}
+#sKill b{font-size:17px;font-weight:800}
+#speed{border:0;box-shadow:-1px 0 #000,inset 1px 0 #ffffff1c,inset 0 1px #ffffff10;background:linear-gradient(#ffffff0d,#0003)}
+#speed b{font-weight:800}
+#go{position:relative;margin:1px 1px 1px 3px;padding:0 13px 3px;font-weight:800;border-radius:3px;background:linear-gradient(#fff6,#0000 30%,#0000 70%,#0003),url(../art/ui/paint.webp) 0 0/160px;box-shadow:inset 0 0 0 1px #6b3f08,inset 0 2px #fff4c4a0,inset 0 -4px #a5650f,0 1px 3px #000}
+#go:active{background:linear-gradient(#0002,#0000),url(../art/ui/paint.webp) 0 0/160px;padding:3px 13px 0;box-shadow:inset 0 0 0 1px #6b3f08,inset 0 3px 4px #7a4a08}
+#util .icon{background:linear-gradient(#ffffff17,#0000 40%,#0005),var(--steel) 0 0/128px,#1b221b}
+#util .icon svg{width:24px;height:24px;stroke-width:2}
+#util .icon:active{filter:brightness(1.4)}
+#bLab.due::before{inset:0}
+
+/* Notices: slim riveted tags. Boss and command post: gauges of one family. */
+#notes{margin-top:6px}
+.panel.tag{--cut:0px;border-radius:2px;background:radial-gradient(circle at 7px 50%,#000 0 2px,#8d987f 2.4px 3px,#0000 3.6px),linear-gradient(#ffffff17,#0000 30%,#0004),var(--steel) 0 0/128px,#1b221b!important;box-shadow:inset 0 0 0 1px #000,inset 0 2px #ffffff1f,0 2px 6px #000a}
+#notes .panel.tag{padding-left:16px}
+#warn{color:#ffd9a0;box-shadow:inset 0 0 0 1px #000,inset 0 -2px var(--sodium),0 2px 6px #000a}
+#hq b{font-weight:800}
+#hq u,#boss u{background:#050302!important;box-shadow:inset 0 2px 3px #000,0 0 0 1px #000,0 1px 0 1px #ffffff1f}
+#hq u{height:9px;width:92px;position:relative;overflow:hidden}
+#hq u::after,#boss u::after{content:"";position:absolute;inset:0;background:linear-gradient(#fff4,#0000 45%,#0004),repeating-linear-gradient(90deg,#0000 0 calc(10% - 2px),#000c calc(10% - 2px) 10%)}
+#hq.low,#hq.hit{padding-left:20px;box-shadow:inset 0 0 0 1px var(--alarm),0 2px 6px #000a}
+#notes #boss.rim{position:relative;display:flex;align-items:center;gap:8px;min-height:30px;padding:1px 8px;font-weight:800;color:#ffd9c8;background:linear-gradient(#ffffff14,#0000 40%,#0004),linear-gradient(#4a130bc0,#2a0906d0),var(--steel) 0 0/128px,#2a0f0a!important}
+#notes #boss[hidden]{display:none}
+#hud #boss.rim{border-image-source:url(../art/ui/hot.webp)}
+#boss u{height:14px;border-radius:1px}
+#boss u em{width:4px;margin-left:-2px;background:#ffe0a0;z-index:1;box-shadow:0 0 0 1px #000}
+#boss .ic{width:22px;height:22px}
+#hud #due{border-left:3px solid var(--alarm);padding-left:16px}
+.msg{padding:5px 14px 5px 18px;border-left:0;color:var(--ink)}
+.msg.tag{box-shadow:inset 0 0 0 1px #000,inset 0 2px #ffffff1f,inset 0 -2px var(--sodium),0 2px 6px #000a}
+.msg.bad{box-shadow:inset 0 0 0 1px #000,inset 0 2px #ffffff1f,inset 0 -3px var(--alarm),0 2px 6px #000a}
+/* A message never lies over an open sheet; new ones wait until it closes. */
+body:has(.sheet:not([hidden])) #toast:not(.mid){visibility:hidden}
+
+/* The map is a round radar in a steel bezel */
+#mapBox{position:relative;border-radius:50%;padding:7px;background:repeating-conic-gradient(from -1.500deg,#0a0d0a 0 3deg,#0000 3deg 30deg),conic-gradient(from 300deg,#cdd3ba,#6d7966 12%,#39433a 30%,#171c17 50%,#475146 72%,#8d9883 90%,#cdd3ba);box-shadow:0 0 0 1px #000,0 3px 8px #000a}
+#map{border-radius:50%}
+#mapBox::before{content:"";position:absolute;inset:4px;border-radius:50%;background:#050705;z-index:-1}
+#mapBox{isolation:isolate}
+#mapBox::after{content:"";position:absolute;inset:6px;border-radius:50%;pointer-events:none;background:radial-gradient(90% 60% at 35% 8%,#ffffff2e,#0000 60%);box-shadow:inset 0 0 0 1.500px #000,inset 0 3px 8px #000d,0 0 0 1px #ffffff26;transition:box-shadow 1.2s}
+body.dark #mapBox::after{box-shadow:inset 0 0 0 1.500px #000,inset 0 3px 8px #000d,0 0 0 2px #b5391f}
+
+/* Strikes: firing keys with a lamp and a price tag */
+#strikes .key{position:relative;overflow:hidden;border-radius:4px;padding:0 0 19px;gap:0;align-content:center;background:linear-gradient(#ffffff26,#0000 26%,#0006),var(--steel) 0 0/128px,#2a332a;box-shadow:inset 0 0 0 1px #000,inset 0 2px #ffffff38,inset 1px 0 #ffffff1c,inset 0 -3px #0009,0 2px 5px #000a}
+#strikes .key:active{transform:translateY(1px)}
+#strikes .key::before{left:5px;top:5px;bottom:auto;width:7px;height:7px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#efffd0,#9fe05a 45%,#4d8a1f);box-shadow:0 0 0 1.500px #000,0 0 7px 1px #9fe05a}
+#strikes .cool::before,#strikes .poor::before{opacity:1;background:#3b1512;box-shadow:0 0 0 1.500px #000}
+#strikes .on::before{opacity:1;background:#fff3cf;box-shadow:0 0 0 1.500px #000,0 0 7px 2px #fff}
+#strikes .key em{position:absolute;left:3px;right:3px;bottom:4px;height:16px;border-radius:2px;background:#070a07;box-shadow:inset 0 1px 2px #000,0 1px #ffffff1c;color:#ffd78a;font-size:14px;line-height:16px;font-weight:700;text-align:center}
+#strikes .poor em{color:#ff8a72}
+#strikes .key span{font-size:14px;font-weight:700}
+#strikes .key .ic{width:25px;height:25px;stroke-width:1.900}
+#strikes .cool em{visibility:visible;color:#8f957f}
+#strikes .cool .ic{position:static;margin:0;width:25px;height:25px;opacity:.5}
+#strikes .cool span{visibility:hidden}
+#strikes i{inset:1px 1px 21px;background:conic-gradient(from calc(360deg - var(--c,1)*360deg),#04060588 calc(var(--c,1)*360deg),#ffc04d30 0);-webkit-mask:none}
+#strikes i b{font-size:23px;font-weight:800}
+#strikes .on{background:linear-gradient(#fff6,#0000 30%,#0003),url(../art/ui/paint.webp) 0 0/160px;box-shadow:inset 0 0 0 1px #6b3f08,inset 0 2px #fff4c4a0,inset 0 -3px #a5650f,0 0 0 2px var(--sodium)}
+#strikes .on .ic,#strikes .on span{color:#1d1502}
+#strikes .on em{color:#ffd78a}
+
+/* Build dock: tab keys and framed portraits */
+#dock{padding:0}
+#tabs{gap:2px}
+#tabs button{border-radius:3px;color:#c6cab6;font-weight:700;background:linear-gradient(#ffffff1c,#0000 30%,#0005);box-shadow:inset 0 0 0 1px #0009,inset 0 2px #ffffff1c,inset 0 -2px #0008}
+#tabs .ic{width:20px;height:20px}
+#tabs .on{color:#fff1c4;background:linear-gradient(#0009,#0003);box-shadow:inset 0 0 0 1px #000,inset 0 3px 5px #000b,inset 0 -3px var(--sodium)}
+#tabs .on::after{display:none}
+#items{gap:3px!important;padding:4px 1px 2px}
+#items button{border-radius:3px;padding:3px 3px 4px!important;background:linear-gradient(#5e6a58,#2c352b 18%,#1a201a);box-shadow:inset 0 0 0 1px #000,inset 0 2px #ffffff30,0 1px 3px #000a}
+#items canvas{padding:2px;margin-bottom:3px;border-radius:2px;background:radial-gradient(80% 70% at 50% 60%,#57664a,#1a231a 70%,#0a0e0a);box-shadow:inset 0 0 0 1px #000,inset 0 2px 5px #000c}
+#items span{font-weight:700}
+#items em{font-weight:700}
+#items .on{background:linear-gradient(#ffd98c,#b8791f 18%,#5a3d10);box-shadow:inset 0 0 0 1px #000,inset 0 2px #fff6,0 0 0 2px var(--sodium)}
+#items .on::after{display:none}
+#items .poor canvas,#items .lock canvas{filter:grayscale(.8) brightness(.6)}
+
+/* The picked gun: portrait, name plate, numbers, two keys */
+#info{padding:0;gap:0}
+#info p{border-left:0;border-radius:0}
+#info p b{font-weight:800}
+#info{--rs:112px}
+#face{position:absolute;left:3px;top:2px;width:54px;height:50px;display:grid;place-items:center;border-radius:2px;background:radial-gradient(80% 70% at 50% 65%,#7a8a62,#26331f 70%,#0a0e0a);box-shadow:inset 0 0 0 1px #000,inset 0 0 0 2px #8f9a83a0,inset 0 3px 7px #000c}
+#raise:not([hidden])~#face{left:calc(var(--rs) + 6px)}
+#raise:not([hidden]){width:var(--rs)}
+#face:not([hidden])~p{padding-left:65px;align-content:center;min-height:54px}
+#raise:not([hidden])~#face:not([hidden])~p{align-content:start}
+#raise:not([hidden])~#face:not([hidden])~p small{margin:3px 0 0 -59px;flex-basis:calc(100% + 59px)}
+#face[hidden]{display:none}
+#face canvas{width:46px;height:42px;object-fit:contain}
+#info em .ic{color:var(--t-base);width:15px;height:15px}
+#info em.gain{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin:1px 0 0}
+#info em.gain i{display:grid;grid-template-columns:16px auto;justify-content:center;align-items:center;column-gap:3px;padding:0 3px;border-radius:2px;background:#070a07;box-shadow:inset 0 1px 2px #000,0 1px #ffffff1c}
+#info em.gain .ic{color:var(--t-guns);stroke-width:2;grid-row:1;width:15px;height:15px}
+#info em.gain i:last-child .ic{color:var(--t-volt)}
+#info em.gain b{font-size:15px;line-height:15px;font-weight:700;display:grid}
+#info em.gain u{line-height:14px;font-size:14px;margin-left:-9px}
+#info em.gain u::before{border:3.500px solid transparent;border-left:5px solid var(--good);border-right:0;margin:0 4px 0 0}
+#info p{position:relative}
+#info .hp u{height:8px;background:#050705;box-shadow:inset 0 1px 2px #000,0 0 0 1px #000,0 1px 0 1px #ffffff1f}
+/* On a gun the health bar lies along the foot of the portrait. */
+#raise:not([hidden])~#face:not([hidden])~p{gap:0 10px}
+#raise:not([hidden])~#face:not([hidden])~p .hp{display:contents}
+#raise:not([hidden])~#face:not([hidden])~p .hp u{display:block;position:absolute;left:5px;top:42px;width:50px;height:8px;z-index:1}
+#raise,#raise:not(.poor):not(.full){border-radius:3px}
+#raise{margin:1px;font-weight:700;background:linear-gradient(#fff6,#0000 30%,#0000 70%,#0003),url(../art/ui/paint.webp) 0 0/160px;box-shadow:inset 0 0 0 1px #6b3f08,inset 0 2px #fff4c4a0,inset 0 -4px #a5650f,0 1px 3px #000}
+#raise b{font-weight:800}
+#raise:active{background:url(../art/ui/paint.webp) 0 0/160px;box-shadow:inset 0 0 0 1px #6b3f08,inset 0 3px 4px #7a4a08}
+#raise.poor{background:linear-gradient(#ffffff14,#0000 40%,#0004),#3a3018;box-shadow:inset 0 0 0 1px #000,inset 0 2px #ffffff1f,inset 0 -3px #0008}
+#raise.full{background:#0a0e0a;box-shadow:inset 0 2px 5px #000c}
+#info #act,body:not(.pad) #hud.slim #swap:not([hidden]){margin:1px;border:0;border-radius:3px;font-weight:700;background:linear-gradient(#ffffff24,#0000 30%,#0005),#323b32;box-shadow:inset 0 0 0 1px #000,inset 0 2px #ffffff26,inset 0 -3px #0008}
+#info #act.sell{color:#ffb3a1}
+#info #act:active{filter:brightness(1.3)}
+
+/* Marks, sight and hints */
+.mark i{border-radius:3px;background:linear-gradient(135deg,#ff8a66,var(--alarm) 40%,#a32a14);box-shadow:0 0 0 1.500px #000,0 0 0 3.500px #6d7966,0 0 0 4.500px #000}
+.mark.soon i{background:linear-gradient(135deg,#3b4639,#11160f);box-shadow:0 0 0 1.500px #000,0 0 0 3.500px #c98f2e,0 0 0 4.500px #000}
+.mark{gap:7px;font-weight:700}
+.mark span{padding:0 7px;line-height:18px;border-radius:2px;background:#0b0e0ce0;box-shadow:inset 0 1px #ffffff1c,0 0 0 1px #000}
+@keyframes beat{to{transform:rotate(45deg) scale(1.14)}}
+#keys{background:linear-gradient(#ffffff14,#0000 40%,#0004),var(--steel) 0 0/128px,#1b221b;box-shadow:inset 0 0 0 1px #000,inset 0 2px #ffffff1f,0 2px 6px #000a;font-weight:700}
+#reticle span{font-weight:700}
+#bossmark.out .ic{background:radial-gradient(circle at 35% 25%,#e0512f,#7a1a0a);box-shadow:0 0 0 1.500px #000,0 0 0 3.500px #6d7966,0 0 0 4.500px #000}
+
+/* Sideways: the clock hangs from the middle of the screen, stores to its left, orders to its right. */
+@media(orientation:landscape) and (max-height:620px),(min-width:900px){
+ #state{justify-self:stretch;width:auto!important}
+ #st{text-align:right;justify-items:end;padding:0 9px 0 6px}
+ #st p{justify-content:flex-end}
+ #ctl{flex:0 1 calc(50vw - var(--dial)/2 - 112px - var(--r))}
+ #notes{margin-top:13px}
+ #strikes{gap:4px}
+}
+@media(orientation:landscape) and (max-height:620px){
+ #res>div{padding:0 6px}
+ #strikes .key{padding-bottom:18px}
+ #strikes .key .ic,#strikes .cool .ic{width:24px;height:24px}
+ #strikes i{inset:1px 1px 19px}
+ #info{--rs:96px}
+ #info p{padding:1px 5px 1px 6px}
+}
+@media(orientation:landscape) and (max-width:740px) and (max-height:620px){
+ #hud{--dial:56px;--rw:4px}
+ #res>div{padding:0 5px}
+ #ctl{flex-basis:calc(50vw - var(--dial)/2 - 110px - var(--r))}
+ #sInfo{padding:0 4px 0 7px}#sInfo .a{display:inline;font-size:14px;font-weight:600;color:#c9ccba}#sInfo .w{display:none}
+ #state[data-m=siege] #st p{flex-direction:column;align-items:flex-end;gap:0}#sKill{margin-right:7px;gap:3px}
+ #raise:not([hidden])~#face:not([hidden])~p .hp u{left:4px;width:42px;top:40px}
+ #go{padding:0 9px 3px}
+ #speed{width:40px}
+ #st{padding:0 6px 0 4px}
+ #info{--rs:84px}
+ #face{width:44px;height:48px}#face canvas{width:38px}
+ #face:not([hidden])~p{padding-left:52px}
+ #raise:not([hidden])~#face:not([hidden])~p small{margin-left:-48px;flex-basis:calc(100% + 48px)}
+ #info em.gain i{grid-template-columns:13px auto;column-gap:2px;padding:0 1px}#info em.gain .ic{width:13px;height:13px}
+ #info em.gain b{font-size:14px}#info em.gain u{font-size:13px;margin-left:-8px}
+}
+@media(min-width:900px) and (min-height:621px){
+ #hud{--dial:92px;--rw:6px}
+ #hud{grid-template-columns:minmax(0,1fr) minmax(0,600px) minmax(0,1fr)}
+ #state{min-height:54px}#res{min-height:54px}
+ #dial{margin:-12px 0 -50px}
+ #dTime{font-size:25px}
+ #st{flex:1 1 0;font-size:16px}#ctl{flex:1 1 0}
+ #st p>b,#sTime,#sInfo b,#sKill b{font-size:21px!important;line-height:22px}
+ #st p,#sInfo{font-size:16px;line-height:18px}
+ #res>div{padding:0 12px}
+ #notes{margin-top:34px}
+ #strikes .key{height:72px}
+}
+@media(orientation:portrait) and (max-width:899px){
+ #dial{order:-1;margin:-10px 2px -30px -3px}
+ #st{flex:0 0 auto;padding:0 4px 0 5px}
+ #sInfo{padding:0 4px 0 8px}
+ #res>div{padding:0 5px}
+ #strikes .key{height:68px}
+}
+@media(orientation:portrait) and (max-width:560px){
+ #strikes:is([data-n="5"],[data-n="6"]){gap:4px}
+ #strikes:is([data-n="5"],[data-n="6"]) .key{grid-template-columns:1fr;height:57px;padding-bottom:19px;align-content:center}
+ #strikes:is([data-n="5"],[data-n="6"]) .key span{grid-column:auto;grid-row:auto;font-size:13px;line-height:13px}
+ #strikes:is([data-n="5"],[data-n="6"]) .key .ic{width:19px;height:19px}
+ #info{--rs:94px}
+ #info #act{min-width:62px;padding:0 6px}
+ #face{width:48px}#face canvas{width:42px}
+ #face:not([hidden])~p{padding-left:56px;padding-right:4px}
+ #raise:not([hidden])~#face:not([hidden])~p small{margin-left:-52px;flex-basis:calc(100% + 52px)}
+ #raise:not([hidden])~#face:not([hidden])~p .hp u{display:block;left:4px;width:46px}
+ #info em.gain i{grid-template-columns:14px auto;column-gap:2px;padding:0 1px}#info em.gain .ic{width:14px;height:14px}
+ #info em.gain b{font-size:14px}#info em.gain u{font-size:13px;margin-left:-8px}
+}

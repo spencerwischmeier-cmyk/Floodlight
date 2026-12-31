@@ -5,8 +5,9 @@ let soldTrap = null, holdT = 0, holdSell = 0; const pulses = [];
 const chev = '<path d="M5 15l7-7 7 7"/>', marksOf = lv => `<span class="lv" aria-label="Level ${lv + 1} of 3">${[1, 2].map(i => `<svg viewBox="0 0 24 24" class="${lv >= i ? 'on' : ''}">${chev}</svg>`).join('')}</span>`;
 // What this level does, and what the next one would.
 const num = v => v < 10 ? String(+v.toFixed(1)) : String(Math.round(v)), pace9 = r => r >= 2 ? `${num(r)}/s` : `${num(1 / r)} s`;
+const STAT9 = { Damage: hP('M12 3l1.800 5.700L19 6l-2.700 5.200L22 13l-5.700 1.800L19 20l-5.200-2.700L12 22l-1.800-4.700L5 20l2.700-5.200L2 13l5.700-1.800L5 6l5.200 2.700z'), Cold: IC.snow, Rate: hP('M4 6l6 6-6 6M12 6l6 6-6 6'), Reload: '<circle cx="12" cy="13.500" r="7.500"/>' + hP('M12 9.500v4l2.500 2M10 2.500h4M12 2.500V6'), Range: IC.range };
 function gunNumbers(p) {
-  const top = p.lv > 1, cold = p.k === 18, row = (name, what, f) => { const a = f(ask9(p, what, p.lv)), b = top ? a : f(ask9(p, what, p.lv + 1)); return `<i>${name}<b>${a}${a === b ? '' : `<u>${b}</u>`}</b></i>`; };
+  const top = p.lv > 1, cold = p.k === 18, row = (name, what, f) => { const a = f(ask9(p, what, p.lv)), b = top ? a : f(ask9(p, what, p.lv + 1)); return `<i title="${name}" aria-label="${name}">${hSvg(STAT9[name])}<b>${a}${a === b ? '' : `<u>${b}</u>`}</b></i>`; };
   return `<em class="gain">${row(cold ? 'Cold' : 'Damage', 0, v => cold ? `${num(v)} s` : num(v))}${row(ask9(p, 1, 0) >= 2 ? 'Rate' : 'Reload', 1, pace9)}${row('Range', 2, v => `${Math.round(v)} m`)}</em>`;
 }
 const topLine = p => p.lv > 1 ? `${TOPS[p.k][0].toUpperCase()}${TOPS[p.k].slice(1)}.` : `${p.lv ? 'Next' : 'Level 3'}: ${TOPS[p.k]}.`;

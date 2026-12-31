@@ -3,8 +3,8 @@ const BOSS = { 9: { n: 'The Butcher', what: 'Charges the wall and slams everythi
   10: { n: 'The Colossus', what: 'Throws wreckage at your guns from 60 m, and walls do not hold it.', stop: 'Bullets, fire and arcs hardly hurt it. Mass rail cannons and mortars, and save every strike for it.', cut: [60, 30], tall: 9, stride: 3.4 } };
 const BOSS_FACE = '<svg class="ic" viewBox="0 0 24 24"><path d="M4 5c1 3 2 4 4 5M20 5c-1 3-2 4-4 5M6 13a6 6 0 0112 0c0 2.500-1 4-2.500 5V21h-7v-3C7 17 6 15.500 6 13zM9.500 13.500h.01M14.500 13.500h.01"/></svg>';
 const bossBar = document.createElement('div'), bossDue = document.createElement('button'), bossTell = document.createElement('button');
-bossBar.id = 'boss'; bossBar.className = 'panel'; bossBar.hidden = true; bossBar.innerHTML = `${BOSS_FACE}<span></span><u><s></s><i></i></u><b></b>`;
-bossDue.id = 'due'; bossDue.className = 'panel'; bossDue.hidden = true; bossDue.innerHTML = `${BOSS_FACE}<span><b></b><em></em><s>tonight</s></span><p><span></span><span></span></p>`;
+bossBar.id = 'boss'; bossBar.className = 'steel rim'; bossBar.hidden = true; bossBar.innerHTML = `${BOSS_FACE}<span></span><u><s></s><i></i></u><b></b>`;
+bossDue.id = 'due'; bossDue.className = 'panel tag'; bossDue.hidden = true; bossDue.innerHTML = `${BOSS_FACE}<span><b></b><em></em><s>tonight</s></span><p><span></span><span></span></p>`;
 bossTell.id = 'bossmark'; bossTell.hidden = true; bossTell.innerHTML = `<i><svg viewBox="0 0 24 24"><path d="M12 2l7 9h-4v11H9V11H5z"/></svg></i>${BOSS_FACE}<span></span>`;
 $('#notes').prepend(bossDue, bossBar);
 let bossWas = 0, bossShown = 1, bossWalk = 0, bossOpen = false, bossTill = 0, bossTold = -1, bossHand = null; const bossAt = [0, 0];
@@ -29,7 +29,7 @@ MORE.hud.push(() => {
   const k = S[79], b = BOSS[k], due = !S[9] && !S[16] && BOSS[S[83]];
   if (!!b === bossBar.hidden) { hHide(bossBar, !b); hudBox = []; toastTop(); }
   if (b) { const hp = clamp(S[80], 0, 1), e = bossBar.children; hTxt(e[1], b.n); bossShown = Math.max(hp, bossShown - (bossShown - hp > .002 ? Math.max(.004, (bossShown - hp) * .12) : 1)); hVar(bossBar, '--f', hp.toFixed(3)); hVar(bossBar, '--g', bossShown.toFixed(3)); hTxt(e[3], `${Math.max(1, Math.ceil(hp * 100))}%`);
-    if (bossWas !== k) hHtml(e[2], `<s></s><i></i>${b.cut.map(c => `<em style="left:${c}%"></em>`).join('')}`);
+    if (bossWas !== k) hHtml(e[2], `<s></s><i></i>${b.cut.map(c => `<em class="cut" style="left:${c}%"></em>`).join('')}`);
     const d = Math.hypot(S[81] - bossAt[0], S[82] - bossAt[1]); bossAt[0] = S[81]; bossAt[1] = S[82]; bossWalk += Math.min(d, 3);
     if (bossWalk > b.stride) { bossWalk %= b.stride; if (time - bossTrod > 3) bossStep(S[81], S[82], k); } }
   bossWas = k;
