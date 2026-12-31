@@ -22,6 +22,7 @@ const Weather = (() => {
   };
   // Night by night: the day that leads into it, then the night.
   const PLAN = [['golden','clear'],['hazy','fog'],['grey','rain'],['clear','harvest'],['drizzle','storm'],['white','snow'],['hazy','clear'],['grey','fog'],['drizzle','storm'],['dust','blood']], MORE = [['clear','clear'],['drizzle','storm'],['white','snow'],['hazy','fog'],['golden','harvest'],['grey','rain'],['dust','blood']], SIEGE = ['clear','rain','storm','fog','harvest','snow','blood'];
+  for (const k in N) for (let i = 0; i < 3; i++) { N[k].sun[i] *= 1.16; N[k].top[i] *= 1.24; N[k].low[i] *= 1.24; } // The horde must read against the ground outside the lamps too.
   const hash = n => { const x = Math.sin(n * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x); }, mix = (a, b, k) => a + (b - a) * k, step = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
   const pair = d => PLAN[d - 1] || MORE[(d * 5 + Math.floor(hash(d) * 3)) % MORE.length];
   const V3 = ['sun','top','low','air','cold','warm'], V1 = ['mist','haze','wet','rain','snow','cover','bolt','ash','con','sat','exp'];
