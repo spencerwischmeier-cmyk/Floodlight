@@ -94,7 +94,7 @@ void main(){ float look = iB.z, act = floor(look / 1024.0); look -= act * 1024.0
   float fl = 0.5 + 0.5 * sin(uTime * 17.0 + seed * 60.0 - p.y * 9.0 + p.x * 15.0) * sin(uTime * 9.0 + p.z * 17.0 - p.y * 5.0 + seed * 20.0);
   vec3 e = fire * vec3(1.0,0.24,0.03) * fl * fl * fl * (0.15 + 0.85 * up1) * (0.10 + 1.15 * rim) + stun * vec3(0.05,0.17,0.40) * step(0.55, fract(uTime * 13.0 + seed * 9.0 + p.y * 0.7)) * (0.08 + 0.8 * rim) + bloat * vec3(0.006,0.009,0.002) * (0.6 + 0.4 * sin(uTime * 2.3 + seed * 30.0)) * smoothstep(0.3, 0.55, up1) * smoothstep(0.85, 0.6, up1);
   vUV = aV.xy; vS = vec3(0.0); vY = 0.0; red = fury; if (uGait.y < 0.5) { shine(n, w, sh, 1.0, lm); vY *= 1.0 + fury; if (fire > 0.5) { vY = -0.35 - 0.9 * fl; e *= 0.22; } } e += rim * vec3(0.030,0.046,0.080) * (0.35 + 0.65 * max(n.y + 0.35, 0.0)) * (0.55 + 0.45 * sh) * (1.0 - uDay) / (1.0 + 9.0 * lm.g) * (1.0 + uGait.w);
-  e += fury * vec3(0.30,0.018,0.008) * (0.15 + 1.1 * rim) * up1 * (1.0 - 0.6 * uDay);
+  e += fury * vec3(0.13,0.010,0.005) * (0.04 + rim) * up1 * (1.0 - 0.6 * uDay);
   if (cold > 0.5) { float ice = 0.42 + 0.58 * smoothstep(-0.2, 0.7, n.y + 0.5 * sin(p.x * 31.0 + p.y * 23.0 + seed * 40.0) * sin(p.z * 29.0 - p.y * 17.0)); vec3 k = c / max(tint, vec3(0.05)); e += k * vec3(0.34,0.52,0.72) * ice * 0.30 + rim * vec3(0.03,0.08,0.15); c *= vec3(0.50,0.62,0.80); }
   pack(c, e, w, lm); gl_Position = uVP * vec4(w, 1.0); }`, FRAG);
   // The fallen. iC: seed of the living body, the way it faced, progress of the fall (plus 2 when it goes forward), how much it tumbles.
@@ -221,9 +221,9 @@ void main(){ vec4 t = texture(uAtlas, vUV, ${lite ? '-0.5' : '-0.8'}); vec3 n = 
 ${lite ? '' : `  { vec2 a = dFdx(vUV), b = dFdy(vUV); float l = dot(t.rgb, vec3(0.4)), hx = dot(texture(uAtlas, vUV + a).rgb, vec3(0.4)) - l, hy = dot(texture(uAtlas, vUV + b).rgb, vec3(0.4)) - l; vec3 dx = dFdx(vW), dy = dFdy(vW), r1 = cross(dy, n), r2 = cross(n, dx); float e = dot(dx, r1); n = normalize(abs(e) * n - sign(e) * (hx * r1 + hy * r2) * 0.05 * (1.0 - y)); }
 `}  float sh = moonlit(vW + n * 0.3), rim = 1.0 - max(dot(n, v), 0.0), dead = uFell.x; rim *= rim; vec3 lm = lamp(vW * vec3(1.0, 0.45, 1.0)); float dim = (1.0 - uDay) / (1.0 + 8.0 * max(lm.g, lm.r * 0.6)); vec3 a = t.rgb * mix(0.30, 1.0, vA) * mix(vec3(1.0), vec3(0.72,0.60,0.56), dead); a *= mix(1.0, 0.16, uMood.z);
   float ice = uMood.y * (0.35 + 0.65 * smoothstep(-0.2, 0.6, n.y + 0.8 * textureLod(uNoise, vUV * 7.0, 0.0).r - 0.4)); a = mix(a, vec3(0.42,0.56,0.70), ice * 0.7);
-  vec3 c = lit(a, n, vW, sh) * (0.66 + 1.25 * dim + (mix(0.40, 0.3, uDay) + 1.0 * dim) * rim) * mix(0.62, 1.12, up1);
+  vec3 c = lit(a, n, vW, sh) * (mix(0.66, 1.05, uDay) + 0.75 * dim + (0.40 + 0.35 * dim) * rim) * mix(0.62, 1.12, up1);
   c += a * lm * max(dot(n, normalize(vec3(0.0, -0.35, 0.0) + v)), 0.0) * 0.16; // lamps stand about its knees and light it from below
-  c += rim * (vec3(0.045,0.065,0.11) * (1.0 + 2.2 * dim) * (0.35 + 0.65 * sh) * max(n.y + 0.55, 0.0) * (1.0 - uDay) + ice * vec3(0.05,0.10,0.16)) * (1.0 - 0.5 * dead);
+  c += rim * (vec3(0.045,0.065,0.11) * (1.0 + 1.0 * dim) * (0.35 + 0.65 * sh) * max(n.y + 0.55, 0.0) * (1.0 - uDay) + ice * vec3(0.05,0.10,0.16)) * (1.0 - 0.5 * dead);
   float s = max(dot(n, normalize(v + L)), 0.0); s *= s; s *= s; s *= s; c += (uSun * s * s * sh * 0.5 + lm * (0.07 * s + 0.14 * rim * rim)) * (1.0 - t.a) * (1.0 - y);
   vec3 g = t.rgb * vec3(1.0, 0.75, 0.55) * uMood.w * (0.80 + 0.20 * sin(uTime * 3.1 + vW.y * 1.3)) * (0.75 + 0.5 * textureLod(uNoise, vUV * 9.0 + uTime * 0.03, 0.0).r); g = mix(g, vec3(1.0,0.10,0.03) * uMood.w * 1.6, uMood.x * 0.75); c = mix(c, g + c * 0.3, y);
   c += uMood.x * vec3(0.30,0.02,0.008) * rim * up1;

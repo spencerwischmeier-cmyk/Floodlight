@@ -2,7 +2,7 @@
 import subprocess,sys,os
 from playwright.sync_api import sync_playwright
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));out=sys.argv[1];os.makedirs(out,exist_ok=True);want=sys.argv[2:];port=int(os.environ.get('PORT','8162'))
-args=['--no-sandbox','--ignore-gpu-blocklist']+(['--use-angle=vulkan','--enable-features=Vulkan','--disable-vulkan-surface','--enable-gpu'] if os.environ.get('GPU') else ['--use-angle=swiftshader','--enable-unsafe-swiftshader'])
+args=['--no-sandbox','--ignore-gpu-blocklist']+(['--disable-gpu-vsync','--disable-frame-rate-limit'] if 'cost' in want else [])+(['--use-angle=vulkan','--enable-features=Vulkan','--disable-vulkan-surface','--enable-gpu'] if os.environ.get('GPU') else ['--use-angle=swiftshader','--enable-unsafe-swiftshader'])
 WRAP=r"""
 ;{const real=Horde;Horde=C=>{const h=real(C);window.HR=h;let G=null;const fix=F=>{const t=window.T;if(!t)return F;t.t0??=F.time;const [z,c]=t.f(F.time-t.t0,h);return G={...F,S:undefined,nZ:z.length/6,horde:new Float32Array(z),nC:c.length/6,corpses:new Float32Array(c)}};return{...h,before(F){G=null;h.before(fix(F))},draw(F){h.draw(G||fix(F))},shade(F){h.shade(G||F)}}}}
 """
@@ -44,6 +44,11 @@ try:
     for n,(d,yaw,t,js) in S.items():
         if want and n not in want:continue
         scene(js,d,yaw);g.wait_for_timeout(int(t*1000));g.screenshot(path=f'{out}/{n}.png');print(n,g.evaluate('[HR.stats.near,HR.stats.mid,HR.stats.far,HR.stats.tris]'),flush=True)
+    if 'cost' in want:   # frame time of a screen with a crowd, with and without the two bosses in it, three times over
+        crowd=WALK+"for(let i=0;i<4000;i++)put(-60+(i*7.31)%120,-50+(i*3.77)%80+t*1.2,0,(i*.6180339)%1,i%12?0:i/12%8|0);"
+        for k in range(3):
+            for n,extra in(('crowd',''),('and bosses',"put(-7,-5+(t%9)*2,0,.5,8);put(9,-8+(t%9)*1.5,.2,.5,9);")):
+                scene(crowd+extra+'return[Z,C]',70,.5);g.wait_for_timeout(1500);print(n,'%.3f ms'%g.evaluate('new Promise(r=>{let n=0,a=performance.now();const f=()=>{n++;const t=performance.now()-a;t>2500?r(t/n):requestAnimationFrame(f)};f()})'),flush=True)
     from PIL import Image;from io import BytesIO;import base64
     for n,(k,js,times,d) in M.items():
         if want and n not in want:continue
