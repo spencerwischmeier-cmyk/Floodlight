@@ -245,6 +245,12 @@ body.pad #tabs .gl,body.pad #go .gl{display:block}
  #res b{font-size:16px}
  #go{padding:0 9px;font-size:16px}
  #speed{width:42px}
+ #info p{gap:0 8px;padding-right:4px}
+ #info p b{font-size:16px}
+ #info em{gap:6px;font-size:14px}
+ #info em i{gap:2px}
+ #info .hp u{width:36px}
+ #act{min-width:58px;padding:0 9px}
 }
 /* With a controller on a phone the sight is mid-screen, so the dock keeps below it. */
 @media(orientation:landscape) and (max-height:620px),(max-width:560px){
