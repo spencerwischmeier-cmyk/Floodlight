@@ -230,7 +230,7 @@ def build():
             else: face(s, [x1, .1, z1], [x0, .1, z0], [x0, H-.06, z0], [x1, H-.06, z1], half('b8', q, u1, u0, .02, .97), tint=1)
     for sg in (1, -1): p = [[sg*W, .1, sg*Z], [sg*W, .1, -sg*Z], [sg*W, H-.06, -sg*Z], [sg*W, H-.06, sg*Z]]; face(s, *p, half('b8', 0, .1, .9, .02, .97), tint=1)
     rib = [(-Z+i*2*Z/9, (i % 2)*.045) for i in range(10)] if LOD == 1 else [(-Z, .02), (Z, .02)]
-    for (z0, k0), (z1, k1) in zip(rib, rib[1:]): face(s, [-W, H-.05+k1, z1], [W, H-.05+k1, z1], [W, H-.05+k0, z0], [-W, H-.05+k0, z0], half('b8', 0, .03, .97, .04+.55*(z0+Z)/2/Z, .04+.55*(z1+Z)/2/Z), tint=1)
+    for (z0, k0), (z1, k1) in zip(rib, rib[1:]): face(s, [-W, H-.05+k1, z1], [W, H-.05+k1, z1], [W, H-.05+k0, z0], [-W, H-.05+k0, z0], half('b8', 0, .06, .42, .06+.62*(z0+Z)/2/Z, .06+.62*(z1+Z)/2/Z), tint=1)
     if LOD == 1:
         def bar(c, d): n = len(s.P); s.box(c, d, 'steel', tint=1); s.U[n:] = [half('b8', 0, .02, .30, .72, .90)[[[0, 1, 2], [0, 2, 3]]] for _ in s.U[n:]]
         for x in (-.955, .955):
