@@ -18,8 +18,8 @@ const glyph = k => { const f = { x: ['#9dbcf0', 'M8 8l8 8M16 8l-8 8'], o: ['#ff8
 const said = []; let sayNext = [];
 function toast(t, bad, secs = 2.6) {
   const box = $('#toast'), old = said.find(m => m.t === t); if (old) { clearTimeout(old.T); old.T = setTimeout(old.end, secs * 1000); return; } if (sayNext.some(m => m[0] === t)) return;
-  const big = secs >= 4; if (said.length > 1) { const small = said.find(m => !m.big); if (small) small.end(); else { sayNext.push([t, bad, secs]); if (sayNext.length > 3) sayNext.shift(); return; } }
-  const e = document.createElement('div'); e.className = 'panel msg' + (bad ? ' bad' : '') + (big ? ' big' : ''); e.textContent = t; if (big) box.prepend(e); else box.append(e); hCls(box, 'mid', !playing); toastTop();
+  const big = secs >= 4; if (said.length > 1) { const small = said.find(m => !m.big); if (small) small.end(); else if (big) { sayNext.push([t, bad, secs]); if (sayNext.length > 3) sayNext.shift(); return; } }
+  const e = document.createElement('div'); e.className = 'panel msg' + (bad ? ' bad' : '') + (big ? ' big' : ''); for (const w of t.split(/([✕○□△]|\b[LR][123]\b)/)) { const k = { '✕': 'x', '○': 'o', '□': 's', '△': 't' }[w] || (/^[LR][123]$/.test(w) && w); if (k) e.insertAdjacentHTML('beforeend', glyph(k)); else e.append(w); } if (big) box.prepend(e); else box.append(e); hCls(box, 'mid', !playing); toastTop();
   const m = { t, big, end() { clearTimeout(m.T); const i = said.indexOf(m); if (i < 0) return; said.splice(i, 1); e.classList.add('out'); setTimeout(() => e.remove(), 180); const n = sayNext.shift(); if (n) setTimeout(() => toast(...n), 200); } }; m.T = setTimeout(m.end, secs * 1000); said.push(m);
 }
 function hushToasts() { sayNext = []; for (const m of [...said]) m.end(); }
@@ -84,7 +84,8 @@ function hud() {
   let hit = 0; const [n, d] = bd; for (let i = 0; i < n; i++) if (d[i * 8 + 2] === 0) { hit = d[i * 8 + 6]; break; }
   const hq = $('#hq'), h = Math.ceil(S[20] * 100), warn = $('#warn'), wasOff = hq.hidden + 2 * warn.hidden; hHide(hq, !(h < 100)); if (h < 100) { hTxt(hq.lastElementChild, `${Math.max(0, h)}%`); hVar(hq, '--f', clamp(S[20], 0, 1).toFixed(2)); hCls(hq, 'hit', hit > 0); hCls(hq, 'low', h < 40); }
   const w = S[5] > S[4] ? 'Low power. Build a generator.' : S[3] > S[2] ? `Short ${Math.ceil(S[3] - S[2])} crew. Build homes.` : ''; hHide(warn, !w); if (w) hHtml(warn, `${hSvg(IC[S[5] > S[4] ? 'pow' : 'crew'])}${w}`); if (hq.hidden + 2 * warn.hidden !== wasOff) { hudBox = []; toastTop(); }
-  if (pad) hudReticle();
+  // Laying a wall or drawing a bombing line: the panels fade so that the ground behind them shows.
+  hCls($('#hud'), 'drawing', drag && drag.moved && !drag.pan && (build >= 0 || strike >= 0)); if (pad) hudReticle();
 }
 // What the controller's sight is on: the building to be placed and whether it fits, or the building under it.
 function hudReticle() { const e = $('#reticle'); if (e.hidden) return; const o = R.ground(0, 0); let t = '', c = ''; if (build >= 0 && o) { const i = KIND[build], r = S[0] < i.sup ? 1 : S[1] < i.scrap ? 6 : lockOf(i) === 'crew' ? 7 : lockOf(i) === 'power' ? 8 : cmd(5, build, ...snap(build, ...o)); c = r ? 'no' : 'ok'; t = r ? WHY[r] || 'Not there' : NAMES[build]; } else if (strike >= 0) { c = S[0] < S[29 + strike] ? 'no' : 'aim'; t = c === 'no' ? WHY[1] : STRIKES[strike][0]; } else if (o) { const [n, d] = bd; for (let i = 0; i < n; i++) { const q = i * 8, h = KIND[d[q+2]].size + .1; if (Math.abs(d[q] - o[0]) < h && Math.abs(d[q+1] - o[1]) < h) t = `${NAMES[d[q+2]]}${d[q+4] < .995 ? ` ${Math.ceil(d[q+4] * 100)}%` : ''}`; } } if (e.className !== c) e.className = c; hTxt(e.lastElementChild, t); }
