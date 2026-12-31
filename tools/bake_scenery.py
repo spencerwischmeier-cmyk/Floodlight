@@ -7,7 +7,10 @@ HERE = os.path.dirname(os.path.abspath(__file__)); RAW, FOL = sys.argv[-2:]; WEB
 src = open(HERE+'/bake_world.py').read(); sys.argv = ['x', RAW]; head, geo = src.split('# ---- geometry built here ----'); exec(compile(head+geo.split('def model(name')[0], 'bake_world.py', 'exec'), globals())
 BIG = ['d1','d2','d3','d5','d17','d16','d11','d0','pine','leaf','bush','grass','firs']; SMALL = ['d6','d7','d9','d12','d14','d15','d4','sw','reed','litter','wood','canvas']
 TILE = {n: ((i % 4)*512, i//4*512, 512) for i, n in enumerate(BIG)}; TILE.update({n: ((2+i % 6)*256, (6+i//6)*256, 256) for i, n in enumerate(SMALL)})
-atlas = np.full((A, A, 4), 255, np.uint8); put('sw', sw)
+atlas = np.full((A, A, 4), 255, np.uint8)
+# two road signs in the free row of the swatch tile
+sg = Image.new('RGB', (1024, 128), (150, 148, 136)); d = ImageDraw.Draw(sg); d.rectangle((0, 0, 511, 127), fill=(52, 78, 60)); d.rectangle((8, 8, 503, 119), outline=(196, 196, 184), width=5); text(d, (46, 12), 'LEAVING', 44, (204, 204, 192)); text(d, (46, 58), 'SAFE ZONE', 50, (204, 204, 192)); text(d, (540, 6), 'NO FUEL', 58, (120, 24, 16)); text(d, (640, 62), 'NO FOOD', 58, (120, 24, 16))
+sg = np.asarray(sg.resize((256, 32), Image.LANCZOS)).astype(float)/255; sw[96:128, :, :3] = sg*(.55+.6*nz[96:128])[..., None]; put('sw', sw)
 for n in ('pine', 'leaf', 'bush', 'grass', 'firs', 'reed', 'litter'):
     x, y, s = TILE[n]; im = np.asarray(Image.open(f'{FOL}/{n}.png')).astype(float)/255; a = im[..., 3]; c = fill(im[..., :3], a > .5); k = s-8; q = np.asarray(Image.fromarray((np.dstack([c, a])*255).astype(np.uint8), 'RGBA').resize((k, k), Image.LANCZOS)); atlas[y:y+s, x:x+s] = np.pad(q, ((4, 4), (4, 4), (0, 0)), 'edge'); 
     if n != 'firs': atlas[y:y+3, x:x+s, 3] = 0
@@ -123,6 +126,24 @@ def truck():  # army lorry: the model's bed and wheels, a cab in front, and a ho
     s.box([0, 1.0, -3.15], [2.7, 1.0, 1.9], 'olive'); s.box([0, 2.0, -2.85], [2.5, .85, 1.25], 'olive'); s.box([0, 2.15, -3.5], [2.2, .55, .06], 'cyan'); s.box([0, 2.85, -2.85], [2.6, .07, 1.35], 'olive')
     for x in (-1, 1): s.box([x*.95, 1.35, -4.12], [.28, .24, .06], 'white'); s.box([x*1.27, 2.15, -2.9], [.04, .5, .7], 'dark'); s.box([x*1.5, 2.0, -3.5], [.25, .35, .06], 'dark')
     s.box([0, .75, -4.15], [2.7, .25, .16], 'dark'); s.box([0, 1.35, -4.11], [1.3, .5, .05], 'dark'); return s
+def sign(k):
+    s = S2(); w, h, y = 6.4, 1.7, 2.3
+    for x in (-2.2, 2.2): s.box([x, 0, -.12], [.22, y+h, .18], 'wood', rz=.02)
+    s.box([0, y+.1, -.12], [w, .14, .1], 'wood'); s.box([0, y+h-.25, -.12], [w, .14, .1], 'wood'); u0, u1 = (.008, .492) if k == 0 else (.508, .992); T = tuv('sw', np.array([[u0, .495], [u1, .495], [u1, .38], [u0, .38]])); a, b, c, d = [-w/2, y, 0], [w/2, y-.18, 0], [w/2, y+h-.18, .06], [-w/2, y+h, .06]; s.add([[a, b, c], [a, c, d]], [T[[0, 1, 2]], T[[0, 2, 3]]]); s.quad(b, a, d, c, 'crate'); return s
+def fence():
+    s = S2()
+    for i, l in ((0, .02), (1, .16), (2, -.05)): s.box([-3+i*3, -.1, 0], [.15, 1.35, .15], 'wood', rz=l)
+    for y, a, b, t in ((.45, -3, 0, .02), (.95, -3, 0, -.03), (.5, 0, 3, -.10), (.98, 0, 1.9, -.2)): s.pipe([[a, y, .09], [b, y+(b-a)*t, .09+(.2 if b < 3 and b > 1 else 0)]], .055, 'wood', 4)
+    return s
+def graves():
+    s = S2()
+    for i in range(9):
+        x, z = (i % 3-1)*1.9+r_(-.2, .2), (i//3-1)*2.8+r_(-.2, .2); t = r_(-.2, .2); s.pipe([[x, -.05, z+.3], [x, .16, z+1.0], [x, -.05, z+1.8]], .34, 'conc' if i % 2 else 'rust', 6); s.box([x, 0, z], [.1, 1.05, .08], 'wood', ry=t, rz=r_(-.15, .15)); s.box([x, .68, z], [.62, .1, .08], 'wood', ry=t, rz=r_(-.12, .12))
+    return s
+def bales():
+    s = S2()
+    for x, z, a in ((0, 0, .3), (1.9, .5, .5), (.9, 2.1, 1.4), (-3.2, 3.5, 2.2)): d = np.array([math.cos(a), 0, math.sin(a)])*.6; s.pipe([[x-d[0], .62, z-d[2]], [x+d[0], .62, z+d[2]]], .66, 'bag', 10)
+    return s
 # ---- clutter pieces built from boxes and tubes ----
 def crate(s, x, z, w=.55, h=.42, d=.45, y=0, ry=0): s.tbox([x, y, z], [w, h, d], 'wood', ry=ry, uv=.6); s.box([x, y+h, z], [w*1.05, .03, d*1.05], 'wood', ry=ry)
 def drum(s, x, z, k='rust', y=0, lay=None):
@@ -227,6 +248,7 @@ def build():
     for i in range(30): a, d = r_(0, 6.28), r_(.45, 2.3); x, z = math.cos(a)*d, math.sin(a)*d; y = .1 if d < 1.5 else .02; s.box([x, y, z], [.15, .035, .035], 'yellow', ry=r_(0, 6.28))
     jerry(s, math.cos(4.1)*2.0, math.sin(4.1)*2.0, 'olive', .8); M['nest'] = s
     s = S2(); s.pipe([[0, -.09, 0], [0, .09, 0]], .075, 'warm', 5, r2=.05, glow=.95); M['bulb'] = s
+    M['signA'] = sign(0); M['signB'] = sign(1); M['fence'] = fence(); M['graves'] = graves(); M['bales'] = bales()
     # strike jet, nose to +x: gear and middle fin cut away
     P, U = src3('d0', 2600, lambda C: ~((C[:, 1] < -.085) & (np.abs(C[:, 0]) < .16) & ((C[:, 2] > .2) | (C[:, 2] < -.02) & (np.abs(C[:, 0]) > .07) & (C[:, 1] < -.11))) & ~((np.abs(C[:, 0]) < .022) & (C[:, 1] > .035) & (C[:, 2] < .0))); s = S2(); P = fit(P, [21, 15, 17]); P = np.stack([P[..., 2], P[..., 1]-1.2, -P[..., 0]], -1); s.add(P, U)
     for z in (-.75, .75): s.pipe([[-10.6, 1.0, z], [-8.2, 1.0, z]], .08, 'flame', 7, r2=.42, glow=1)
