@@ -40,10 +40,10 @@ function go(dx, dy) {
     const off = dx ? Math.max(0, Math.max(r.top, a.top) - Math.min(r.bottom, a.bottom)) : Math.max(0, Math.max(r.left, a.left) - Math.min(r.right, a.right)), side = dx ? Math.abs((r.top + r.bottom) / 2 - ay) : Math.abs((r.left + r.right) / 2 - ax); if (dx && off > 0) continue; const k = gap + off * 3 + side * .2; if (k < low) { low = k; best = e; } }
   if (best && best !== c) { hold(best); Sound.play('tap'); }
 }
-let rest = 0, lastDir = '';
+let rest = 0, lastDir = '', hadPad = false;
 function menuPad(b, hit, lx, ly, dt) {
   const t = topSheet(); if (!t) return false;
-  const dx = (b[15] || lx > .6) - (b[14] || lx < -.6), dy = dx ? 0 : (b[13] || ly > .6) - (b[12] || ly < -.6), d = `${dx},${dy}`; rest -= dt;
+  const dx = (b[15] || lx > .6) - (b[14] || lx < -.6), dy = dx ? 0 : (b[13] || ly > .6) - (b[12] || ly < -.6), d = `${dx},${dy}`; rest -= dt; if (!hadPad) { hadPad = true; lastDir = d; rest = .36; } // The first push only shows where the focus is.
   if (!dx && !dy) lastDir = ''; else if (d !== lastDir || rest <= 0) { rest = d !== lastDir ? .36 : sel?.type === 'range' ? .07 : .15; lastDir = d; go(dx, dy); }
   if (!current(t) || !sel) hold(current(t) || stops(t)[0]);
   if (hit(4) || hit(5)) t.querySelector(`.seg button:${hit(4) ? 'first' : 'last'}-child`)?.click();
@@ -53,7 +53,7 @@ function menuPad(b, hit, lx, ly, dt) {
 }
 addEventListener('keydown', e => {
   const t = topSheet(); if (!t || e.metaKey || e.ctrlKey || e.altKey) return; Sound.start(); if (pad) usePad(false); const k = e.key, d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k], c = current(t); e.stopImmediatePropagation();
-  if (d) { if (!(d[0] && c?.type === 'range')) { e.preventDefault(); go(...d); } }
+  hadPad = false; if (d) { if (!(d[0] && c?.type === 'range')) { e.preventDefault(); go(...d); } }
   else if (k === 'Tab') { e.preventDefault(); const l = stops(t), i = l.indexOf(c); hold(l[(i + (e.shiftKey ? -1 : 1) + l.length) % l.length]); }
   else if (e.repeat) return; else if (k === 'Escape' || (t.id === 'pause' && k.toLowerCase() === 'p') || (t.id === 'lab' && k.toLowerCase() === 'u')) { e.preventDefault(); back(); }
   else if ((k === 'Enter' || k === ' ') && c !== document.activeElement) { e.preventDefault(); c ? c.click() : hold(stops(t)[0]); }
@@ -66,7 +66,7 @@ $('#padhint').innerHTML = `<span>${glyph('x')}Select</span><span class="b">${gly
 function peek(d) { try { const n = d[13], at = 14 + d[12] * 6; if (!(d.length >= at + n * 4)) return null; let room = 0, used = 0, hq = 0; for (let i = 0; i < n; i++) { const o = at + i * 4, k = KIND[d[o]]; if (k.crew > 0) room += k.crew; else used -= k.crew; if (!d[o]) hq = d[o + 3] / (k.hp * (1 + d[9] * .15)); } return { day: d[1], room, used, hq: clamp(hq, 0, 1), sky: Weather.night(d[1]) }; } catch { return null; } }
 function drawTitle(msg) {
   for (const i of ['set', 'how', 'ask']) $('#' + i).hidden = true; $('#card').hidden = true; $('#toast').classList.remove('show'); const s = saved && peek(saved);
-  $('#menu').innerHTML = (saved ? `<button class="go main" data-g="load"><b>Continue</b><small>${s ? chip('night', `Night ${s.day}`) + chip('crew', `${s.used}/${s.room}`) + chip('hq', `${Math.round(s.hq * 100)}%`) + chip(s.sky, SKY[s.sky]) : `Dawn before night ${saved[1]}`}</small></button>` : '')
+  $('#menu').innerHTML = (saved ? `<button class="go main" data-g="load"><b>Continue</b><small>${s ? chip('night', `Night ${s.day}`) + chip('crew', `${s.used}/${s.room}`) + chip('hq', `Post ${Math.round(s.hq * 100)}%`) + chip(s.sky, SKY[s.sky]) : `Dawn before night ${saved[1]}`}</small></button>` : '')
     + `<button class="go ${saved ? '' : 'main'}" data-g="0"><b>Ten nights</b><small>${best.night ? (best.night >= 10 ? 'Best: all ten held' : `Best: night ${best.night}`) : 'Start with a small post and build it up'}</small></button>`
     + `<button class="go" data-g="1"><b>Siege</b><small>${best.siege ? `Best: ${clock(best.siege)} held, ${fmt(best.kills)} killed` : 'A finished fortress. The horde never stops.'}</small></button>`
     + `<button class="util" data-m="set">${svg(ICO.gear)}Settings</button><button class="util" data-m="how">${svg(ICO.book)}How to play</button>`;
@@ -90,7 +90,7 @@ function drawOpts() {
 function marked() { $$('#gfx button').forEach(b => b.classList.toggle('on', b.dataset.q === gfx)); $$('#opts [data-o]').forEach(s => [...s.children].forEach(b => b.classList.toggle('on', !!b.dataset.w === opts[s.dataset.o]))); }
 
 // ── How to play ─────────────────────────────────────────────────────────────
-const STEPS = [[10, 'Put guns behind the wall', 'By day you build. The moon marker shows the side tonight\u2019s horde comes from.'], [1, 'Give them a crew', 'Guns and works need people. Tents hold 6, cabins hold 18.'], [3, 'Keep supplies coming', 'Depots bring supplies. Scrapyards bring scrap for bigger guns and upgrades.'], [6, 'Make power', 'Lamps, coils and cannons need it. Run short and all of them weaken.'], [5, 'Mend the wall', 'A repair bay fixes everything within 26\u00a0m, even at night.'], [-1, 'Call strikes at night', 'Mortar, cluster, airstrike, hellfire. They cost supplies and need time between calls.']];
+const STEPS = [[10, 'Put guns behind the wall', 'The moon marker shows the side tonight\u2019s horde comes from.'], [1, 'Give them a crew', 'Guns and works need people. Tents hold 6, cabins hold 18.'], [3, 'Keep supplies coming', 'Depots bring supplies. Scrapyards bring scrap for bigger guns and upgrades.'], [6, 'Make power', 'Lamps, coils and cannons need it. Run short and all of them weaken.'], [5, 'Mend the wall', 'A repair bay fixes everything within 26\u00a0m, even at night.'], [-1, 'Call strikes at night', 'Strikes cost supplies and need time between calls.']];
 const HANDS = [['Touch', [['Move the view', 'Drag'], ['Zoom and turn', 'Two fingers'], ['Build', 'Pick a card, then tap the ground'], ['Lay a wall', 'Pick a wall, then drag'], ['Sell', 'Tap a building, then Sell'], ['Strike', 'Pick it, touch the target, lift'], ['Airstrike', 'Drag along the line to bomb'], ['Jump to a fight', 'Tap its marker or the map']]],
   ['Controller', [['Move the view', ['Left stick']], ['Turn and zoom', ['Right stick']], ['Change tab', ['L1', 'R1']], ['Pick a building', ['\u25C0', '\u25B6']], ['Pick a strike', ['L2', 'R2']], ['Place or fire', ['x']], ['Cancel', ['o']], ['Sell', ['s']], ['Start night, find the attack', ['t']], ['Upgrades', ['Create']], ['Game speed', ['L3']], ['Pause', ['Options']]]],
   ['Keyboard', [['Move the view', ['W', 'A', 'S', 'D']], ['Turn', ['Q', 'E']], ['Zoom', ['Wheel']], ['Change tab', ['1', 'to', '5']], ['Pick a building', ['Z', 'X', 'C', 'V', 'B']], ['Pick a strike', ['J', 'K', 'L', ';']], ['Start night', ['N']], ['Find the attack', ['Y']], ['Upgrades', ['U']], ['Pause', ['Esc']]]]];
@@ -111,7 +111,7 @@ function drawLab(bought = -1) {
   const lack = (have, cost) => have < cost;
   $('#lab .purse').innerHTML = `${chip('sup', fmt(S[0]))}${chip('scr', fmt(S[1]))}`;
   $('#ups').innerHTML = UPS.map((u, i) => { const l = S[33 + i], max = l >= 3, a = S[39 + i], c = S[45 + i], ps = lack(S[0], a), pc = lack(S[1], c), poor = !max && (ps || pc), [g, n] = GAIN[i];
-    return `<button data-u="${i}" class="${max ? 'max' : poor ? 'poor' : 'can'}${i === bought ? ' bought' : ''}"><span class="art">${svg(UPI[i])}<u>${[0,1,2].map(j => `<i class="${j < l ? 'f' : ''}${i === bought && j === l - 1 ? ' new' : ''}"></i>`).join('')}</u></span><span class="txt"><b>${u[0]}</b><em>${g} ${l ? `+${n * l}%` : 'as built'}${max ? '' : `<s></s><strong>+${n * (l + 1)}%</strong>`}</em>${i === 5 ? `<em class="sub">Ready ${15 * Math.min(3, l + 1)}% sooner</em>` : ''}</span><span class="cost">${max ? `${svg(ICO.tick)}Complete` : `<span class="${ps ? 'no' : ''}">${svg(ICO.sup)}${fmt(a)}</span><span class="${pc ? 'no' : ''}">${svg(ICO.scr)}${fmt(c)}</span><q>${ps ? `${fmt(Math.ceil(a - S[0]))} short` : pc ? `${fmt(Math.ceil(c - S[1]))} scrap short` : 'Buy'}</q>`}</span></button>`; }).join('');
+    return `<button data-u="${i}" class="${max ? 'max' : poor ? 'poor' : 'can'}${i === bought ? ' bought' : ''}"><span class="art">${svg(UPI[i])}<u>${[0,1,2].map(j => `<i class="${j < l ? 'f' : ''}${i === bought && j === l - 1 ? ' new' : ''}"></i>`).join('')}</u></span><span class="txt"><b>${u[0]}</b><em>${g}</em><em>+${n * l}%${max ? '' : `<s></s><strong>+${n * (l + 1)}%</strong>`}</em>${i === 5 ? `<em class="sub">Ready ${15 * Math.min(3, l + 1)}% sooner</em>` : ''}</span><span class="cost">${max ? `${svg(ICO.tick)}Complete` : `<span class="${ps ? 'no' : ''}">${svg(ICO.sup)}${fmt(a)}</span><span class="${pc ? 'no' : ''}">${svg(ICO.scr)}${fmt(c)}</span><q>${ps ? `${fmt(Math.ceil(a - S[0]))} short` : pc ? `${fmt(Math.ceil(c - S[1]))} scrap short` : 'Buy'}</q>`}</span></button>`; }).join('');
 }
 $('#ups').onclick = e => { const b = e.target.closest('button'); if (!b) return; const at = +b.dataset.u, r = cmd(3, at); if (r) { Sound.play('no'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); return; } S = [...pack(7)[1]]; drawLab(at); hold($(`#ups [data-u="${at}"]`)); navigator.vibrate?.(12); };
 
