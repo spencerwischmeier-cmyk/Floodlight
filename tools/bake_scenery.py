@@ -157,7 +157,7 @@ def build():
                 u0, u1, v0, v1 = -1+i*.667, -1+(i+1)*.667, j/2, (j+1)/2; K = [o(u0, v0), o(u1, v0), o(u1, v1), o(u0, v1)]; T = suv('plate', np.array([i, i+1, i+1, i])/3, np.array([j, j, j+1, j+1])/2); s.add([[K[0], K[1], K[2]], [K[0], K[2], K[3]]], [T[[0, 1, 2]], T[[0, 2, 3]]]); s.add([[K[2], K[1], K[0]], [K[3], K[2], K[0]]], [T[[2, 1, 0]], T[[3, 2, 0]]])
     s.coil(.05, L=1.8, r=.22, turns=3, z=.8); M['torn'] = s
     M['pine'] = pine(True); M['pineF'] = pine(False); M['broad'] = broad(True); M['broadF'] = broad(False)
-    M['grass'] = tufts('grass', 13, 1.0, .34, .62, .6); M['bush'] = scrub(); M['reed'] = tufts('reed', 6, .6, .5, 1.5, .08, .7)
+    M['grass'] = tufts('grass', 13, 1.0, .36, .78, .6); M['bush'] = scrub(); M['reed'] = tufts('reed', 6, .6, .5, 1.5, .08, .7)
     s = S2()  # scattered stones
     for i in range(5):
         a, d, q = r_(0, 6.28), r_(0, 1.5), r_(.1, .34); c = np.array([math.cos(a)*d, q*.25, math.sin(a)*d]); g = 5; ring = lambda y, r: [c+np.array([math.cos(k/g*6.283+i)*r*q*r_(.8, 1.2), y*q, math.sin(k/g*6.283+i)*r*q*r_(.8, 1.2)]) for k in range(g)]; lo, mid, hi = ring(-.5, 1.1), ring(.3, 1.0), ring(.75, .55); top = c+[0, q*.85, 0]
@@ -192,6 +192,7 @@ def build():
         if k == 1: s.box([x+.02, .3, z], [.55, .24, .28], 'olive', ry=-a+1.8); s.box([x, .54, z], [.4, .05, .16], 'yellow', ry=-a+1.8)
     for i in range(30): a, d = r_(0, 6.28), r_(.45, 2.3); x, z = math.cos(a)*d, math.sin(a)*d; y = .1 if d < 1.5 else .02; s.box([x, y, z], [.15, .035, .035], 'yellow', ry=r_(0, 6.28))
     jerry(s, math.cos(4.1)*2.0, math.sin(4.1)*2.0, 'olive', .8); M['nest'] = s
+    s = S2(); s.pipe([[0, -.09, 0], [0, .09, 0]], .075, 'warm', 5, r2=.05, glow=.95); M['bulb'] = s
     # strike jet, nose to +x: gear and middle fin cut away
     P, U = src3('d0', 2600, lambda C: ~((C[:, 1] < -.085) & (np.abs(C[:, 0]) < .16) & ((C[:, 2] > .2) | (C[:, 2] < -.02) & (np.abs(C[:, 0]) > .07) & (C[:, 1] < -.11))) & ~((np.abs(C[:, 0]) < .022) & (C[:, 1] > .035) & (C[:, 2] < .0))); s = S2(); P = fit(P, [21, 15, 17]); P = np.stack([P[..., 2], P[..., 1]-1.2, -P[..., 0]], -1); s.add(P, U)
     for z in (-.75, .75): s.pipe([[-10.6, 1.0, z], [-8.2, 1.0, z]], .08, 'flame', 7, r2=.42, glow=1)

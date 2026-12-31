@@ -11,7 +11,7 @@ void place(out vec3 p, out vec3 n, float t){ p = spin(aP * 0.001 * iB.xyx, iA.w)
   const VS = `${PLACE} out vec3 vN, vW, vM; out vec2 vU; out float vG, vO, vC; void main(){ place(vW, vN, uTime); vU = aU; vG = aA.x; vO = aA.y; vC = iB.w; float h = iB.z, h2 = fract(h * 57.31); vM = vec3(0.80 + 0.35 * h); if (uKind == 10) vM = vec3(0.52,0.50,0.50) * (0.7 + 0.4 * h);
   if (uKind == 1) vM = mix(vec3(0.84,0.84,0.95), vec3(1.05,0.90,0.75), h2 * h2) * (0.58 + 0.4 * h);
   else if (uKind == 2) vM = (h < 0.22 ? vec3(0.44,0.27,0.17) : h < 0.48 ? vec3(0.42,0.35,0.20) : h < 0.78 ? vec3(0.27,0.29,0.18) : vec3(0.31,0.24,0.17)) * (0.62 + 0.4 * h2);
-  else if (uKind == 3) vM = mix(vec3(0.36,0.34,0.30), vec3(0.27,0.30,0.21), h2) * (0.72 + 0.45 * h);
+  else if (uKind == 3) vM = mix(vec3(0.47,0.43,0.35), vec3(0.33,0.36,0.24), h2) * (0.75 + 0.45 * h);
   else if (uKind == 4) vM = mix(vec3(0.58,0.50,0.42), vec3(0.42,0.46,0.34), h2) * (0.65 + 0.4 * h);
   else if (uKind == 5) vM = vec3(0.50,0.47,0.36) * (0.7 + 0.4 * h);
   gl_Position = uVP * vec4(vW, 1.0); }`;
@@ -78,7 +78,7 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
     // The simulation's trees keep their place and size; which wood grows where changes slowly over the land.
     for (let i = 0; i < n; i++) { const o = i * 6; if (d[o+2] !== 1 || !d[o+5]) continue; const x = d[o], z = d[o+1], h = hash(x, z), s = d[o+4]; if (inside(x, z, .5)) continue; put(L, h > .95 && Math.hypot(x - MID, z - MID) > 60 ? 'dead' : Math.sin(x * .045 + .6) + Math.cos(z * .05 - x * .02) + (h - .5) * 1.1 > .55 ? 'broad' : 'pine', x, z, d[o+3], s * .92, s * (.86 + .3 * hash(z, x)), hash(x + 3, z)); }
     const k = lite ? .5 : 1, spread = (N, f) => { for (let i = 0; i < N; i++) f(rnd() * 262 - 3, rnd() * 262 - 3); }, lush = (x, z) => Math.sin(x * .09 + 1) * Math.cos(z * .08 - 1) + Math.sin(x * .031 + z * .043) * .7;
-    spread(4200 * k, (x, z) => { if (clear(x, z, 82) && lush(x, z) + rnd() * .9 > .55) { const s = .8 + rnd() * .75; put(L, 'grass', x, z, rnd() * 6.28, s, s * (.7 + rnd() * .5), rnd()); } });
+    spread(4200 * k, (x, z) => { if (clear(x, z, 82) && lush(x, z) + rnd() * .9 > .55) { const s = .9 + rnd() * .8; put(L, 'grass', x, z, rnd() * 6.28, s, s * (.7 + rnd() * .5), rnd()); } });
     spread(900 * k, (x, z) => { if (clear(x, z, 83) && lush(x + 20, z) + rnd() > .75) { const s = .6 + rnd() * .7; put(L, 'bush', x, z, rnd() * 6.28, s, s * (.8 + rnd() * .3), rnd()); } });
     spread(150, (x, z) => { if (clear(x, z, 82)) put(L, 'stones', x, z, rnd() * 6.28, .7 + rnd() * .9); }); spread(110, (x, z) => { if (clear(x, z, 82)) put(L, 'branch', x, z, rnd() * 6.28, .7 + rnd() * .6); }); spread(36, (x, z) => { if (clear(x, z, 88)) put(L, 'dead', x, z, rnd() * 6.28, .7 + rnd() * .5); });
     for (const [x, z] of [[78, 34], [232, 176], [30, 104]]) for (let i = 0; i < 26 * k; i++) { const a = rnd() * 6.28, r = Math.sqrt(rnd()) * 9, X = x + Math.cos(a) * r * 1.5, Z = z + Math.sin(a) * r * .8; if (clear(X, Z, 84)) put(L, 'reed', X, Z, rnd() * 6.28, .8 + rnd() * .5); }
@@ -105,11 +105,14 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
         const kit = KIT[k][((h * 97 | 0) + got * 3 + j) % 4]; put(L, kit, x + c[0] * 1.98, z + c[1] * 1.98, [0, -1.5708, 3.1416, 1.5708][sd], .96, .96, hash(z + j, x)); got++; } }
     // Cables run from each generator to the nearest users.
     for (let i = 0; i < n; i++) { const o = i * 8; if (d[o+2] !== 6 && d[o+2] !== 7) continue; const near = []; for (let j = 0; j < n; j++) { const q = j * 8, k = d[q+2], r = Math.hypot(d[q] - d[o], d[q+1] - d[o+1]); if (j !== i && k !== 8 && k !== 9 && k !== 6 && k !== 7 && r < 17) near.push([r, d[q], d[q+1]]); } near.sort((a, b) => a[0] - b[0]); near.slice(0, 4).forEach((q, j) => strand(cab, [d[o] + (j % 2 ? .8 : -.8), .04, d[o+1] + 1], [q[1], .04, q[2] + .6], 0, .05, 14, .9)); }
+    // Strings of bulbs from roof to roof between neighbours.
+    const tied = new Map(), home = k => k === 1 || k === 2 || k === 3 || k === 5; for (let i = 0; i < n; i++) { const a = i * 8; if (!home(d[a+2])) continue; for (let j = i + 1; j < n; j++) { const b = j * 8, r = Math.hypot(d[a] - d[b], d[a+1] - d[b+1]); if (!home(d[b+2]) || r > 9.5 || hash(d[a] + d[b], d[a+1] + d[b+1]) > .42 || (tied.get(i) || 0) > 1 || (tied.get(j) || 0) > 1) continue; tied.set(i, (tied.get(i) || 0) + 1); tied.set(j, (tied.get(j) || 0) + 1);
+      const y = k => k === 1 ? 2.3 : k === 2 ? 2.75 : 2.6, ya = y(d[a+2]), yb = y(d[b+2]), ux = (d[b] - d[a]) / r, uz = (d[b+1] - d[a+1]) / r, p = [d[a] + ux * 1.5, ya, d[a+1] + uz * 1.5], q = [d[b] - ux * 1.5, yb, d[b+1] - uz * 1.5]; strand(cab, p, q, .32, .018, 9); const m = Math.max(3, Math.round((r - 3) / .75)); for (let c = 1; c < m; c++) { const t = c / m; put(L, 'bulb', p[0] + (q[0]-p[0]) * t, p[2] + (q[2]-p[2]) * t, t * 5, 1, 1, .5, ya + (yb - ya) * t - 1.28 * t * (1 - t) - .1); } } }
     if (hq) { const [x, z] = hq, spot = [[6.2, -1, 0], [-6.2, 1, 0], [-1, -6.2, 1], [1, 6.2, 1]].find(([a, b, t]) => free(x + a - (t ? 4 : 1.9), z + b - (t ? 1.9 : 4), x + a + (t ? 4 : 1.9), z + b + (t ? 1.9 : 4))); if (spot) { put(L, 'truck', x + spot[0], z + spot[1], (spot[2] ? 1.5708 : 0) + .04, .92); K.push(x + spot[0] + (spot[2] ? 7 : 0), z + spot[1] + (spot[2] ? 0 : 7), spot[2] ? .03 : 1.6, 1, 9, 1.5, .8, .3); }
       const pile = [[6.4, 6.4], [-6.4, 6.4], [6.4, -6.4], [-6.4, -6.4]].filter(([a, b]) => free(x + a - 2.2, z + b - 2.2, x + a + 2.2, z + b + 2.2) && !(spot && Math.hypot(a - spot[0], b - spot[1]) < 5)); pile.slice(0, 2).forEach(([a, b], i) => i ? put(L, 'crates', x + a * .8, z + b * .72, i) : put(L, 'supply', x + a, z + b, a > 0 ? .2 : 3.3, .95)); }
     // Whatever is built on takes the wreckage away.
     wreck = wreck.filter(w => { const q = size(w.k) - .5; for (let z = w.z - q; z <= w.z + q; z += 1) for (let x = w.x - q; x <= w.x + q; x += 1) if (occ[cell(x, z)]) return false; return true; });
-    base = pack(L); marks = K; nCable = cab.length / 8; gl.bindBuffer(gl.ARRAY_BUFFER, I.c); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(cab), gl.STATIC_DRAW);
+    base = pack(L); marks = K.slice(0, 8000); nCable = cab.length / 8; gl.bindBuffer(gl.ARRAY_BUFFER, I.c); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(cab), gl.STATIC_DRAW);
   }
   // ---- Ruin ----
   function event(t, x, z, v) {
@@ -118,7 +121,7 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
   function wreckage(dt) { const L = {}; for (let i = wreck.length; i--;) { const w = wreck[i]; w.age += dt; if (w.life >= 0 && (w.life -= dt) < 0) { wreck.splice(i, 1); continue; } const f = w.life < 0 ? 1 : Math.min(1, w.life / 9), r = Math.min(1, w.age * 5), y = -(1 - f) * 1.7, a = w.h * 6.28, k = w.k, s = k === 0 ? 2 : 1;
       if (k === 8) put(L, 'crush', w.x, w.z, (w.h > .5 ? 1.57 : 0) + (w.h - .5) * .7, 1, r * (.8 + .4 * w.h), w.h, y, .5); else if (k === 9) put(L, 'torn', w.x, w.z, a, 1.05, r, w.h, y, .45);
       else { put(L, 'rubble', w.x, w.z, a, (k === 11 ? .5 : k > 9 ? .8 : 1) * s, r * (k > 9 ? .7 : 1) * s * .95, w.h, y, .22); if (k > 9) put(L, 'torn', w.x + .3, w.z, a + 2, .8, r * .8, w.h, y, .4); } } return pack(L); }
-  let ruin = {};
+  let ruin = {}, still = 0;
   // ---- Drawing ----
   const vis = new Float32Array(9000 * 8); let list = [];
   function sift(set, o) {
@@ -130,20 +133,20 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
   const bindAtlas = u => { gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, atlas); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(u.uAtlas, 8); };
   const run = (u, m, b, f, n) => { gl.uniform1i(u.uKind, m.g); gl.bindVertexArray(m.vao); attach(b, [4, 4], f * 32); gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, m.i, n); };
   function draw(F) {
-    ruin = wreckage(F.dt); list = []; let o = sift(land, 0); o = sift(base, o); o = sift(ruin, o);
+    if (wreck.some(w => w.age < 1 || w.life >= 0) || still !== wreck.length) { ruin = wreckage(F.dt); still = wreck.length; } list = []; let o = sift(land, 0); o = sift(base, o); o = sift(ruin, o);
     if (F.jet) { vis.set([F.jet[0], F.jet[1], F.jet[2], F.jet[3], 1, 1, .4, 0], o * 8); list.push([M.jet, o, 1]); o++; }
     if (!o) return; up(I.v, vis, o * 8); let u = common(P.scen, F); bindAtlas(u); for (const [m, f, n] of list) if (!m.leaf) run(u, m, I.v, f, n);
     u = common(P.leaf, F); bindAtlas(u); gl.disable(gl.CULL_FACE); gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); for (const [m, f, n] of list) if (m.leaf) run(u, m, I.v, f, n); gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.enable(gl.CULL_FACE);
   }
-  const SKIP = { grass: 1, reed: 1, stones: 1, branch: 1, firs: 1, pineF: 1 };
+  const markBuf = new Float32Array(1400 * 8), SKIP = { bulb: 1, grass: 1, reed: 1, stones: 1, branch: 1, firs: 1, pineF: 1 };
   function shadows() {
     gl.bindFramebuffer(gl.FRAMEBUFFER, shF); gl.viewport(0, 0, 2048, 2048); const u = P.scenSh.u; gl.useProgram(P.scenSh.p); gl.uniformMatrix4fv(u.uSh, false, uSh); gl.uniform1i(u.uKind, 0); bindAtlas(u); gl.disable(gl.CULL_FACE);
     for (const set of [land, base, wreckage(0)]) for (const k in set) if (!SKIP[k]) { const m = M[FAR[k] || k]; up(I.s, set[k], set[k].length); gl.bindVertexArray(m.vao); attach(I.s, [4, 4]); gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, m.i, set[k].length / 8); }
   }
   function over(F) {
-    const K = []; for (const w of wreck) { const f = w.life < 0 ? 1 : Math.min(1, w.life / 9), s = w.k === 0 ? 8 : w.k === 8 || w.k === 9 || w.k === 11 ? 2.3 : 4.2; K.push(w.x, w.z, w.h * 6.28, 0, s, s, .9 * f, w.h); } if (F.jet) { const h = F.jet[1]; K.push(F.jet[0] + h * .895, F.jet[2] - h * .895, F.jet[3], 3, 9, 7, .5, 0); }
-    const a = new Float32Array([...marks, ...K]); if (a.length) { common(P.mark, F); up(I.m, a, a.length); gl.bindVertexArray(vMark); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, a.length / 8); }
+    let m = marks.length; markBuf.set(marks); const add = (...v) => { if (m + 8 <= markBuf.length) { markBuf.set(v, m); m += 8; } }; for (const w of wreck) { const f = w.life < 0 ? 1 : Math.min(1, w.life / 9), s = w.k === 0 ? 8 : w.k === 8 || w.k === 9 || w.k === 11 ? 2.3 : 4.2; add(w.x, w.z, w.h * 6.28, 0, s, s, .9 * f, w.h); } if (F.jet) { const h = F.jet[1]; add(F.jet[0] + h * .895, F.jet[2] - h * .895, F.jet[3], 3, 9, 7, .5, 0); }
+    if (m) { common(P.mark, F); up(I.m, markBuf, m); gl.bindVertexArray(vMark); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, m / 8); }
     if (nWire + nCable) { const u = common(P.wire, F); gl.uniform2f(u.uPx, gl.drawingBufferWidth * .5, gl.drawingBufferHeight * .5); if (nCable) { gl.bindVertexArray(vCable); gl.drawArrays(gl.TRIANGLES, 0, nCable); } gl.bindVertexArray(vWire); gl.drawArrays(gl.TRIANGLES, 0, nWire); }
   }
-  return { props, buildings, event, reset() { wreck = []; sig = -1; }, shadows, draw, over };
+  return { props, buildings, event, reset() { wreck = []; ruin = {}; sig = -1; }, shadows, draw, over };
 }
