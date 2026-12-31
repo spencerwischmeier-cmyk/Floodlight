@@ -105,7 +105,7 @@ pub fn run_traps(mut s: Sim) {
             s.mhp[i] = std.f32.min(1.0, s.mhp[i] + 0.04)
         } else if s.mhp[i] > 1.5 || tripped(s, x, z) {
             drop_trap(mut s, i)
-            shell(mut s, x, z, 5.5, 190.0, 0.0, 0.0)
+            shell(mut s, x, z, 6.0, 240.0, 0.0, 0.0)
             // One right beside it may go up too. The rest are only shaken, and wait two seconds for the next crowd.
             for j in 0..s.mn {
                 if s.mk[j].to_u64() != MINE { continue }
@@ -212,7 +212,7 @@ pub fn gun_stat(s: Sim, x: f32, z: f32, what: u32, lv: u8) -> i32 {
     if g == 0 { return -1 }
     let k = s.bk[(g - 1).to_u64()].to_u64()
     if !is_gun(k) || lv > 2 { return -1 }
-    let (hit, wait): (f32, f32) = match k { 10 => (17.0, 0.085), 12 => (3.2, 0.066), 13 => (62.0, 3.9), 14 => (62.0, 1.0), 15 => (150.0, 1.5), 18 => (2.4, 0.1), _ => (75.0, 9.0) }
+    let (hit, wait): (f32, f32) = match k { 10 => (17.0, 0.085), 12 => (3.2, 0.066), 13 => (62.0, 3.9), 14 => (62.0, 1.0), 15 => (150.0, 1.5), 18 => (2.4, 0.1), _ => (95.0, 8.0) }
     let v: f32 = match what {
         0 => hit * level_dmg(k, lv) * (if k == CRYO { 1.0 } else { 1.0 + s.up[0].to_f32() * 0.2 }),
         1 => level_rate(k, lv) * (1.0 + s.up[1].to_f32() * 0.12) / wait,
