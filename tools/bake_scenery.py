@@ -156,9 +156,17 @@ def build():
     M['pole'] = solid('d7', 260, [8.2, 9.4, 8.2], .3); M['dead'] = solid('d9', 420, [8.4, 8.4, 8.4], .1); M['barrier'] = solid('d14', 170, [3.4, 3.4, 3.4]); M['gate'] = solid('d15', 420, [4.4, 4.0, 4.4])
     M['supply'] = solid('d16', 800, [4.4, 4.2, 4.2])
     # wreckage, sized for a 4 m building: heap plus twisted beams, posts and sheet metal
-    s = S2(); P, U = src3('d11', 520); s.add(fit(P, [4.0, 2.9, 9.4], .12), U)
-    for i in range(9): a = r_(0, 6.28); q = np.array([math.cos(a), 0, math.sin(a)]); c = q*r_(.2, 1.3); s.pipe([c+[0, .2, 0], c+q*r_(.5, 1.2)+[0, r_(.5, 1.7), 0]], .05, ('dark', 'rust', 'wood')[i % 3], 4, r2=.04)
-    for i in range(5): a = r_(0, 6.28); c = [math.cos(a)*1.2, r_(.35, .75), math.sin(a)*1.0]; s.tbox(c, [r_(.9, 1.5), .05, r_(.5, .9)], 'wood' if i % 2 else 'canvas', ry=a, rz=r_(-.5, .5))
+    s = S2(); s.sharp = .9; P, U = src3('d11', 150); P = fit(P, [3.7, 1.5, 8.6], .1); s.add(P, U); H = lambda x, z: max(.05, .85*(1-math.hypot(x, z)/2.1))
+    for i in range(46):  # blocks, bricks, broken timber
+        a, d = r_(0, 6.28), 1.95*math.sqrt(r_()); x, z = math.cos(a)*d, math.sin(a)*d; q = r_(.16, .5)*(1.15-.25*d); k = ('conc', 'conc', 'wood', 'conc', 'rust', 'crate')[i % 6]; s.box([x, H(x, z)-q*.45, z], [q*r_(.8, 1.7), q*r_(.5, .9), q*r_(.7, 1.2)], k, ry=r_(0, 6.28), rz=r_(-.7, .7))
+    for x, z, w, h, t in ((-1.55, -.5, 1.5, 1.35, 1.57), (-.75, -1.6, 1.7, 1.0, 0), (1.6, .7, 1.1, .8, 1.5)):  # stumps of the walls, torn along the top
+        n = 5; c, q = math.cos(t), math.sin(t); top_ = [h*r_(.45, 1) for _ in range(n+1)]; f = lambda u, y, o: [x+(u-.5)*w*c-o*q, y, z+(u-.5)*w*q+o*c]
+        for i in range(n):
+            u0, u1 = i/n, (i+1)/n; T = tuv('wood', np.array([[u0, 1], [u1, 1], [u1, 1-top_[i+1]*.6], [u0, 1-top_[i]*.6]]))
+            for o, fl in ((.06, 0), (-.06, 1)): K = [f(u0, 0, o), f(u1, 0, o), f(u1, top_[i+1], o), f(u0, top_[i], o)]; I = [[0, 1, 2], [0, 2, 3]] if not fl else [[2, 1, 0], [3, 2, 0]]; s.add([[K[j] for j in t_] for t_ in I], [T[t_] for t_ in I])
+            s.quad(f(u0, top_[i], .06), f(u1, top_[i+1], .06), f(u1, top_[i+1], -.06), f(u0, top_[i], -.06), 'crate')
+    for i in range(9): a = r_(0, 6.28); q = np.array([math.cos(a), 0, math.sin(a)]); c = q*r_(.1, 1.1); s.pipe([c+[0, .3, 0], c+q*r_(.6, 1.4)+[0, r_(.6, 1.6), 0]], .06, ('dark', 'rust', 'wood')[i % 3], 4, r2=.045)
+    for i in range(5): a = r_(0, 6.28); x, z = math.cos(a)*r_(.4, 1.3), math.sin(a)*r_(.4, 1.3); s.box([x, H(x, z)+.12, z], [r_(1.0, 1.6), .035, r_(.6, .9)], 'steel' if i % 2 else 'rust', ry=a, rz=r_(-.45, .45))
     M['rubble'] = s
     # crushed container for a 2 m wall cell
     s = S2(); P, U = src3('d12', 230, lambda C: C[:, 2] < .47); P = fit(P, [3.1, 4.4, 2.1]); P, U = cut(P, U, 1); y = P[..., 1:2]/2.1; f = .42+.22*np.sin(P[..., :1]*2.1+.8)+.16*np.sin(P[..., 2:]*2.9); P = P*np.concatenate([1+.22*y*(1-y)*4, f, 1+.25*y*(1-y)*4], -1)+wob(P, 2.6, .07)*[1, 0, 1]; P[..., 1] = np.maximum(P[..., 1], 0); s.add(P, U); s.sharp = .6
