@@ -38,8 +38,8 @@ function Horde(C) {
   // Rows of the pose table: gait A, gait B, clawing, reaching over the top, falling back, falling forward, broken.
   const WK = H.walk, AT = H.atk, FL = H.fall, R_ATK = WK * 2, R_FALL = R_ATK + AT * 2, R_DEAD = R_FALL + FL * 2;
   // Bodies: 0 jacket, 1 office, 2 hoodie, 3 brute, 4 bloater, 5 road worker, 6 soldier, 7 woman, 8 firefighter, 9 farmer, 10 doctor, 11 jogger.
-  const WALKERS = [0, 1, 5, 6, 7, 8, 9, 10, 11], RUNNERS = [2, 11, 2, 6, 7], SHARE = [.5, .12, .5, .4, .4, .5, 0, 0, .45, .45, .12, 0], fr = x => x - Math.floor(x);
-  const bodyOf = (kind, seed) => kind > 1 ? kind + 1 : kind ? RUNNERS[fr(seed * 57.3) * 5 | 0] : WALKERS[fr(seed * 57.3) * 9 | 0];
+  const WALKERS = [0, 1, 5, 6, 7, 8, 9, 10, 11, 0, 1, 6, 9], RUNNERS = [2, 11, 2, 6, 7], SHARE = [.5, .12, .5, .4, .4, .5, 0, 0, .45, .45, .12, 0], fr = x => x - Math.floor(x);
+  const bodyOf = (kind, seed) => kind > 1 ? kind + 1 : kind ? RUNNERS[fr(seed * 57.3) * 5 | 0] : WALKERS[fr(seed * 57.3) * 13 | 0];
   // Shared by the living and the fallen: pack light and fog so that the pixel only reads the atlas.
   const HEAD = `layout(location=0) in vec4 aV; layout(location=4) in vec3 iA; layout(location=5) in vec3 iB; uniform vec4 uKind; uniform vec4 uGait; out vec2 vUV; out vec3 vL, vE, vS; out float vY;
 ${rig.GLSL}
@@ -139,7 +139,7 @@ uniform float uDead; void main(){ float k = mod(iB.z, 4.0), s = k > 1.5 && k < 2
       back(); up(I.c, cs, nC * CS); let u = common(P.corpse, F); gl.bindVertexArray(vC); bodies(u, I.c, CS);
       if (cnt[NK-1]) { u = common(P.gib, F); gl.uniform1i(u.uAtlas, 5); gl.bindVertexArray(vG); gl.bindBuffer(gl.ARRAY_BUFFER, I.c); point(at[NK-1], CS); gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, cnt[NK-1]); } }
     if (nZ) { const d = F.horde; cnt.fill(0); let near = 0;
-      for (let i = 0, o = 0; i < nZ; i++, o += 6) { const k = d[o+5] & 3, x = d[o] - e[0], z = d[o+1] - e[2], q = x * x + z * z + y2 < R2 ? 0 : 1; let s = d[o+4] * 57.3; s -= Math.floor(s); const b = (k > 1 ? k + 1 : k ? RUNNERS[s * 5 | 0] : WALKERS[s * 9 | 0]) * 2 + q; near += 1 - q; key[i] = b; cnt[b]++; }
+      for (let i = 0, o = 0; i < nZ; i++, o += 6) { const k = d[o+5] & 3, x = d[o] - e[0], z = d[o+1] - e[2], q = x * x + z * z + y2 < R2 ? 0 : 1; let s = d[o+4] * 57.3; s -= Math.floor(s); const b = (k > 1 ? k + 1 : k ? RUNNERS[s * 5 | 0] : WALKERS[s * 13 | 0]) * 2 + q; near += 1 - q; key[i] = b; cnt[b]++; }
       group(d, nZ, zs); up(I.z, zs, nZ * 6); stats.near = near; stats.far = nZ - near;
       // Only the closest bodies get the fine mesh; the radius follows the crowd.
       const most = nZ > 9000 ? 1000 : 1600; if (near > most) R2 *= Math.max(.5, most / near); else if (near < most * .8) R2 = Math.min(R2 * 1.03 + 1, 9025);
