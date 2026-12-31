@@ -8,7 +8,7 @@ function Horde(C) {
 vec3 at(uvec4 q){ return vec3(q.xyz) * (8.0 / 65535.0) - 4.0; }
 vec3 nrm(uint w){ vec2 e = vec2(float(w & 255u), float(w >> 8u)) / 127.5 - 1.0; vec3 n = vec3(e.x, 1.0 - abs(e.x) - abs(e.y), e.y); if (n.y < 0.0) n.xz = (1.0 - abs(n.zx)) * vec2(n.x < 0.0 ? -1.0 : 1.0, n.z < 0.0 ? -1.0 : 1.0); return n; }
 float moon1(vec3 p){ vec3 q = (uSh * vec4(p, 1.0)).xyz * 0.5 + 0.5; q.z -= 0.0016; return textureLod(uShadow, q, 0.0); }
-vec3 cloth(float h){ return h < 0.2 ? vec3(1.5,1.55,1.75) : h < 0.36 ? vec3(2.5,1.35,1.05) : h < 0.52 ? vec3(1.9,1.9,1.35) : h < 0.68 ? vec3(3.0,2.9,2.7) : h < 0.84 ? vec3(1.15,1.5,2.0) : vec3(1.0); }
+vec3 cloth(float h){ return h < 0.2 ? vec3(1.5,1.5,1.55) : h < 0.36 ? vec3(2.5,1.35,1.05) : h < 0.52 ? vec3(1.9,1.9,1.35) : h < 0.68 ? vec3(3.0,2.9,2.7) : h < 0.84 ? vec3(1.2,1.35,1.5) : vec3(1.0); }
 void pack(vec3 c, vec3 e, vec3 w){ vec3 f = fog(vec3(0), w); float k = fog(vec3(1), w).g - f.g; vL = c * k; vE = e * k + f; }
 `, FRAG = `uniform sampler2D uAtlas; in vec2 vUV; in vec3 vL, vE; out vec4 o; void main(){ o = vec4(texture(uAtlas, vUV, -0.6).rgb * vL + vE, 1.0); }`;
   // uKind: mesh 0-4, loops a second, is far, height for corpses.
@@ -24,7 +24,7 @@ void main(){ float look = iB.z, stun = step(16.0, look); look -= stun * 16.0; fl
   vec3 w = vec3(p.x * d.y + p.z * d.x + iA.x, p.y, -p.x * d.x + p.z * d.y + iA.y); n = vec3(n.x * d.y + n.z * d.x, n.y, -n.x * d.x + n.z * d.y);
   float sh = moon1(vec3(iA.x, 0.9, iA.y)), rim = 1.0 - max(dot(n, normalize(uEye - w)), 0.0); rim *= rim;
   vec3 c = lit(vec3(1), n, w, sh) * (mix(1.25, 0.8, uDay) + mix(1.5, 0.6, uDay) * rim) + rim * vec3(0.14,0.20,0.34) * (0.45 + 0.55 * sh) * max(n.y + 0.45, 0.0) * (1.0 - uDay);
-  vec3 skin = mix(vec3(0.80,0.92,0.66), vec3(0.95,0.80,0.68), h2) * (0.75 + 0.4 * h3), tint = mix(uKind.x < 1.5 ? cloth(h) : uKind.x < 2.5 ? cloth(h) * 0.42 : vec3(0.8 + 0.5 * h), skin, aV.z); tint = mix(tint, vec3(0.60,0.68,0.40), bloat); tint = mix(tint, vec3(1.0,0.84,0.74), brute);
+  vec3 skin = mix(vec3(0.80,0.92,0.66), vec3(0.95,0.80,0.68), h2) * (0.75 + 0.4 * h3), tint = mix(uKind.x < 1.5 ? cloth(h) : uKind.x < 2.5 ? cloth(h) * 0.42 : vec3(0.8 + 0.5 * h), skin, aV.z); tint = mix(tint, vec3(0.55,0.66,0.44), bloat); tint = mix(tint, mix(vec3(1.7,1.55,1.45), vec3(1.0,1.02,0.86), aV.z), brute);
   c *= tint * mix(0.35, 1.0, aV.w) * (0.62 + 0.38 * smoothstep(0.0, 0.55, up1)) * mix(1.0, 0.22, fire);
   float fl = 0.5 + 0.5 * sin(uTime * 19.0 + seed * 60.0 + p.y * 7.0 + p.x * 11.0) * sin(uTime * 11.0 + p.z * 9.0 + seed * 20.0);
   vec3 e = fire * vec3(1.35,0.36,0.05) * fl * fl * fl * (0.15 + 0.85 * up1) * (0.35 + rim) + stun * vec3(0.10,0.34,0.80) * step(0.35, fract(uTime * 13.0 + seed * 9.0)) * (0.35 + rim) + bloat * vec3(0.020,0.028,0.005) * (0.6 + 0.4 * sin(uTime * 3.0 + seed * 30.0)) * smoothstep(0.3, 0.55, up1) * smoothstep(0.85, 0.6, up1);
