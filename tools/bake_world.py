@@ -64,7 +64,7 @@ def fill(rgb, mask):  # grow the used texels into the empty ones so mips never f
     for c, m in lev[-2::-1]: u = out.repeat(2, 0).repeat(2, 1); out = np.where((m > 0)[..., None], c/np.maximum(m, 1e-6)[..., None], u)
     return out
 # per model: brightness, saturation, warm shift
-GRADE = {'b0': (1.15, 1.1), 'b1': (1.45, .9), 'b2': (1.02, .68), 'b3': (1.1, .8), 'b4': (1.12, .62), 'b5': (1.0, .9), 'b6': (.9, .72), 'b7': (.78, .7), 'b8': (1.15, 1), 'b9': (.98, .85), 'b10': (1.35, .85), 'b11': (1.0, .7), 'b12': (1.0, .38), 'b13': (1.0, .85), 'b14': (1.05, .95), 'b15': (1.2, 1), 'b18': (1.0, 1.15), 'b19': (1.45, 1.1), 'p0': (.95, .12), 'p1': (.85, .75), 'p2': (.95, .85), 'p3': (1.1, .8)}
+GRADE = {'b0': (1.15, 1.1), 'b1': (1.45, .9), 'b2': (1.02, .68), 'b3': (1.1, .8), 'b4': (1.12, .62), 'b5': (1.0, .9), 'b6': (.9, .72), 'b7': (.78, .7), 'b8': (1.15, 1), 'b9': (.98, .85), 'b10': (1.35, .85), 'b11': (1.0, .7), 'b12': (1.0, .38), 'b13': (1.0, .85), 'b14': (1.05, .95), 'b15': (1.2, 1), 'b18': (.58, 1.25), 'b19': (1.45, 1.1), 'p0': (.95, .12), 'p1': (.85, .75), 'p2': (.95, .85), 'p3': (1.1, .8)}
 def texture(name, im, UV, P):
     c = np.asarray(im.resize((1024, 1024), Image.LANCZOS)).astype(float)/255; m = Image.new('L', (1024, 1024)); d = ImageDraw.Draw(m)
     for t in UV*1024: d.polygon([tuple(p) for p in t], fill=1, outline=1)
@@ -83,7 +83,7 @@ def texture(name, im, UV, P):
     k, s = GRADE[name]; l = (c @ [.3, .59, .11])[..., None]; c = np.clip((l+(c-l)*s)*k, 0, 1)
     c = fill(c, np.asarray(m) > 0); put(name, np.dstack([c, 1-e*.5]))
 # plain painted swatches for the parts built here
-SW = dict(steel=0x59636b, dark=0x2a2e32, rust=0x5e4030, bag=0x8a7c5c, bag2=0x776a4c, wood=0x6f5638, crate=0x86683e, olive=0x4c5540, red=0x7c2e22, yellow=0xa58330, copper=0xb8713c, cyan=0x8fdcff, warm=0xd6a262, lampred=0xff3a20, jet=0x59616a, jetdark=0x3c444c, wire=0x6f777c, conc=0x57564f, tarp=0x40503f, flame=0xffa040, tyre=0x1b1c1e, white=0xe8f0ff, sodium=0xffb33a, frost=0xbfe4ff, mine=0x4a4f3c, blade=0xa9b2b8)
+SW = dict(steel=0x59636b, dark=0x2a2e32, rust=0x5e4030, bag=0x8a7c5c, bag2=0x776a4c, wood=0x6f5638, crate=0x86683e, olive=0x4c5540, red=0x7c2e22, yellow=0xa58330, copper=0xb8713c, cyan=0x8fdcff, warm=0xd6a262, lampred=0xff3a20, jet=0x59616a, jetdark=0x3c444c, wire=0x6f777c, conc=0x57564f, tarp=0x40503f, flame=0xffa040, tyre=0x1b1c1e, white=0xe8f0ff, sodium=0xffb33a, frost=0xbfe4ff, mine=0x4a4f3c, blade=0x767f86)
 KEYS = list(SW); sw = np.ones((256, 256, 4)); nz = noise(256, 16)
 for i, k in enumerate(KEYS): y, x = i//8*32, i % 8*32; sw[y:y+32, x:x+32, :3] = np.array([SW[k]>>16&255, SW[k]>>8&255, SW[k]&255])/255*(.72+.5*nz[y:y+32, x:x+32, None])
 yy, xx = np.mgrid[0:128, 0:128]; gr = np.array([.17, .19, .2])*np.where((xx % 8 < 3) | (yy % 32 < 4), 1.25, .22)[..., None]*(.6+.7*nz[:128, :128, None]); gr[(yy < 7) | (yy > 120)] = [.2, .15, .11]; sw[128:, :128, :3] = gr
@@ -209,6 +209,7 @@ def mast(s, x, z, var): y = top(s, x, z); s.pipe([[x, y-.1, z], [x+.03, y+2.0, z
 def planks(s, x, z, var): [s.box([x+i*.25-.4, top(s, x+i*.25-.4, z)+.02, z+.06*math.sin(i*4)], [.2, .05, 1.5], 'wood' if i % 2 else 'crate', ry=.05*math.sin(i*3), var=var) for i in range(4)]
 def roofs(s, a): drape(s, *a, 'tarp', 1); stove(s, .75, -.55, 2); mast(s, -.7, .5, 3); drape(s, -a[1], -a[0], -a[3], -a[2], 'rust' if a[0] < -1 else 'conc', 4, 5, 4); planks(s, .8, .5, 2); return s
 # What a gun gains with each level. `var` is the level a piece belongs to: the shader hides it below that.
+def rim(s, r): P = np.concatenate([p for p, a in zip(s.P, s.A) if a[0, 1] == 0 and a[0, 2] == 0]).reshape(-1, 3); d = np.hypot(P[:, 0], P[:, 2]); return float(np.quantile(P[(d > r-.25) & (d < r+.25), 1], .97))+.03  # top of the sandbags
 def chevrons(s, r, h=.12):  # one mark on each side of the pad for level 1, two for level 2; bright enough to count from the air
     for lv in (1, 2):
         for i in range(4):
@@ -264,7 +265,7 @@ def build():
     # 10 gun nest
     s = Soup(); s.pad(3.6, .07, 14); P, U = model('b10', 2500, lambda C: np.where((C[:, 1] < -.13) & (np.hypot(C[:, 0], C[:, 2]) < .35))[0]); C = P.mean(1); r = np.hypot(C[:, 0]+.02, C[:, 2]+.02); h = (C[:, 1] > .055) & (r < .36); B = (P[~h]+[0, .237, 0])*[4, 4.3, 4]; s.add(B, U[~h])
     H = R(P[h]-[-.02, .055, -.02], '-z'); a = math.radians(-9); H = np.stack([H[..., 0]*math.cos(a)-H[..., 1]*math.sin(a), H[..., 0]*math.sin(a)+H[..., 1]*math.cos(a), H[..., 2]], -1)*[7.6, 6.6, 7.4]+[0, 1.24, 0]; s.add(H, U[h], part=1); s.pipe([[0, .05, 0], [0, 1.3, 0]], .3, 'dark', 7); s.box([-1.0, .07, .75], [.7, .4, .45], 'olive', ry=.9); s.box([-.95, .07, -.8], [.6, .32, .4], 'crate', ry=-.6)
-    chevrons(s, 1.85); [shield(s, .62, 1.25, .5, .85, z=z) for z in (-.52, .52)]; s.box([-.55, 1.0, .75], [.9, .62, .42], 'olive', part=1, var=1)
+    chevrons(s, 2.02, rim(s, 1.8)); [shield(s, .62, 1.25, .5, .85, z=z) for z in (-.52, .52)]; s.box([-.55, 1.0, .75], [.9, .62, .42], 'olive', part=1, var=1)
     for z in (-.34, .34): s.pipe([[.5, 1.98, z], [2.55, 1.72, z]], .13, 'dark', 7, part=1, var=2); s.pipe([[2.35, 1.745, z], [2.62, 1.71, z]], .19, 'steel', 7, part=1, var=2); s.pipe([[1.2, 1.89, z], [1.35, 1.87, z]], .19, 'steel', 7, part=1, var=2)
     s.box([.5, 1.72, 0], [.7, .5, 1.05], 'plate', part=1, var=2); s.box([.5, 2.22, 0], [.72, .05, .3], 'sodium', glow=.5, part=1, var=2); M.append(s)
     # 11 floodlight: every lamp turns with the beam
@@ -287,8 +288,8 @@ def build():
     s = Soup(); s.pad(4); P, U = model('b12', 2300); Q = P.copy(); y = Q[..., 1]+.373; Q[..., 1] = np.where(y < .27, y*.55, y-.27*.45)*3.7; Q[..., 0] *= 3.9; Q[..., 2] = (Q[..., 2]+.06)*3.9; Q = R(Q, '+z'); Q[..., 1] += .09
     for c in comps(P): m = P[c].reshape(-1, 3); s.add(Q[c], U[c], part=0 if m[:, 1].max() < -.03 and m[:, 2].mean() > -.3 else 1)
     s.box([2.16, 2.17, 0], [.1, .12, .12], 'flame', glow=.9, part=1)
-    chevrons(s, 2.0); [shield(s, .95, 1.2, .55, 1.0, z=z) for z in (-.7, .7)]
-    for z in (-.95, .95): s.pipe([[-1.5, 1.5, z], [-.2, 1.5, z]], .32, 'red', 8, part=1, var=2); s.pipe([[-1.62, 1.5, z], [-1.5, 1.5, z]], .2, 'steel', 6, part=1, var=2); s.pipe([[-.2, 1.5, z], [.5, 1.9, z*.5], [1.5, 2.15, z*.25]], .06, 'copper', 4, cap=False, part=1, var=2)
+    chevrons(s, 2.0)
+    for z in (-.95, .95): s.pipe([[-1.3, 1.5, z], [-.2, 1.5, z]], .32, 'red', 8, part=1, var=1); s.pipe([[-1.42, 1.5, z], [-1.3, 1.5, z]], .2, 'steel', 6, part=1, var=1); s.pipe([[-.2, 1.5, z], [.5, 1.9, z*.5], [1.5, 2.15, z*.25]], .06, 'copper', 4, cap=False, part=1, var=1)
     s.pipe([[1.9, 2.2, 0], [2.95, 2.32, 0]], .15, 'dark', 7, part=1, var=2); s.pipe([[2.75, 2.3, 0], [3.0, 2.33, 0]], .24, 'steel', 7, part=1, var=2); M.append(s)
     # 13 mortar: the loose muzzle slides back down onto the tube
     s = Soup(); s.pad(3.7, .07, 14); P, U = model('b13', 2500)
@@ -298,7 +299,7 @@ def build():
         if head: s.add(R(T-[.03, -.344, 0], '-x')*[5, 4.7, 5]+[0, .04, 0], U[c], part=1)
         else: s.add((T+[0, .344, 0])*[4, 5.2, 4], U[c])
     s.box([.75, .07, 1.0], [.9, .4, .45], 'crate', ry=.5)
-    chevrons(s, 1.9)
+    chevrons(s, 2.02, rim(s, 1.8))
     for z in (-1.0, 1.0): s.box([-.5, .07, z], [1.1, .75, .12], 'plate', var=1)
     s.pipe([[.62, 1.9, 0], [1.55, 3.15, 0]], .42, 'dark', 9, part=1, var=2); s.pipe([[1.42, 2.98, 0], [1.6, 3.22, 0]], .54, 'steel', 9, part=1, var=2); s.pipe([[.75, 2.08, 0], [.9, 2.28, 0]], .52, 'sodium', 9, glow=.35, part=1, var=2)
     for z in (-.62, .62): s.pipe([[1.35, .3, z], [1.2, 2.5, z*.7]], .1, 'steel', 5, part=1, var=2)
@@ -337,9 +338,9 @@ def build():
     # 21 cryo sprayer: plate and tanks stay, the gun on top turns. Its barrel points to -x and it turns about the middle of the plate
     s = Soup(); s.pad(3.9); P, U = model('b18', 2300); C = P.mean(1); h = C[:, 1] > .10; Q = R(P-[.115, -.336, 0], '-x')*[4.9, 4.7, 4.9]; Q[..., 1] += .09
     s.add(Q[~h], U[~h]); s.add(Q[h], U[h], part=1); s.pipe([[0, 1.9, 0], [0, 2.5, 0]], .28, 'dark', 7); s.box([3.02, 2.85, 0], [.05, .2, .2], 'frost', glow=.8, part=1)
-    chevrons(s, 1.95); [shield(s, .9, 2.0, .5, 1.0, z=z) for z in (-.75, .75)]; s.torus(1.0, 1.0, .06, 'frost', 12, 4, glow=.35, var=1)
-    s.pipe([[2.7, 2.95, 0], [3.7, 2.95, 0]], .2, 'steel', 8, r2=.36, part=1, var=2)
-    for z in (-.62, .62): s.pipe([[-1.5, 3.1, z], [.2, 3.1, z]], .27, 'white', 8, part=1, var=2); s.pipe([[.2, 3.1, z], [1.4, 2.95, z*.4]], .06, 'frost', 4, cap=False, glow=.5, part=1, var=2)
+    chevrons(s, 1.95); s.torus(1.0, 1.0, .06, 'frost', 12, 4, glow=.35, var=1)
+    s.pipe([[2.7, 2.95, 0], [3.7, 2.95, 0]], .22, 'steel', 8, r2=.46, part=1, var=2); s.pipe([[3.3, 2.95, 0], [3.42, 2.95, 0]], .46, 'frost', 8, glow=.6, part=1, var=2); s.box([-.2, 3.45, 0], [1.5, .3, .8], 'plate', part=1, var=2)
+    for z in (-.62, .62): s.pipe([[-1.5, 3.1, z], [.2, 3.1, z]], .27, 'jet', 8, part=1, var=1); s.pipe([[.2, 3.1, z], [1.4, 2.95, z*.4]], .06, 'frost', 4, cap=False, glow=.5, part=1, var=1)
     M.append(s)
     # 22 rocket battery: the lower block stays; ring, cradle and tubes turn, tipped up so that the muzzles show
     s = Soup(); s.pad(3.9); P, U = model('b19', 2500); C = P.mean(1); h = C[:, 1] > -.285; Q = R(P-[0, -.494, 0], '+z')*[3.8, 3.9, 3.9]; Q[..., 1] += .09; a = math.radians(17); T = C[:, 1] > .02

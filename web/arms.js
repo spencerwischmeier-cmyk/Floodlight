@@ -70,4 +70,4 @@ function rocketTrail(a, b, t, z) {
 }
 MORE.event.push((t, x, z) => { if (t === 21) { pulses.push({ x, z, t: time }); if (pulses.length > 12) pulses.shift(); Sound.play('up'); } });
 MORE.over.push(F => { for (let i = pulses.length - 1; i >= 0; i--) { const p = pulses[i], u = (time - p.t) / .6; if (u > 1 || u < 0) { pulses.splice(i, 1); continue; } F.rings.push({ x: p.x, z: p.z, r: 2.4 + 4 * Math.sqrt(u), c: [2, 1.3, .4, 1 - u] }); } });
-MORE.begin.push(() => { picked = null; pulses.length = 0; soldTrap = null; holdT = 0; });
+MORE.begin.push(() => { picked = null; drawItems(); pulses.length = 0; soldTrap = null; holdT = 0; });
