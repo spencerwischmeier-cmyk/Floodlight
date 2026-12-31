@@ -50,19 +50,21 @@ def tight(x,floor,most=.24):
             a,b=x[k:j+m//2].copy(),x[e-m//2:].copy();a[-f:]*=np.linspace(1,0,f);b[:f]*=np.linspace(0,1,f);y.append(a);x=x.copy();x[e-m//2:]=b;k=e-m//2
         j=e
     return np.concatenate(y+[x[k:]])
+def loud(y): # loudness as a phone speaker gives it: only what is above 450 Hz counts
+    r=env(hp(y,450),.02);v=r[r>r.max()*.2];return np.sqrt((v**2).mean())
 def level(x):
     # Slow gain rider, so quiet and shouted lines sit together, then one loudness for all.
-    e=env(x,.12);g=(np.maximum(e,.02)/.1)**-.45;x=x*g;r=env(x,.02);v=r[r>r.max()*.2];return x*.16/np.sqrt((v**2).mean())
+    e=env(x,.12);g=(np.maximum(e,.02)/.1)**-.45;x=x*g;return x*.16/loud(x)
 def radio(x,who):
-    x=level(fade(x,.006,.05));x=lp(hp(x,250),3800);x+=.35*bp(x,1100,2600) # gentle slopes, a little presence
-    d={'command':1.5,'wall':2.1,'strike':1.8}[who];x=np.tanh(x*d)/d;x=lp(x,4200)
+    x=fade(x,.006,.05);x=hp(x,330,4) if who=='command' else x;x=level(x);x=lp(hp(x,250),3800);x+=.35*bp(x,1100,2600) # gentle slopes, a little presence
+    d={'command':2.1,'wall':2.6,'strike':2.3}[who];x=np.tanh(x*d)/d;x=lp(x,4200)
     if who=='strike':x=hp(x,320)
     lead,tail=int(.07*SR),int(.11*SR);y=np.concatenate([np.zeros(lead),x,np.zeros(tail)]);N=len(y);t=np.arange(N)/SR;h=lp(hp(rng.normal(size=N),700),3600)
     if who=='command':y+=h*.0035+.002*np.sin(2*np.pi*120*t)
     elif who=='wall':y+=h*.006*(1+.6*lp(rng.normal(size=N),3)*60)                # wind that comes and goes
     else:y+=h*.013+.006*np.sin(2*np.pi*(410+3*np.sin(2*np.pi*.7*t))*t)+.02*lp(hp(rng.normal(size=N),180),420) # cockpit
     c=int(.06*SR);y[:c]+=h[:c]*.07*np.linspace(1,.15,c);s=int(.1*SR);y[-s:]+=h[-s:]*.085*np.hanning(s) # soft squelch
-    r=env(y,.02);v=r[r>r.max()*.2];y*=db(-15.5)/np.sqrt((v**2).mean());p=np.abs(y).max();lim=.72
+    y*=db(-13.6)/loud(y);p=np.abs(y).max();lim=.8
     if p>lim*.8:y=np.where(np.abs(y)<lim*.7,y,np.sign(y)*(lim*.7+lim*.3*np.tanh((np.abs(y)-lim*.7)/(lim*.3))))
     return fade(y,.004,.02)
 def pack(y):
