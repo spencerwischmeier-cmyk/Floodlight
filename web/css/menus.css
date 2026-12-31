@@ -184,7 +184,8 @@ body:has(#card:not([hidden])) .mark{visibility:hidden}
 @media(max-width:639px){
  #menu .util{padding:0 2px 0 9px;gap:4px;font-size:calc(15px*var(--k))}#menu .util .ic{width:17px;height:17px}#menu .util em{font-size:calc(14px*var(--k))}
  #menu .go.half{grid-column:1/8}#menu .tune{grid-column:8/13;padding:6px 4px 6px 20px}#menu .tune i{padding:0 4px}
- .end .head{padding-top:64px}.end h2{font-size:calc(48px*var(--k))}
+ /* The sky stands whole above the words. */
+ .end .head{padding-top:98px;background:#0a0706}.end h2{font-size:calc(50px*var(--k))}.end .sky{height:126px}.end .sky svg{height:126px}.end .sky::after{background:linear-gradient(#0000 62%,#0a0706)}.end .facts .ic{display:none}.end .facts b,.end .facts small{grid-column:1/3}.end .facts b small{white-space:nowrap}
  .end .btn.main,.paused .btn.main{flex-basis:100%}
  .end .facts div:last-child:nth-child(odd){grid-column:1/3}
  #howTabs{order:3;flex:1 0 100%}

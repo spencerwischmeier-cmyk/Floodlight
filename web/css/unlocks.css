@@ -110,4 +110,4 @@
  .foes .step{min-height:58px}.foes .pic{height:50px}
 }
 @media(orientation:landscape) and (max-width:740px){.earn p u,.end .facts b small{display:none}html.big .end .facts b{font-size:19px}html.big .end .facts div{padding:4px 6px 5px}html.big #menu .util{padding:0 2px 0 6px;font-size:15px;gap:4px}#unlBody{grid-template-columns:230px 1fr;gap:12px}}
-@media(max-width:639px){.end .earn p,html.big .earn p{flex-wrap:wrap}html.big #menu .tune i{font-size:14px}.end .earn p span{flex:1 0 100%;text-align:left;margin-top:5px}.earn .won .emb{width:24px;height:24px}.earn .won b{font-size:calc(15.5px*var(--k))}.earn .won span{padding:2px 9px 2px 3px;gap:5px}#how #howTabs button{padding:0 4px;min-width:0;font-size:calc(15px*var(--k))}}
+@media(max-width:639px){.end .earn p,html.big .earn p{flex-wrap:wrap}#menu .tune{grid-column:8/13;padding:6px 4px 6px 20px}html.big #menu .tune i{font-size:14px}.end .earn p span{flex:1 0 100%;text-align:left;margin-top:5px}.earn .won .emb{width:24px;height:24px}.earn .won b{font-size:calc(15.5px*var(--k))}.earn .won span{padding:2px 9px 2px 3px;gap:5px}#how #howTabs button{padding:0 4px;min-width:0;font-size:calc(15px*var(--k))}}

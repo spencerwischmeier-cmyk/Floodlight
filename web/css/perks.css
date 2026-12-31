@@ -40,15 +40,16 @@ button.pickme{transition:transform .14s;animation:deal .25s calc(var(--i)*90ms) 
 @media(hover:hover){button.pickme:hover{transform:translateY(-5px)}}
 button.pickme:active{transform:scale(.975)}
 button.pickme.sel,body:not(.pad) button.pickme:focus-visible{transform:translateY(-5px)}
-@keyframes deal{from{opacity:0;transform:translateY(60px) rotate(3deg)}}
+@keyframes deal{from{opacity:0;transform:translateY(-54px) rotate(-3deg)}}
 /* Kept: the card lifts and is stamped, the other two drop away. */
-#ups.done .pickme{pointer-events:none;transition:transform .3s cubic-bezier(.5,0,.8,.4),opacity .3s;transform:translateY(70px) rotate(4deg);opacity:0;animation:none}
+#ups.done .pickme{pointer-events:none;transition:transform .3s cubic-bezier(.5,0,.8,.4),opacity .3s;transform:translateY(12px) scale(.82) rotate(3deg);opacity:0;animation:none}
 #ups.done .took{transform:translateY(-7px) scale(1.03);opacity:1;transition:transform .2s cubic-bezier(.2,1.5,.4,1)}
-.took::after{content:"Kept";position:absolute;left:50%;top:30%;padding:2px 16px 4px;border:4px solid #fff3d6;border-radius:4px;background:#17130ae0;color:#fff3d6;font-size:calc(38px*var(--k));line-height:1;font-weight:800;transform:translateX(-50%) rotate(-9deg);animation:stamp .22s .1s cubic-bezier(.3,0,.3,1) backwards;pointer-events:none}
+.took::after{content:"Kept";position:absolute;left:50%;bottom:-4px;padding:2px 16px 4px;border:4px solid #fff3d6;border-radius:4px;background:#17130ae0;color:#fff3d6;font-size:calc(38px*var(--k));line-height:1;font-weight:800;transform:translateX(-50%) rotate(-9deg);animation:stamp .22s .1s cubic-bezier(.3,0,.3,1) backwards;pointer-events:none}
 @keyframes stamp{from{opacity:0;transform:translateX(-50%) rotate(-9deg) scale(2.2)}}
 
 /* The kept ones hang in a rack by family; the one in focus shows its card beside it. */
-#rack{display:flex;flex-wrap:wrap;align-content:flex-start;gap:10px 8px}
+/* A long rack scrolls by itself, so the way out and the card stay in sight. */
+#rack{margin:-5px;padding:5px;max-height:calc(100vh - 118px - var(--t) - var(--b));overflow:auto;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#5a6654 #0000;display:flex;flex-wrap:wrap;align-content:flex-start;gap:10px 8px}
 #rack section{padding:5px 8px 8px;border-radius:3px;background:#0a0e0a;box-shadow:inset 0 2px 5px #000c,0 1px #ffffff14,inset 0 -3px color-mix(in srgb,var(--fam) 55%,#0000)}
 #rack h3{margin:0 0 4px;font-size:calc(14px*var(--k));line-height:1.2;font-weight:700;color:color-mix(in srgb,var(--fam) 75%,#fff)}
 #rack section>div{display:flex;flex-wrap:wrap;gap:6px}
@@ -57,7 +58,7 @@ button.pickme.sel,body:not(.pad) button.pickme:focus-visible{transform:translate
 .kept i{position:absolute;right:-2px;bottom:-2px;min-width:20px;padding:0 5px;border-radius:3px;background:var(--fam);color:#15120a;font:800 calc(15px*var(--k))/20px "Saira Condensed",sans-serif;box-shadow:0 0 0 2px #0a0e0a}
 .kept.on{background:color-mix(in srgb,var(--fam) 32%,#0000);transform:scale(1.06)}
 .kept.spent .emb{opacity:.35}
-#labInfo .art{height:104px}
+#labInfo{align-self:start}#labInfo .art{height:104px}
 #ups .none{margin:20px 0;text-align:center;font-size:calc(19px*var(--k))}
 
 /* The button over the battlefield: glows for as long as a pick is waiting. */
@@ -87,7 +88,9 @@ button.pickme.sel,body:not(.pad) button.pickme:focus-visible{transform:translate
  .pickme .plain{padding-top:9px;font-size:calc(20px*var(--k))}
  .pickme small{padding:2px 8px 6px 10px}
  .pickme .catch{grid-column:2;min-height:calc(34px*var(--k));padding:4px 8px 5px 10px}
+ .took::after{left:68%;bottom:8px}
  .pickme u{right:auto;left:0;top:auto;bottom:6px;width:100%;display:flex;justify-content:center}
+ #rack{max-height:max(200px,calc(100vh - 370px - var(--t) - var(--b)))}
  #labInfo{order:-1}#labInfo .art{height:auto}
 }
 @media(min-width:640px){
@@ -113,7 +116,7 @@ button.pickme.sel,body:not(.pad) button.pickme:focus-visible{transform:translate
  .pickme .catch{min-height:calc(40px*var(--k));padding:3px 8px 4px;font-size:calc(14.5px*var(--k))}
  #labFoot{margin-top:6px;font-size:calc(14px*var(--k))}
  #labTabs button{min-width:74px}
- #labInfo .art{height:88px}
+ #labInfo .art{height:88px}#labInfo{min-height:232px}
 }
 @media(orientation:landscape) and (max-width:740px){.kept{width:52px;height:52px}#lab:not(.offer) #ups:has(#rack){grid-template-columns:1fr 220px}}
 @media(prefers-reduced-motion:reduce){#ups.done .pickme:not(.took){transform:none;opacity:.2}}
