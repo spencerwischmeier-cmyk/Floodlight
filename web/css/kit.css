@@ -1,0 +1,14 @@
+/* The console kit: one set of worn steel parts for the HUD and every menu. Textures come from tools/bake_ui.py.
+   .steel  a plate of brushed steel          .frame  thick frame with screws, for sheets
+   .rim    thin frame, for panels in the fight (turns red at night: body.dark)     .rim.gold  chosen or best
+   .glass  dark instrument glass for readings   .plaque  a stamped name plate       .paint  the main button */
+:root{--steel:url(../art/ui/steel.webp);--t-guns:#ffb454;--t-fire:#ff7a3c;--t-volt:#7fc8ff;--t-base:#a6d977;--t-loot:#e8d9a0;--t-dare:#d58cff}
+.steel{background:linear-gradient(#ffffff0a,#0000 34%,#0004),var(--steel) 0 0/128px,#1b221b}
+.frame,.rim{background-clip:padding-box!important}
+.frame{border:13px solid transparent;border-image:url(../art/ui/big.webp) 40/20px;border-radius:0}
+.rim{border:6px solid transparent;border-image:url(../art/ui/thin.webp) 20/10px;border-radius:0}
+body.dark .rim{border-image-source:url(../art/ui/hot.webp)}
+.rim.gold,body.dark .rim.gold,.sel.rim{border-image-source:url(../art/ui/gold.webp)}
+.glass{background:radial-gradient(120% 90% at 30% 0,#22301f 0,#0d140e 55%,#070b08);box-shadow:inset 0 2px 5px #000c,inset 0 0 0 1px #000,0 1px #ffffff14;border-radius:3px;color:#dfe8c8}
+.plaque{background:linear-gradient(#cfc9ad,#a8a288);color:#17180f;font-weight:800;padding:1px 10px;border-radius:2px;box-shadow:inset 0 1px #fff8,0 1px 2px #000a;text-shadow:0 1px #fff6}
+.paint{background:linear-gradient(#fff3,#0000 40%,#0003),url(../art/ui/paint.webp) 0 0/160px;color:#1d1502;text-shadow:0 1px #ffe9b0}
