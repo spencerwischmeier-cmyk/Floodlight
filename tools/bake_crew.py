@@ -36,7 +36,7 @@ for i,(n,HT) in enumerate(FOLK):
     d=np.load(f'{npz}/{n}.npz');c=d['cells'].astype(np.float32)/255;y0=i*CH;G=[[0,1e-6],[0,1e-6]]
     for sd in(0,1):
         rgb=c[sd][...,:3];bl=np.stack([GF(rgb[...,q],2.5) for q in range(3)],2);rgb=np.clip(rgb+(rgb-bl)*.8*(c[sd][...,3:]>0),0,1);sat=(rgb.max(2)-rgb.min(2))/np.maximum(rgb.max(2),1e-3);yy=np.mgrid[0:CH,0:CW//2][0]/CH;r,g,b=rgb[...,0],rgb[...,1],rgb[...,2]
-        if i==2:top=(yy>.50)*(yy<.90)*np.clip((b-r)*25+.4,0,1);leg=(yy<.52)*(yy>.10)*np.clip((r-b)*14-.6,0,1)
+        if i==2:top=(yy>.50)*(yy<.90)*np.clip((b-r)*30-.6,0,1)*np.clip((.34-rgb@LUM)*10,0,1);leg=(yy<.52)*(yy>.10)*np.clip((r-b)*14-.6,0,1)
         elif i==3:top=(yy>.40)*(yy<.84)*np.clip((b-r)*30-.1,0,1)*np.clip((.45-rgb@LUM)*8,0,1);leg=(yy<.40)*(yy>.14)*np.clip((.35-rgb@LUM)*8,0,1)*.8
         elif i:top=np.clip((sat-.55)*6,0,1)*(g>b*1.5)*(yy>.5);leg=(yy<.55)*(yy>.13)*np.clip((r-b)*14-.3,0,1)*np.clip((.8-sat)*6,0,1)
         else:top=(yy>.5)*np.clip((g-b)*20-.5,0,1)*np.clip((g-r)*40+1.2,0,1)*(yy<.86);leg=(yy<.53)*(yy>.12)*np.clip((g-b)*20-.5,0,1)
