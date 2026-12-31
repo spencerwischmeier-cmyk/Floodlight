@@ -14,7 +14,7 @@ HEAVY="""(n)=>{const z=new Float32Array(n*6);for(let i=0;i<n;i++){const a=Math.r
 srv=subprocess.Popen(['python3','-m','http.server',str(port),'-d',R+'/web'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 try:
   with sync_playwright() as p:
-    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=args);c=b.new_context(viewport={'width':1440,'height':640},service_workers='block');g=c.new_page();g.on('pageerror',lambda e:print('ERR',str(e)[:600]));L=[];g.on('console',lambda m:m.type in('error','warning') and 'ReadPixels' not in m.text and m.text not in L and (L.append(m.text),print(m.text[:600])))
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=args);w=b.new_page();w.goto(f'http://localhost:{port}/');w.wait_for_timeout(2500);w.close();c=b.new_context(viewport={'width':1440,'height':640},service_workers='block');g=c.new_page();g.on('pageerror',lambda e:print('ERR',str(e)[:600]));L=[];g.on('console',lambda m:m.type in('error','warning') and 'ReadPixels' not in m.text and m.text not in L and (L.append(m.text),print(m.text[:600])))
     g.route('**/horde.js',lambda r:r.fulfill(body=open(R+'/web/horde.js').read()+WRAP,content_type='text/javascript'))
     g.route('**/render.js',lambda r:r.fulfill(body=open(R+'/web/render.js').read().replace('fx.ground(F);','fx.ground(F); horde.shade(F);') if 'horde.shade' not in open(R+'/web/render.js').read() else open(R+'/web/render.js').read(),content_type='text/javascript'))
     g.goto(f'http://localhost:{port}/',wait_until='commit');g.wait_for_function('window.__game',timeout=90000);g.evaluate('__game.play(1)');g.wait_for_timeout(1500)
