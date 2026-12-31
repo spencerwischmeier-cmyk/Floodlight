@@ -68,6 +68,10 @@ function rocketTrail(a, b, t, z) {
   for (let i = 0; i < n; i++) { const v0 = Math.max(0, u - len * (i + 1) / n), v1 = Math.max(0, u - len * i / n); if (v1 <= v0) break; at9(sA, a, b, v0, h); at9(sB, a, b, v1, h); const f = 1 - (i + 1) / n, g = 1 - i / n; qA[0] = qA[1] = qA[2] = .10 * f; qA[3] = .34 * f; qB[0] = .10 * g; qB[1] = qB[2] = .09 * g; qB[3] = .34 * g; R.ribbon(sA, sB, (.55 - .35 * f) * z, (.55 - .35 * g) * z, qA, qB, 1); }
   at9(sA, a, b, Math.max(0, u - .045), h); at9(sB, a, b, u, h); qA[0] = 1.2; qA[1] = .35; qA[2] = .05; qB[0] = 6; qB[1] = 3.4; qB[2] = 1.2; qA[3] = qB[3] = 0; R.ribbon(sA, sB, .10 * z, .26 * z, qA, qB, 0);
 }
-MORE.event.push((t, x, z) => { if (t === 21) { pulses.push({ x, z, t: time }); if (pulses.length > 12) pulses.shift(); Sound.play('up'); } });
+MORE.event.push((t, x, z) => { if (t === 21) { pulses.push({ x, z, t: time }); if (pulses.length > 12) pulses.shift(); } });
 MORE.over.push(F => { for (let i = pulses.length - 1; i >= 0; i--) { const p = pulses[i], u = (time - p.t) / .6; if (u > 1 || u < 0) { pulses.splice(i, 1); continue; } F.rings.push({ x: p.x, z: p.z, r: 2.4 + 4 * Math.sqrt(u), c: [2, 1.3, .4, 1 - u] }); } });
+// Said once ever: that guns can be raised, on a calm day when there is money for it.
+let toldRaise = store.get('raised');
+MORE.hud.push(() => { if (toldRaise || S[9] || S[16] || S[8] < 2 || S[10] < 14 || S[0] < 160 || S[1] < 10 || said.length || S[78] || picked || build >= 0 || strike >= 0 || !$('#card').hidden) return; toldRaise = 1; store.set('raised', 1); toast(pad ? 'Put the sight on a gun: ✕ picks it, ✕ again upgrades it' : 'Tap a gun to upgrade it', false, 6); });
+MORE.event.push(t => { if (t === 21 && !toldRaise) { toldRaise = 1; store.set('raised', 1); } });
 MORE.begin.push(() => { picked = null; drawItems(); pulses.length = 0; soldTrap = null; holdT = 0; });
