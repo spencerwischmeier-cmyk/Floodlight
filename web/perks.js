@@ -136,7 +136,7 @@ MORE.event.push((t, x, z, v) => {
   else if (t === 30) toast(`Repair bays put back ${plural(v, 'wall section')}`, false, 3);
 });
 MORE.hud.push(() => {
-  perkKinds(); const on = S[78] > 0 && !ended, b = $('#bLab'); hCls(b, 'due', on); hHide(pickNote, !(on && ((!S[9] && !S[16]) || time < labelTill))); hVar(b, '--n', S[88] ? `"${S[88] + 1}"` : '""');
+  perkKinds(); const on = S[78] > 0 && !ended, b = $('#bLab'); hCls(b, 'due', on); hHide(b, tidy() && !on); hHide(pickNote, tidy() || !(on && ((!S[9] && !S[16]) || time < labelTill))); hVar(b, '--n', S[88] ? `"${S[88] + 1}"` : '""');
   // Whenever a note comes or goes, the card and the messages find their new place below them.
   let q = ''; for (const e of $('#notes').children) if (!e.hidden) q += e.id + (e.className.includes('open') ? 1 : 0); if (q !== notesWere) { notesWere = q; hudBox = []; toastTop(); }
   if (!dawnPick || ended) return; if (paused) { dawnPick = Math.max(dawnPick, time + 3); return; } if (S[9] || !on || time > dawnPick) { dawnPick = 0; return; }

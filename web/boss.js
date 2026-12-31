@@ -35,7 +35,7 @@ MORE.hud.push(() => {
   bossWas = k;
   if (!!due === bossDue.hidden) { hHide(bossDue, !due); hudBox = []; toastTop(); }
   if (due) { const e = bossDue; hHtml(e.children[1].firstChild, due.n); hTxt(e.children[1].children[1], `comes tonight from the ${sideName(side(S[52]))}`); hTxt(e.children[2].firstChild, due.what); hTxt(e.children[2].lastChild, due.stop);
-    if (bossTold !== S[8] && S[10] > 1.5 && $('#card').hidden && !S[78]) { bossTold = S[8]; bossInfo(true, 7); }
+    if (bossTold !== S[8] && S[10] > 1.5 && $('#card').hidden && !S[78]) { bossTold = S[8]; if (!tidy()) bossInfo(true, 7); }
     if (bossOpen && (time > bossTill || build >= 0)) bossInfo(false); }
 });
 // Warning rings, the wreck in its hands and in the air, and the pointer to where it is.

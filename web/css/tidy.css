@@ -1,0 +1,59 @@
+/* The quiet fight screen for phones (tidy.js). Loaded last. */
+#acts{display:none}
+.tidy #hud #acts{display:grid;gap:6px;pointer-events:none}
+#acts button{pointer-events:auto;position:relative;display:grid;grid-auto-flow:column;place-content:center;align-items:center;gap:0 7px;min-height:56px;font-size:17px;font-weight:800;color:var(--ink);background:linear-gradient(#ffffff1c,#0000 40%,#0005),var(--steel) 0 0/128px,#1b221b}
+#acts button[hidden]{display:none}
+#acts .ic{width:24px;height:24px;stroke-width:2;color:var(--sodium)}
+#acts .x,#acts .on .ic{display:none}
+#acts .on .x{display:block;color:var(--ink)}
+#acts .on span{color:#d3d5c5}
+#acts em{min-width:20px;padding:0 5px;border-radius:10px;font:800 14px/20px "Saira Condensed",sans-serif;text-align:center;color:#12200a;background:#9fe05a;box-shadow:0 0 0 1.5px #000}
+#acts em:empty{display:none}
+#acts .none em{background:#5b6156;color:#e4e6d8}
+#acts button:active{filter:brightness(1.35)}
+.tidy #dock.shut,.tidy #hud:not(.tray) #strikes,.tidy #hud.slim #strikes,.tidy #hud.slim #acts,.tidy.pad #acts,.tidy #hud:has(#info:not([hidden])) #acts,.tidy #hud:has(#info:not([hidden])):not(.building) #dock{display:none!important}
+/* In a fight only what is spent on strikes and repairs is on the glass; crew and power come back with the build cards, or when short. */
+.tidy .lean #res{justify-self:start;grid-template-columns:auto auto auto auto}
+.tidy .lean #res>div:not(.bad):nth-child(n+3),.tidy .lean #res small{display:none}
+.tidy #sKill,.tidy #state:not([data-m=day]) #sSky{display:none!important}
+.tidy .mark.mute span{display:none}
+.tidy #keys .extra{display:none}
+.tidy #state[data-m=day] #sInfo b::after{content:"i";display:inline-block;width:14px;margin-left:5px;border-radius:50%;font:800 12px/14px "Saira Condensed",sans-serif;text-align:center;color:#12160f;background:#c9ccba}
+.tidy #bLab.due{color:#1d1502;background:url(../art/ui/paint.webp) 0 0/160px}
+.tidy #strikes{max-width:none!important;gap:4px!important}
+.tidy #strikes .key,.tidy #strikes[data-n] .key{height:64px;display:grid;grid-template-columns:1fr;padding-bottom:20px;align-content:center}
+.tidy #strikes .key span{display:block;font-size:14px!important;line-height:15px!important}
+.tidy #strikes .key .ic{width:21px!important;height:21px!important}
+
+@media(orientation:portrait){
+ .tidy #left{grid-area:6/1/7/3;align-self:end;justify-self:start}
+ .tidy #right{grid-area:6/1/7/3;align-self:end}
+ .tidy #state:not([data-m=day]){justify-self:start}
+ .tidy #acts{margin-left:112px;min-height:104px;grid-template-columns:1fr 1fr;align-items:end}
+ .tidy .wide #acts{margin-left:212px}
+ .tidy #aBuild{grid-column:2}
+ .tidy #strikes{grid-template-columns:repeat(4,1fr)!important}
+ .tidy #strikes[data-n="5"]{grid-template-columns:repeat(5,1fr)!important}
+ .tidy #strikes[data-n="6"]{grid-template-columns:repeat(6,1fr)!important}
+ .tidy #hud:has(#dock:not(.shut)) #left,.tidy #hud:has(#info:not([hidden])) #left{display:none}
+ .tidy #hud:has(#dock:not(.shut)) #acts{margin-left:0;min-height:0}
+}
+@media(orientation:landscape) and (max-width:740px){.tidy #state[data-m=day] #sInfo b::after{display:none!important}}
+@media(orientation:landscape){
+ .tidy #hud{--mw:88px}
+ .tidy #state{justify-self:center!important}
+ .tidy #st{flex:0 0 auto}
+ .tidy #right{width:auto!important;grid-template-columns:auto auto;align-items:end;justify-content:end}
+ .tidy #info,.tidy #dock{width:var(--dw)!important}
+ .tidy #hud.slim #right{width:var(--dw)!important}
+ .tidy #info,.tidy #dock,.tidy #strikes{grid-column:1;grid-row:1;align-self:end}
+ .tidy #acts{grid-column:2;grid-row:1;align-self:end}
+ .tidy #acts button{width:76px;min-height:50px;grid-auto-flow:row;justify-items:center;font-size:15px;line-height:16px;gap:0}
+ .tidy #acts .ic{width:20px;height:20px}
+ .tidy #acts em{position:absolute;right:4px;top:4px;min-width:18px;font-size:13px;line-height:17px}
+ .tidy #strikes{grid-template-columns:repeat(4,62px)!important}
+ .tidy #strikes[data-n="5"]{grid-template-columns:repeat(5,60px)!important}
+ .tidy #strikes[data-n="6"]{grid-template-columns:repeat(6,58px)!important}
+}
+/* One thing at a time: a picked building puts the strikes away, and with a controller the sight already names the strike. */
+.tidy:not(.pad) #hud:has(#info:not([hidden])) #strikes,.tidy.pad .tray:not(.slim) #info{display:none!important}

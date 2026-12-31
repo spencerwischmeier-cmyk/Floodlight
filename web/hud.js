@@ -20,7 +20,7 @@ const covered = () => playing && $$('.sheet').some(e => !e.hidden);
 function toast(t, bad, secs = 2.6) {
   if (covered()) { if (!sayNext.some(m => m[0] === t)) sayNext.push([t, bad, secs]); if (sayNext.length > 2) sayNext.shift(); return; }
   const box = $('#toast'), old = said.find(m => m.t === t); if (old) { clearTimeout(old.T); old.T = setTimeout(old.end, secs * 1000); return; } if (sayNext.some(m => m[0] === t)) return;
-  const big = secs >= 4; if (said.length > 1) { const small = said.find(m => !m.big); if (small) small.end(); else if (big) { sayNext.push([t, bad, secs]); if (sayNext.length > 3) sayNext.shift(); return; } }
+  const big = secs >= 4; if (said.length > (tidy() ? 0 : 1)) { const small = said.find(m => !m.big); if (small) small.end(); else if (big || tidy()) { sayNext.push([t, bad, secs]); if (sayNext.length > 3) sayNext.shift(); return; } }
   const e = document.createElement('div'); e.className = 'panel tag msg' + (bad ? ' bad' : '') + (big ? ' big' : ''); for (const w of t.split(/([✕○□△]|\b[LR][123]\b)/)) { const k = { '✕': 'x', '○': 'o', '□': 's', '△': 't' }[w] || (/^[LR][123]$/.test(w) && w); if (k) e.insertAdjacentHTML('beforeend', glyph(k)); else e.append(w); } if (big) box.prepend(e); else box.append(e); hCls(box, 'mid', !playing); if (!opts.big) { const r = document.createRange(); r.selectNodeContents(e); e.style.width = `${Math.ceil(r.getBoundingClientRect().width) + 34}px`; } toastTop(); hudBox = [];
   const m = { t, big, end() { clearTimeout(m.T); const i = said.indexOf(m); if (i < 0) return; said.splice(i, 1); e.classList.add('out'); setTimeout(() => e.remove(), 180); const n = sayNext.shift(); if (n) setTimeout(() => toast(...n), 200); } }; m.T = setTimeout(m.end, secs * 1000); said.push(m);
 }
@@ -29,13 +29,15 @@ function hushToasts() { sayNext = []; for (const m of [...said]) m.end(); }
 let cardOn = false; function toastTop() { if (!playing) return; let y = 0; for (const q of ['#state', '#dial', '#boss', '#due', '#hq', '#warn', '#tonight', '#pickNote']) { const e = $(q); if (!e.hidden) y = Math.max(y, e.getBoundingClientRect().bottom); } const c = $('#card'); hVar(c, '--ny', `${Math.round(y + 8)}px`); cardOn = !c.hidden; if (cardOn) y = y + 8 + c.offsetHeight; hVar($('#toast'), '--y', `${Math.round(y + 8)}px`); }
 
 $('#go').insertAdjacentHTML('beforeend', glyph('t')); $('#info').insertAdjacentHTML('afterbegin', '<button id="raise" hidden></button><div id="face" class="glass" hidden></div>'); $('#tabs').innerHTML = TABS.map((t, i) => `<button data-t="${i}">${hSvg(hP(TABI[i]))}<span>${t[0]}</span></button>`).join('') + glyph('L1') + glyph('R1');
-$('#strikes').innerHTML = STRIKES.map((s, i) => `<button class="key" data-k="${i}" aria-label="${s[0]}">${hSvg(s[2])}<span>${s[0]}</span><em></em><kbd>${SKEYS[i]}</kbd><i hidden><b></b></i></button>`).join('');
+$('#strikes').innerHTML = STRIKES.map((s, i) => `<button class="key" data-k="${i}" aria-label="${s[0]}">${hSvg(s[2])}<span>${s[0].split(' ')[0]}</span><em></em><kbd>${SKEYS[i]}</kbd><i hidden><b></b></i></button>`).join('');
 // The build dock folds to its tabs when nothing is being built. Where there is room it stays open by day.
-let dockOpen = false, wasNight = null; const roomy = () => vh > 620 && !S[16];
+let dockOpen = false, wasNight = null; const roomy = () => vh > 620 && !S[16] && !tidy();
 // On a phone the panels step aside once something is picked to build or fire: one slim bar stays. A controller shows the cards for a moment after each change.
 const phone = () => vh <= 620 || vw <= 560; let cardsTill = 0;
+// Tidy: on a phone the build cards and the strikes wait behind two buttons, and notices come only when they matter (tidy.js). A setting brings every panel back.
+const tidy = () => phone() && !opts.full; let tray = false, infoTill = 0;
 function slim() { const h = $('#hud'), on = phone() && (build >= 0 || strike >= 0) && time >= cardsTill; if (h.classList.contains('slim') === on) return; hCls(h, 'slim', on); hudBox = []; }
-function dock(open) { if (dockOpen === open && $('#dock').classList.contains('shut') === !open) return; dockOpen = open; hCls($('#dock'), 'shut', !open); drawTabs(); hudBox = []; }
+function dock(open) { if (dockOpen === open && $('#dock').classList.contains('shut') === !open) return; dockOpen = open; if (open) tray = false; hCls($('#dock'), 'shut', !open); drawTabs(); hudBox = []; }
 function layHud() { wasNight = null; hushToasts(); for (const e of $$('#res b')) e.__n = null; const kb = $('#sKill b'); if (kb) kb.__n = null; coolWas.fill(0); coolMax.fill(0); attackAt = {}; dock(roomy() && !S[9]); }
 const drawTabs = () => $$('#tabs button').forEach((b, i) => { hCls(b, 'on', dockOpen && i === tab); hCls(b, 'was', i === tab); });
 // Portraits are cut to what is drawn in them, so that every building fills its card.
@@ -77,7 +79,7 @@ $('#speed').onclick = () => { setSpeed(speed % 3 + 1); Sound.play('tap'); };
 // Numbers run to their new value instead of jumping.
 const roll = (e, v, show) => { const n = e.__n; e.__n = n == null || still || Math.abs(v - n) < 1.2 ? v : n + (v - n) * .34; hTxt(e, show(e.__n)); };
 function floatUp(q, t) { const e = $(q); if (!e || !playing) return; const f = document.createElement('span'); f.className = 'float'; f.textContent = t; e.append(f); e.classList.add('up'); setTimeout(() => { f.remove(); e.classList.remove('up'); }, 2200); }
-const coolMax = [0, 0, 0, 0, 0, 0], coolWas = [0, 0, 0, 0, 0, 0]; let attackAt = {};
+const coolMax = [0, 0, 0, 0, 0, 0], coolWas = [0, 0, 0, 0, 0, 0]; let attackAt = {}, hqHit = -99;
 // The dial: by day the sun runs round and the ring behind it goes out, at night the ring is what is left of the horde, in a siege it is the minute.
 const dialE = $('#dial'), dialLit = dialE.querySelector('.lit'), dialHand = dialE.querySelector('.hand'); let dialAt = '';
 function dialTo(mode, f) { const n = mode === 'siege' ? 60 : 120, q = Math.round(f * n) / n, k = mode + q; if (k === dialAt) return; dialAt = k; const a = mode === 'day' ? q * 100 : 0, b = mode === 'day' ? 100 : q * 100; dialLit.setAttribute('stroke-dasharray', `0 ${a.toFixed(2)} ${(b - a).toFixed(2)} 200`); dialHand.setAttribute('transform', `rotate(${(q * 360).toFixed(1)} 50 50)`); hCls(dialE, 'late', mode === 'day' && q > .8); }
@@ -99,7 +101,7 @@ function hud() {
   hCls($('#hud'), 'building', build >= 0); if (dockOpen) cards(); if (build >= 0) showBuild(); else if (strike >= 0) showStrike(); else if (picked) showPicked();
   // The command post and what is short, one calm line each.
   let hit = 0; const [n, d] = bd; for (let i = 0; i < n; i++) if (d[i * 8 + 2] === 0) { hit = d[i * 8 + 6]; break; }
-  const hq = $('#hq'), h = Math.ceil(S[20] * 100), warn = $('#warn'), wasOff = hq.hidden + 2 * warn.hidden; hHide(hq, !(h < 100)); if (h < 100) { hTxt(hq.lastElementChild, `${Math.max(0, h)}%`); hVar(hq, '--f', clamp(S[20], 0, 1).toFixed(2)); hCls(hq, 'hit', hit > 0); hCls(hq, 'low', h < 40); }
+  const hq = $('#hq'), h = Math.ceil(S[20] * 100), warn = $('#warn'), wasOff = hq.hidden + 2 * warn.hidden; if (hit > 0) hqHit = time; hHide(hq, !(h < 100) || (tidy() && h >= 50 && !(time - hqHit < 4 && time >= hqHit))); if (h < 100) { hTxt(hq.lastElementChild, `${Math.max(0, h)}%`); hVar(hq, '--f', clamp(S[20], 0, 1).toFixed(2)); hCls(hq, 'hit', hit > 0); hCls(hq, 'low', h < 40); }
   const w = S[5] > S[4] ? 'Low power. Build a generator.' : S[3] > S[2] ? `Short ${Math.ceil(S[3] - S[2])} crew. Build homes.` : ''; hHide(warn, !w); if (w) hHtml(warn, `${hSvg(IC[S[5] > S[4] ? 'pow' : 'crew'])}${w}`); if (hq.hidden + 2 * warn.hidden !== wasOff || cardOn === $('#card').hidden) { hudBox = []; toastTop(); }
   // Laying a wall or drawing a bombing line: the panels fade so that the ground behind them shows.
   hCls($('#hud'), 'drawing', drag && drag.moved && !drag.pan && (build >= 0 || strike >= 0)); if (pad) hudReticle();
@@ -114,16 +116,16 @@ const marks = {}, lastAt = {}; let hudBox = [];
 function drawMarks() {
   const want = {};
   if (playing && !ended) { const low = new Array(8).fill(1), wall = [], [n, d] = bd; for (let i = 0; i < n; i++) { const o = i * 8, b = d[o+2]; if (b > 7 && b < 10 && d[o+6] > 0) { const s = side(Math.atan2(d[o+1]-128, d[o]-128)); low[s] = Math.min(low[s], d[o+4]); wall[s] = 1; } }
-    for (let i = 0; i < 8; i++) if (S[59 + i] > 0 && (!S[16] || low[i] < .4)) want['a' + i] = [i / 8 * 6.28318, `${SIDES[i]} ${wall[i] ? 'wall' : 'side'}${low[i] < 1 ? ` ${Math.ceil(low[i] * 100)}%` : ''}`, '<svg viewBox="0 0 24 24"><path d="M12 4v10M12 19v.5"/></svg>', 0, low[i]]; if (!S[9]) for (let i = 1; i <= S[51]; i++) want['s' + i] = [S[51 + i], `Horde, ${SIDES[side(S[51 + i])].toLowerCase()}`, '<svg viewBox="0 0 24 24"><path d="M20 14A8.5 8.5 0 0110 4a8.500 8.500 0 1010 10z"/></svg>', 1]; }
+    for (let i = 0; i < 8; i++) if (S[59 + i] > 0 && (!S[16] || low[i] < .4)) want['a' + i] = [i / 8 * 6.28318, `${SIDES[i]} ${wall[i] ? 'wall' : 'side'}${low[i] < 1 ? ` ${Math.ceil(low[i] * 100)}%` : ''}`, '<svg viewBox="0 0 24 24"><path d="M12 4v10M12 19v.5"/></svg>', 0, low[i]]; if (!S[9] && (!tidy() || S[10] < 12 || time < infoTill || build >= 0)) for (let i = 1; i <= S[51]; i++) want['s' + i] = [S[51 + i], `Horde, ${SIDES[side(S[51 + i])].toLowerCase()}`, '<svg viewBox="0 0 24 24"><path d="M20 14A8.5 8.5 0 0110 4a8.500 8.500 0 1010 10z"/></svg>', 1]; }
   // At most three: the worst first, close ones folded into one, all kept clear of the panels.
-  const w = vw, h = vh, top = frames % 15 && hudBox.length ? 0 : (hudBox = ['#res', '#util', '#state', '#dial', '#boss', '#due', '#hq', '#warn', '#tonight', '#pickNote', '#info', '#mapBox', '#strikes', '#dock', '.msg', '#card', '#keys'].flatMap(q => $$(q)).filter(e => !e.hidden && e.childNodes.length).map(e => e.getBoundingClientRect()).filter(r => r.width)), shown = [];
+  const w = vw, h = vh, top = frames % 15 && hudBox.length ? 0 : (hudBox = ['#res', '#util', '#state', '#dial', '#boss', '#due', '#hq', '#warn', '#tonight', '#pickNote', '#info', '#mapBox', '#strikes', '#dock', '#acts', '.msg', '#card', '#keys'].flatMap(q => $$(q)).filter(e => !e.hidden && e.childNodes.length).map(e => e.getBoundingClientRect()).filter(r => r.width)), shown = [];
   const all = Object.keys(want).map(k => { const [a, , , soon] = want[k]; let r = soon ? 84 : 40, at = null; if (!soon) { const [n, d] = bd; let m = 0, x = 0, z = 0; for (let i = 0; i < n; i++) { const o = i * 8; if (d[o+6] > 0 && side(Math.atan2(d[o+1]-128, d[o]-128)) === +k[1]) { x += d[o]; z += d[o+1]; m++; } } if (m) lastAt[k] = [x / m, z / m]; at = lastAt[k]; }
     at = at || [128 + Math.cos(a) * r, 128 + Math.sin(a) * r]; const [px, py, pw] = R.project(at[0], 3, at[1]); let sx = px, sy = py; if (pw < 0) { sx = -px * 9; sy = -Math.abs(py) * 9 - 1; } sx = clamp((sx * .5 + .5) * w, 66, w - 66); sy = clamp((.5 - sy * .5) * h - 14, 30, h - 44);
     for (let q = 0; q < 2; q++) for (const b of hudBox) if (sx + 62 > b.left && sx - 62 < b.right && sy + 34 > b.top && sy - 16 < b.bottom) sy = b.top + b.bottom < h ? b.bottom + 18 : b.top - 36; return { k, at, sx, sy, soon, n: 1, rank: (want[k][4] ?? 1) - (marks[k] ? .15 : 0) }; }).sort((p, q) => p.rank - q.rank);
-  for (const m of all) { const near = shown.find(o => Math.abs(o.sx - m.sx) < 134 && Math.abs(o.sy - m.sy) < 90); if (near) near.n++; else if (shown.length < 3) shown.push(m); }
+  for (const m of all) { const near = shown.find(o => Math.abs(o.sx - m.sx) < 134 && Math.abs(o.sy - m.sy) < 90); if (near) near.n++; else if (shown.length < (tidy() && S[9] ? 2 : 3) && !(shown.length && tidy() && bossOut && Math.abs(bossOut[0] - m.sx) < 70 && Math.abs(bossOut[1] - m.sy) < 80)) shown.push(m); }
   for (const k in marks) if (!shown.some(m => m.k === k)) { marks[k].remove(); delete marks[k]; }
   for (const m of shown) { const [, t, g, soon] = want[m.k]; let e = marks[m.k]; if (!e) { e = marks[m.k] = document.createElement('button'); e.className = 'mark' + (soon ? ' soon' : ''); e.innerHTML = `<i>${g}</i><span></span>`; e.onclick = () => { cam.x = e.at[0]; cam.z = e.at[1]; Sound.play('tap'); }; $('#marks').append(e); }
-    const l = m.n > 1 ? (soon ? `Horde, ${m.n} sides` : `${m.n} sides hit`) : t; if (e.lastElementChild.textContent !== l) e.lastElementChild.textContent = l; e.at = m.at; e.__x = m.sx; e.__y = m.sy; e.style.transform = `translate(${m.sx}px,${m.sy}px)`; }
+    const l = m.n > 1 ? (soon ? `Horde, ${m.n} sides` : `${m.n} sides hit`) : t; if (e.lastElementChild.textContent !== l) e.lastElementChild.textContent = l; hCls(e, 'mute', tidy() && !soon && m !== shown[0]); e.at = m.at; e.__x = m.sx; e.__y = m.sy; e.style.transform = `translate(${m.sx}px,${m.sy}px)`; }
 }
 const mapC = $('#map'), mx = mapC.getContext('2d'), heatC = document.createElement('canvas'); let mapT = 0, ping = null; heatC.width = heatC.height = 64; const heatX = heatC.getContext('2d'), heatI = heatX.createImageData(64, 64);
 function drawMap() {

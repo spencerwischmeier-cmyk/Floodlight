@@ -9,7 +9,7 @@ let foeSaid = 0, foeWait = 0, foeF = null; const foeMet = () => store.get('foes'
 MORE.begin.push((mode, resumed) => { foeF = null; foeWait = 0; foeSaid = mode === 1 ? foeMet() : 0; if (resumed) for (const k in FOE_TIP) if (FOE_FIRST[k] < S[8]) foeSaid |= 1 << k; });
 MORE.over.push(F => { foeF = F; });
 MORE.hud.push(() => {
-  const by = !S[9] && !S[16] && !ended, mix = S[84] & 252; hHide(foeRow, !by || !mix); { const home = vw >= 1360 && vh > 620 ? $('#st') : $('#notes'); if (foeRow.parentNode !== home) home.prepend(foeRow); }
+  const by = !S[9] && !S[16] && !ended, mix = S[84] & 252; hHide(foeRow, !by || !mix || (tidy() && time > infoTill && (S[10] > 14 || BOSS[S[83]]))); { const home = vw >= 1360 && vh > 620 ? $('#st') : $('#notes'); if (foeRow.parentNode !== home) home.prepend(foeRow); }
   if (!foeRow.hidden) { const now = foeNew(S[8]); hHtml(foeRow, `<span>Tonight</span>${[2, 3, 4, 5, 6, 7].filter(k => mix >> k & 1).map(k => `<i class="${now >> k & 1 ? 'new' : ''}" title="${FOE[k][0]}">${hSvg(FOE[k][1])}${now >> k & 1 ? FOE[k][0] : ''}</i>`).join('')}`); }
   const seen = foeF ? foeF.kinds & 240 & ~foeSaid : 0; if (!seen || time < foeWait || !$('#card').hidden || ended) return;
   for (let k = 4; k < 8; k++) if (seen >> k & 1) { foeSaid |= 1 << k; store.set('foes', foeMet() | 1 << k); foeWait = time + 9; toast(FOE_TIP[k], false, 7); break; }
