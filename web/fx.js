@@ -38,8 +38,8 @@ void main(){ vec2 p = vW.xz; float n1 = texture(uNoise, p * 0.006).r, n2 = textu
   P.puff = prog(`layout(location=0) in vec2 aP; layout(location=4) in vec3 iA; layout(location=5) in vec3 iB; uniform vec3 uR, uU; out vec2 vQ; out vec3 vF; flat out vec3 vK; out vec4 vL;
 void main(){ float k = iB.z, t = iB.y, s = iB.x, h = fract(s * 91.7), h2 = fract(s * 417.3), a = 0.0, lift = 0.0, fr = 0.0, m = k; vec2 q = aP;
   if (k < 0.5 && s < 0.75) { m = 8.0; fr = 32.0 + fract(h + uTime * 1.5) * 16.0; s *= 1.9 * smoothstep(0.0, 0.2, t) * (1.0 - t * 0.35); q.x *= 0.6; lift = 0.62; }
-  else if (k < 0.5) { fr = pow(t, 0.8) * 30.0; s *= 0.95 + t * 0.75; a = (h - 0.5) * 2.4; lift = 0.4; }
-  else if (k < 1.5) { fr = 48.0 + t * 15.0; s *= 0.8 + t * 1.5; a = h * 6.28 + t * 0.5; lift = 0.5; }
+  else if (k < 0.5) { fr = pow(t, 1.1) * 27.0; s *= 0.95 + t * 0.7; a = (h - 0.5) * 2.4; lift = 0.4; }
+  else if (k < 1.5) { fr = 48.0 + t * 15.0; s *= (0.7 + t * 1.3) * min(1.0, 2.0 / s + 0.35); a = h * 6.28 + t * 0.5; lift = 0.5; }
   else if (k < 2.5) { q *= vec2(0.55, 2.2 - t); }
   else if (k > 3.5 && k < 5.5) { fr = 48.0 + t * 15.0; s *= 0.75 + t * 1.5; a = h * 6.28 + t * 0.6; lift = 0.4; }
   else if (k > 5.5 && k < 6.5) { fr = 1.0 + t * 23.0; s *= 0.35 + t * 1.35; a = h * 6.28 + t; }
@@ -52,10 +52,10 @@ vec3 burnc(float h){ return vec3(1.0,0.20,0.028) * h * h * 2.0 + vec3(1.0,0.52,0
 void main(){ float k = vK.x, t = vF.z, f = 1.0 - t, soft = smoothstep(0.0, 1.0, vF.y);
   if (k < 1.5 || (k > 3.5 && k < 6.5) || k > 7.5) {
     float b = k > 7.5 ? 32.0 : k < 0.5 || k > 5.5 ? 0.0 : 48.0, n = b > 0.0 ? 16.0 : 32.0, g = vF.x - b, i = floor(g), j = k > 7.5 ? mod(i + 1.0, n) : min(i + 1.0, n - 1.0); vec3 x = mix(cell(b + i), cell(b + j), g - i);
-    if (b != 48.0) { float heat = x.r * (k > 7.5 ? 1.0 : 1.12), cov = clamp(x.g * 1.15, 0.0, 1.0), end = smoothstep(0.0, k > 7.5 ? 0.15 : 0.4, f) * (k > 7.5 ? 1.0 : soft); float hot = smoothstep(0.05, 0.4, heat); if (k > 7.5) { cov = hot * 0.6; } else if (k > 5.5) { cov *= 0.42; end *= smoothstep(0.08, 0.40, t); }
-      o = vec4((vec3(0.045,0.040,0.038) * vL.rgb * x.b * 1.6 * cov * (1.0 - hot) + burnc(heat) * (k > 5.5 && k < 6.5 ? 0.62 : 1.0) * (0.35 + 0.65 * max(cov, hot))) * end, cov * end); return; }
-    float cov = smoothstep(0.02, 0.9, x.g) * soft * smoothstep(0.0, 0.1, t) * smoothstep(0.0, 0.7, f), lum = 0.35 + x.b * 1.0;
-    if (k < 1.5) { cov *= 0.62; o = vec4(mix(vec3(0.050,0.046,0.045), vec3(0.105,0.102,0.105), t) * lum * vL.rgb * 1.5 * cov, cov); }
+    if (b != 48.0) { float heat = min(x.r * (k > 7.5 ? 1.0 : 1.32), 1.0), cov = clamp(x.g * 1.15, 0.0, 1.0), end = smoothstep(0.0, k > 7.5 ? 0.15 : 0.4, f) * (k > 7.5 ? 1.0 : soft); float hot = smoothstep(0.05, 0.4, heat); if (k > 7.5) { cov = hot * 0.6; } else if (k > 5.5) { cov *= 0.42; end *= smoothstep(0.08, 0.40, t); }
+      o = vec4((vec3(0.045,0.040,0.038) * vL.rgb * x.b * 1.6 * cov * (1.0 - hot) + burnc(heat) * (k > 5.5 && k < 6.5 ? 0.62 : 1.0) * 1.25 * (0.35 + 0.65 * max(cov, hot))) * end, cov * end); return; }
+    float cov = smoothstep(0.02, 0.9, x.g) * soft * (k < 1.5 ? smoothstep(0.04, 0.34, t) : smoothstep(0.0, 0.1, t)) * smoothstep(0.0, 0.7, f), lum = 0.35 + x.b * 1.0;
+    if (k < 1.5) { cov *= 0.46; vec3 li = mix(vL.rgb, vec3(dot(vL.rgb, vec3(0.333))), 0.45); o = vec4(mix(vec3(0.045,0.042,0.041), vec3(0.090,0.090,0.095), t) * lum * li * 1.4 * cov, cov); }
     else if (k < 4.5) { cov *= 0.5; o = vec4(vec3(0.165,0.135,0.10) * lum * vL.rgb * cov, cov); }
     else { cov *= 0.36; o = vec4(vec3(0.050,0.058,0.022) * lum * (vL.rgb * 0.7 + 0.20) * cov, cov * 0.85); } return; }
   float r = length(vQ);
