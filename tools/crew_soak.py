@@ -14,6 +14,8 @@ try:
         g.goto(f'http://localhost:{port}/'+os.environ.get('Q',''),wait_until='commit');g.wait_for_function('window.__game',timeout=60000);print('unpack ms',g.evaluate('RT.map(x=>+x.toFixed(1))'));g.evaluate(f"__game.play({mode});document.querySelectorAll('button').forEach(b=>b.textContent.trim()=='3×'&&b.click())")
         if mode==0:g.wait_for_timeout(6000);g.evaluate('__game.cmd(4)')
         for i in range(T if mode else T//3):
+            if i in(4,8,12):print('built on',g.evaluate("(()=>{let n=0;window.PUT=window.PUT||[];for(const a of KREW.crew){if(a.vis<.9||a.state===3||n>14)continue;const x=Math.round(a.x/2)*2,z=Math.round(a.z/2)*2,k=n%3?1:3;if(__game.cmd(0,k,x,z)===0){n++;PUT.push([x,z])}}return n})()"))
+            if i==16:print('sold',g.evaluate("(()=>{let n=0;for(const [x,z] of PUT)if(__game.cmd(1,0,x,z)===0)n++;return n})()"))
             g.wait_for_timeout(1000);r=g.evaluate(CHK)
             if i%8==7 or json.loads(r)[3]:print(i,r)
         if mode:g.evaluate("(()=>{const e=document.querySelector('#view').getContext('webgl2').getExtension('WEBGL_lose_context');e.loseContext();setTimeout(()=>e.restoreContext(),600)})()");g.wait_for_timeout(5000);print('after a lost context',g.evaluate(CHK))
