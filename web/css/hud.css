@@ -166,6 +166,7 @@ body #card{top:var(--ny,27%)}
 #info .hp i{display:block;height:100%;background:var(--good)}
 #info .mid i{background:var(--sodium)}
 #info .low i{background:var(--alarm)}
+#swap{display:none}
 #act{min-width:72px;padding:0 14px;font-size:16px;font-weight:700;border-left:1px solid #0008;box-shadow:inset 1px 0 #ffffff0d}
 #act.sell{color:#ff9d88;background:linear-gradient(225deg,transparent 6.4px,#3a1a13 7px);display:grid;align-content:center;justify-items:center;line-height:17px}
 #act span{display:flex;align-items:center;gap:3px;font-size:14px;color:var(--ink);font-weight:600}
@@ -323,3 +324,14 @@ body.pad #tabs .gl,body.pad #go .gl{display:block}
  .pad .building #info small{display:block;flex-basis:100%}
 }
 @media(orientation:landscape) and (max-width:740px) and (max-height:620px){.pad .building.wide #info{display:none}}
+/* Placing or aiming on a phone: the cards, map and strikes make way for the field, and one bar says what is in hand. */
+#hud.slim #left,#hud.slim #dock{display:none}
+#hud.slim #info{position:static;width:100%;max-width:none;min-height:46px}
+#hud.slim #info p{padding:4px 6px 4px 10px;gap:0 10px}
+#hud.slim #info em{flex-wrap:wrap;gap:0 8px}
+#hud.slim #info em i{flex:none}
+#hud.slim #info small{display:none}
+#hud.slim #info small.no,#hud.slim:not(.building) #info small{display:block}
+body:not(.pad) #hud.slim #swap:not([hidden]){display:block;padding:0 12px;font-size:16px;font-weight:700;border-left:1px solid #0008;box-shadow:inset 1px 0 #ffffff0d}
+#hud.slim #act{min-width:62px;padding:0 12px}
+.pad #hud.slim #act{display:none}
