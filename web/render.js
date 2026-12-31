@@ -31,19 +31,22 @@ uniform mat4 uVP, uSh; uniform sampler2DShadow uShadow; uniform sampler2D uLight
 uniform vec3 uL, uSun, uTop, uLow, uAir; uniform vec4 uWx; // Set by weather.js. uL: towards the sun or moon. uWx: wet, lying snow, ground fog, haze.
 #define L uL
 // Slow cloud shadows break up open ground (on phones only the ground itself asks for them).
-float cloud(vec3 p){ return mix(0.52, 1.0, smoothstep(0.34, 0.60, textureLod(uNoise, p.xz * 0.0034 + uTime * vec2(0.0062, 0.0026), 0.0).r)); }
+float cloud(vec3 p){ return mix(0.40, 1.0, smoothstep(0.36, 0.56, textureLod(uNoise, p.xz * 0.0034 + uTime * vec2(0.0062, 0.0026), 0.0).r)); }
 float moonlit(vec3 p){ vec4 s = uSh * vec4(p, 1.0); vec3 q = s.xyz * 0.5 + 0.5; q.z -= 0.0016;
   ${lite ? 'return textureLod(uShadow, q, 0.0); }' : `float t = 1.0 / 2048.0; return cloud(p) * 0.25 * (textureLod(uShadow, q + vec3(-t,-t,0), 0.0) + textureLod(uShadow, q + vec3(t,-t,0), 0.0) + textureLod(uShadow, q + vec3(-t,t,0), 0.0) + textureLod(uShadow, q + vec3(t,t,0), 0.0)); }`}
 vec3 lamp(vec3 p){ vec3 l = textureLod(uLight, p.xz / 256.0, 0.0).rgb * ${(1 / LS).toFixed(1)} * exp(-max(p.y, 0.0) * 0.07); return l / (1.0 + max(l.r, max(l.g, l.b)) * 0.34); }
 vec3 sky(vec3 n){ return mix(uLow, uTop, 0.5 + 0.5 * n.y); }
 vec3 moonc(){ return uSun; }
+// How much of a thing the air has swallowed. It counts from the middle of the picture outwards, so near and far part at every zoom.
+float thick(float d, float far){ return max(1.0 - exp(-max(d - 30.0, 0.0) * uWx.w - max(d / max(uEye.y, 6.0) - 1.25, 0.0) * min(uWx.w * 260.0, 0.6)), max(smoothstep(120.0, 420.0, d) * 0.8, smoothstep(100.0, 172.0, far))); }
 // Haze with distance, dark (or pale) beyond the map's edge, and a low layer of fog that drifts, thins out in town and takes the colour of the lamps.
 vec3 fog(vec3 c, vec3 p){ float d = distance(p, uEye), far = length(p.xz - 128.0);
   if (uWx.z > ${lite ? '0.2' : '0.03'}) { float k = uWx.z * exp(-max(p.y - 0.2, 0.0) * 0.85) * smoothstep(14.0, 84.0, far) * mix(0.42, 1.0, smoothstep(22.0, 90.0, d)) * (0.18 + 1.25 * smoothstep(0.26, 0.76, textureLod(uNoise, p.xz * 0.0085 + uTime * vec2(0.0042, 0.0017), 0.0).r)); c = mix(c, uAir * 1.7 + uTop * 0.35 + uSun * 0.05 + lamp(p) * 0.055, min(k, 0.80)); }
-  return mix(c, uAir, max(1.0 - exp(-max(d - 30.0, 0.0) * uWx.w), max(smoothstep(120.0, 420.0, d) * 0.8, smoothstep(100.0, 172.0, far)))); }
+  return mix(c, uAir, thick(d, far)); }
 // Rain darkens things and puts a sheen on what faces up; snow settles there.
-vec3 lit(vec3 a, vec3 n, vec3 p, float sh){ vec3 l = lamp(p), g = vec3(0.0);
-  if (uWx.x > 0.02) { float w = uWx.x * smoothstep(0.35, 0.95, n.y); a *= 1.0 - 0.30 * uWx.x; vec3 v = normalize(uEye - p); float f = 0.10 + 0.6 * pow(1.0 - max(dot(n, v), 0.0), 4.0); g = w * f * (uTop * 1.6 + l * 0.35 + uSun * sh * 0.25); }
+// Moon and sun also catch the edges of what stands between them and the eye.
+vec3 lit(vec3 a, vec3 n, vec3 p, float sh){ vec3 l = lamp(p), v = normalize(uEye - p); float e = 1.0 - max(dot(n, v), 0.0); vec3 g = uSun * (e * e * e * sh * max(dot(n, L) + 0.35, 0.0) * mix(0.42, 0.10, uDay));
+  if (uWx.x > 0.02) { float w = uWx.x * smoothstep(0.35, 0.95, n.y); a *= 1.0 - 0.30 * uWx.x; float f = 0.10 + 0.6 * e * e * e * e; g += w * f * (uTop * 1.6 + l * 0.35 + uSun * sh * 0.25); }
   if (uWx.y > 0.02) a = mix(a, max(a, vec3(0.36,0.39,0.44)), smoothstep(0.50, 0.88, n.y) * uWx.y * 0.85);
   return a * (sky(n) + uSun * max(dot(n, L), 0.0) * sh + l * (0.5 + 0.5 * n.y)) + g; }
 `;

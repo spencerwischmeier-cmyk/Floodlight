@@ -56,7 +56,7 @@ vec3 dress(float m, float h, float h2, float h3){ // Shirt and trousers by hash,
 // fog() and lit() of render.js, sharing one look at the lamps: haze() gives what the air adds, and in w how much of the colour is left.
 vec4 haze(vec3 p, vec3 l){ float d = distance(p, uEye), far = length(p.xz - 128.0); vec4 q = vec4(0, 0, 0, 1);
   if (uWx.z > ${C.lite ? '0.2' : '0.03'}) { float k = min(uWx.z * exp(-max(p.y - 0.2, 0.0) * 0.85) * smoothstep(14.0, 84.0, far) * mix(0.42, 1.0, smoothstep(22.0, 90.0, d)) * (0.18 + 1.25 * smoothstep(0.26, 0.76, textureLod(uNoise, p.xz * 0.0085 + uTime * vec2(0.0042, 0.0017), 0.0).r)), 0.80); q = vec4((uAir * 1.7 + uTop * 0.35 + uSun * 0.05 + l * 0.055) * k, 1.0 - k); }
-  float k = max(1.0 - exp(-max(d - 30.0, 0.0) * uWx.w), max(smoothstep(120.0, 420.0, d) * 0.8, smoothstep(100.0, 172.0, far))); return vec4(mix(q.rgb, uAir, k), q.a * (1.0 - k)); }
+  float k = thick(d, far); return vec4(mix(q.rgb, uAir, k), q.a * (1.0 - k)); }
 vec3 shone(vec3 n, vec3 p, float sh, vec3 l){ vec3 g = vec3(0.0); float a = 1.0;
   if (uWx.x > 0.02) { float w = uWx.x * smoothstep(0.35, 0.95, n.y); a = 1.0 - 0.30 * uWx.x; float f = 0.10 + 0.6 * pow(1.0 - max(dot(n, normalize(uEye - p)), 0.0), 4.0); g = w * f * (uTop * 1.6 + l * 0.35 + uSun * sh * 0.25); }
   return a * (sky(n) + uSun * max(dot(n, L), 0.0) * sh + l * (0.5 + 0.5 * n.y)) + g; }
