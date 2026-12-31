@@ -5,7 +5,7 @@ const Weather = (() => {
   // Grade: cold and warm tint dark and bright parts, con is contrast, sat colour strength, exp exposure.
   const N = {
     clear:  { sun: [.33,.46,.72], top: [.044,.064,.112], low: [.027,.032,.045], air: [.0050,.0080,.0145], mist: .10, haze: 0,     cold: [.88,.98,1.13], warm: [1.04,1.0,.94], con: .52, sat: 1.06, exp: 1.52, el: 40, az: 135 },
-    harvest:{ sun: [.62,.45,.25], top: [.044,.056,.092], low: [.036,.034,.038], air: [.0110,.0100,.0120], mist: .16, haze: .0002, cold: [.93,.97,1.07], warm: [1.07,1.0,.88], con: .50, sat: 1.05, exp: 1.52, el: 26, az: 205 },
+    harvest:{ sun: [.70,.52,.31], top: [.056,.069,.108], low: [.044,.042,.046], air: [.0110,.0100,.0120], mist: .16, haze: .0002, cold: [.93,.97,1.07], warm: [1.07,1.0,.88], con: .50, sat: 1.05, exp: 1.52, el: 26, az: 205 },
     fog:    { sun: [.19,.25,.34], top: [.062,.078,.102], low: [.040,.046,.056], air: [.0260,.0330,.0430], mist: .82, haze: .0011, cold: [.94,1.0,1.05], warm: [1.03,1.0,.95], con: .34, sat: .92, exp: 1.52, el: 46, az: 120 },
     rain:   { sun: [.21,.29,.44], top: [.060,.079,.110], low: [.031,.038,.048], air: [.0110,.0160,.0230], mist: .16, haze: .0009, wet: 1, rain: .55, cold: [.86,1.0,1.08], warm: [1.05,1.0,.92], con: .48, sat: .98, exp: 1.58, el: 50, az: 150 },
     storm:  { sun: [.18,.25,.40], top: [.062,.081,.118], low: [.038,.047,.060], air: [.0085,.0125,.0195], mist: .10, haze: .0011, wet: 1, rain: 1, bolt: 1, cold: [.84,1.0,1.10], warm: [1.05,1.0,.91], con: .52, sat: .98, exp: 1.68, el: 42, az: 165 },
