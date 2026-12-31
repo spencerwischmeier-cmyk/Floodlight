@@ -28,7 +28,7 @@ pub fn toughness(s: Sim) -> f32 {
         return (1.4 + m * std.f32.sqrt(m) * 0.17) * diff_hp(s)
     }
     let past = std.f32.min(60.0, std.f32.max(0.0, s.day.to_f32() - 10.0))
-    (1.0 + std.f32.clamp(s.day.to_f32() - 3.0, 0.0, 7.0) * 0.15) * std.f32.pow(1.14, past) * diff_hp(s)
+    (1.0 + std.f32.clamp(s.day.to_f32() - 3.0, 0.0, 7.0) * 0.18) * std.f32.pow(1.14, past) * diff_hp(s)
 }
 
 // How a night past the tenth attacks. The day alone decides, so a night played again is the same one.
