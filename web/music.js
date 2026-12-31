@@ -25,7 +25,7 @@ function Music(K) {
   // Moves to a cue. With a stinger: the old music drops away under it and the new music enters as it rings out. onBar: change on a bar line.
   async function go(c, { st = null, onBar = false, out = 1.6 } = {}) {
     if (c === cue && !st && (!c || PARTS[c].some(n => live[n]))) return;
-    cue = c; const my = ++turn, parts = c ? PARTS[c] : []; hot = false; heat = c === 'night' ? 0 : heat; if (!K.ac) return; since = began = now();
+    cue = c; const my = ++turn, parts = c ? PARTS[c] : []; hot = false; heat = c === 'night' ? 0 : c === 'siege' || c === 'last' ? Math.max(heat, .6) : heat; if (!K.ac) return; since = began = now();
     // The stinger is decoded ahead of time. If it is not there yet, wait for it only briefly.
     keep([...parts, ...(st ? [st] : [])]); if (st && !buf[st]) { await Promise.race([load(st), new Promise(r => setTimeout(r, 700))]); if (my !== turn) return; }
     let at = 0; if (st || sting) { const e = hitSting(st); if (st) { at = e; for (const n in live) fade(n, now(), .9); } }
@@ -36,15 +36,15 @@ function Music(K) {
     const have = parts.filter(n => buf[n] && !live[n]); have.forEach((n, i) => run(n, at, i ? 0 : LEVEL[n], st === 'dusk' ? .25 : onBar ? .08 : c === 'day' ? 1 : .35)); began = since = at;
     if (c === 'title') setTimeout(() => { if (my === turn) for (const n of ['day', 'dusk']) fetch(`audio/${n}.mp3`).then(r => r.arrayBuffer()).catch(() => {}); }, 3000); // so that the first day starts at once
   }
-  // Threat, 0 to 1: the wall being hit in view or anywhere, the crowd in view, and a damaged HQ. Rises in about 2 s, falls in about 8.
+  // Threat, 0 to 1: the wall being hit in view or anywhere, the crowd in view, and a damaged HQ. Rises in about 1.5 s, falls in about 8.
   function mood({ wall, crowd, S }) {
     if (!K.ac || !cue) return; const t = now(), dt = clamp(t - last, 0, .5), hp = S[20], n = S[8], base = S[16] ? 'siege' : cueFor(n); last = t; let sides = 0; for (let i = 0; i < 8; i++) if (S[59 + i] > 0) sides++;
-    const want = clamp(Math.max(wall, crowd * .7, Math.min(1, sides * .28)) + clamp(1 - hp, 0, 1) * .45, 0, 1); heat += (want - heat) * (1 - Math.exp(-dt / (want > heat ? 2 : 8)));
+    const want = clamp(Math.max(wall * 1.25, crowd * .8, sides * .33) + clamp(1 - hp, 0, 1) * .45, 0, 1); heat += (want - heat) * (1 - Math.exp(-dt / (want > heat ? 1.6 : 8)));
     if (cue === 'night' && t > since) {
       // Two thresholds and a shortest stay, so it cannot flutter.
-      const flip = hot ? heat < .24 && t - since > 12 : heat > .5 && t - since > 5;
+      const flip = hot ? heat < .2 && t - since > 12 : heat > .42 && t - since > 5;
       if (flip && live.stalk && live.battle) { hot = !hot; const b = bar('stalk'); since = b; ramp(live.battle.g.gain, hot ? LEVEL.battle : 0, b, hot ? .09 : .9); ramp(live.stalk.g.gain, hot ? 0 : LEVEL.stalk, b, hot ? .25 : .7); }
-    } else for (const k of ['siege', 'last']) if (live[k]) { const m = live[k], q = heat > .45 ? 1 : heat < .2 ? 0 : m.q ?? 1; if (q !== m.q && t > m.t) { m.q = q; const b = bar(k); ramp(m.g.gain, LEVEL[k] * (q ? 1 : .74), b, q ? .12 : 1.2); ramp(m.f.frequency, q ? 18000 : 3200, b, q ? .12 : 1.2); } }
+    } else for (const k of ['siege', 'last']) if (live[k]) { const m = live[k], q = heat > .4 ? 1 : heat < .2 ? 0 : m.q ?? 1; if (q !== m.q && t > m.t) { m.q = q; const b = bar(k); ramp(m.g.gain, LEVEL[k] * (q ? 1 : .74), b, q ? .12 : 1.2); ramp(m.f.frequency, q ? 18000 : 3200, b, q ? .12 : 1.2); } }
     // HQ nearly lost: the last stand takes over on a bar line, and gives way again only if the HQ is well repaired.
     weak = hp > 0 && hp < .25 ? weak + dt : 0;
     if ((cue === 'night' || cue === 'siege') && (S[9] || S[16]) && weak > .8) go('last', { onBar: true }); else if (cue === 'last' && base !== 'last' && S[9] && hp > .6 && t - began > 20) go(base, { onBar: true });
