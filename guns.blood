@@ -268,7 +268,7 @@ fn fire_rockets(mut s: Sim, b: u64, cc: u64, tx: f32, tz: f32, dmg: f32) {
         return
     }
     s.scrap -= ROCKET_SCRAP
-    s.bcool[b] = 9.0
+    s.bcool[b] = 8.0
     s.bfire[b] = 0.7
     let x = s.bx[b]
     let z = s.bz[b]
@@ -283,7 +283,7 @@ fn fire_rockets(mut s: Sim, b: u64, cc: u64, tx: f32, tz: f32, dmg: f32) {
         // The rockets walk through the crowd instead of all landing on one spot.
         let gx = tx + lx + s.jit() * 5.0
         let gz = tz + lz + s.jit() * 5.0
-        shell(mut s, gx, gz, 4.4, 75.0 * dmg, 1.1 + late, if s.blv[b] > 1 { 5.0 } else { 4.0 })
+        shell(mut s, gx, gz, 4.6, 95.0 * dmg, 1.1 + late, if s.blv[b] > 1 { 5.0 } else { 4.0 })
         trace(mut s, 4, x + c * 1.6 - n * side, 3.0, z + n * 1.6 + c * side, gx, 0.3, gz, 1.1 + late)
     }
     for p: u64 in 0..9 { puff(mut s, 1, x - c * 2.0, 1.6, z - n * 2.0, -c * (3.0 + s.rnd() * 5.0) + s.jit() * 2.0, 0.6 + s.rnd() * 1.5, -n * (3.0 + s.rnd() * 5.0) + s.jit() * 2.0, 0.9 + s.rnd() * 0.8, 1.1 + s.rnd()) }

@@ -214,7 +214,7 @@ def chevrons(s, r, h=.12):  # one mark on each side of the pad for level 1, two 
     for lv in (1, 2):
         for i in range(4):
             a = i*math.pi/2; c, n = math.cos(a), math.sin(a); q = r-.12-(lv-1)*.30; p = lambda u, v, y: [c*u-n*v, y, n*u+c*v]
-            for sg in (1, -1): A_, B_ = (q, 0), (q-.26, sg*.62); s.quad(*[p(u, v, h+(.10 if u > q-.1 else .05)) for u, v in ((A_, B_, (B_[0]-.20, B_[1]), (A_[0]-.20, 0)) if sg < 0 else ((A_[0]-.20, 0), (B_[0]-.20, B_[1]), B_, A_))], 'sodium', glow=.75, var=lv)
+            for sg in (1, -1): A_, B_ = (q, 0), (q-.26, sg*.62); s.quad(*[p(u, v, h+(.10 if u > q-.1 else .05)) for u, v in ((A_, B_, (B_[0]-.20, B_[1]), (A_[0]-.20, 0)) if sg < 0 else ((A_[0]-.20, 0), (B_[0]-.20, B_[1]), B_, A_))], 'sodium', glow=.42, var=lv)
 def shield(s, x, y, w, h, var=1, z=0, k='plate'):  # sloped armour plate in front of the crew, turns with the gun
     s.box([x, y, z], [.10, h, w], k, rz=.22, part=1, var=var); s.box([x-.02, y+h-.04, z], [.14, .07, w+.05], 'steel', rz=.22, part=1, var=var)
 def build():
@@ -354,7 +354,7 @@ def build():
     for i in range(4): a = i*1.5708; s.box([.70*math.cos(a), 0, .70*math.sin(a)], [.26, .1, .14], 'yellow', ry=-a)
     M.append(s)
     # 24 razor wire along x: two coils and one on top, on crossed stakes. Longer than its cell so that neighbours run together, slanting rows too
-    s = Soup(); s.sharp = -2; q = 7 if LOD == 1 else 4; turns = 7
+    s = Soup(); s.sharp = -2; q, turns = (7, 7) if LOD == 1 else (3, 6)
     for y, z, r in ((0, -.36, .42), (0, .36, .42), (.60, 0, .40)): t = np.linspace(0, 1, turns*q+1); s.pipe(np.stack([(t-.5)*2.5, y+r+.02+r*np.sin(t*turns*6.28318+z*3), z+r*np.cos(t*turns*6.28318+z*3)], -1), .042 if LOD == 1 else .06, 'blade', n=2, cap=False)
     for x in (-.8, .8):
         for sg in (1, -1): s.pipe([[x, 0, -.66*sg], [x+.05, 1.42, .30*sg]], .055, 'rust', 3, cap=False)
