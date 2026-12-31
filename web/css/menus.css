@@ -244,7 +244,7 @@ body:has(#card:not([hidden])) .mark{visibility:hidden}
  .hands dl{margin-top:4px}.hands dl div{min-height:29px}.hands .seg button{min-height:38px}
  .end h2{font-size:calc(36px*var(--k))}
  .end .tip{margin-top:9px!important}
- .end .facts{grid-template-columns:repeat(3,1fr)}.end .facts div:last-child:nth-child(3n+2){grid-column:span 2}.end .facts div:last-child:nth-child(3n+1){grid-column:span 3}
+ .end .facts{grid-template-columns:1.3fr .9fr .9fr}.end .facts b{white-space:nowrap}.end .facts div:last-child:nth-child(3n+2){grid-column:span 2}.end .facts div:last-child:nth-child(3n+1){grid-column:span 3}
  .end .facts div{padding:5px 8px;column-gap:7px}
  .facts{margin-top:9px}.facts div{padding:5px 10px}
  #card{top:24%;padding:9px 20px 11px}#card b{font-size:calc(44px*var(--k))}#card p{margin-top:5px;font-size:calc(17px*var(--k))}
