@@ -210,7 +210,7 @@ pub fn smash(mut s: Sim, i: u64, dmg: f32, ix: f32, iz: f32, lift: f32) { wound(
 /// Hurts one body. (ix, iz) is the push it dies with and `lift` how high it flies. Small shot sparks off armour.
 pub fn hurt(mut s: Sim, i: u64, dmg: f32, ix: f32, iz: f32, lift: f32) {
     if s.zt[i] == ARMORED && dmg > 5.0 && s.zhp[i] > 0.0 && s.rnd() < 0.6 {
-        for g: u64 in 0..3 { puff(mut s, 2, s.zx[i] - ix * 0.08, 1.1 + s.rnd() * 0.6, s.zz[i] - iz * 0.08, s.jit() * 4.0 - ix * 0.7, 2.0 + s.rnd() * 4.0, s.jit() * 4.0 - iz * 0.7, 0.18 + s.rnd() * 0.22, 0.10 + s.rnd() * 0.07) }
+        for g: u64 in 0..3 { puff(mut s, 2, s.zx[i] - ix * 0.08, 1.1 + s.rnd() * 0.6, s.zz[i] - iz * 0.08, s.jit() * 4.0 - ix * 0.7, 2.0 + s.rnd() * 4.0, s.jit() * 4.0 - iz * 0.7, 0.2 + s.rnd() * 0.25, 0.13 + s.rnd() * 0.10) }
     }
     wound(mut s, i, dmg * soak(s, i, false), ix, iz, lift)
 }

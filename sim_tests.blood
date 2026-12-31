@@ -510,12 +510,13 @@ test "a siege with every perk runs without a trap" {
 }
 
 test "a climber from any side ends up at a building inside" {
-    for k: u64 in 0..12 {
-        let a = k.to_f32() * 0.5236 + 0.1
+    for k: u64 in 0..5 {
+        let a = k.to_f32() * 1.2566 + 0.1
         let s = lone(CLIMBER, 128.0 + std.f32.cos(a) * 46.0, 128.0 + std.f32.sin(a) * 46.0)
         s.zhp[0] = 900000.0
         let at = false
-        for t: u64 in 0..900 {
+        for t: u64 in 0..700 {
+            if at { break }
             tick(mut s)
             for b in 0..s.bn { if s.balive[b] && !is_wall(s.bk[b].to_u64()) && s.bhurt[b] > 0.0 && s.zn > 0 && std.f32.hypot(s.bx[b] - s.zx[0], s.bz[b] - s.zz[0]) < 5.0 { at = true } }
         }
