@@ -140,7 +140,7 @@ void main(){ vec2 at = vU; ${lite ? '' : 'for (int i = 0; i < 4; i++) if (uWave[
   // Contrast turns about a dark middle, so that shadows sink but never close; the blackest keep a breath of the sky.
   c = mix(c, c * c * (3.0 - 2.0 * c), uTone.x); c += (1.0 - c) * (1.0 - c) * uCold * uCold * mix(0.016, 0.010, uDay);
   vec2 q = (vU - 0.5) * 2.0; float v = dot(q * q, vec2(0.5)); c *= 1.0 - v * v * mix(0.42, 0.22, uDay); float e = smoothstep(0.86, 1.06, max(abs(q.x), abs(q.y))); c = mix(c, vec3(0.40,0.025,0.018), e * e * uRed * 0.22);
-  float g = fract(sin(dot(gl_FragCoord.xy + uTime * 61.0, vec2(12.9898, 78.233))) * 43758.5453) + fract(sin(dot(gl_FragCoord.xy - uTime * 37.0, vec2(39.346, 11.135))) * 24634.6345); o = vec4(c + (g - 1.0) * mix(0.013, 0.008, l), 1.0); }`, true);
+  vec3 h = fract((gl_FragCoord.xyx + fract(uTime) * 611.0) * 0.1031); h += dot(h, h.yzx + 33.33); float g = fract((h.x + h.y) * h.z) * 2.0 - 1.0; o = vec4(c + g * abs(g) * mix(0.013, 0.008, l), 1.0); }`, true);
 
   P.fade = prog(FULL, `out vec4 o; void main(){ o = vec4(0.0, 0.0, 0.0, 0.04); }`, true);
 

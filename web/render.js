@@ -35,6 +35,8 @@ float cloud(vec3 p){ return mix(0.40, 1.0, smoothstep(0.36, 0.56, textureLod(uNo
 float moonlit(vec3 p){ vec4 s = uSh * vec4(p, 1.0); vec3 q = s.xyz * 0.5 + 0.5; q.z -= 0.0016;
   ${lite ? 'return textureLod(uShadow, q, 0.0); }' : `float t = 1.0 / 2048.0; return cloud(p) * 0.25 * (textureLod(uShadow, q + vec3(-t,-t,0), 0.0) + textureLod(uShadow, q + vec3(t,-t,0), 0.0) + textureLod(uShadow, q + vec3(-t,t,0), 0.0) + textureLod(uShadow, q + vec3(t,t,0), 0.0)); }`}
 vec3 lamp(vec3 p){ vec3 l = textureLod(uLight, p.xz / 256.0, 0.0).rgb * ${(1 / LS).toFixed(1)} * exp(-max(p.y, 0.0) * 0.07); return l / (1.0 + max(l.r, max(l.g, l.b)) * 0.34); }
+// The lamps stand in the base, so what is outside takes their light on the side that faces it.
+float facing(vec3 n, vec3 p){ vec2 q = 128.0 - p.xz; float r = length(q) + 0.1; return max(0.5 + 0.5 * n.y + dot(n.xz, q) / r * 0.55 * smoothstep(16.0, 48.0, r), 0.10); }
 vec3 sky(vec3 n){ return mix(uLow, uTop, 0.5 + 0.5 * n.y); }
 vec3 moonc(){ return uSun; }
 // How much of a thing the air has swallowed. It counts from the middle of the picture outwards, so near and far part at every zoom.
@@ -50,7 +52,7 @@ vec3 fog(vec3 c, vec3 p){ float d = distance(p, uEye), far = length(p.xz - 128.0
 vec3 lit(vec3 a, vec3 n, vec3 p, float sh){ vec3 l = lamp(p), v = normalize(uEye - p); float e = 1.0 - max(dot(n, v), 0.0); vec3 g = uSun * (e * e * e * sh * max(dot(n, L) + 0.35, 0.0) * mix(0.42, 0.10, uDay));
   if (uWx.x > 0.02) { float w = uWx.x * smoothstep(0.35, 0.95, n.y); a *= 1.0 - 0.30 * uWx.x; float f = 0.10 + 0.6 * e * e * e * e; g += w * f * (uTop * 1.6 + l * 0.35 + uSun * sh * 0.25); }
   if (uWx.y > 0.02) a = mix(a, max(a, vec3(0.36,0.39,0.44)), smoothstep(0.50, 0.88, n.y) * uWx.y * 0.85);
-  return a * (sky(n) + uSun * max(dot(n, L), 0.0) * sh + l * (0.5 + 0.5 * n.y)) + g; }
+  return a * (sky(n) + uSun * max(dot(n, L), 0.0) * sh + l * facing(n, p)) + g; }
 `;
   function prog(vs, fs, plain) {
     const p = gl.createProgram();
