@@ -30,7 +30,7 @@ try:
     if 'die' in want:
         # Steps at true speed inside the page, keeping a picture of each.
         import base64;from io import BytesIO;from PIL import Image
-        g.evaluate("window.DIE="+DIE);R0=g.evaluate("()=>new Promise(done=>{const V=document.querySelector('#view'),o=[],want=[-.05,.03,.12,.25,.4,.55,.75,1,1.4];let t0=performance.now()+400;const f=()=>{const t=(performance.now()-t0)/1000;DIE({t,time:5+t,day:.6});if(o.length<want.length&&t>=want[o.length]){const c=document.createElement('canvas');c.width=1000;c.height=190;c.getContext('2d').drawImage(V,V.width/2-500,V.height/2-150,1000,190,0,0,1000,190);o.push(c.toDataURL('image/jpeg',.9))}o.length<want.length?requestAnimationFrame(f):done(o)};requestAnimationFrame(f)})")
+        g.evaluate("window.DIE="+DIE+";0");R0=g.evaluate("()=>new Promise(done=>{const V=document.querySelector('#view'),o=[],want=[-.05,.03,.12,.25,.4,.55,.75,1,1.4];let t0=performance.now()+400;const f=()=>{const t=(performance.now()-t0)/1000;DIE({t,time:5+t,day:.6});if(o.length<want.length&&t>=want[o.length]){const c=document.createElement('canvas');c.width=1000;c.height=190;c.getContext('2d').drawImage(V,V.width/2-500,V.height/2-150,1000,190,0,0,1000,190);o.push(c.toDataURL('image/jpeg',.9))}o.length<want.length?requestAnimationFrame(f):done(o)};requestAnimationFrame(f)})")
         W=Image.new('RGB',(1000,190*len(R0)));[W.paste(Image.open(BytesIO(base64.b64decode(u.split(',')[1]))),(0,190*i)) for i,u in enumerate(R0)];W.save(out+'/die.png')
     if 'near' in want:
         for i,y in enumerate((0,75)):shot(f'near{i}',dict(d=11,yaw=y,time=1.3,day=i))
