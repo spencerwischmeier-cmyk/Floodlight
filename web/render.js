@@ -18,7 +18,7 @@ const M4 = {
 };
 
 function Renderer(canvas, plain) {
-  const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
+  const gl = canvas.getContext('webgl2', Art.LOOK);
   if (!gl) return null;
   const hdr = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
   gl.getExtension('OES_texture_float_linear');
@@ -125,7 +125,7 @@ vec3 lit(vec3 a, vec3 n, vec3 p, float sh){ vec3 l = lamp(p), v = normalize(uEye
   const binds = () => [[gl.TEXTURE0, shT], [gl.TEXTURE1, noise], [gl.TEXTURE2, light.t], [gl.TEXTURE3, decal.t]].forEach(([u, t]) => { gl.activeTexture(u); gl.bindTexture(gl.TEXTURE_2D, t); });
   const C = { gl, hdr, lite, LS, P, VERT, prog, buf, mesh, attach, sprite, dyn, up, tex, target, common, noise, light, decal, shT, shF, uSh, view, wx };
   const use = (F, ...n) => { const p = F(C); Art.free(...n); return p; }; // each part lets go of its art before the next one unpacks its own
-  const world = use(World, 'world', 'worldN'), horde = use(Horde, 'horde', 'titans', 'horde-mid'), scenery = use(Scenery, 'scenery', 'more'), crew = use(Crew, 'crew'), fx = use(Effects, 'fx', 'ground'), parts = [world, horde, scenery, crew, fx], tell = (f, ...a) => { for (const p of parts) try { p[f]?.(...a); } catch (e) { console.error(f, e); } }; // Decoration that fails must not end the game.
+  const world = use(World, 'world', 'worldN'), horde = use(Horde, 'horde', 'titans', 'horde-mid'), scenery = use(Scenery, 'scenery', 'more', 'woods'), crew = use(Crew, 'crew'), fx = use(Effects, 'fx', 'ground'), parts = [world, horde, scenery, crew, fx], tell = (f, ...a) => { for (const p of parts) try { p[f]?.(...a); } catch (e) { console.error(f, e); } }; // Decoration that fails must not end the game.
   for (const m of made) m.u;
 
   let bad = 0; const safe = (p, f, F) => { if (bad < 60) try { p[f](F); } catch (e) { if (!bad++) console.error(f, e); gl.bindVertexArray(null); } };

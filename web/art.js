@@ -1,14 +1,24 @@
 // What the renderer needs before the first frame: pictures (Art.want) and packed models (Art.need, see tools/geo.py). Fetching starts at once, side by side with the code; the game starts when all of it is here.
-// Once it is on the graphics card, Art.free lets go of all of it, tens of megabytes. A restored graphics context calls Art.load again first.
+// Each picture goes onto the graphics card the moment it arrives and its decoded copy is dropped, so only one is ever in memory; Art.free lets go of the rest. A restored graphics context calls Art.load again first.
 const Art = {
-  img: {}, geo: {}, list: [], got: 0,
-  want(name, url) { this.add(this.img, name, () => this.picture(url).catch(() => { console.warn('missing art', url); return null; })); },
+  tex: {}, geo: {}, list: [], got: 0, gl: null,
+  // f: colour format on the card; exact: no colour management; part: [texture, width, height, y] when several pictures share one.
+  want(name, url, f, exact, part) { this.add(this.tex, name, () => this.picture(url).then(im => this.put(im, f, exact, part), () => { console.warn('missing art', url); })); },
+  put(im, f, exact, part) {
+    const gl = this.gl ||= document.querySelector('#view').getContext('webgl2', this.LOOK); if (!gl || gl.isContextLost()) return;
+    const t = part && this.tex[part[0]]?.t || gl.createTexture(), T = gl.TEXTURE_2D, c = f === 'RGB8' ? gl.RGB : gl.RGBA; gl.bindTexture(T, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, exact ? gl.NONE : gl.BROWSER_DEFAULT_WEBGL);
+    if (part) { if (!this.tex[part[0]]) { gl.texImage2D(T, 0, gl[f], part[1], part[2], 0, c, gl.UNSIGNED_BYTE, null); this.tex[part[0]] = { t, n: 0 }; } gl.texSubImage2D(T, 0, 0, part[3], c, gl.UNSIGNED_BYTE, im); this.tex[part[0]].n++; } else gl.texImage2D(T, 0, gl[f], c, gl.UNSIGNED_BYTE, im);
+    return { t, w: im.width, h: im.height };
+  },
+  LOOK: { antialias: false, alpha: false, powerPreference: 'high-performance' },
   // i: how many bytes of points a mesh has; without it the file is plain data.
   need(name, i) { const url = `art/${name}.bin`, get = () => fetch(url).then(r => { if (!r.ok) throw new Error(url + ' ' + r.status); return r.arrayBuffer(); }); this.add(this.geo, name, async () => { const b = await get().catch(() => new Promise(r => setTimeout(r, 700)).then(get)), d = await this.unpack(b); return i ? this.mesh(new Uint8Array(d), i) : d; }); },
   add(shelf, name, get) { const j = { shelf, name, get }; this.list.push(j); this.fetch(j); },
-  fetch(j) { if (!j.on) { j.on = j.get().then(v => { j.shelf[j.name] = v; this.got++; }); j.on.catch(() => { j.on = null; }); } return j.on; },
+  // Work that can be done on a file as soon as it is here, while the others are still on their way.
+  then(name, f) { const j = this.list.find(j => j.name === name && j.shelf === this.geo), v = j.shelf[name]; j.and = f; if (v) j.shelf[name] = f(v); },
+  fetch(j) { if (!j.on) { j.on = j.get().then(v => { j.shelf[j.name] = j.and ? j.and(v) : v; this.got++; }); j.on.catch(() => { j.on = null; }); } return j.on; },
   load() { return Promise.all(this.list.map(j => this.fetch(j))); },
-  free(...names) { for (const j of this.list) if (!names.length || names.includes(j.name)) { const v = j.shelf[j.name]; v?.close?.(); delete j.shelf[j.name]; j.on = null; } },
+  free(...names) { for (const j of this.list) if (!names.length || names.includes(j.name)) { delete j.shelf[j.name]; j.on = null; } for (const n of names) delete this.tex[n]; },
   picture(url) { return new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; }); },
   async unpack(b) { if (typeof DecompressionStream === 'function') try { return await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer(); } catch {} return this.inflate(new Uint8Array(b)).buffer; },
   // Undoes tools/geo.py: columns of steps back into 20-byte points, then the corners.

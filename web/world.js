@@ -1,5 +1,5 @@
 // Buildings, walls and props: baked models with one shared atlas, instancing, moon shadows.
-Art.want('world', 'art/world.webp'); Art.want('worldN', 'art/world-n.jpg');
+Art.want('world', 'art/world.webp', 'SRGB8_ALPHA8'); Art.want('worldN', 'art/world-n.jpg', 'RGB8');
 function World(C) {
   const { gl, lite, P, prog, dyn, up, attach, common, shF, uSh, view } = C;
   // Attributes and the per-instance placement shared by the colour and shadow passes. uKind is the model's number in art-world.js: 8 container, 9 steel wall, 16 rock, 17 tree, 18 car, 19 tanker, 21 cryo, 22 rockets, 23 mine, 24 wire.
@@ -95,12 +95,12 @@ uniform mat4 uSh; void main(){ vec3 p, n; float h; place(p, n, h); gl_Position =
     [[0, 3, gl.SHORT, false, 0], [1, 4, gl.BYTE, true, 8], [2, 2, gl.UNSIGNED_SHORT, true, 12], [3, 4, gl.UNSIGNED_BYTE, true, 16]].forEach(([l, c, t, q, o]) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, c, t, q, 20, v + o); });
     attach(inst, [4, 4]); gl.bindVertexArray(null); return { vao, n, i };
   }
-  const atlas = gl.createTexture(); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, atlas); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-  if (Art.img.world) gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, Art.img.world); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([130, 125, 115, 255]));
+  const atlas = Art.tex.world?.t || gl.createTexture(); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, atlas); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  if (!Art.tex.world) gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([130, 125, 115, 255]));
   gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LOD, 5);
   const af = gl.getExtension('EXT_texture_filter_anisotropic'); if (af) gl.texParameterf(gl.TEXTURE_2D, af.TEXTURE_MAX_ANISOTROPY_EXT, 4); gl.activeTexture(gl.TEXTURE0);
-  const relief = gl.createTexture(); gl.activeTexture(gl.TEXTURE12); gl.bindTexture(gl.TEXTURE_2D, relief);
-  if (Art.img.worldN) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB8, gl.RGB, gl.UNSIGNED_BYTE, Art.img.worldN); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([128, 128, 80, 255]));
+  const relief = Art.tex.worldN?.t || gl.createTexture(); gl.activeTexture(gl.TEXTURE12); gl.bindTexture(gl.TEXTURE_2D, relief);
+  if (!Art.tex.worldN) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([128, 128, 80, 255]));
   gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LOD, 4); gl.activeTexture(gl.TEXTURE0);
   const GLOW = { 0: [3.5, 1.9, .62], 1: [3.4, 1.5, .4], 11: [7, 7.4, 8.4], 15: [.5, 2.4, 3.6], 21: [1.2, 2.4, 3.4], 23: [5, .8, .4] }, WARM = [2.7, 1.45, .5];
   const I = { b: dyn(), p: dyn(), v: dyn(), one: dyn() }, all = ART_WORLD.m.map((m, k) => mesh(k, I.v)), far = all.slice(25, 45); far.push(all[20], ...all.slice(45));
