@@ -77,7 +77,7 @@ def fill(rgb, mask):  # grow the used texels into the empty ones so mips never f
     return out
 # per model: brightness, saturation, warm shift
 GRADE = {'b0': (.95, 1.0), 'b1': (1.45, .9), 'b2': (1.02, .68), 'b3': (1.1, .8), 'b4': (1.12, .62), 'b5': (1.0, .9), 'b6': (.9, .72), 'b7': (.78, .7), 'b8': (1.15, 1), 'b9': (.98, .85), 'b10': (1.35, .85), 'b11': (1.0, .7), 'b12': (1.0, .38), 'b13': (1.0, .85), 'b14': (1.05, .95), 'b15': (1.2, 1), 'b18': (.58, 1.25), 'b19': (1.45, 1.1), 'p0': (.95, .12), 'p1': (.85, .75), 'p2': (.95, .85), 'p3': (1.1, .8)}
-PAINT = dict(b15=(.50, .53, .56), b18=(.70, .92, 1.10), b19=(.44, .47, .31)); LIT = {}; WEAR = 1  # WEAR: how bright the worn edges get; bare metal that gets paint; LIT: which texels of a model give light (bake_arms.py fills it)
+PAINT = dict(b15=(.50, .53, .56), b18=(.70, .92, 1.10), b19=(.44, .47, .31)); LIT = {}; WEAR = BUMP = 1  # WEAR: how bright the worn edges get; BUMP: how strong the relief is; bare metal that gets paint; LIT: which texels of a model give light (bake_arms.py fills it)
 def texture(name, im, UV, P):
     c = np.asarray(im.resize((1024, 1024), Image.LANCZOS)).astype(float)/255; m = Image.new('L', (1024, 1024)); d = ImageDraw.Draw(m)
     for t in UV*1024: d.polygon([tuple(p) for p in t], fill=1, outline=1)
@@ -118,7 +118,7 @@ def texture(name, im, UV, P):
         sx, sy = dot(nb, T)[..., 0]/up_, dot(nb, B)[..., 0]/up_; used = idm > 0; edge = np.clip((.985-dot(nb, n0)[..., 0])*9, 0, 1)*used*np.clip((ao-.55)*3, 0, 1); ao = np.where(used, ao, 1)
         l = c @ [.3, .59, .11]; l = np.where(used, l, l[used].mean()); hp = soft(l, 1.6)-soft(l, 11); gx, gy = np.gradient(hp, axis=1), np.gradient(hp, axis=0); q = .26/(np.sqrt((gx**2+gy**2)[used].mean())+1e-4); gx, gy = [np.clip(a*q, -.8, .8)*used for a in (gx, gy)]  # what is painted lighter stands out
         wear = edge*np.clip(noise(1024, 60)*2.2-.55, 0, 1)*WEAR; c = c*(.30+.70*np.clip(ao*1.15, 0, 1)**1.3)[..., None]; c = c*(1-wear[..., None]*.6)+(np.clip(c*1.5+.16, 0, .85))*wear[..., None]*.6
-        putn(name, sx-gx, sy-gy, .24+.6*wear+.9*np.clip(hp*3, 0, .3)+.3*(1-sat)*(name not in ('b1', 'b2', 'b3', 'b4', 'b0')))
+        putn(name, (sx-gx)*BUMP, (sy-gy)*BUMP, .24+.6*wear+.9*np.clip(hp*3, 0, .3)+.3*(1-sat)*(name not in ('b1', 'b2', 'b3', 'b4', 'b0')))
     c = fill(c, np.asarray(m) > 0); put(name, np.dstack([c, 1-e*.5]))
 # plain painted swatches for the parts built here
 SW = dict(steel=0x59636b, dark=0x2a2e32, rust=0x5e4030, bag=0x8a7c5c, bag2=0x776a4c, wood=0x6f5638, crate=0x86683e, olive=0x4c5540, red=0x7c2e22, yellow=0xa58330, copper=0xb8713c, cyan=0x8fdcff, warm=0xd6a262, lampred=0xff3a20, jet=0x59616a, jetdark=0x3c444c, wire=0x4c5256, conc=0x57564f, tarp=0x40503f, flame=0xffa040, tyre=0x1b1c1e, white=0xe8f0ff, sodium=0xffb33a, frost=0xbfe4ff, mine=0x4a4f3c, blade=0x767f86, mark=0x8d6a30, bulb=0xffc070)
