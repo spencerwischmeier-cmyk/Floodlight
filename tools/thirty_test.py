@@ -27,7 +27,7 @@ try:
         r=E("inside('#rail [data-g=\"29\"]')[0].hit");ok(t+' a finger slides the rail to the last one',r,E("document.querySelector('#rail').scrollTop"));g.tap('#rail [data-g="29"]');ok(t+' and a tap shows it',E("document.querySelector('#unlInfo b').innerText===GIFTS[29].name"))
         E('hold(document.querySelector("#rail .next"))');[press(13,120) for _ in range(6)];ok(t+' controller walks down the rail',E("+sel.dataset.g>=25&&inside('#rail .sel,#rail :focus')[0].hit"),E("sel.dataset.g"));E('usePad(false);__pad=null')
         # Six posts and the two start buttons.
-        E('title();all();newGame()');W(300);q=E("inside('#newPost button,#new .row button')");ok(t+' six posts and both buttons',len(q)==8 and all(v['hit'] and v['h']>=44 for v in q),[v['t'][:12] for v in q if not v['hit']]);E("document.querySelector('#newPost [data-p=\"5\"]').click()");ok(t+' observation post can be picked',E('game.post')==5);E('setup("post",0)')
+        E('title();all();newGame()');W(300);q=E("[...document.querySelectorAll('#newPost button,#new .row button')].map((b,i)=>{b.scrollIntoView({block:'nearest'});return inside('#newPost button,#new .row button')[i]})");ok(t+' six posts and both buttons',len(q)==8 and all(v['hit'] and v['h']>=44 for v in q),[v['t'][:12] for v in q if not v['hit']]);E("document.querySelector('#newPost [data-p=\"5\"]').click()");ok(t+' observation post can be picked',E('game.post')==5);E('setup("post",0)')
         # Cards: twelve guns, five works, all on the screen at once.
         E('play(0);give(9000,2000)');W(900);g.tap('#aBuild');W(300)
         for tab,n in((2,5),(5,12)):

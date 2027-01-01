@@ -80,15 +80,15 @@ MORE.event.push((t, x, z, v) => {
 });
 // A closed tab loses nothing either.
 addEventListener('visibilitychange', () => { if (document.hidden && playing && !ended) { keepBest(); payRun(); } });
-const sayPlan = () => { if (OMEN[S[137]]) whenCalm(omenLine(), 7, 1); if (S[89]) whenCalm(`Tonight: ${PLANS[S[89]][0].toLowerCase()}. ${PLANS[S[89]][1]}`, 6, 1); };
+const sayPlan = () => { if (OMEN[S[137]]) whenCalm(tidy() ? `Tonight: ${OMEN[S[137]][0].toLowerCase()}. ${OMEN[S[137]][3]}` : omenLine(), 5, 1); if (S[89]) whenCalm(`Tonight: ${PLANS[S[89]][0].toLowerCase()}. ${PLANS[S[89]][1]}`, 5, 1); };
 const omenLine = () => { const o = OMEN[S[137]]; return `${S[9] ? o[0] : `Tonight: ${o[0].toLowerCase()}`}. ${o[1]} ${o[2]}`; };
 // Said once the dawn card is gone and no sheet covers the field.
 function whenCalm(text, secs, byDay) { const id = tour?.id, go = () => { if (!playing || ended || tour?.id !== id || (byDay && S[9])) return; paused || topSheet() || dawnPick > 0 || !$('#card').hidden ? setTimeout(go, 500) : toast(text, false, secs); }; setTimeout(go, 2300); }
-// Night conditions by their number in the rules: name, what it costs, what it gives, and the short word for the card at nightfall. Said at dawn, and again when the strip at the top is touched.
+// Night conditions by their number in the rules: name, what it costs, what it gives, and the short word for the card at nightfall. Said once at dawn, in short on a phone, and in full whenever the strip at the top is touched.
 const OMEN = [null, ['Blackout', 'The power fails for up to 20 seconds. Gun nests, flamethrowers, mortars and marksmen do not need it.', 'In the dark the dead walk slower.', 'The power will fail. Count on guns without a plug.'], ['Thick fog', 'Guns reach 20% less, but not within 12\u00a0m of a working floodlight.', 'The dead come in thinner.', 'Guns reach less. Floodlights help.'], ['Blood moon', 'More runners, and all of them are faster.', 'Every kill pays 50% more.', 'They are faster, and kills pay more.'], ['Cloudburst', 'Flames are half as strong and burn half as long.', 'Tesla coils hit 40% harder.', 'Flames are weak, tesla coils are strong.'], ['Hard frost', 'The dead take 20% less damage.', 'They walk slower, and cryo cold lasts longer.', 'They are slower but tougher.'], ['Ash wind', 'Strikes at night take 40% longer to come back.', 'Flamethrowers hit 30% harder.', 'Strikes are slow, flames are strong.']];
 $('#state').addEventListener('click', e => { if (!playing || paused || S[16] || !OMEN[S[137]] || e.target.closest('button')) return; toast(omenLine(), false, 6); });
 // Supply drops and the lights, in few words.
-MORE.event.push((t, x, z, v) => { if (S[16]) return; if (t === 53) toast('A plane is dropping supplies outside the wall. Keep them away from the crate.', false, 6); else if (t === 55) { toast(`Crate won: ${fmt(v)} supplies and some scrap`, false, 4); floatUp('#rSup', `+${fmt(v)}`); } else if (t === 56) toast('The crate is lost', true); else if (t === 52) toast('The power is back', false, 2); });
+MORE.event.push((t, x, z, v) => { if (S[16]) return; if (t === 53) toast('A plane is dropping supplies outside the wall. Keep the dead away from the crate.', false, 6); else if (t === 55) { toast(`Crate won: ${fmt(v)} supplies and some scrap`, false, 4); floatUp('#rSup', `+${fmt(v)}`); } else if (t === 56) toast('The crate is lost', true); else if (t === 52) toast('The power is back', false, 2); });
 const PLANS = ['', ['One column', 'All of them come from a single side, fast.'], ['Runners', 'Half the horde is running.'], ['Two waves', 'The second half comes after a pause.'], ['From everywhere', 'Seven sides at once.'], ['Heavy night', 'Many armoured zombies and brutes.']];
 
 // The ring a decoy draws from, while it burns.

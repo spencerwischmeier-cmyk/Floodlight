@@ -88,3 +88,5 @@
 /* On a phone the pictures speak for themselves, so that all six posts stay in reach. */
 @media(max-width:639px){#newMap button{min-height:76px}#newMap .on:not(.shut) small,#newMap button:not(.shut) small{display:none}}
 @media(orientation:landscape) and (max-height:620px){#newMap button{min-height:58px}#newMap button:not(.shut) small{display:none}#newMap button::after{background:linear-gradient(#0000 30%,#070a08c0 80%)}}
+
+@media(max-width:639px){.killers{display:flex;flex-wrap:wrap;gap:0 11px}.killers small{margin:0;white-space:nowrap}.killers span+span{margin:0}.rr{grid-template-columns:1.3fr repeat(4,1fr);gap:3px;padding:0 2px;font-size:calc(15.5px*var(--k))}.rh .skulls svg{width:12px;height:12px}.rh .skulls{gap:1px}}
