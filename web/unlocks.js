@@ -35,14 +35,14 @@ const GIFTS = [], lineUp = own => { GIFTS.splice(0, 99, ...own.map(b => GIFT[b])
 // ── The purse ───────────────────────────────────────────────────────────────
 // pts: all points ever. seen: how many the player has been shown. own: bits of everything opened so far, in order. save: the run behind the dawn save.
 // Every run keeps the most it was ever worth, and only what goes beyond that is paid. So a run played on from a dawn save, by a retry or after a reload, is never paid twice.
-// The purse lives under 'unlocks2'. The one from the days of fifteen rewards, 'unlocks', is only read: its points count six times, and a tab that still runs the old page may go on adding to it (`from` is how much of it has been taken over).
-const whole = v => Number.isFinite(+v) ? clamp(Math.floor(+v), 0, 1e6) : 0, plainObj = v => v && typeof v === 'object' ? v : {}, costOwn = n => n ? CURVE[n - 1] * STEP : 0;
+// The purse lives under 'unlocks2'. The one from the days of fifteen rewards, 'unlocks', is only read. Its points count six times up to its last reward, so the bar stands where it stood; what was earned past that, with nothing left to open, counts once. A tab that still runs the old page may go on adding to it (`from` is how much of it has been taken over).
+const whole = v => Number.isFinite(+v) ? clamp(Math.floor(+v), 0, 1e6) : 0, plainObj = v => v && typeof v === 'object' ? v : {}, costOwn = n => n ? CURVE[n - 1] * STEP : 0, OLDTOP = CURVE[LINE1.length - 1], worthNow = p => Math.min(p, OLDTOP) * STEP + Math.max(0, p - OLDTOP);
 const runOf = o => o.save && typeof o.save === 'object' ? { id: String(o.save.id), paid: whole(o.save.paid) } : null, rawPurse = () => { try { return localStorage.getItem('floodlight-unlocks2'); } catch { return null; } };
 function readPurse() {
   const a = plainObj(store.get('unlocks')), b = plainObj(store.get('unlocks2')), old = whole(a.pts), v2 = b.v === 2, from = v2 ? whole(b.from ?? old) : 0, had = LINE1.filter((_, i) => CURVE[i] <= old), own = [];
   for (const k of [...(Array.isArray(b.own) ? b.own : []), ...had]) if (GIFT[k] && !own.includes(k)) own.push(k);
-  const good = v2 && Number.isFinite(b.pts), pts = whole(Math.max((good ? b.pts : from * STEP) + Math.max(0, old - from) * STEP, costOwn(own.length))); lineUp(own);
-  return { v: 2, pts, seen: Math.min(pts, v2 ? whole(b.seen) : Math.min(old, whole(a.seen)) * STEP), own: GIFTS.filter(g => g.at <= pts).map(g => g.bit), save: v2 && old === from ? runOf(b) : runOf(a), from: old, era: v2 ? whole(b.era) : 0, news: v2 ? whole(b.news) : old ? 1 : 0 };
+  const good = v2 && Number.isFinite(b.pts), pts = whole(Math.max((good ? b.pts : worthNow(from)) + Math.max(0, worthNow(old) - worthNow(from)), costOwn(own.length))); lineUp(own);
+  return { v: 2, pts, seen: Math.min(pts, v2 ? whole(b.seen) : worthNow(Math.min(old, whole(a.seen)))), own: GIFTS.filter(g => g.at <= pts).map(g => g.bit), save: v2 && old === from ? runOf(b) : runOf(a), from: old, era: v2 ? whole(b.era) : 0, news: v2 ? whole(b.news) : old ? 1 : 0 };
 }
 const purse = readPurse(); let purseWas = rawPurse();
 // Takes in what another tab has stored since this one last looked: the most points, everything either has opened. A reset counts up `era` and wins over both.

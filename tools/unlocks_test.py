@@ -24,16 +24,17 @@ try:
     def bits(n): return {b for b in range(31) if n>>b&1}
     def migrate():
         import json
-        for v in(0,4,5,84,600,1250,5000):
+        for v in(0,4,5,84,600,1250,1900,5000):
             put('unlocks2',None);put('unlocks',json.dumps({'pts':v,'seen':v,'save':{'id':'run1','paid':17}}));q=E("(()=>{const o=readPurse();return {...o,open:GIFTS.reduce((b,g)=>b|(g.at<=o.pts?1<<g.bit:0),0),span:giftSpan(o.pts),first:GIFTS.map(g=>g.bit)}})()")
-            had={b for a,b in zip(AT,OLD) if a<=v};n=sum(a<=v for a in AT);lo=AT[n-1] if n else 0;span=(v-lo)/(AT[n]-lo) if n<30 else 1
-            ok(f'old purse of {v}: all of it still open',had<=bits(q['open']) and len(bits(q['open']))==n,sorted(had));ok(f'old purse of {v}: points, bar, run and order',q['pts']==v*6 and q['seen']==v*6 and abs(q['span']-span)<1e-6 and q['save']=={'id':'run1','paid':17} and q['first'][:len(had)]==[b for b in OLD if b in had] and sorted(q['first'])==sorted({*OLD,*q['first']}) and len(set(q['first']))==30,(q['pts'],round(q['span'],3)))
+            had={b for a,b in zip(AT,OLD) if a<=v};p=min(v,1250)*6+max(0,v-1250);n=sum(a*6<=p for a in AT);lo=AT[n-1]*6 if n else 0;span=(p-lo)/(AT[n]*6-lo) if n<30 else 1
+            ok(f'old purse of {v}: all of it still open',had<=bits(q['open']) and len(bits(q['open']))==n,sorted(had));ok(f'old purse of {v}: points, bar, run and order',q['pts']==p and q['seen']==p and abs(q['span']-span)<1e-6 and q['save']=={'id':'run1','paid':17} and q['first'][:len(had)]==[b for b in OLD if b in had] and sorted(q['first'])==sorted({*OLD,*q['first']}) and len(set(q['first']))==30,(q['pts'],round(q['span'],3)))
         # In a real reload, once only, with what comes after it.
         put('unlocks2',None);put('unlocks',json.dumps({'pts':600,'seen':600,'save':None}));put('setup','{"diff":1,"post":2}');go();ok('600 points: ten open after the update',E('GIFTS.filter(g=>g.at<=purse.pts).length')==10 and E('purse.pts')==3600 and E('game.post')==2);W(1500)
         ok('one calm line says so','Everything you had is still yours' in E("document.querySelector('#toast').innerText"),E("document.querySelector('#toast').innerText"));W(3200);go();W(1700);ok('only once',E('purse.pts')==3600 and E("document.querySelector('#toast').innerText")=='')
         ok('the next one comes from the new line',E('nextGift().bit')==21,E('nextGift().name'));E('purse.pts+=900;keepPurse()');own=E('opened()');go();ok('and stays open over a reload',E('opened()')==own and E('purse.pts')==4500)
         # An old page in another tab goes on writing the old purse: its points are taken in, and nothing of the new one goes.
         put('unlocks',json.dumps({'pts':720,'seen':720,'save':None}));go();ok('points from a tab with the old page',E('purse.pts')==4500+720 and bits(own)<=bits(E('opened()')) and 11 in bits(E('opened()')),E('purse.pts'))
+        put('unlocks',json.dumps({'pts':1900,'seen':1900}));put('unlocks2',None);go();ok('leftover points open nothing new by themselves',len(bits(E('opened()')))==15 and E('purse.pts')==8150,E('purse.pts'));put('unlocks2',None);put('unlocks',json.dumps({'pts':720,'seen':720}));go()
         # A second tab with the new page: neither takes anything from the other.
         t=c.new_page();t.goto(f'http://localhost:{port}/',wait_until='commit');t.wait_for_function('window.__game',timeout=120000);t.evaluate('__game.scale=.1;purse.pts+=1000;keepPurse();1');a=t.evaluate('purse.pts');o=t.evaluate('opened()');W(600);ok('the first tab hears of it',E('purse.pts')==a);E('purse.pts+=10;keepPurse();1');go();ok('two tabs keep the most',E('purse.pts')==a+10 and bits(o)<=bits(E('opened()')))
         t.evaluate('dropUnlocks()');W(600);ok('a reset reaches the other tab',E('purse.pts')==0);E('keepPurse()');go();ok('and stays a reset',E('purse.pts')==0 and E('opened()')==0);t.close()
