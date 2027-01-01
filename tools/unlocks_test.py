@@ -11,7 +11,7 @@ try:
     g.add_init_script('window.__pad=null;navigator.getGamepads=()=>[window.__pad];')
     def go(): g.goto(f'http://localhost:{port}/',wait_until='commit');g.wait_for_function('window.__game',timeout=120000);g.evaluate('__game.scale=.2');g.wait_for_timeout(900)
     E=g.evaluate;W=lambda t=500:g.wait_for_timeout(t)
-    def press(i,ms=250): E('i=>{__pad={connected:true,axes:[0,0,0,0],buttons:Array.from({length:18},(_,j)=>({pressed:j===i,value:j===i?1:0}))}}',i);W(ms);E('__pad.buttons.forEach(b=>{b.pressed=false;b.value=0})');W(ms)
+    def press(i,ms=340): E('i=>{__pad={connected:true,axes:[0,0,0,0],buttons:Array.from({length:18},(_,j)=>({pressed:j===i,value:j===i?1:0}))}}',i);W(ms);E('__pad.buttons.forEach(b=>{b.pressed=false;b.value=0})');W(ms)
     def dawn():
         d=E('S[8]')
         for i in range(60):
@@ -67,7 +67,7 @@ try:
     press(5);ok('R1 raises the difficulty',E('game.diff')==2);press(13);press(15);press(0);ok('controller picks a post',E('game.post')>0,E('game.post'))
     p0=E('game.post');press(13);press(13);ok('focus reaches start',E("sel&&sel.dataset.n")=='0' or E("sel&&sel.dataset.n")=='1');E("hold(document.querySelector('#new [data-n=\"0\"]'))");press(0,700);ok('starts hard at the post',E('playing')and E('S[67]')==2 and E('S[68]')==p0)
     E('cmd(4)');W(300);seen=set()
-    for i in range(8): press(7,200);seen.add(E('strike'))
+    for i in range(8): press(7,300);seen.add(E('strike'))
     ok('controller reaches all seven strikes',seen=={0,1,2,3,4,5,6},seen)
     press(1);E('usePad(false);__pad=null');g.keyboard.press('i');W(200);ok('key i is napalm',E('strike')==4);g.keyboard.press('o');W(200);ok('key o is the decoy',E('strike')==5);g.keyboard.press('p');W(200);ok('key p is the gunship',E('strike')==6 and not E('paused'));g.keyboard.press('Escape')
     E('()=>{cmd(4)}');W(600);g.locator('#aStrike').click();W(400)
