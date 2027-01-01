@@ -20,7 +20,7 @@ void main(){ vec2 p = vW.xz; vec4 t0 = texture(uGr, vec3(p / 11.0, 0.0), SHARP);
   ${lite ? 'float wh = road > 0.5 ? 3.0 : mud > max(mg, ms) ? 4.0 : mg > ms ? 2.0 : 1.0; vec4 t3 = texture(uGr, vec3(p / 11.0, wh), SHARP);' : 'vec4 t1 = texture(uGr, vec3(p.yx / 9.0 + 0.37, 1.0), SHARP), t2 = texture(uGr, vec3(mat2(0.8, 0.6, -0.6, 0.8) * p / 9.0, 2.0), SHARP), t3 = texture(uGr, vec3(p / 13.0, 3.0), SHARP), t4 = texture(uGr, vec3(p / 13.0, 4.0), SHARP);'}
   t3.r = mix(t3.r, 0.5, road * 0.22); a = mix(vec3(0.082,0.070,0.055), vec3(0.122,0.103,0.081), town) * tone(mix(t0.r, 0.5, 0.10 + 0.16 * town)) * (0.72 + 0.56 * n2); nn = vec3((0.5 - t0.gb) * mix(2.4, 1.7, uDay), 1.0); ht = t0.a;
   ${lite ? 'lay(t3, wh > 3.5 ? cm : wh > 2.5 ? cr : wh > 1.5 ? cg : cs, wh > 3.5 ? mud - 0.5 * max(mg, ms) : wh > 2.5 ? 1.0 : max(mg, ms) - 0.5 * max(mud, min(mg, ms)), 2.0);' : 'lay(t2, cg, mg, 1.7); lay(t1, cs, ms, 2.2); lay(t4, cm, mud, 2.0); lay(t3, cr, road, 1.8);'}
-  a *= 1.0 + vec3(0.36, 0.30, 0.22) * uDay * smoothstep(100.0, 60.0, far);
+  a *= 1.0 + vec3(0.20, 0.15, 0.10) * uDay * smoothstep(100.0, 60.0, far);
   // Broad patches of colour: rust and ochre against ash and moss, so that the land has depth from high up.
   float mac = ${lite ? 'M.b * 0.55 + M.r * 0.45' : 'texture(uNoise, p * 0.0031 + 0.21).r'}; a *= mix(mix(vec3(0.70,0.77,0.84), vec3(0.78,0.86,0.70), n4), mix(vec3(1.20,1.08,0.88), vec3(1.10,1.01,0.94), n1), smoothstep(0.26, 0.74, mac));
   float tr = 0.0; if (r < 5.2) {
@@ -32,11 +32,11 @@ void main(){ vec2 p = vW.xz; vec4 t0 = texture(uGr, vec3(p / 11.0, 0.0), SHARP);
     float lip = r - 3.70; a *= 1.0 - smoothstep(0.42, 0.0, abs(lip - 0.24)) * 0.55; a += vec3(0.030,0.029,0.027) * smoothstep(0.14, 0.0, abs(lip + 0.12)); }
   // Frost lies in the hollows away from the town.
   float frost = smoothstep(0.54, 0.80, n1 * 0.62 + n4 * 0.36 + (1.0 - ht) * 0.13) * (1.0 - town * 0.85) * (1.0 - road * 0.55); a = mix(a, vec3(0.21,0.23,0.26) * (0.72 + 0.5 * n3), frost * mix(0.30, 0.08, uDay)); nn.xy *= 1.0 - frost * 0.35;
-  float lie = 0.0; if (uWx.y > 0.02) { a = mix(a, vec3(dot(a, vec3(0.3, 0.59, 0.11))) * vec3(0.72, 0.58, 0.45), min(uWx.y * 1.6, 0.92)); lie = smoothstep(0.52, 0.98, uWx.y * 0.92 + n1 * 0.18 + n4 * 0.16 + (0.5 - ht) * 0.24 - tr * 0.24 - road * 0.10 - mud * 0.20 - town * 0.13 * n3) * min(uWx.y * 1.4, 1.0); a = mix(a, vec3(0.36,0.40,0.47) * (0.50 + 0.62 * ht + 0.25 * n3) * (0.86 + 0.28 * n2), lie * 0.92); nn.xy *= 1.0 - lie * 0.25; }
+  float lie = 0.0; if (uWx.y > 0.02) { a = mix(a, vec3(dot(a, vec3(0.3, 0.59, 0.11))) * vec3(0.72, 0.58, 0.45), min(uWx.y * 1.6, 0.92)); lie = smoothstep(0.52, 0.98, uWx.y * 0.92 + n1 * 0.18 + n4 * 0.16 + (0.5 - ht) * 0.24 - tr * (0.05 + 0.26 * n3) - road * 0.08 - mud * 0.20 - town * 0.13 * n3) * min(uWx.y * 1.4, 1.0); a = mix(a, vec3(0.36,0.40,0.47) * (0.50 + 0.62 * ht + 0.25 * n3) * (0.86 + 0.28 * n2), lie * 0.92); nn.xy *= 1.0 - lie * 0.25; }
   // Stains in layers. Burnt: an ashen rim, soot, a black heart. Blood: a thin rusty film, then pools that fill the hollows and shine.
   float hole = 1.0 - ht, bl = min(d.r, 0.9) * (n2 * 0.95 + n3 * 0.15 + hole * 0.60), film = smoothstep(0.20, 0.55, bl), gore = smoothstep(0.48, 0.74, bl), bg = d.g * (0.55 + n2 * 0.5 + ht * 0.35), burn = smoothstep(0.12, 0.95, bg);
   a = mix(a, vec3(0.105,0.100,0.096) * (0.4 + t0.r), smoothstep(0.03, 0.12, bg) * (1.0 - burn) * 0.55); a = mix(a, vec3(0.011,0.010,0.010) * (0.5 + 1.4 * t0.r * t0.r), burn * 0.93);
-  a = mix(a, a * vec3(0.36,0.17,0.12) * (0.6 + 0.8 * ht) + vec3(0.006,0.0010,0.0006), film * 0.85); a = mix(a, vec3(0.017,0.0024,0.0016), gore * 0.92);
+  a = mix(a, a * vec3(0.38,0.15,0.075) * (0.6 + 0.8 * ht) + vec3(0.006,0.0010,0.0006), film * 0.85); a = mix(a, vec3(0.017,0.0024,0.0016), gore * 0.92);
   float soak = uWx.x * (1.0 - lie), pud = smoothstep(0.60 - 0.14 * soak, 0.68 - 0.03 * soak, ${lite ? 'M.a' : 'texture(uNoise, p * 0.027 + 0.17).r'} * 0.75 + (1.0 - ht) * 0.28) * max(max(max(road, mud), town * 0.7), soak * 0.85) * (1.0 - burn) * (1.0 - lie) * mix(0.55, 1.0, soak) * mix(1.0, smoothstep(0.60, 0.36, ht), max(mud, town * 0.6)), wet = max(max(pud, gore * 0.40), soak * 0.30); a *= (1.0 - pud * 0.80) * (1.0 - soak * 0.34);
   vec3 n = normalize(vec3(nn.x * (1.0 - max(pud, gore * 0.45)), 1.0, nn.y * (1.0 - max(pud, gore * 0.45)))); float ao = 1.0 - d.b * mix(1.0, 0.72, uDay);
   // The light map's slope says where the light comes from, so lamps rake across the bumps.
@@ -46,7 +46,7 @@ void main(){ vec2 p = vW.xz; vec4 t0 = texture(uGr, vec3(p / 11.0, 0.0), SHARP);
   float dim = mix(0.60, 1.0, uDay); vec3 c = a * ((sky(n) * (0.62 + 0.55 * ht) * ao * ao + moonc() * max(dot(n, L), 0.0) * sh * (0.5 + 0.5 * ao)) * dim + lp * clamp(n.y + dot(n.xz, g) * 1.25, 0.12, 2.2) * (0.25 + 0.75 * ao));
   vec2 rip = vec2(n4 - 0.5, n2 - 0.5) * 0.06;${lite ? '' : ' if (uWx.x > 0.5) rip += (vec2(texture(uNoise, p * 0.113 + vec2(uTime * 0.17, uTime * 0.06)).r, texture(uNoise, p.yx * 0.137 - vec2(uTime * 0.08, uTime * 0.15)).r) - 0.5) * 0.12 * pud;'}
   vec3 rf = reflect(-V, normalize(vec3(n.x * 0.4 + rip.x, 1.0, n.z * 0.4 + rip.y))); float fr = 0.05 + 0.5 * pow(1.0 - max(V.y, 0.0), 3.0);
-  c += wet * (1.0 - vec3(0.2, 0.75, 0.75) * gore) * (sky(vec3(0,1,0)) * (fr * 1.5 + pud * 0.025) + moonc() * sh * pow(max(dot(rf, L), 0.0), 140.0) * 0.8 + lp * fr * 0.16) * ao;
+  c += wet * (1.0 - vec3(0.35, 0.80, 0.88) * film) * (sky(vec3(0,1,0)) * (fr * 1.5 + pud * 0.025) + moonc() * sh * pow(max(dot(rf, L), 0.0), 140.0) * 0.8 + lp * fr * 0.16) * ao;
   // Standing water is dark and only glints where a lamp lies opposite the eye.
   if (max(pud, gore) > 0.2) { vec2 gd = g / (length(g) + 1e-4); float gl = max(dot(rf, normalize(vec3(gd.x, 0.62, gd.y))), 0.0); gl *= gl; gl *= gl; gl *= gl; c += max(pud, gore * 0.8) * min(lp, vec3(1.3)) * (gl * 0.07 + gl * gl * gl * 0.30); }
   // Wet ground mirrors the lamps behind it as long smears.
