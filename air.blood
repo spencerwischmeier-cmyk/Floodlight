@@ -5,7 +5,7 @@ namespace floodlight
 pub const MAXDRONE: u64 = 76
 /// Numbers of one drone: x, height, z, heading, its nest, its place in the swarm, seconds of firing left, seconds to the next burst, speed.
 const DW: u64 = 9
-pub const DRONE_HIT: f32 = 22.0
+pub const DRONE_HIT: f32 = 30.0
 pub const DRONE_WAIT: f32 = 0.2
 const DRONE_SPEED: f32 = 15.0
 const DRONE_HIGH: f32 = 8.5
