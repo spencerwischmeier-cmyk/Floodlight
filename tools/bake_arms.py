@@ -6,24 +6,22 @@ import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); SRC = open(HERE+'/bake_world.py').read(); cut = lambda a, b: SRC[SRC.index(a):SRC.index(b)]; sys.path.insert(0, HERE)
 NAMES = ['k20', 'k21', 'k22', 'k23', 'k24', 'k25', 'k26', 'gunship']
 head = cut('# Bakes', '# per model: brightness').replace('H = 2560', 'H = 1280').replace('os.path.abspath(__file__)', repr(HERE+'/x')); i = head.index("BIG = ["); j = head.index('\n', head.index('TILE = {', i))
-head = head[:i]+"TILE = {n: ((i % 4)*512, i//4*512, 512) for i, n in enumerate(NAMES)}; TILE.update(sw=(0, 1024, 256), pad=(256, 1024, 256))"+head[j:]
+head = head[:i]+"TILE = {n: ((i % 4)*512, i//4*512, 512) for i, n in enumerate(NAMES)}; TILE.update(sw=(0, 1024, 256), pad=(256, 1024, 256), drone=(512, 1024, 256))"+head[j:]
 exec(compile(head, 'bake_world.py', 'exec')); LOW = RAW; HI = LOW+'/hi'
 def load(f): n = os.path.basename(f)[:-4]; d = np.load(f'{LOW}/{n}.npz'); return d['P'], d['UV'], Image.open(f'{LOW}/{n}.png').convert('RGB')
 exec(compile(cut('# per model: brightness', '# container sides and armour'), 'bake_world.py', 'exec')); exec(compile(cut('# ---- geometry built here', 'def build():'), 'bake_world.py', 'exec'))
-GRADE.update(k20=(1.25, .85), k21=(1.9, .95), k22=(1.1, .95), k23=(1.55, 1.1), k24=(1.15, .9), k25=(1.35, .9), k26=(1.25, .95), gunship=(1.5, .9))
+GRADE.update(k20=(.95, .9), k21=(1.25, 1.0), k22=(1.0, .95), k23=(1.1, 1.15), k24=(.85, .9), k25=(.95, .95), k26=(1.0, 1.0), gunship=(1.1, .9), drone=(1.2, 1.0))
 LIT.update(k23=lambda c, r, g, b, sat, mx: np.clip((r-np.maximum(g, b)-.22)*5, 0, 1)*(r > .35), k26=lambda c, r, g, b, sat, mx: np.clip((b-r-.10)*6, 0, 1)*(b > .45), k25=lambda c, r, g, b, sat, mx: np.clip((r-np.maximum(g, b)-.3)*5, 0, 1)*(r > .5))
 
 model_ = model
-def model(name, target, drop=None):  # far versions first lose their small loose pieces, which cannot be thinned
-    if LOD == 1: return model_(name, target, drop)
-    P, U, _ = load(f'{RAW}/{name}.glb'); keep = np.ones(len(P), bool)
-    if drop: keep[drop(P.mean(1))] = False
-    P, U = P[keep], U[keep]; big = np.concatenate([c for c in comps(P) if np.ptp(P[c].reshape(-1, 3), axis=0).max() > FAR]); P, U = thin(P[big], U[big], target); return P, tuv(name, U)
-FAR = .16; Soup.sharp = .45
-def fitted(name, target, face, mid, sc, y0, drop=None):  # thinned model round its turning point `mid` (x, z), scaled, its front at +x. Gives the places on the raw model too, to cut it by
-    P, U = model(name, target, drop); Q = R(P-[mid[0], y0, mid[1]], face)*sc; Q[..., 1] += .09; return P, U, Q
+def model(name, target):  # near: the skin as it was prepared; far: thinned, and first rid of its small loose pieces, which cannot be thinned
+    P, U, im = load(f'{RAW}/{name}.glb')
+    if LOD == 1: texture(name, im, U, P); return P, tuv(name, U)
+    big = np.concatenate([c for c in comps(P) if np.ptp(P[c].reshape(-1, 3), axis=0).max() > .12]); P, U = thin(P[big], U[big], target); return P, tuv(name, U)
+Soup.sharp = .55
+def fitted(name, target, face, mid, sc, y0):  # thinned model round its turning point `mid` (x, z), scaled, its front at +x. Gives the places on the raw model too, to cut it by
+    P, U = model(name, target); Q = R(P-[mid[0], y0, mid[1]], face)*sc; Q[..., 1] += .09; return P, U, Q
 MARK = [1/255*i for i in range(6)]; PV = {}
-DR = ((-.28, -.43, .36), (-.36, .40, .35), (.50, .08, .33)); dr = lambda C, i: (np.hypot(C[:, 0]-DR[i][0], C[:, 2]-DR[i][1]) < DR[i][2]) & (C[:, 1] > -.040) & (C[:, 1] < .13)
 PZ, PY = (-.577, -.309, .309, .577), -.063
 def reach(name, q):  # where a barrel ends, its height and its line, measured on the near model
     if LOD == 1: PV[name] = [float(q[..., 0].max()), float((q[..., 1].min()+q[..., 1].max())/2), float((q[..., 2].min()+q[..., 2].max())/2)]
@@ -33,7 +31,7 @@ def shell(s, x, y, z, h, r, **o): s.pipe([[x, y, z], [x, y+h*.62, z]], r, 'coppe
 def build():
     M = []
     # 20 marksman tower: the cabin turns on its trestle. The long barrel, a little shorter and thicker than the raw one, slides back at a shot and is the sign of this gun from above
-    s = Soup(); s.pad(3.7); P, U, Q = fitted('k20', 1700, '-x', (.5, 0), [4.9, 4.25, 4.9], -.952, lambda C: np.where((C[:, 1] > .575) & (np.hypot(C[:, 0]-.18, C[:, 2]-.33) > .06))[0]); C = P.mean(1); h = C[:, 1] > -.20; b = h & (P[..., 0].min(1) < .10) & (C[:, 1] > .1) & (C[:, 1] < .4)
+    s = Soup(); s.pad(3.7); P, U, Q = fitted('k20', 1700, '-x', (.5, 0), [4.9, 4.25, 4.9], -.952); C = P.mean(1); h = C[:, 1] > -.20; b = h & (P[..., 0].min(1) < .10) & (C[:, 1] > .1) & (C[:, 1] < .4)
     x = Q[..., 0]; Q[..., 0] = np.where(b[:, None] & (x > 1.9), 1.9+(x-1.9)*.66, x); s.add(Q[~h], U[~h]); s.add(Q[h & ~b], U[h & ~b], part=1); q = Q[b]; y, e, zc = reach('k20', q); q[..., 1:] = (q[..., 1:]-[y, zc])*1.35+[y, zc]; s.add(q, U[b], part=1, tint=MARK[2])
     g = lambda i, j: [-1.5+i*.62, 7.12-.30*math.sin(i*1.25)*math.sin(j*1.25)-(.5 if i in (0, 5) or j in (0, 5) else 0)+.05*math.sin(i*5+j*3), -1.55+j*.62]  # the camouflage net, new: the raw one was a thousand shreds
     for i in range(5):
@@ -68,13 +66,13 @@ def build():
     for z in (-.86, .86): s.pipe([[.1, y-.05, zc+z], [e-.45, y-.05, zc+z]], .20, 'jetdark', 8, part=1, var=2); s.pipe([[e-.5, y-.05, zc+z], [e-.34, y-.05, zc+z]], .26, 'lampred', 8, glow=.8, part=1, var=2); s.box([1.3, y-.16, zc+z*.6], [.2, .24, .7], 'steel', part=1, var=2)
     s.box([-.6, y+.60, zc], [1.3, .05, .3], 'mark', glow=.2, part=1, var=2); M.append(s)
     # 24 ammo dump: half of its tin roof is gone, so that the shells show from above; more of them stand on the open side
-    s = Soup(); s.pad(3.9); P, U, Q = fitted('k24', 2000, '+x', (0, 0), [2.0, 2.0, 2.25], -.680, lambda C: np.where((C[:, 1] > .36) & (C[:, 2] > -.02) & (C[:, 0] > -.62))[0]); s.add(Q, U); PV['k24'] = [0, float(Q[..., 1].max()), 0]
+    s = Soup(); s.pad(3.9); P, U, Q = fitted('k24', 2000, '+x', (0, 0), [2.0, 2.0, 2.25], -.680); s.add(Q, U); PV['k24'] = [0, float(Q[..., 1].max()), 0]
     for i in range(5):
         for j in range(3 if LOD == 1 else 2): shell(s, -.75+i*.40, .85 if j < 2 else .1, .25+j*.42+.02*(i % 2), 1.35, .145)
     s.box([.05, .1, .45], [2.1, .75, .95], 'olive'); s.box([1.45, .1, .75], [.62, .62, .8], 'crate', ry=.15); s.box([1.45, .72, .72], [.5, .3, .6], 'red', ry=-.1); [s.box([1.45, 1.03, .6+i*.26], [.52, .04, .07], 'yellow', ry=-.1) for i in range(2)]
     s.box([-.9, 2.62, -.80], [1.1, .05, .30], 'red', rz=.0) if 0 else None; lantern(s, 1.75, 1.72, 2.9, -.10); dress(s, None, None, None, None); M.append(s)
     # 25 drone nest: the three drones of the model are cut out, live ones sit in their places. Mast, dish and a ring of landing lights tell it from far
-    P, U = model('k25', 1700, lambda C: np.where(dr(C, 0) | dr(C, 1) | dr(C, 2))[0]); Q = (P-[0, -.932, 0])*[2.02, 2.1, 2.02]; s = Soup(); s.add(Q, U); t = (-.045+.932)*2.1; PV['k25'] = [0, t, 0]
+    P, U = model('k25', 1700); Q = (P-[0, -.932, 0])*[2.02, 2.1, 2.02]; s = Soup(); s.add(Q, U); t = (-.045+.932)*2.1; PV['k25'] = [0, t, 0]
     for i in range(8): a = i*math.pi/4+.39; s.box([1.42*math.cos(a), t-.02, 1.42*math.sin(a)], [.15, .08, .15], 'bulb' if i % 2 else 'cyan', glow=.8)
     for i in range(4): a = i*math.pi/2; s.box([1.76*math.cos(a), t+.02, 1.76*math.sin(a)], [1.0, .06, .24], 'mark', glow=.22, ry=a+math.pi/2, var=1)
     s.pipe([[-1.6, t, 1.6], [-1.6, t+1.7, 1.6]], .05, 'steel', 4, var=1); s.box([-1.6, t+1.7, 1.6], [.16, .18, .16], 'lampred', glow=.9, var=1); s.box([-1.6, t, -1.6], [.5, .5, .5], 'olive', ry=.4, var=1)
@@ -83,13 +81,13 @@ def build():
     # 26 shield pylon
     s = Soup(); s.pad(3.9); P, U, Q = fitted('k26', 2000, '+x', (0, 0), [3.6, 3.25, 3.6], -.952); s.add(Q, U); C = P.mean(1); q = Q[(C[:, 1] > .55) & (np.hypot(C[:, 0], C[:, 2]) < .17)]; PV['k26'] = [0, float((q[..., 1].max()+q[..., 1].min())/2), 0]; dress(s, 'cable', 'crates', 'cable', 'bags'); M.append(s)
     # the gunship: nose at +x, its middle at 0. The blades are cut off and built new, so that they can turn
-    K = 8.6; P, U = model('gunship', 2000, lambda C: np.where((C[:, 0] < -.285) & (C[:, 0] > -.375) & (np.min([np.hypot(C[:, 1]-PY, C[:, 2]-z) for z in PZ], 0) > .062) & (np.min([np.hypot(C[:, 1]-PY, C[:, 2]-z) for z in PZ], 0) < .17))[0]); s = Soup(); s.add(R(P, '-x')*K, U)
+    K = 8.6; P, U = model('gunship', 2000); s = Soup(); s.add(R(P, '-x')*K, U)
     for z in PZ:
         for i in range(3): a = i*2.0944+z; u = np.array([0, math.cos(a), math.sin(a)]); w = np.array([0, -math.sin(a), math.cos(a)]); c = np.array([.335*K, PY*K, z*K]); q = [c+u*.1-w*.11, c+u*1.12-w*.09, c+u*1.12+w*.09+[.06, 0, 0], c+u*.1+w*.11+[.06, 0, 0]]; s.quad(*q, 'steel', tint=MARK[4]); s.quad(*q[::-1], 'steel', tint=MARK[4])
     for z, k in ((-.945, 'lampred'), (.945, 'frost')): s.box([-.02*K, -.03*K, z*K], [.5, .18, .22], k, glow=1)
     s.box([-.72*K, .262*K, 0], [.2, .16, .16], 'lampred', glow=1); M.append(s)
     # one drone of the nest, larger than life so that it can be seen from the camera
-    P, U = model('k25', 480, lambda C: np.where(~dr(C, 1))[0]) if LOD == 1 else model('k25', 600, lambda C: np.where(~dr(C, 1))[0]); q = P.reshape(-1, 3); lo, hi = q.min(0), q.max(0); Q = (P-[(lo[0]+hi[0])/2, lo[1], (lo[2]+hi[2])/2])*(1.7/max(hi[0]-lo[0], hi[2]-lo[2])); s = Soup(); s.add(Q, U)
+    P, U = model('drone', 600); q = P.reshape(-1, 3); lo, hi = q.min(0), q.max(0); Q = (P-[(lo[0]+hi[0])/2, lo[1], (lo[2]+hi[2])/2])*(1.7/max(hi[0]-lo[0], hi[2]-lo[2])); s = Soup(); s.add(Q, U)
     t = float(Q[..., 1].max()); s.box([.30, t*.45, 0], [.16, .12, .16], 'frost', glow=1); s.box([-.30, t*.55, 0], [.14, .10, .14], 'lampred', glow=1); M.append(s); return M
 
 heads, V, I = [], b'', b''; near = build(); LOD = .3; pv = {k: [round(float(c), 2) for c in v] for k, v in PV.items()}; far = build()
