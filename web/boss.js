@@ -8,7 +8,7 @@ bossDue.id = 'due'; bossDue.className = 'panel tag'; bossDue.hidden = true; boss
 bossTell.id = 'bossmark'; bossTell.hidden = true; bossTell.innerHTML = `<i><svg viewBox="0 0 24 24"><path d="M12 2l7 9h-4v11H9V11H5z"/></svg></i>${BOSS_FACE}<span></span>`;
 $('#notes').prepend(bossDue, bossBar);
 let bossWas = 0, bossShown = 1, bossWalk = 0, bossOpen = false, bossTill = 0, bossTold = -1, bossHand = null; const bossAt = [0, 0];
-const bossGo = () => { if (!S[79]) return false; cam.x = S[81]; cam.z = S[82]; bound(); return true; };
+const bossGo = () => { if (!S[79]) return false; flyTo(S[81], S[82]); return true; };
 bossTell.onclick = () => { Sound.play('tap'); bossGo(); };
 // The day's warning stands open for a while, then folds to one line. A tap, I or the round button opens it again.
 function bossInfo(open = !bossOpen, secs = 14) { if (!S[83] || S[9]) return false; bossOpen = open; bossTill = time + secs; hCls(bossDue, 'open', open); hudBox = []; toastTop(); return true; }

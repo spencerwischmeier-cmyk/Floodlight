@@ -15,7 +15,9 @@ try:
     c=b.new_context(viewport={'width':667,'height':375},has_touch=True,service_workers='block');g=c.new_page();er=[];g.on('pageerror',lambda e:er.append(str(e)[:300]))
     g.add_init_script('window.__pad=null;navigator.getGamepads=()=>[window.__pad];');E=g.evaluate;W=g.wait_for_timeout
     g.goto(f'http://localhost:{port}/',wait_until='commit');g.wait_for_function('window.__game',timeout=120000);E('__game.scale=.15');W(900)
-    def press(i,ms=170): E('i=>{__pad={connected:true,axes:[0,0,0,0],buttons:Array.from({length:18},(_,j)=>({pressed:j===i,value:j===i?1:0}))}}',i);W(ms);E('__pad.buttons.forEach(b=>{b.pressed=false;b.value=0})');W(ms)
+    def frames(k=3): n=E('frames');g.wait_for_function(f'frames>={n+k}',timeout=30000)
+    def press(i,ms=90): # held until the page has drawn with it, however busy the machine is
+        E('i=>{__pad={connected:true,axes:[0,0,0,0],buttons:Array.from({length:18},(_,j)=>({pressed:j===i,value:j===i?1:0}))}}',i);frames(2);W(min(ms,120));E('__pad.buttons.forEach(b=>{b.pressed=false;b.value=0})');frames();W(ms)
     for z in((844,390),(667,375),(393,760)):
         g.set_viewport_size({'width':z[0],'height':z[1]})
         for big in(False,True):

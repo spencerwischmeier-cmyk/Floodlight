@@ -79,9 +79,12 @@ pub fn run_air(mut s: Sim) {
     }
     let hit = (1.0 + s.up[0].to_f32() * 0.2) * DRONE_HIT
     s.by_gun = true
+    s.hand = killer(DRONES)
     for i in 0..s.drn { fly(mut s, i, hit) }
     s.by_gun = false
+    s.hand = BY_STRIKE
     if s.ship_on { run_ship(mut s) }
+    s.hand = BY_OTHER
 }
 
 /// Moves a drone toward a point, easing in, with the nose along its way. Returns how far it still has to go.

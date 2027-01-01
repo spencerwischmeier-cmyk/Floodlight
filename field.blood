@@ -5,6 +5,7 @@ namespace floodlight
 pub fn make_map(mut s: Sim) {
     for i in 0..GG { s.rock[i] = 0
         s.grid[i] = 0 }
+    lay_soil(mut s)
     s.pn = 0
     let tries: u64 = 0
     while s.pn < 430 && tries < 4000 {
@@ -21,6 +22,9 @@ pub fn make_map(mut s: Sim) {
             let grove = std.f32.sin(x * 0.07 + 1.3) + std.f32.cos(z * 0.06 - x * 0.03)
             if grove < 0.1 { continue }
         }
+        // Nothing in the water, at a crossing or in a ruin. The city has few trees and no boulders in its streets.
+        if s.map != CROSSROADS && !plain(s, x, z, if k == 0 { 5.0 } else { 2.5 }) { continue }
+        if s.map == CITY && (k == 0 || (k == 1 && s.rnd() > 0.3)) { continue }
         let kk: u8 = if road && s.rnd() < 0.2 { 3 } else { k }
         add_prop(mut s, kk, x, z, s.rnd() * std.f32.TAU, 0.75 + s.rnd() * 0.7)
         if kk == 0 { block_rock(mut s, x, z) }
@@ -57,7 +61,7 @@ fn enter_cost(s: Sim, c: u64) -> u32 {
     let b = s.grid[c]
     let gx = c % G
     let gz = c / G
-    let crowd = std.num.min(s.coarse[(gz / 2) * C + gx / 2], 60) / 3
+    let crowd = std.num.min(s.coarse[(gz / 2) * C + gx / 2], 60) / 3 + (if s.soil[c] == FORD { 5 } else { 0 })
     if b == 0 { return crowd }
     let k = s.bk[(b - 1).to_u64()].to_u64()
     if k == STEEL { 200 + crowd } else if k == WALL { 150 + crowd } else { 60 + crowd }
@@ -182,6 +186,7 @@ fn signf(v: f32) -> f32 { if v < 0.0 { -0.7 } else { 0.7 } }
 /// Marks the 4 m cells a working floodlight can see.
 pub fn relight(mut s: Sim) {
     for i in 0..CC { s.lit[i] = 0 }
+    if dark(s) { return }
     for b in 0..s.bn {
         if !s.balive[b] { continue }
         let k = s.bk[b].to_u64()
@@ -215,7 +220,7 @@ pub fn fits(s: Sim, k: u64, x: f32, z: f32) -> i32 {
     for j in gz..gz + size {
         for i in gx..gx + size {
             let c = j * G + i
-            if s.rock[c] != 0 { return 2 }
+            if s.rock[c] != 0 || s.soil[c] != OPEN_SOIL { return 2 }
             let b = s.grid[c]
             if b != 0 {
                 // Steel goes straight over a container wall.
