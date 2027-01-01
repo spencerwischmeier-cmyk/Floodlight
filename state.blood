@@ -220,7 +220,7 @@ pub struct Sim {
     pub qmax: Vec<f32>
     pub qsize: Vec<f32>
     pub qk: Vec<u8>
-    // Tracers and bolts. Kinds: 0 bullet, 1 cannon, 2 lightning, 3 falling shell.
+    // Tracers and bolts. Kinds: 0 bullet, 1 cannon, 2 lightning, 3 falling shell, 4 rocket, 5 marksman, 6 laser beam, 7 vulcan, 8 drone, 9 gunship shell.
     pub tw: u64
     pub tr: Vec<f32>
     pub tlife: Vec<f32>
@@ -309,6 +309,37 @@ pub struct Sim {
     pub pkill: u64
     pub dn: u64
     pub da: Vec<f32>
+    /// The second batch of guns (arms.blood), by building: the ammo dump and the shield pylon that reach it (slot plus 1), heat or spin 0 to 1,
+    /// the body it holds on to (index plus 1, its zseed, where it was last seen) and a laser's second body.
+    pub bammo: Vec<u32>
+    pub bguard: Vec<u32>
+    pub bheat: Vec<f32>
+    pub bmark: Vec<u32>
+    pub bseed: Vec<f32>
+    pub bmx: Vec<f32>
+    pub bmz: Vec<f32>
+    pub bsplit: Vec<u32>
+    /// The `bver` the links and the swarm were last worked out for.
+    pub sver: u32
+    pub dver: u32
+    /// Seconds until the next sound of a kind that could flood the page.
+    pub say: Vec<f32>
+    /// True while a gun is doing the killing, and for each waiting shell whether a gun fired it.
+    pub by_gun: bool
+    pub sg: Vec<bool>
+    /// Drones in the air (air.blood), and the gunship: the spot it circles, its clock (below 0 while it comes in), force, angle and guns.
+    pub drn: u64
+    pub dr: Vec<f32>
+    pub ship_on: bool
+    pub ship_x: f32
+    pub ship_z: f32
+    pub ship_t: f32
+    pub ship_p: f32
+    pub ship_a: f32
+    pub ship_gun: f32
+    pub ship_fire: f32
+    pub ship_at: u32
+    pub ship_n: u32
 }
 
 pub fn Sim.new(cap: u64) -> Sim {
@@ -468,6 +499,31 @@ pub fn Sim.new(cap: u64) -> Sim {
         pkill: 0
         dn: 0
         da: Vec.filled(900, 0.0)
+        bammo: Vec.filled(MAXB, 0)
+        bguard: Vec.filled(MAXB, 0)
+        bheat: Vec.filled(MAXB, 0.0)
+        bmark: Vec.filled(MAXB, 0)
+        bseed: Vec.filled(MAXB, 0.0)
+        bmx: Vec.filled(MAXB, 0.0)
+        bmz: Vec.filled(MAXB, 0.0)
+        bsplit: Vec.filled(MAXB, 0)
+        sver: 0
+        dver: 0
+        say: Vec.filled(3, 0.0)
+        by_gun: false
+        sg: Vec.filled(MAXSHELL, false)
+        drn: 0
+        dr: Vec.filled(MAXDRONE * 9, 0.0)
+        ship_on: false
+        ship_x: 0.0
+        ship_z: 0.0
+        ship_t: 0.0
+        ship_p: 1.0
+        ship_a: 0.0
+        ship_gun: 0.0
+        ship_fire: 0.0
+        ship_at: 0
+        ship_n: 0
     }
 }
 

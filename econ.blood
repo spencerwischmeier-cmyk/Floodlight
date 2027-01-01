@@ -20,12 +20,12 @@ pub fn tally(mut s: Sim) {
         if k == SCRAPYARD { yards += 1.0 }
     }
     let hands: f32 = if used > crew { crew / used } else { 1.0 }
-    let boost = (1.0 + s.up[4].to_f32() * 0.3) * diff_income(s) * shift_pay(s)
+    let boost = (1.0 + s.up[4].to_f32() * 0.3) * diff_income(s) * post_income(s) * shift_pay(s)
     s.crew = crew
     s.crew_used = used
     s.power = power * post_power(s)
     s.power_used = draw + wire_power(s)
-    s.sup_rate = (3.0 + std.f32.pow(depots, 0.8) * 2.0 * hands) * boost
+    s.sup_rate = (3.0 + std.f32.pow(depots, 0.8) * 2.0 * hands * (1.0 - has(s, P_SAVINGS) * 0.1)) * boost
     s.scrap_rate = (0.12 + std.f32.pow(yards, 0.85) * 0.42 * hands) * boost * post_scrap(s)
 }
 
@@ -41,14 +41,15 @@ pub fn run_econ(mut s: Sim) {
         if s.bhp[b] < top && !s.night { s.bhp[b] = std.f32.min(top, s.bhp[b] + top * 0.03) }
     }
     if s.power_used > s.power { return }
-    let mend = 0.011 * mend_rate(s)
+    let mend = 0.011 * mend_rate(s) * post_mend(s)
+    let walls = mend * (1.0 - has(s, P_STAND) * 0.3)
     for r in 0..s.bn {
         if !s.balive[r] || s.bk[r].to_u64() != REPAIR { continue }
         for b in 0..s.bn {
             if !s.balive[b] { continue }
             let top = max_hp(s, s.bk[b].to_u64())
             if s.bhp[b] >= top || std.f32.hypot(s.bx[b] - s.bx[r], s.bz[b] - s.bz[r]) > 26.0 { continue }
-            s.bhp[b] = std.f32.min(top, s.bhp[b] + top * mend)
+            s.bhp[b] = std.f32.min(top, s.bhp[b] + top * (if is_wall(s.bk[b].to_u64()) { walls } else { mend }))
         }
     }
 }
@@ -57,15 +58,17 @@ pub fn run_econ(mut s: Sim) {
 pub fn build(mut s: Sim, k: u64, x: f32, z: f32) -> i32 {
     if k == HQ || k >= KINDS || s.over != 0 || !kind_open(s, k) { return 2 }
     let i = kind(k)
-    if s.sup < i.sup { return 1 }
-    if s.scrap < i.scrap { return 6 }
+    let sup = cost_sup(s, k)
+    let scrap = cost_scrap(s, k)
+    if s.sup < sup { return 1 }
+    if s.scrap < scrap { return 6 }
     if i.crew < 0.0 && s.crew_used - crew_of(s, k) > s.crew { return 7 }
     if i.power < 0.0 && s.power_used - power_of(s, k) > s.power { return 8 }
     let f = if is_trap(k) { trap_fits(s, k, x, z) } else { fits(s, k, x, z) }
     if f != 0 { return f }
     if is_trap(k) { if !lay(mut s, k, x, z) { return 2 } } else if raise(mut s, k, x, z) >= MAXB { return 2 }
-    s.sup -= i.sup
-    s.scrap -= i.scrap
+    s.sup -= sup
+    s.scrap -= scrap
     tally(mut s)
     relight(mut s)
     s.event(12.0, x, z, k.to_f32())
@@ -89,7 +92,7 @@ pub fn sell(mut s: Sim, x: f32, z: f32) -> i32 {
     if k == HQ { return 2 }
     let part = if has(s, P_RIGGED) > 0.0 { 0.0 } else { std.f32.clamp(s.bhp[b] / max_hp(s, k), 0.0, 1.0) * 0.6 }
     s.sup += kind(k).sup * part
-    s.scrap += kind(k).scrap * part
+    s.scrap += (if k == STEEL { cost_scrap(s, k) } else { kind(k).scrap }) * part
     for lv: u8 in 0..s.blv[b] {
         s.sup += level_sup(k, lv) * part
         s.scrap += level_scrap(k, lv) * part
@@ -169,7 +172,7 @@ pub fn run_waves(mut s: Sim) {
         s.night = false
         s.clock = 0.0
         perk_dawn(mut s)
-        let bonus = (100.0 + s.day.to_f32() * 45.0) * diff_income(s)
+        let bonus = (100.0 + s.day.to_f32() * 45.0) * diff_income(s) * post_income(s) + savings(s)
         s.sup += bonus
         s.scrap += 6.0 + s.day.to_f32() * 5.0
         s.event(16.0, MID, MID, bonus)
@@ -241,6 +244,9 @@ pub fn new_game(mut s: Sim, mode: u32, seed: u32) {
     s.mver += 1
     s.gn = 0
     s.vn = 0
+    s.drn = 0
+    s.ship_on = false
+    s.by_gun = false
     s.flare_t = 0.0
     s.boss = 0
     s.boss_hp = 0.0
@@ -332,6 +338,7 @@ pub fn tick(mut s: Sim) {
     move_horde(mut s)
     burn_horde(mut s)
     run_guns(mut s)
+    run_air(mut s)
     run_shells(mut s)
     run_traps(mut s)
     run_perks(mut s)

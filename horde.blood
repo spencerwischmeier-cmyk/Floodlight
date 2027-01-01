@@ -70,6 +70,10 @@ pub fn move_horde(mut s: Sim) {
         }
         if s.zstun[i] > 0.0 && !is_boss(t) {
             s.zstun[i] -= DT
+            if s.zclimb[i] == THROWN_BODY {
+                tumble(mut s, i)
+                continue
+            }
             s.zvx[i] *= 0.6
             s.zvz[i] *= 0.6
             continue
@@ -174,7 +178,7 @@ fn shove(s: Sim, i: u64, x: f32, z: f32, reach: f32) -> (f32, f32) {
 /// Damage to a building, with alarms for the page.
 pub fn bite(mut s: Sim, b: u64, dmg: f32) {
     if !s.balive[b] || s.over != 0 { return }
-    s.bhp[b] -= dmg
+    s.bhp[b] -= dmg * shielded(mut s, b) * last_stand(s, b)
     s.bhurt[b] = 0.35
     let sector = sector_of(s.bx[b], s.bz[b])
     if s.alarm[sector] <= 0.0 { s.event(3.0, s.bx[b], s.bz[b], sector.to_f32()) }
@@ -206,6 +210,10 @@ pub fn wreck(mut s: Sim, b: u64) {
     splat(mut s, x, z, big * 1.6, 1.0)
     s.event(4.0, x, z, k.to_f32())
     if k == GENERATOR || k == FUEL { shell(mut s, x, z, if k == FUEL { 15.0 } else { 8.0 }, 160.0, 0.1, 1.0) }
+    if k == AMMO {
+        shell(mut s, x, z, 14.0, 320.0, 0.12, 1.0)
+        s.event(48.0, x, z, 0.0)
+    }
     if k == HQ && s.over == 0 {
         s.over = 1
         shell(mut s, x, z, 26.0, 900.0, 0.2, 3.0)
@@ -224,7 +232,7 @@ pub fn hurt(mut s: Sim, i: u64, dmg: f32, ix: f32, iz: f32, lift: f32) {
     wound(mut s, i, dmg * soak(s, i, false), ix, iz, lift)
 }
 
-fn wound(mut s: Sim, i: u64, dmg: f32, ix: f32, iz: f32, lift: f32) {
+pub fn wound(mut s: Sim, i: u64, dmg: f32, ix: f32, iz: f32, lift: f32) {
     if s.zhp[i] <= 0.0 { return }
     let lit = s.lit[coarse_of(s.zx[i], s.zz[i])] != 0
     let bonus: f32 = if lit { 1.3 } else { 1.0 }
