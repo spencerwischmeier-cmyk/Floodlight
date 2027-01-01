@@ -96,7 +96,7 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
       put(L, bare && h > (near ? .8 : .95) ? 'dead' : oak ? near ? 'thin' : 'broad' : 'pine', x, z, d[o+3], s * (near ? .68 : .92), s * (.86 + .3 * hash(z, x)) * (near ? .9 : 1), hash(x + 3, z)); }
     land = { ...fixed, ...pack(L) };
   }
-  const ROCK = 1.35;
+  const ROCK = 1.7;
   function landscape(d, n) {
     seed = 77; const L = {}, solid = []; for (let i = 0; i < n; i++) { if (d[i*6+2] !== 1) solid.push([d[i*6], d[i*6+1]]); if (d[i*6+2] === 0) { const x = d[i*6], z = d[i*6+1], q = d[i*6+4] * ROCK, h = hash(x, z); put(L, h < .5 ? 'rockA' : 'rockB', x, z, d[i*6+3], q * (.94 + .12 * hash(z, x)), q * (.85 + .5 * h), h); } }
     // Landmarks go where the fewest rocks and wrecks are in the way, close to the wished place. The horde appears 116 to 125 m out, so the big ones stand about there, where nobody has to wade through them for long.

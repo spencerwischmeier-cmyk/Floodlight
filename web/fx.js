@@ -48,9 +48,9 @@ void main(){ vec2 p = vW.xz; vec4 t0 = texture(uGr, vec3(p / 11.0, 0.0), SHARP);
   vec3 rf = reflect(-V, normalize(vec3(n.x * 0.4 + rip.x, 1.0, n.z * 0.4 + rip.y))); float fr = 0.05 + 0.5 * pow(1.0 - max(V.y, 0.0), 3.0);
   c += wet * (1.0 - vec3(0.35, 0.80, 0.88) * film) * (sky(vec3(0,1,0)) * (fr * 1.5 + pud * 0.025) + moonc() * sh * pow(max(dot(rf, L), 0.0), 140.0) * 0.8 + lp * fr * 0.16) * ao;
   // Standing water is dark and only glints where a lamp lies opposite the eye.
-  if (max(pud, gore) > 0.2) { vec2 gd = g / (length(g) + 1e-4); float gl = max(dot(rf, normalize(vec3(gd.x, 0.62, gd.y))), 0.0); gl *= gl; gl *= gl; gl *= gl; c += max(pud, gore * 0.8) * min(lp, vec3(1.3)) * (gl * 0.07 + gl * gl * gl * 0.30); }
+  if (max(pud, gore) > 0.2) { vec2 gd = g / (length(g) + 1e-4); float gl = max(dot(rf, normalize(vec3(gd.x, 0.62, gd.y))), 0.0); gl *= gl; gl *= gl; gl *= gl; c += max(pud, gore * 0.8) * min(lp, vec3(1.3)) * (gl * 0.05 + gl * gl * gl * 0.16); }
   // Wet ground mirrors the lamps behind it as long smears.
-  if (soak + wet > 0.15) { vec3 m = textureLod(uLight, (p + rf.xz / max(rf.y, 0.3) * 5.0) / 256.0, 0.0).rgb * ${(1 / LS).toFixed(1)}; m /= 1.0 + max(m.r, max(m.g, m.b)) * 0.30; c += wet * min(m, vec3(1.3)) * (0.012 + fr * 0.34) * (0.4 + pud * 1.1); }
+  if (soak + wet > 0.15) { vec3 m = textureLod(uLight, (p + rf.xz / max(rf.y, 0.3) * 5.0) / 256.0, 0.0).rgb * ${(1 / LS).toFixed(1)}; m /= 1.0 + max(m.r, max(m.g, m.b)) * 0.30; c += wet * min(m, vec3(1.0)) * (0.012 + fr * 0.34) * (0.4 + pud * 0.8); }
   // Fresh scorches still glow in their cracks.
   if (d.a > 0.01) { float e = smoothstep(0.45, 1.0, d.a) * smoothstep(0.62, 1.05, (1.0 - ht) * 0.55 + n2 * 0.45 + d.a * 0.12); c += (vec3(0.62,0.10,0.012) + vec3(0.9,0.45,0.10) * e) * e; }
   // Blue moonlight would turn old blood purple: it keeps its rust.
