@@ -10,7 +10,7 @@ head = head[:i]+"TILE = {n: ((i % 4)*512, i//4*512, 512) for i, n in enumerate(N
 exec(compile(head, 'bake_world.py', 'exec')); from PIL import ImageFilter; LOW = RAW; HI = LOW+'/hi'
 def load(f): n = os.path.basename(f)[:-4]; d = np.load(f'{LOW}/{n}.npz'); im = Image.open(f'{LOW}/{n}.png').convert('RGB'); return d['P'], d['UV'], Image.blend(im, im.filter(ImageFilter.GaussianBlur(9)), .75) if n == 'gunship' else im  # the aircraft is one dark shape: its panel lines nearly go
 exec(compile(cut('# per model: brightness', '# container sides and armour'), 'bake_world.py', 'exec')); exec(compile(cut('# ---- geometry built here', 'def build():'), 'bake_world.py', 'exec'))
-WEAR = .12; GRADE.update(k20=(1.0, 1.0), k21=(1.05, 1.1), k22=(1.0, 1.05), k23=(1.05, 1.2), k24=(.9, 1.0), k25=(1.0, 1.0), k26=(1.1, 1.05), gunship=(.5, 1.0), drone=(1.3, 1.0))
+WEAR = .12; GRADE.update(k20=(.88, 1.1), k21=(.84, 1.25), k22=(.95, 1.15), k23=(.9, 1.3), k24=(.78, 1.1), k25=(.76, 1.2), k26=(.86, 1.2), gunship=(.5, 1.0), drone=(.95, 1.1))
 LIT.update(k23=lambda c, r, g, b, sat, mx: np.clip((r-np.maximum(g, b)-.22)*5, 0, 1)*(r > .35), k26=lambda c, r, g, b, sat, mx: np.clip((b-r-.10)*6, 0, 1)*(b > .45), k25=lambda c, r, g, b, sat, mx: np.clip((r-np.maximum(g, b)-.3)*5, 0, 1)*(r > .5))
 
 model_ = model

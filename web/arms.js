@@ -92,12 +92,12 @@ MORE.over.push(F => {
 // Tracers 5 marksman, 6 laser, 7 vulcan and the gunship's minigun, 8 drones, 9 a shell of the gunship. Heat of a lance: how long it has held its beam, which turns it from deep red to white.
 const lances = new Map(), LZR = [2.6, .22, .16], SHIELDC = [.32, .85, 1.55], BULL = [2.2, 1.9, 1.4], SHELLC = [2.3, 1.2, .45]; let lanceTop = 0, sky9 = [0, null];
 function armsGlow(d, o, k, add, F) {
-  if (k === 23) { const id = d[o+7]; let h = lances.get(id) || 0; h = d[o+5] > 0 ? Math.min(1, h + (F.dt || 0) * .34) : Math.max(0, h - (F.dt || 0) * 2); lances.set(id, h); lanceTop = Math.max(lanceTop * .995, h); if (h > .02) add(d[o] + Math.cos(d[o+3]) * 3.4, d[o+1] + Math.sin(d[o+3]) * 3.4, 6 + 3 * h, -10, LZR, .5 + .6 * h); else add(d[o], d[o+1], 5, -10, LZR, .16 * (1 - day)); }
+  if (k === 23) { const id = d[o+7]; let h = lances.get(id) || 0; h = d[o+5] > 0 ? Math.min(1, h + (F.dt || 0) * .34) : Math.max(0, h - (F.dt || 0) * 2); lances.set(id, h); lanceTop = Math.max(lanceTop * .995, h); if (h > .02) add(d[o] + Math.cos(d[o+3]) * 3.4, d[o+1] + Math.sin(d[o+3]) * 3.4, 6 + 3 * h, -10, LZR, .3 + .4 * h); else add(d[o], d[o+1], 5, -10, LZR, .16 * (1 - day)); }
   else if (k === 26 && d[o+5] > 0) add(d[o], d[o+1], 10, -10, SHIELDC, (.42 + Math.max(0, d[o+5] - .1) * 2.4) * (1 - day * .8)); }
 function airGlow(add) { const [n, d] = sky9 = pack(18); for (let i = 0; i < n; i++) { const o = i * 6; if (d[o+4] === 1) { const a = d[o+3] + 1.5708; add(d[o] + Math.cos(a) * 34, d[o+2] + Math.sin(a) * 34, 30, -10, SHOTLIGHT, .55 * (1 - day)); } else if (d[o+1] > 3) add(d[o], d[o+2], 4.5, -10, DRONEC, .30 * (1 - day)); } }
 const SHOTLIGHT = [1.0, 1.05, 1.0], DRONEC = [.75, 1.25, 1.0], A0 = [0,0,0,0], A1 = [0,0,0,0], put4 = (p, a, b, c, d) => { p[0] = a; p[1] = b; p[2] = c; p[3] = d; return p; }, mid9 = (p, a, b, u) => { for (let c = 0; c < 3; c++) p[c] = a[c] + (b[c] - a[c]) * u; return p; };
 function armsLight(t, o, k, life, add) {
-  if (k === 6) { add(t[o+3], t[o+5], 5 + 4 * lanceTop, -10, LZR, .7 + 1.1 * lanceTop); add((t[o] + t[o+3]) / 2, (t[o+2] + t[o+5]) / 2, 8, -10, LZR, .22 + .3 * lanceTop); }
+  if (k === 6) { add(t[o+3], t[o+5], 5 + 4 * lanceTop, -10, LZR, .5 + .7 * lanceTop); add((t[o] + t[o+3]) / 2, (t[o+2] + t[o+5]) / 2, 7, -10, LZR, .14 + .2 * lanceTop); }
   else if (k === 5) { if (life > .27) { add(t[o], t[o+2], 15, -10, BULL, (life - .27) * 22); add(t[o+3], t[o+5], 6, -10, BULL, (life - .27) * 12); } }
   else if (k === 7) { if (life > .035 && t[o+1] < 20) add(t[o], t[o+2], 9, -10, SHELLC, .8); } else if (k === 9) { const u = 1 - life / .7; add(t[o] + (t[o+3] - t[o]) * u, t[o+2] + (t[o+5] - t[o+2]) * u, 8, -10, SHELLC, .3 + .8 * u); } }
 function armsTracer(a, b, t, k, z, ux, uz, i) {
