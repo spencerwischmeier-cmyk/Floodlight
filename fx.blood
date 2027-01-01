@@ -139,7 +139,7 @@ pub fn blast(mut s: Sim, x: f32, z: f32, r: f32, dmg: f32, k: f32) {
             let kick = (4.0 + near * 13.0) * (if gas { 0.35 } else { 1.0 })
             smash(mut s, i, dmg * (0.35 + near * 0.65), dx / d * kick, dz / d * kick, if gas { 2.0 } else { 5.5 + near * 9.0 })
             if !gas && s.zhp[i] > 0.0 { s.zburn[i] = std.f32.max(s.zburn[i], 1.2) }
-            if s.map == RIVER && !gas { toss(mut s, i, dx / d, dz / d, 1.5 + near * 3.5) }
+            if s.map == RIVER && !gas { toss(mut s, i, dx / d, dz / d, 2.5 + near * 4.5) }
         }
     }
     // Gas and burning fuel eat buildings; your own shells do not.
