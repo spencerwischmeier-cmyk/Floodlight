@@ -20,7 +20,7 @@ void place(out vec3 p, out vec3 n, float t){ p = spin(aP * 0.001 * iB.xyx, iA.w)
   if (uKind == 1) vV = vec4(spin(normalize(vec3(lp.x, 0.30 * length(lp.xz) + 0.05, lp.z) + vec3(1e-4)), iA.w), length(lp.xz) / (0.35 + 2.3 * clamp(1.0 - lp.y / 8.2, 0.0, 1.0))); else if (uKind == 2) { vec3 e = lp - vec3(0.0, 3.9, 0.0); vV = vec4(spin(normalize(e + vec3(1e-4)), iA.w), length(e) / 2.7); } vU = aU; vG = aA.x; vO = aA.y; vC = iB.w; float h = iB.z + aA.z, h2 = fract(h * 57.31); vM = vec3(0.80 + 0.35 * h); if (uKind == 10) vM = vec3(0.34,0.33,0.34) * (0.7 + 0.4 * h);
   if (uKind == 1) vM = (h2 < 0.45 ? vec3(0.72,0.84,0.90) : h2 < 0.80 ? vec3(0.88,0.86,0.76) : h2 < 0.94 ? vec3(1.02,0.90,0.70) : vec3(1.16,0.84,0.60)) * (0.46 + 0.42 * h); 
   else if (uKind == 2) vM = (h < 0.22 ? vec3(0.44,0.27,0.17) : h < 0.48 ? vec3(0.42,0.35,0.20) : h < 0.78 ? vec3(0.27,0.29,0.18) : vec3(0.31,0.24,0.17)) * (0.62 + 0.4 * h2);
-  else if (uKind == 3) vM = mix(vec3(0.44,0.43,0.28), vec3(0.28,0.35,0.22), h2) * (0.75 + 0.5 * h);
+  else if (uKind == 3) vM = mix(vec3(0.38,0.35,0.22), vec3(0.24,0.29,0.17), h2) * (0.75 + 0.5 * h);
   else if (uKind == 4) vM = mix(vec3(0.58,0.50,0.42), vec3(0.42,0.46,0.34), h2) * (0.65 + 0.4 * h);
   else if (uKind == 5) vM = vec3(0.50,0.47,0.36) * (0.7 + 0.4 * h);
   gl_Position = uVP * vec4(vW, 1.0); }`;
