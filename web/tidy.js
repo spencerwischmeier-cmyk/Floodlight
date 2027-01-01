@@ -2,7 +2,7 @@
 const acts = document.createElement('div'); acts.id = 'acts';
 acts.innerHTML = `<button id="aStrike" class="steel rim">${hSvg(STRIKES[0][2])}${hSvg(hP('M6 6l12 12M18 6L6 18'), 'x')}<span></span><em></em></button><button id="aBuild" class="steel rim">${hSvg(hP(TABI[1]))}${hSvg(hP('M6 6l12 12M18 6L6 18'), 'x')}<span></span></button>`;
 $('#right').append(acts);
-const readyN = () => { let n = 0; for (let i = 0; i < 6; i++) if (sOpen(i) && sCool(i) <= 0 && S[0] >= sCost(i)) n++; return n; };
+const readyN = () => { let n = 0; for (let i = 0; i < STRIKES.length; i++) if (sOpen(i) && sCool(i) <= 0 && S[0] >= sCost(i)) n++; return n; };
 $('#aStrike').onclick = () => { Sound.play('tap'); const open = !tray; if (dockOpen) dock(false); tray = open; tidyHud(); };
 $('#aBuild').onclick = () => { Sound.play('tap'); dock(!dockOpen); tidyHud(); };
 // By day a touch on the strip tells who comes tonight and from where.

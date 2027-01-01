@@ -1,6 +1,9 @@
 // Gun upgrades and traps: what the panel says, one press to raise a gun, hold to raise all of its kind, and the look of the two new guns' fire.
-const TOPS = { 10: 'twin barrels, stops runners', 12: 'reaches a third farther', 13: 'a much wider blast', 14: 'the longest chains', 15: 'bolts never lose force', 18: 'freezes the ground too', 19: 'sets the ground on fire' };
-const isGun = k => k > 9 && k < 20 && k !== 11 && !isTrap(k), ask9 = (p, what, lv) => cmd(9, what + 8 * lv, p.x, p.z) / 100;
+const TOPS = { 10: 'twin barrels, stops runners', 12: 'reaches a third farther', 13: 'a much wider blast', 14: 'the longest chains', 15: 'bolts never lose force', 18: 'freezes the ground too', 19: 'sets the ground on fire', 20: 'the shot goes on into a second one', 21: 'never spins down fully', 22: 'leaves slow ground behind', 23: 'the beam splits to a second body', 25: 'two more drones' };
+// The two supports: who stands near enough to be helped. The Laser, the Cryo sprayer and the Tesla coil take no shells, so an ammo dump does nothing for them.
+const AIDS = { 24: k => isGun(k) && k !== 14 && k !== 18 && k !== 23, 26: k => k !== 26 }, aidNear = (k, x, z, f) => { const [n, d] = bd, r = KIND[k].range; let c = 0; for (let i = 0; i < n; i++) { const o = i * 8; if (AIDS[k](d[o+2]) && Math.hypot(d[o] - x, d[o+1] - z) <= r) { c++; if (f) f(d[o], d[o+1], KIND[d[o+2]].size); } } return c; };
+const aidLine = (k, x, z, plan) => { if (!AIDS[k]) return ''; const n = aidNear(k, x, z), w = k === 24 ? n === 1 ? 'gun' : 'guns' : n === 1 ? 'building' : 'buildings'; return k === 24 ? n ? `${n} ${w} ${plan ? 'would ' : ''}fire 25% faster.` : 'No gun within 16 m.' : S[5] > S[4] && !plan ? 'Too little power: the shield is down.' : `${n || 'No'} ${w} ${plan ? 'would take' : n === 1 ? 'takes' : 'take'} 40% less damage.`; };
+const isGun = k => k > 9 && k < 27 && k !== 11 && k !== 24 && k !== 26 && !isTrap(k), ask9 = (p, what, lv) => cmd(9, what + 8 * lv, p.x, p.z) / 100;
 let soldTrap = null, holdT = 0, holdSell = 0; const pulses = [];
 const chev = '<path d="M5 15l7-7 7 7"/>', marksOf = lv => `<span class="lv" aria-label="Level ${lv + 1} of 3">${[1, 2].map(i => `<svg viewBox="0 0 24 24" class="${lv >= i ? 'on' : ''}">${chev}</svg>`).join('')}</span>`;
 // What this level does, and what the next one would.
@@ -75,3 +78,14 @@ let toldRaise = store.get('raised');
 MORE.hud.push(() => { if (toldRaise || S[9] || S[16] || S[8] < 2 || S[10] < 14 || S[0] < 160 || S[1] < 10 || said.length || S[78] || picked || build >= 0 || strike >= 0 || !$('#card').hidden) return; toldRaise = 1; store.set('raised', 1); toast(pad ? 'Put the sight on a gun: ✕ picks it, ✕ again upgrades it' : 'Tap a gun to upgrade it', false, 6); });
 MORE.event.push(t => { if (t === 21 && !toldRaise) { toldRaise = 1; store.set('raised', 1); } });
 MORE.begin.push(() => { picked = null; drawItems(); pulses.length = 0; soldTrap = null; holdT = 0; });
+// Rings for the supports: each one helped gets a small ring while an ammo dump or a pylon is in hand or picked, and the reach of those already built shows faintly while something they could help is being placed.
+const AIDC = [.45, 1.5, .7, .85], AIDF = [.35, .9, .55, .30], SHOTC = [1.25, .55, .2, .45];
+MORE.over.push(F => {
+  const g = build >= 0 && ghost ? snap(build, ...ghost) : null, k = g ? build : picked && !picked.trap ? picked.k : -1, ring = (x, z, s) => { if (F.rings.length < 70) F.rings.push({ x, z, r: s * 1.1 + .5, c: AIDC }); };
+  if (k === 24) aidNear(24, g ? g[0] : picked.x, g ? g[1] : picked.z, ring);
+  if (g) for (const a of [24, 26]) if (k !== a && AIDS[a](k)) { const [n, d] = bd; for (let i = 0; i < n; i++) { const o = i * 8; if (d[o+2] === a && inView(d[o], d[o+1], KIND[a].range)) F.rings.push({ x: d[o], z: d[o+1], r: KIND[a].range, c: Math.hypot(d[o] - g[0], d[o+1] - g[1]) <= KIND[a].range ? AIDC : AIDF }); } }
+  if (strike === 6 && aim) F.rings.push({ x: aim.x, z: aim.z, r: 34, c: SHOTC });
+  if (ship && S[16] + S[9] && shipTime() < ship.till) F.rings.push({ x: ship.x, z: ship.z, r: 26, c: [1.2, .5, .2, .22 + .12 * Math.sin(time * 5) ** 2] });
+});
+// Where the gunship is circling, for as long as it stays.
+let ship = null; const shipTime = () => S[16] ? S[17] : S[8] * 1e4 + S[10]; MORE.begin.push(() => { ship = null; }); MORE.event.push((t, x, z, v) => { if (t === 45) ship = { x, z, till: shipTime() + v }; });

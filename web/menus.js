@@ -96,7 +96,7 @@ function marked() { $$('#gfx button').forEach(b => b.classList.toggle('on', b.da
 const STEPS = [[10, 'Put guns behind the wall', 'The moon marker shows the side tonight\u2019s horde comes from.'], [1, 'Give them a crew', 'Guns and works need people. Tents hold 6, cabins hold 18.'], [3, 'Keep supplies coming', 'Depots bring supplies. Scrapyards bring scrap for bigger guns and upgrades.'], [6, 'Make power', 'Lamps, coils and cannons need it. Run short and all of them weaken.'], [5, 'Mend the wall', 'A repair bay fixes everything within 26\u00a0m, even at night.'], [-1, 'Call strikes at night', 'Strikes cost supplies and need time between calls.']];
 const HANDS = [['Touch', [['Move the view', 'Drag'], ['Zoom and turn', 'Two fingers'], ['Build', 'Pick a card, then tap the ground'], ['Lay a wall', 'Pick a wall, then drag'], ['Sell', 'Tap a building, then Sell'], ['Strike', 'Pick it, touch the target, lift'], ['Airstrike, napalm', 'Drag along the line'], ['Bigger map', 'Hold the map']]],
   ['Controller', [['Move the view', ['ls']], ['Turn and zoom', ['rs']], ['Change tab', ['L1', 'R1']], ['Pick a building', ['dpad']], ['Pick a strike', ['L2', 'R2']], ['Place or fire', ['x']], ['Cancel', ['o']], ['Sell', ['s']], ['Start night, find the attack', ['t']], ['Upgrades', ['pad']], ['Game speed', ['L3']], ['Bigger map', ['R3']], ['Pause', ['opt']]]],
-  ['Keyboard', [['Move the view', ['W', 'A', 'S', 'D']], ['Turn', ['Q', 'E']], ['Zoom', ['Wheel']], ['Change tab', ['1', 'to', '5']], ['Pick a building', ['Z', 'X', 'C', 'V', 'B']], ['Pick a strike', ['J', 'K', 'L', ';', 'I', 'O']], ['Start night', ['N']], ['Find the attack', ['Y']], ['Upgrades', ['U']], ['Pause', ['Esc']]]]];
+  ['Keyboard', [['Move the view', ['W', 'A', 'S', 'D']], ['Turn', ['Q', 'E']], ['Zoom', ['Wheel']], ['Change tab', ['1', 'to', '5']], ['Pick a building', ['Z', 'X', 'C', 'V', 'B', '\u2026']], ['Pick a strike', ['J', 'K', 'L', ';', 'I', 'O', 'P']], ['Start night', ['N']], ['Find the attack', ['Y']], ['Upgrades', ['U']], ['Pause', ['Space']]]]];
 const WORD = { ls: 'Left stick', rs: 'Right stick', L3: 'Press left stick', R3: 'Press right stick', pad: 'Touchpad', opt: 'Options', dpad: 'Left, right' };
 let page = 0, hand = 0;
 function howTo(p = 0) { hand = pad ? 1 : matchMedia('(pointer:coarse)').matches ? 0 : 2; page = p; drawHow(); show('how', '#howTabs .on'); }
@@ -116,7 +116,7 @@ const facts = l => `<div class="facts">${l.map(([i, t, v, c]) => `<div class="${
 const lasted = () => S[16] ? S[17] : pack(10)[1][5]; // Simulated seconds: the siege clock, or the whole campaign with the days before this session.
 function menu() {
   if (!playing || ended) return; if (!$('#pause').hidden) { hide('pause'); paused = false; Sound.dim(false); return; } if (topSheet()) return;
-  paused = true; Sound.hush(); Sound.dim(true); S = [...pack(7)[1]]; const cool = [0,1,2,3,4,5].filter(sOpen).map(i => [sCool(i), STRIKES[i][0]]), all = cool.length, ready = cool.filter(c => c[0] <= 0), next = cool.sort((a, b) => a[0] - b[0])[0], siege = S[16], since = lasted() - run.t0 > 20;
+  paused = true; Sound.hush(); Sound.dim(true); S = [...pack(7)[1]]; const cool = STRIKES.map((_, i) => i).filter(sOpen).map(i => [sCool(i), STRIKES[i][0]]), all = cool.length, ready = cool.filter(c => c[0] <= 0), next = cool.sort((a, b) => a[0] - b[0])[0], siege = S[16], since = lasted() - run.t0 > 20;
   const leave = (h, yes, f) => () => since || siege ? ask(h, siege ? 'Siege runs are not saved. This one ends here.' : run.dawn ? `What you did since the dawn before night ${saved?.[1] ?? S[8]} will be lost.` : 'Nothing is saved until the first dawn, so this post will be lost.', yes, () => { gone(); f(); }, 'Stay') : (gone(), f()), gone = () => { keepBest(); payRun(); };
   sheet('Paused', siege ? 'Siege runs are not saved.' : 'The game saves itself at every dawn.', [['Resume', () => menu(), 1], ...(tidy() ? [['Upgrades', () => { menu(); lab(true); }]] : []), ['Settings', settings], ['How to play', () => howTo()], [siege ? 'Restart the siege' : run.dawn ? 'Restart from dawn' : 'Restart', leave(siege ? 'Restart the siege?' : run.dawn ? 'Restart from dawn?' : 'Restart?', 'Restart', () => siege ? play(1) : run.dawn && saved ? play(0, saved) : play(0))], ['Main menu', leave('Leave for the main menu?', 'Leave', () => title())]],
     { kind: 'pause', cls: 'paused', more: facts([siege ? ['time', 'Held for', clock(S[17])] : ['night', S[9] ? 'Night' : 'Day', S[8]], siege ? ['hq', 'Command post', `${Math.ceil(S[20] * 100)}%`] : ['time', 'Time held', clock(lasted())], ['kill', 'Killed', fmt(S[14])], ['star', ready.length ? 'Strikes ready' : `${next[1]} ready in`, ready.length ? `${ready.length} of ${all}` : `${Math.ceil(next[0])}s`], ...(siege ? [['range', 'Out there', fmt(S[11])], ['time', 'Best', bestWas.secs ? clock(bestWas.secs) : 'None yet']] : [['hq', 'Command post', `${Math.ceil(S[20] * 100)}%`], [Weather.night(S[8]), S[9] ? 'Left tonight' : 'Coming tonight', fmt(S[9] ? S[11] + S[12] : S[13])]])]) });
@@ -136,7 +136,7 @@ function dawnCard(v) { run.dawn = true; const g = run.tonight, walls = (g[8] || 
 let nudged = store.get('hints') || 0; const nudgedOff = () => { nudged = 3; store.set('hints', 3); };
 setInterval(() => {
   if (!playing || paused || ended || S.length < 60) return; if (S[5] > S[4]) { if (S[9]) run.dim += .5; run.need = S[5]; run.made = S[4]; }
-  if (nudged >= 3 || run.mode || S[8] !== 1 || run.dawn) return; if (S[9]) return nudgedOff(); run.hint += .5; run.guns = count(k => k >= 10 && k !== 11);
+  if (nudged >= 3 || run.mode || S[8] !== 1 || run.dawn) return; if (S[9]) return nudgedOff(); run.hint += .5; run.guns = count(isGun);
   if (said.length) return; run.had ??= run.guns; const placed = run.guns - run.had;
   if (nudged === 0 && placed <= 0 && run.hint > 7) { nudged = 1; toast(pad ? 'Press R1 for a gun, aim just inside the wall, then press \u2715.' : tidy() ? 'Tap Build, pick Gun nest, then tap just inside the wall.' : 'Tap Guns, pick Gun nest, then tap just inside the wall.', false, 5); }
   else if (nudged <= 1 && placed > 0) { nudged = 2; run.wait = run.hint; toast(`${plural(Math.max(0, S[2] - S[3]), 'crew member')} left for more guns. Tents bring more.`, false, 4); }
@@ -167,7 +167,7 @@ const keptRow = () => { const l = Object.keys(FAMS).flatMap(f => PERK.map((_, p)
 // ── The ends of a run ───────────────────────────────────────────────────────
 // One line of advice from what really happened, most telling first.
 function advice() {
-  const guns = count(k => k >= 10 && k !== 11), worst = run.broke.indexOf(Math.max(...run.broke)), n = run.broke[worst];
+  const guns = count(isGun), worst = run.broke.indexOf(Math.max(...run.broke)), n = run.broke[worst];
   if (run.dim > 6) return `Power ran short: ${run.need} needed, ${run.made} made. Build another generator before the next big gun.`;
   if (S[0] > (S[16] ? 2500 : 700)) return `${fmt(S[0])} supplies were left unspent. Turn them into guns, or call strikes when a wall starts to go.`;
   if (!count(k => k === 5) && !run.gone[5]) return `Nothing was mending the wall. A repair bay fixes everything within 26\u00a0m, even at night.`;
