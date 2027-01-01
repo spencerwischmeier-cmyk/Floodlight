@@ -32,7 +32,7 @@ const PERK = [
   ['Last stand', 'Walls under a third of their health take 60% less damage.', 'Repair bays mend walls 30% slower.'],
   ['Chain reaction', 'One kill in 25 by a gun goes off like a grenade.', 'All guns hit 8% weaker.'],
   ['Inner ring', 'Guns within 24 m of the command post hit 35% harder.', 'Guns farther than 40 m away hit 15% weaker.'],
-  ['Quick builders', 'Everything costs 20% less by day.', 'It costs 30% more at night.'],
+  ['Quick builders', 'Buildings and gun levels cost 20% less by day.', 'They cost 30% more at night.'],
 ];
 const UPI = [
   '<path d="M8 21V9c0-3 2-5 4-6 2 1 4 3 4 6v12zM8 16h8M8 19h8"/>', '<path d="M5 7h3v10H5zM10.500 7h3v10h-3zM16 7h3v10h-3zM3 20.500h18M3 4h13M13 1.500L16 4l-3 2.500"/>', '<path d="M12 19a7 7 0 100-14 7 7 0 000 14zM12 2v6M12 16v6M2 12h6M16 12h6"/>', '<path d="M4 5h16v14H4zM4 12h16M12 5v7M8 12v7M16 12v7"/>', '<path d="M2 7h11v9H2zM13 10h4.500L21 13v3h-8M6 19.500a2 2 0 100-4 2 2 0 000 4zM17 19.500a2 2 0 100-4 2 2 0 000 4z"/>', '<path d="M8 10a4 4 0 118 0M5 10a7 7 0 1114 0M12 10v5M9 21v-4a3 3 0 016 0v4z"/>',
@@ -77,7 +77,7 @@ const GAIN = [['+20%', 'damage from all guns'], ['+12%', 'fire rate for all guns
   ['', 'Razor wire shocks and stops them'], ['', 'Fallen walls return at dawn', 'Near repair bays, for free. Razor wire too.'], ['+50%', 'power', 'From generators and fuel plants.'], ['', 'Big ones leave scrap behind', 'Brutes, armoured dead and bosses.'], ['+80%', 'fire rate for damaged guns', 'More damage, more speed. This is the most.'], ['', 'Floodlights set zombies on fire', 'Within 24 m of the lamp.'],
   ['40 m', 'gun on the command post', 'It covers every side.'], ['\u22121 s', 'wait for every strike', 'For each 200 kills.'], ['\u22121', 'crew for every gun', 'Guns with a crew of two or more.'], ['3\u00d7', 'supplies and scrap by day'], ['+60%', 'damage in floodlight', 'It is 30% without this.'], ['2 in 3', 'mines still work after a blast'],
   ['', 'The command post gets up once', 'At half health, with a blast around it.'], ['9 s', 'of burning ground after a strike'], ['+60%', 'fire rate when things go wrong', 'While the command post is under 70% health.'], ['+10%', 'fire rate per 10 spare power', 'Up to 30%.'], ['', 'Everything you lose explodes', 'Right among the horde.'], ['', 'Cold bodies burst into ice', 'It cuts those around them.'], ['', 'Fire jumps to the next body', 'Burning ones set their neighbours alight.'], ['+60%', 'damage to the big ones', 'Brutes, armoured dead and bosses.'],
-  ['+15%', 'of your supplies at dawn', 'Of what you still have, up to 250.'], ['\u221260%', 'damage to nearly broken walls', 'Under a third of their health.'], ['1 in 25', 'kills by a gun blows up', 'Like a grenade.'], ['+35%', 'damage near the command post', 'For guns within 24 m of it.'], ['\u221220%', 'on everything you build by day']];
+  ['+15%', 'of your supplies at dawn', 'Of what you still have, up to 250.'], ['\u221260%', 'damage to nearly broken walls', 'Under a third of their health.'], ['1 in 25', 'kills by a gun blows up', 'Like a grenade.'], ['+35%', 'damage near the command post', 'For guns within 24 m of it.'], ['\u221220%', 'cost of building by day', 'Gun levels too.']];
 // An emblem: a shape for the family in two tones, and the picture on it with its own shadow and fill.
 const SHAPE = { guns: ['M48 3l39 22.500v45L48 93 9 70.500v-45z', 'M48 11l32 18.500v37L48 85 16 66.500v-37z'], fire: ['M48 2l46 46-46 46L2 48z', 'M48 12l36 36-36 36-36-36z'], volt: ['M28 5h40l23 23v40L68 91H28L5 68V28z', 'M31 12h34l19 19v34L65 84H31L12 65V31z'], base: ['M48 3l38 12v32c0 25-17 37-38 46C27 84 10 72 10 47V15z', 'M48 11l31 9.500V47c0 20-13 30-31 38-18-8-31-18-31-38V20.500z'],
   loot: ['M42 3h12l2 9 9 3.600 8-5 8.400 8.400-5 8 3.600 9 9 2v12l-9 2-3.600 9 5 8-8.400 8.400-8-5-9 3.600-2 9H42l-2-9-9-3.600-8 5-8.400-8.400 5-8-3.600-9-9-2V42l9-2 3.600-9-5-8 8.400-8.400 8 5 9-3.600z', 'M48 18a30 30 0 100 60 30 30 0 000-60z'], dare: ['M48 1l11 17 19-7-2 20 19 7-14 14 9 19-20 2-4 20-18-10-18 10-4-20-20-2 9-19L1 38l19-7-2-20 19 7z', 'M48 19l27 11 4 27-31 21-31-21 4-27z'] };
@@ -92,12 +92,13 @@ const perkMax = p => p < 6 ? 3 : p === 11 || p === 18 ? 2 : 1, owns = p => S[90 
 // The same rules as crew_of, power_of and perk_reach in perks.blood; KIND is what every panel, ring and sight reads.
 const kindWas = KIND.map(k => ({ ...k })), lampWas = BLURB[11], postWas = BLURB[0]; let perkSum = '';
 function perkKinds() {
-  const s = S.slice(90, 127).join(); if (s === perkSum) return; perkSum = s;
+  const s = `${S.slice(90, 127).join()},${S[130]},${S[68]}`; if (s === perkSum) return; perkSum = s;
   KIND.forEach((k, i) => { const w = kindWas[i], gun = isGun(i);
     k.crew = i === 0 ? w.crew - owns(18) * 4 : gun && w.crew < -1 && owns(20) ? w.crew + 1 : w.crew;
     k.power = (i === 14 && owns(7)) || (i === 11 && owns(17)) ? w.power * 2 : (i === 6 || i === 7) && owns(14) ? w.power * 1.5 : w.power;
+    k.sup = Math.round(w.sup * (S[130] || 1)); k.scrap = i === 9 && S[68] === 4 && !S[16] ? 0 : Math.round(w.scrap * (S[130] || 1));
     k.range = i === 0 ? owns(18) ? 40 : 0 : i === 12 && owns(6) ? w.range * .9 : w.range; });
-  BLURB[11] = `${owns(17) ? 'Sets fire to whoever it shines on within 24 m. ' : ''}${owns(22) ? lampWas.replace('30%', '60%') : lampWas}`; BLURB[0] = owns(18) ? `${postWas} It has a gun on the roof.` : postWas;
+  BLURB[11] = `${owns(17) ? 'Sets fire to whoever it shines on within 24 m. ' : ''}${owns(22) ? lampWas.replace('30%', '60%') : lampWas}`; BLURB[0] = owns(18) ? `${postWas} It has a gun on the roof.` : postWas; if (playing) drawItems();
 }
 
 // ── The sheet ───────────────────────────────────────────────────────────────

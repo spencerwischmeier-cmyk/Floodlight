@@ -1,7 +1,7 @@
 // Gun upgrades and traps: what the panel says, one press to raise a gun, hold to raise all of its kind, and the look of the two new guns' fire.
-const TOPS = { 10: 'twin barrels, stops runners', 12: 'reaches a third farther', 13: 'a much wider blast', 14: 'the longest chains', 15: 'bolts never lose force', 18: 'freezes the ground too', 19: 'sets the ground on fire', 20: 'the shot goes on into a second one', 21: 'never spins down fully', 22: 'leaves slow ground behind', 23: 'the beam splits to a second body', 25: 'two more drones' };
+const TOPS = { 10: 'twin barrels, stops runners', 12: 'reaches a third farther', 13: 'a much wider blast', 14: 'the longest chains', 15: 'bolts never lose force', 18: 'freezes the ground too', 19: 'sets the ground on fire', 20: 'the shot goes on into a second one', 21: 'never spins down fully', 22: 'slams twice in a row', 23: 'the beam splits to a second body', 25: 'two more drones' };
 // The two supports: who stands near enough to be helped. The Laser, the Cryo sprayer and the Tesla coil take no shells, so an ammo dump does nothing for them.
-const AIDS = { 24: k => isGun(k) && k !== 14 && k !== 18 && k !== 23, 26: k => k !== 26 }, aidNear = (k, x, z, f) => { const [n, d] = bd, r = KIND[k].range; let c = 0; for (let i = 0; i < n; i++) { const o = i * 8; if (AIDS[k](d[o+2]) && Math.hypot(d[o] - x, d[o+1] - z) <= r) { c++; if (f) f(d[o], d[o+1], KIND[d[o+2]].size); } } return c; };
+const AIDS = { 24: k => isGun(k) && k !== 14 && k !== 18 && k !== 23, 26: () => true }, aidNear = (k, x, z, f) => { const [n, d] = bd, r = KIND[k].range; let c = 0; for (let i = 0; i < n; i++) { const o = i * 8; if (AIDS[k](d[o+2]) && Math.hypot(d[o] - x, d[o+1] - z) <= r) { c++; if (f) f(d[o], d[o+1], KIND[d[o+2]].size); } } return c; };
 const aidLine = (k, x, z, plan) => { if (!AIDS[k]) return ''; const n = aidNear(k, x, z), w = k === 24 ? n === 1 ? 'gun' : 'guns' : n === 1 ? 'building' : 'buildings'; return k === 24 ? n ? `${n} ${w} ${plan ? 'would ' : ''}fire 25% faster.` : 'No gun within 16 m.' : S[5] > S[4] && !plan ? 'Too little power: the shield is down.' : `${n || 'No'} ${w} ${plan ? 'would take' : n === 1 ? 'takes' : 'take'} 40% less damage.`; };
 const isGun = k => k > 9 && k < 27 && k !== 11 && k !== 24 && k !== 26 && !isTrap(k), ask9 = (p, what, lv) => cmd(9, what + 8 * lv, p.x, p.z) / 100;
 let soldTrap = null, holdT = 0, holdSell = 0; const pulses = [];
@@ -11,10 +11,10 @@ const num = v => v < 10 ? String(+v.toFixed(1)) : String(Math.round(v)), pace9 =
 const STAT9 = { Damage: hP('M12 3l1.800 5.700L19 6l-2.700 5.200L22 13l-5.700 1.800L19 20l-5.200-2.700L12 22l-1.800-4.700L5 20l2.700-5.200L2 13l5.700-1.800L5 6l5.200 2.700z'), Cold: IC.snow, Rate: hP('M4 6l6 6-6 6M12 6l6 6-6 6'), Reload: '<circle cx="12" cy="13.500" r="7.500"/>' + hP('M12 9.500v4l2.500 2M10 2.500h4M12 2.500V6'), Range: IC.range };
 function gunNumbers(p) {
   const top = p.lv > 1, cold = p.k === 18, row = (name, what, f) => { const a = f(ask9(p, what, p.lv)), b = top ? a : f(ask9(p, what, p.lv + 1)); return `<i title="${name}" aria-label="${name}">${hSvg(STAT9[name])}<b>${a}${a === b ? '' : `<u>${b}</u>`}</b></i>`; };
-  return `<em class="gain">${row(cold ? 'Cold' : 'Damage', 0, v => cold ? `${num(v)} s` : num(v))}${row(ask9(p, 1, 0) >= 2 ? 'Rate' : 'Reload', 1, pace9)}${row('Range', 2, v => `${Math.round(v)} m`)}</em>`;
+  return `<em class="gain">${row(cold ? 'Cold' : 'Damage', 0, v => cold ? `${num(v)} s` : p.k === 23 ? `${num(v)}/s hot` : num(v))}${p.k === 23 ? '' : row(ask9(p, 1, 0) >= 2 ? 'Rate' : 'Reload', 1, pace9)}${row('Range', 2, v => `${Math.round(v)} m`)}</em>`;
 }
 const topLine = p => p.lv > 1 ? `${TOPS[p.k][0].toUpperCase()}${TOPS[p.k].slice(1)}.` : `${p.lv ? 'Next' : 'Level 3'}: ${TOPS[p.k]}.`;
-function spentOn(p) { let v = 0; if (isGun(p.k)) for (let i = 1; i <= p.lv; i++) v += ask9(p, 3, i); return v; }
+function spentOn(p) { let v = 0; if (isGun(p.k)) for (let i = 1; i <= p.lv; i++) v += ask9(p, 3, i); return v / (S[130] || 1); }
 // Guns of one kind on screen that can still rise, the lowest level and the nearest first.
 function risers(k) { const [n, d] = bd, l = []; for (let i = 0; i < n; i++) { const o = i * 8; if (d[o+2] === k && levels[i] < 2 && inView(d[o], d[o+1], 1)) l.push([d[o], d[o+1], levels[i] * 1000 + Math.hypot(d[o] - cam.x, d[o+1] - cam.z)]); } return l.sort((a, b) => a[2] - b[2]); }
 const lacks = p => { const a = Math.ceil(ask9(p, 3, p.lv + 1) - S[0]), b = Math.ceil(ask9(p, 4, p.lv + 1) - S[1]); return a > 0 ? `${fmt(a)} supplies` : b > 0 ? `${fmt(b)} scrap` : ''; };
@@ -49,7 +49,7 @@ const raiseHint = () => picked && !picked.trap && isGun(picked.k) && picked.lv <
 
 // ── Traps ───────────────────────────────────────────────────────────────────
 function trapUnder(x, z) { if (!S[85]) return null; const [n, t] = pack(14); let b = null, r = 1.6; for (let i = 0; i < n; i++) { const o = i * 4, q = Math.max(Math.abs(t[o] - x), Math.abs(t[o+1] - z)); if (q < r) { r = q; b = { x: t[o], z: t[o+1], k: t[o+2], hp: t[o+3], trap: 1 }; } } return b; }
-function showTrap() { const p = trapUnder(picked.x, picked.z); if (!p || p.k !== picked.k) { picked = null; return info(null); } const hp = Math.ceil(p.hp * 100), back = S[118] ? 0 : Math.floor(KIND[p.k].sup * .6 * (p.k === 17 ? p.hp : 1)); info(`<b>${NAMES[p.k]}</b>${p.k === 17 ? `<span class="hp ${hp < 30 ? 'low' : hp < 65 ? 'mid' : ''}"><u><i style="width:${hp}%"></i></u>${hp}%</span>` : `<em>${p.hp < 1 ? 'Arming' : 'Live'}</em>`}<small>Hold ${pad ? '□' : 'Sell'} to clear all within 12 m.</small>`, `Sell<span>${hSvg(IC.sup)}+${back}</span>`, true); }
+function showTrap() { const p = trapUnder(picked.x, picked.z); if (!p || p.k !== picked.k) { picked = null; return info(null); } const hp = Math.ceil(p.hp * 100), back = S[118] ? 0 : Math.floor(kindWas[p.k].sup * .6 * (p.k === 17 ? p.hp : 1)); info(`<b>${NAMES[p.k]}</b>${p.k === 17 ? `<span class="hp ${hp < 30 ? 'low' : hp < 65 ? 'mid' : ''}"><u><i style="width:${hp}%"></i></u>${hp}%</span>` : `<em>${p.hp < 1 ? 'Arming' : 'Live'}</em>`}<small>Hold ${pad ? '□' : 'Sell'} to clear all within 12 m.</small>`, `Sell<span>${hSvg(IC.sup)}+${back}</span>`, true); }
 function clearNear(p) { const [n, t] = pack(14), l = []; for (let i = 0; i < n; i++) if (t[i*4+2] === p.k && Math.hypot(t[i*4] - p.x, t[i*4+1] - p.z) < 12) l.push([t[i*4], t[i*4+1]]); for (const q of l) cmd(1, 0, ...q); if (l.length) toast(`${l.length} cleared`); picked = null; if (build < 0 && strike < 0) info(null); }
 // Why the trap in hand cannot lie under the sight or the pointer.
 const trapWhy = k => { const r = cmd(5, k, ...snap(k, ...ghost)); return r ? whyNot(r, k) : ''; };
@@ -85,7 +85,5 @@ MORE.over.push(F => {
   if (k === 24) aidNear(24, g ? g[0] : picked.x, g ? g[1] : picked.z, ring);
   if (g) for (const a of [24, 26]) if (k !== a && AIDS[a](k)) { const [n, d] = bd; for (let i = 0; i < n; i++) { const o = i * 8; if (d[o+2] === a && inView(d[o], d[o+1], KIND[a].range)) F.rings.push({ x: d[o], z: d[o+1], r: KIND[a].range, c: Math.hypot(d[o] - g[0], d[o+1] - g[1]) <= KIND[a].range ? AIDC : AIDF }); } }
   if (strike === 6 && aim) F.rings.push({ x: aim.x, z: aim.z, r: 34, c: SHOTC });
-  if (ship && S[16] + S[9] && shipTime() < ship.till) F.rings.push({ x: ship.x, z: ship.z, r: 26, c: [1.2, .5, .2, .22 + .12 * Math.sin(time * 5) ** 2] });
+  if (S[131] > 0) F.rings.push({ x: S[133], z: S[134], r: 26, c: [1.2, .5, .2, .22 + .12 * Math.sin(time * 5) ** 2] });
 });
-// Where the gunship is circling, for as long as it stays.
-let ship = null; const shipTime = () => S[16] ? S[17] : S[8] * 1e4 + S[10]; MORE.begin.push(() => { ship = null; }); MORE.event.push((t, x, z, v) => { if (t === 45) ship = { x, z, till: shipTime() + v }; });

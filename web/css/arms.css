@@ -64,9 +64,9 @@
 #items.lots canvas{height:40px;margin-bottom:0}
 @media(orientation:landscape) and (max-height:620px){
  #items.lots{max-height:calc(100dvh - 118px - var(--t) - var(--b))}
- #items.lots canvas{height:30px}
+ #items.lots canvas{height:27px}
  #items.lots button{padding:2px 0 3px}
- #items.lots em{display:flex;gap:4px}
+ #items.lots em,#items.lots span{line-height:13px}
 }
 @media(min-width:900px) and (min-height:621px){#items.lots canvas{height:58px}#items.lots{max-height:none}}
 #info small.aid{color:var(--good);font-weight:600}

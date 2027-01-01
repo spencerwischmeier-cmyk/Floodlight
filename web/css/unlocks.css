@@ -122,7 +122,7 @@
 #unl{overflow:hidden}
 #unl>.plate{display:flex;flex-direction:column;max-height:100%;min-height:0}
 #unl>.plate>*{flex:none}#unl #unlBody{flex:0 1 auto;min-height:0;grid-template-rows:auto minmax(0,1fr)}
-#rail{overflow:hidden auto;touch-action:pan-y;overscroll-behavior:contain;padding:8px 0 10px;scrollbar-width:none;-webkit-mask:linear-gradient(#0000,#000 12px calc(100% - 22px),#0000);mask:linear-gradient(#0000,#000 12px calc(100% - 22px),#0000)}
+#rail{overflow:hidden auto;touch-action:pan-y;overscroll-behavior:contain;margin:0 -5px;padding:8px 5px 10px;scrollbar-width:none;-webkit-mask:linear-gradient(#0000,#000 12px calc(100% - 22px),#0000);mask:linear-gradient(#0000,#000 12px calc(100% - 22px),#0000)}
 #rail::-webkit-scrollbar{display:none}
 @media(min-width:640px){#unl #unlBody{grid-template-rows:minmax(0,1fr)}#unlInfo{align-self:start}}
 /* Six posts: the two start buttons stay on the screen, and what stands above them slides if it has to. */
