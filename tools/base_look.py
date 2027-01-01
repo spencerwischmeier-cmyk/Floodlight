@@ -17,6 +17,10 @@ V.update({**{f'M_{k}':(M,man(3,N1+AT1(k,26)+"cam.yaw+=%s;"%y),t) for k,y,t in((2
 'F_fall':(L,man(4,N1+"cam.d=40;setTimeout(()=>{const[n,d]=bd;for(let i=0;i<n;i++){const k=d[i*8+2];if(k>1&&k!==8)R.event(4,d[i*8],d[i*8+1],k)}bd[0]=0;const B0=R.buildings;R.buildings=(a,b,c)=>B0(a,0,c)},1500)",40),2.35),
 'F_fall2':(L,man(4,N1+"cam.d=40;setTimeout(()=>{const[n,d]=bd;for(let i=0;i<n;i++){const k=d[i*8+2];if(k>1&&k!==8)R.event(4,d[i*8],d[i*8+1],k)}bd[0]=0;const B0=R.buildings;R.buildings=(a,b,c)=>B0(a,0,c)},1500)",40),2.75),
 'F_post':(L,man(4,N1+"cam.x=128;cam.z=130;cam.d=36;setTimeout(()=>{const B0=R.buildings;R.buildings=(a,b,c)=>B0(a,0,c);R.event(4,128,128,0)},1500)",36),2.9),
+**{f'G{k}_{i}':((520,400,1,1.5),man(4,N1+AT1(k,30)+"{const k=%d,d0=[cam.x,cam.z];setTimeout(()=>{const B0=R.buildings;R.buildings=(a,b,c)=>{const q=a.slice(0,b*8);let j=-1;for(let i=0;i<b;i++)if(q[i*8]===d0[0]&&q[i*8+1]===d0[1])j=i;if(j>=0){q[j*8]=q[j*8+1]=-500}B0(q,b,c)};R.event(4,d0[0],d0[1],k)},1500)}"%k),1.45+i*.33) for k in (20,2) for i in range(5)},
+'K_up':(M,DROP(0)+";cam.x=cx+4;cam.z=cz;cam.d=48;cam.yaw+=.6",5.1),'K_plane':(L,DROP(0)+";cam.x=cx;cam.z=cz;cam.d=80",2.6),'K_haul1':(M,DROP(0)+";cam.x=cx;cam.z=cz;cam.d=30;setTimeout(()=>{R.event(55,cx,cz,50);FS[140]=0;FS[9]=0},8500)",13.2),'K_haul2':(M,DROP(0)+";cam.x=128+(cx-128)*.8;cam.z=128+(cz-128)*.8;cam.d=30;setTimeout(()=>{R.event(55,cx,cz,50);FS[140]=0;FS[9]=0},8500)",16.6),
+'M_25':(M,man(3,N1+AT1(25,26)+"cam.yaw+=2.6;",26,2,'[25,20]'),11),'M_day':(L,man(3,"cam.x=128;cam.z=134;",44),8),
+'W_torch':(M,man(4,STAT+N1+"cam.d=24;FS[137]=1;FS[138]=1;FS[139]=12",40),11),
 'W_dark':(L,man(4,STAT+N1+"cam.x=128;cam.z=134;cam.d=40;FS[137]=1;FS[138]=1;FS[139]=12",40),11),
 'W_light':(L,man(4,STAT+N1+"cam.x=128;cam.z=134;cam.d=40;",40),11),
 'W_dawn':(L,man(4,STAT+N1+"cam.x=128;cam.z=134;cam.d=34;setTimeout(()=>{FS[9]=0},9000)",34),12.5)})
