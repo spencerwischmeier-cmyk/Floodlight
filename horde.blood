@@ -121,7 +121,7 @@ pub fn move_horde(mut s: Sim) {
         } else if s.rock[a] != 0 && !is_boss(t) {
             nx = x
             if s.map == RIVER { slip(mut s, i, a, mx - vx * DT) }
-            vz += (if s.zseed[i] < 0.5 { 1.0 } else { -1.0 }) * 0.9
+            vz += along(s, s.fz[c], i) * 0.9
         }
         let b = cell_of(nx, nz + ez)
         if s.grid[b] != 0 {
@@ -131,7 +131,7 @@ pub fn move_horde(mut s: Sim) {
         } else if s.rock[b] != 0 && !is_boss(t) {
             nz = z
             if s.map == RIVER { slip(mut s, i, b, mz - vz * DT) }
-            vx += (if s.zseed[i] < 0.5 { 1.0 } else { -1.0 }) * 0.9
+            vx += along(s, s.fx[c], i) * 0.9
         }
         s.zx[i] = std.f32.clamp(nx, 0.6, 255.4)
         s.zz[i] = std.f32.clamp(nz, 0.6, 255.4)
@@ -148,6 +148,10 @@ pub fn move_horde(mut s: Sim) {
         }
     }
 }
+
+/// Which way a body slides along stone: around a boulder on its own side, along a bank or a ruin with the stream, or it would wedge in a corner.
+@inline
+fn along(s: Sim, flow: f32, i: u64) -> f32 { if s.map != CROSSROADS { flow } else if s.zseed[i] < 0.5 { 1.0 } else { -1.0 } }
 
 /// Pushes one body off its neighbours in the four closest 1 m cells.
 @overflow(wrap)
