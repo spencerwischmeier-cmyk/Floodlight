@@ -70,7 +70,7 @@ void main(){ float k = iB.z, t = iB.y, s = iB.x, h = fract(s * 91.7), h2 = fract
   else if (k < 0.5) { fr = pow(t, 0.85) * 23.0; s *= 1.22 + t * 0.62; a = (h - 0.5) * 0.7; lift = 0.4; }
   else if (k < 1.5) { fr = 48.0 + t * 15.0; s *= (0.7 + t * 1.3) * min(1.0, 2.0 / s + 0.35); a = h * 6.28 + t * 0.5; lift = 0.5; }
   else if (k < 2.5) { q *= vec2(0.55, 2.2 - t); }
-  else if (k < 3.5) { s *= 1.9 + t * 1.3; a = h * 6.28; }
+  else if (k < 3.5) { s *= 1.35 + t * 1.1; a = h * 6.28; }
   else if (k > 8.5) { m = 9.0; fr = 48.0 + h * 12.0; s = iB.x; q.y *= 0.42; lift = 0.30; a = (h - 0.5) * 0.3; }
   else if (k > 3.5 && k < 5.5) { fr = 48.0 + t * 15.0; s *= 0.75 + t * 1.5; a = h * 6.28 + t * 0.6; lift = 0.4; }
   else if (k > 5.5 && k < 6.5) { fr = 1.0 + t * 20.0; s *= 0.35 + t * 1.35; a = h * 6.28 + t; }
@@ -80,12 +80,12 @@ void main(){ float k = iB.z, t = iB.y, s = iB.x, h = fract(s * 91.7), h2 = fract
 `in vec2 vQ; in vec3 vF; flat in vec3 vK; in vec4 vL; out vec4 o; uniform sampler2D uFx;
 vec2 vq; vec3 cell(float f){ vec2 c = vec2(mod(f, 8.0), floor(f / 8.0)); return texture(uFx, (c + clamp(vq * vec2(0.5, -0.5) + 0.5, 0.012, 0.988)) / vec2(8.0, 10.0)).rgb; }
 // Light on gas: the sky reaches it from above, lamps and fires from below and from the side.
-vec3 gasl(vec3 x){ vec3 top = uTop + uSun * 0.22, l = max(vL.rgb - top, 0.0); return top * (0.12 + 1.9 * x.b * x.b) + l * (0.10 + 0.75 * x.b * x.b + 1.35 * x.r * x.r); }
+vec3 gasl(vec3 x){ vec3 top = uTop + uSun * 0.22, l = max(vL.rgb - top, 0.0); float b = x.b * x.b, r = x.r * x.r; return top * (0.05 + 1.2 * b + 0.9 * b * b) + l * (0.05 + 0.55 * b + 0.95 * r * r); }
 vec3 burnc(float h){ return vec3(1.0,0.20,0.028) * h * h * 2.0 + vec3(1.0,0.43,0.085) * smoothstep(0.30, 0.85, h) * 1.25 + vec3(0.70,0.72,0.50) * smoothstep(0.74, 1.0, h) * 1.15; }
 void main(){ float k = vK.x, t = vF.z, f = 1.0 - t, soft = smoothstep(0.0, 1.0, vF.y); vq = vQ;
   if (k > 13.5) { vec3 x = mix(cell(floor(vF.x)), cell(min(floor(vF.x) + 1.0, 79.0)), fract(vF.x)); o = vec4((burnc(min(x.r * 1.15, 1.0)) * 1.9 + vL.rgb * 0.03 * x.g) * smoothstep(0.0, 0.3, f), x.g * 0.25 * f); return; }
   if (k > 12.5) { float g = vF.x - 24.0, i = floor(g); vq.x += (texture(uNoise, vec2(vK.y, vQ.y * 0.12 - uTime * 0.07)).r - 0.5) * 0.5 * (vQ.y * 0.5 + 0.5); vec3 x = mix(cell(24.0 + i), cell(24.0 + mod(i + 1.0, 8.0)), g - i); float a = smoothstep(0.02, 0.9, x.g) * smoothstep(1.0, 0.0, vQ.y) * smoothstep(-1.0, -0.86, vQ.y) * smoothstep(1.0, 0.7, abs(vq.x)) * min(t, 1.0);
-    o = vec4((vec3(0.050,0.047,0.046) * gasl(x) * 1.3 + vec3(0.75,0.24,0.045) * x.r * x.r * smoothstep(0.1, -1.0, vQ.y) * 0.55) * a, a * 0.92); return; }
+    o = vec4((vec3(0.050,0.047,0.046) * gasl(x) * 1.3 + vec3(0.75,0.24,0.045) * x.r * x.r * smoothstep(-0.35, -1.0, vQ.y) * 0.34) * a, a * 0.92); return; }
   if (k > 11.7) { float g = vF.x, i = floor(g); vec3 x = mix(cell(i), cell(min(i + 1.0, 75.0)), g - i); float a = smoothstep(0.03, 0.75, x.g) * smoothstep(0.0, 0.45, f) * smoothstep(1.0, 0.85, abs(vQ.x)) * smoothstep(1.0, 0.8, vQ.y); o = vec4(mix(vec3(0.062,0.046,0.032), vec3(0.105,0.088,0.068), t) * gasl(x) * 1.25 * a, a * 0.96); return; }
   if (k > 10.5) { float r = length(vQ), y = texture(uNoise, vQ / (r + 0.03) * 0.30 + vK.yz).r, e = max(1.0 - r / (0.22 + 1.25 * y * y), 0.0) * smoothstep(1.0, 0.7, r); vec3 c = k > 11.2 ? vec3(0.30,0.95,2.4) : vec3(1.9,0.62,0.10); o = vec4((c * e * e * 0.9 + (c * 0.5 + 1.5) * smoothstep(0.55, 0.95, e) * 2.4) * f * f * soft, 0.0); return; }
   if (k > 9.5) { vec3 x = cell(floor(vF.x)); float a = smoothstep(0.0, 0.9, x.g) * soft * smoothstep(1.0, 0.45, length(vQ)) * t; o = vec4(vec3(0.105,0.100,0.098) * (0.15 + 1.7 * x.b * x.b) * vL.rgb * a, a * 0.85); return; }
@@ -103,7 +103,7 @@ void main(){ float k = vK.x, t = vF.z, f = 1.0 - t, soft = smoothstep(0.0, 1.0, 
     else { cov *= 0.36; o = vec4(vec3(0.050,0.058,0.022) * lum * (vL.rgb * 0.7 + 0.20) * cov, cov * 0.85); } return; }
   float r = length(vQ);
   if (k < 2.5) { float e = max(1.0 - r, 0.0); o = vec4((vec3(2.6,0.75,0.12) * e + vec3(2.4,1.7,0.8) * e * e * e) * f * f * 1.6, 0.0); }
-  else if (k < 3.5) { float n = texture(uNoise, vQ * 0.20 + vK.yz * 5.0).r, a = smoothstep(0.02, 0.16, (1.0 - r) * (0.55 + 0.5 * f) + (n - 0.5) * 1.5 - 0.22 - 0.25 * t) * smoothstep(0.0, 0.25, f); o = vec4(vec3(0.085,0.012,0.007) * (vL.rgb + 0.06) * (1.35 - r * 0.7 + 0.5 * n) * a, a); }
+  else if (k < 3.5) { float n = texture(uNoise, vQ * 0.20 + vK.yz * 5.0).r, a = smoothstep(0.02, 0.16, (1.0 - r) * (0.55 + 0.5 * f) + (n - 0.5) * 1.5 - 0.22 - 0.25 * t) * smoothstep(0.0, 0.25, f); o = vec4(vec3(0.046,0.008,0.005) * (vL.rgb + 0.05) * (1.35 - r * 0.7 + 0.5 * n) * a, a); }
   else { if (max(abs(vQ.x), abs(vQ.y) * (1.0 + vK.y)) > 0.7) discard; o = vec4(mix(vec3(0.075,0.055,0.042), vec3(0.09,0.09,0.095), vK.y) * (vL.rgb + 0.03) * (0.7 + 0.5 * vQ.y), 1.0); } }`);
   // Beams. Style 0 hot core with falloff, 1 soft light shaft, 2 flat, 3 flame jet (alpha runs 0 to 1 along it).
   P.line = prog(`layout(location=0) in vec3 aP; layout(location=1) in vec4 aC; layout(location=2) in vec2 aU; out vec4 vC; out vec2 vU; out vec3 vW; void main(){ vC = aC; vU = aU; vW = aP; gl_Position = uVP * vec4(aP, 1.0); }`,
@@ -286,7 +286,7 @@ void main(){ vec2 at = vU; ${lite ? '' : 'for (int i = 0; i < 4; i++) if (uWave[
     // A mortar's launch: a tongue of fire straight up, then a ring of smoke.
     for (const [x, z, t, sd] of shots) { const a = T - t; if (a < 0 || a > 2.2 || !seen(x, z, 5)) continue; if (a < .10) { const f = 1 - a / .10; pa[0] = x; pa[1] = 1.4; pa[2] = z; pb[0] = x + .4; pb[1] = 5.4; pb[2] = z; HOT[0] = 5.5 * f; HOT[1] = 3 * f; HOT[2] = 1.0 * f; ribbon(pa, pb, .60 * zoom, .05, HOT, DIM, 0); put(x + .1, 2.4, z, .76, .16 + a, 0); } for (let i = 0; i < 5; i++) { const g = i * 1.257 + sd, q = .5 + 2.2 * (1 - Math.exp(-a * 2.4)); put(x + Math.cos(g) * q + a * .7, 1.8 + a * 1.1, z + Math.sin(g) * q, .8 + a * .5, .14 + a * .38, 1); } }
     // A stretch of wall that falls: earth and rust fly up, then a bank of dust rolls out both ways and settles.
-    for (const [x, z, t, sd] of falls) { const a = T - t; if (a < 0 || a > 4 || !seen(x, z, 7)) continue; if (a < 1.6) { put(x, .05, z, 4.2, a / 1.6, 12); put(x + 1.2 * Math.cos(sd * 9), .05, z + 1.2 * Math.sin(sd * 9), 3.1, a / 1.5, 12); } for (let i = 0, n = lite ? 6 : 10; i < n; i++) { const g = i * 2.399 + sd * 20, q = (1.6 + 2.6 * hash(i + sd)) * (1 - Math.exp(-a * 2.2)); put(x + Math.cos(g) * q + a * .4, .5 + a * .45 * hash(i * 3 + sd), z + Math.sin(g) * q + a * .15, 1.3 + .8 * hash(i * 5 + sd) + a * .3, .04 + a / 4.2, 4); } }
+    for (const [x, z, t, sd] of falls) { const a = T - t; if (a < 0 || a > 4 || !seen(x, z, 7)) continue; if (a < 1.6) { put(x, .05, z, 5.2, a / 1.6, 12); put(x + 1.4 * Math.cos(sd * 9), .05, z + 1.4 * Math.sin(sd * 9), 3.8, a / 1.5, 12); } for (let i = 0, n = lite ? 6 : 10; i < n; i++) { const g = i * 2.399 + sd * 20, q = (1.6 + 2.6 * hash(i + sd)) * (1 - Math.exp(-a * 2.2)); put(x + Math.cos(g) * q + a * .4, .5 + a * .45 * hash(i * 3 + sd), z + Math.sin(g) * q + a * .15, 1.3 + .8 * hash(i * 5 + sd) + a * .3, .04 + a / 4.2, 4); } }
     // Guns that keep firing stand in their own smoke, which thins out after the last round.
     { const [d, m] = things, n = Math.min(m, 400); for (let i = 0; i < n; i++) { const o = i * 8, h = hazeA[i] = Math.max(0, Math.min(1, hazeA[i] + (d[o+2] === 10 && d[o+5] > 0 ? 2.2 : -.7) * (F.dt || 0))); if (h < .05 || d[o+2] !== 10 || !seen(d[o], d[o+1], 4)) continue; const c = Math.cos(d[o+3]), s = Math.sin(d[o+3]); for (let j = 0; j < (lite ? 2 : 4); j++) { const q = (T * .7 + j / (lite ? 2 : 4) + d[o+7] * .37) % 1; put(d[o] + c * (2.1 + q * 1.6) + q * q * 1.6, 2.2 + q * 1.3, d[o+1] + s * (2.1 + q * 1.6) + q * q * .6, (.45 + q * 1.0), 1 - h * (1 - (.22 + q * .7)), 1); } } }
     veils(F); banks(F); for (let i = 0; i < nf; i++) { const o = i * 5; put(late[o], late[o+1], late[o+2], late[o+3], late[o+4] > 13 ? .5 * Math.random() : .05, late[o+4]); } nf = 0;
