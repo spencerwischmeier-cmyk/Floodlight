@@ -118,6 +118,7 @@ test "a laser burns hotter on the same body and sets it alight" {
     assert s.zburn[0] > 0.5
     assert s.bfire[b] > 0.1
     // No power, no beam.
+    tally(mut s)
     for t: u64 in 0..60 { s.power = 0.0
         tick(mut s) }
     assert s.bfire[b] <= 0.0
