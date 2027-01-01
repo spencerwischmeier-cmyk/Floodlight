@@ -287,6 +287,8 @@ pub struct Sim {
     pub rng: u32
     /// What a special body is after, plus 1: the building a spitter aims at or a climber runs for; 1 while a screamer screams.
     pub zgoal: Vec<u32>
+    /// How fresh the last blow is, 7 to 0: the page shows it, no rule reads it.
+    pub zhit: Vec<u8>
     /// Acid in the air: from x, z, to x, z, seconds left, seconds in all.
     pub vn: u64
     pub va: Vec<f32>
@@ -520,6 +522,7 @@ pub fn Sim.new(cap: u64) -> Sim {
         tick: 0
         rng: 0x9e3779b9
         zgoal: Vec.filled(cap, 0)
+        zhit: Vec.filled(cap, 0)
         vn: 0
         va: Vec.filled(MAXSPIT * 6, 0.0)
         boss_i: 0
