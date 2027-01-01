@@ -109,7 +109,7 @@ pub fn kind(k: u64) -> Kind {
         19 => Kind { size: 2, hp: 700.0, sup: 420.0, scrap: 95.0, crew: -4.0, power: -4.0, range: 56.0 },
         20 => Kind { size: 2, hp: 600.0, sup: 240.0, scrap: 40.0, crew: -2.0, power: 0.0, range: 74.0 },
         21 => Kind { size: 2, hp: 900.0, sup: 380.0, scrap: 80.0, crew: -3.0, power: -2.0, range: 34.0 },
-        22 => Kind { size: 2, hp: 1000.0, sup: 220.0, scrap: 40.0, crew: -1.0, power: -4.0, range: 15.0 },
+        22 => Kind { size: 2, hp: 1000.0, sup: 190.0, scrap: 30.0, crew: -1.0, power: -4.0, range: 15.0 },
         23 => Kind { size: 2, hp: 700.0, sup: 360.0, scrap: 85.0, crew: -1.0, power: -8.0, range: 42.0 },
         24 => Kind { size: 2, hp: 500.0, sup: 200.0, scrap: 30.0, crew: -2.0, power: 0.0, range: 16.0 },
         25 => Kind { size: 2, hp: 700.0, sup: 320.0, scrap: 60.0, crew: -2.0, power: -4.0, range: 46.0 },

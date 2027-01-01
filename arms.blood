@@ -7,7 +7,7 @@ pub const SNIPE_HIT: f32 = 370.0
 pub const SNIPE_WAIT: f32 = 1.9
 pub const VULCAN_HIT: f32 = 19.0
 pub const VULCAN_WAIT: f32 = 0.0333
-pub const THUMP_HIT: f32 = 14.0
+pub const THUMP_HIT: f32 = 18.0
 pub const THUMP_WAIT: f32 = 4.0
 /// Damage a second of a cold beam; a hot one does LASER_CLIMB times more on top.
 pub const LASER_HIT: f32 = 110.0
@@ -263,11 +263,20 @@ fn run_thumper(mut s: Sim, b: u64, far: f32, dmg: f32, pace: f32) {
         }
     }
     if s.bcool[b] > 0.0 { s.bcool[b] -= DT * pace }
-    if s.bcool[b] > 0.0 || pace <= 0.0 || (s.tick.to_u64() + b) % 3 != 0 || !anyone(s, x, z, far) { return }
+    if s.bcool[b] > 0.0 || pace <= 0.0 || (s.tick.to_u64() + b) % 3 != 0 || !anyone(s, x, z, far) || echoes(s, b, far) { return }
     s.bcool[b] = THUMP_WAIT
     s.bfire[b] = 0.5
     if s.blv[b] > 1 { s.bheat[b] = 0.5 }
     slam(mut s, x, z, far, THUMP_HIT * dmg, 26.0)
+}
+
+/// Whether another thumper close by slammed in the last three seconds. They take turns, or a handful of them would hold a horde still for ever.
+fn echoes(s: Sim, b: u64, far: f32) -> bool {
+    for o in 0..s.bn {
+        if s.bk[o].to_u64() != THUMPER || o == b || !s.balive[o] || s.bcool[o] < THUMP_WAIT - 3.2 { continue }
+        if std.f32.hypot(s.bx[o] - s.bx[b], s.bz[o] - s.bz[b]) < far * 1.4 { return true }
+    }
+    false
 }
 
 /// Whether more than a straggler or two stand within r.

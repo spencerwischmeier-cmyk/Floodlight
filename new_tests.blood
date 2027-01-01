@@ -103,6 +103,16 @@ test "a thumper throws the crowd off a wall, stuns it, and leaves a boss alone" 
         assert s.grid[cell_of(s.zx[i], s.zz[i])] == 0 || is_boss(s.zt[i]) }
 }
 
+test "thumpers side by side take turns, so a crowd gets its chance to walk" {
+    let s = range_day()
+    for i: u64 in 0..6 { let _ = raise(mut s, THUMPER, 112.0 + i.to_f32() * 6.0, 96.0) }
+    for i: u64 in 0..40 { let _ = stand(mut s, WALKER, 110.0 + i.to_f32(), 84.0, 90000.0) }
+    let stunned: u64 = 0
+    for t: u64 in 0..900 { tick(mut s)
+        for i in 0..s.zn { if s.zstun[i] > 0.0 { stunned += 1 } } }
+    assert stunned > 4000 && stunned < 17000
+}
+
 test "a laser burns hotter on the same body and sets it alight" {
     let s = range_day()
     let b = raise(mut s, LASER, 128.0, 90.0)
