@@ -81,6 +81,8 @@ pub fn move_horde(mut s: Sim) {
         }
         let still = if t >= BUTCHER { run_boss(mut s, i) } else if t >= SPITTER { special(mut s, i) } else { false }
         let c = cell_of(x, z)
+        let ease: f32 = if s.map == RIVER { wade(mut s, i, c) } else { 1.0 }
+        if ease == 0.0 { continue }
         // Each body leans a little to its own side so the stream looks alive.
         let lean = (s.zseed[i] - 0.5) * 0.9
         let dx = s.fx[c] - s.fz[c] * lean
@@ -96,7 +98,7 @@ pub fn move_horde(mut s: Sim) {
             dx = (s.bx[g] - x) / l
             dz = (s.bz[g] - z) / l
         }
-        let speed = zombie_speed(t) * (0.8 + s.zseed[i] * 0.4) * (if is_boss(t) { 1.0 } else { hurry }) * pace(s, i) * (if still { 0.0 } else { 1.0 })
+        let speed = zombie_speed(t) * (0.8 + s.zseed[i] * 0.4) * (if is_boss(t) { 1.0 } else { hurry }) * pace(s, i) * (if still { 0.0 } else { ease })
         let vx = s.zvx[i] + (dx * speed - s.zvx[i]) * 0.16
         let vz = s.zvz[i] + (dz * speed - s.zvz[i]) * 0.16
         let mx = vx * DT
@@ -118,6 +120,7 @@ pub fn move_horde(mut s: Sim) {
             vx *= 0.3
         } else if s.rock[a] != 0 && !is_boss(t) {
             nx = x
+            if s.map == RIVER { slip(mut s, i, a, mx - vx * DT) }
             vz += (if s.zseed[i] < 0.5 { 1.0 } else { -1.0 }) * 0.9
         }
         let b = cell_of(nx, nz + ez)
@@ -127,6 +130,7 @@ pub fn move_horde(mut s: Sim) {
             vz *= 0.3
         } else if s.rock[b] != 0 && !is_boss(t) {
             nz = z
+            if s.map == RIVER { slip(mut s, i, b, mz - vz * DT) }
             vx += (if s.zseed[i] < 0.5 { 1.0 } else { -1.0 }) * 0.9
         }
         s.zx[i] = std.f32.clamp(nx, 0.6, 255.4)

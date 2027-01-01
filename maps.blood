@@ -12,9 +12,194 @@ pub const FORD: u8 = 2
 pub const BRIDGE: u8 = 3
 pub const RUIN: u8 = 4
 
+/// Share of its speed a body keeps in a ford.
+const WADE: f32 = 0.62
+/// Seconds between two events of bodies falling in, and between two splashes of wading.
+const GULP: f32 = 0.17
+const SPLASH: f32 = 0.27
+
 /// Lays the fixed ground of the chosen map. It depends on `s.map` alone, so a loaded save gets the same one.
+/// Call it when `s.rock` is empty: deep water and ruins are added to it.
 pub fn lay_soil(mut s: Sim) {
     for i in 0..GG { s.soil[i] = OPEN_SOIL }
+    if s.map == RIVER { lay_river(mut s) }
+    if s.map == CITY { lay_city(mut s) }
+    for i in 0..GG { if s.soil[i] == DEEP || s.soil[i] == RUIN { s.rock[i] = 1 } }
+}
+
+/// The river's bed: points along its middle and half its width there. It comes in at the west edge, bends around the north
+/// and the east of the post and leaves at the south edge.
+pub const BEND: u64 = 14
+pub fn bed(i: u64) -> (f32, f32, f32) {
+    match i {
+        0 => (-8.0, 86.0, 7.0),
+        1 => (28.0, 83.0, 8.0),
+        2 => (48.0, 78.0, 8.5),
+        3 => (68.0, 71.0, 6.5),
+        4 => (90.0, 66.0, 6.0),
+        5 => (113.0, 64.0, 5.0),
+        6 => (138.0, 65.0, 6.0),
+        7 => (160.0, 73.0, 7.5),
+        8 => (178.0, 89.0, 7.5),
+        9 => (187.0, 108.0, 5.5),
+        10 => (190.0, 134.0, 5.5),
+        11 => (190.0, 158.0, 7.0),
+        12 => (197.0, 184.0, 8.5),
+        _ => (212.0, 264.0, 7.0),
+    }
+}
+/// Two bridges, as low and high corner in metres: where the two roads cross the water.
+pub const BRIDGES: u64 = 2
+pub fn bridge(i: u64) -> (f32, f32, f32, f32) { if i == 0 { (108.0, 56.0, 118.0, 72.0) } else { (180.0, 108.0, 196.0, 118.0) } }
+/// Three broad fords: middle and reach.
+pub const FORDS: u64 = 3
+pub fn ford(i: u64) -> (f32, f32, f32) { match i { 0 => (48.0, 78.0, 14.0), 1 => (165.0, 77.0, 13.0), _ => (195.0, 176.0, 14.0) } }
+
+/// Metres from a point to the water's edge, below 0 in the river.
+pub fn shore(x: f32, z: f32) -> f32 {
+    let best: f32 = 999.0
+    for i in 0..BEND - 1 {
+        let (ax, az, aw) = bed(i)
+        let (bx, bz, bw) = bed(i + 1)
+        let ex = bx - ax
+        let ez = bz - az
+        let t = std.f32.clamp(((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez), 0.0, 1.0)
+        best = std.f32.min(best, std.f32.hypot(x - ax - ex * t, z - az - ez * t) - aw - (bw - aw) * t)
+    }
+    best
+}
+
+fn lay_river(mut s: Sim) {
+    for c in 0..GG {
+        let x = (c % G).to_f32() * 2.0 + 1.0
+        let z = (c / G).to_f32() * 2.0 + 1.0
+        for i in 0..BRIDGES { let (x0, z0, x1, z1) = bridge(i)
+            if x > x0 && x < x1 && z > z0 && z < z1 { s.soil[c] = BRIDGE } }
+        if s.soil[c] != OPEN_SOIL || shore(x, z) > 0.0 { continue }
+        s.soil[c] = DEEP
+        for i in 0..FORDS { let (fx, fz, r) = ford(i)
+            if std.f32.hypot(x - fx, z - fz) < r { s.soil[c] = FORD } }
+    }
+}
+
+/// Dead city: blocks stand in rows along the two roads, 24 m apart, each an upright rectangle of even cells. Some are missing, and
+/// nothing stands within 41 m of the post. Ten by ten of them: `block` gives the low corner and the size in cells, size 0 for none.
+pub const BLOCKS: u64 = 100
+@overflow(wrap)
+pub fn block(i: u64) -> (u64, u64, u64, u64) {
+    let none: (u64, u64, u64, u64) = (0, 0, 0, 0)
+    let u = row(i % 10)
+    let v = row(i / 10)
+    // The place on the bent roads: a few rounds are close enough.
+    let x = MID + u
+    let z = MID + v
+    for n: u64 in 0..3 { x = road_x(z) + u
+        z = road_z(x) + v }
+    let h: u32 = (i.to_u32() + 3) * 2654435761
+    h ^= h >> 15
+    h *= 2246822519
+    h ^= h >> 13
+    if h % 100 < 7 { return none }
+    let w: u64 = if (h >> 8) % 8 == 0 { 4 } else if (h >> 8) % 8 < 4 { 6 } else { 8 }
+    let d: u64 = if (h >> 12) % 8 == 0 { 4 } else if (h >> 12) % 8 < 4 { 6 } else { 8 }
+    if w + d < 10 { d = 8 }
+    let gx = (std.f32.floor(x * 0.5 + 0.5)) - w.to_f32() * 0.5
+    let gz = (std.f32.floor(z * 0.5 + 0.5)) - d.to_f32() * 0.5
+    if gx < 2.0 || gz < 2.0 || gx + w.to_f32() > 126.0 || gz + d.to_f32() > 126.0 { return none }
+    // The closest point to the post.
+    let px = std.f32.max(0.0, std.f32.max(gx * 2.0 - MID, MID - (gx + w.to_f32()) * 2.0))
+    let pz = std.f32.max(0.0, std.f32.max(gz * 2.0 - MID, MID - (gz + d.to_f32()) * 2.0))
+    if std.f32.hypot(px, pz) < 41.0 { return none }
+    (gx.to_u32_sat().to_u64(), gz.to_u32_sat().to_u64(), w, d)
+}
+fn row(i: u64) -> f32 { (i.to_f32() - 4.5) * 24.0 + (if i < 5 { -2.0 } else { 2.0 }) }
+
+fn lay_city(mut s: Sim) {
+    for i in 0..BLOCKS {
+        let (x, z, w, d) = block(i)
+        for b in z..z + d { for a in x..x + w {
+            // Roads stay free.
+            if !near_road(a.to_f32() * 2.0 + 1.0, b.to_f32() * 2.0 + 1.0) { s.soil[b * G + a] = RUIN }
+        } }
+    }
+}
+
+/// True when the ground within `r` metres is plain: no water, crossing, ruin, rock or building. For props and supply crates.
+pub fn plain(s: Sim, x: f32, z: f32, r: f32) -> bool {
+    for j in idx(z - r, 0.5, 127.0)..=idx(z + r, 0.5, 127.0) {
+        for i in idx(x - r, 0.5, 127.0)..=idx(x + r, 0.5, 127.0) {
+            let c = j * G + i
+            if s.soil[c] != OPEN_SOIL || s.rock[c] != 0 || s.grid[c] != 0 { return false }
+        }
+    }
+    true
+}
+
+/// The closest spot to (x, z) that can be walked on and has a way to the post. Map 0 gives the spot back as it is.
+pub fn way_in(s: Sim, x: f32, z: f32) -> (f32, f32) {
+    if s.map == CROSSROADS { return (x, z) }
+    let cx = std.f32.clamp(x, 1.0, 255.0)
+    let cz = std.f32.clamp(z, 1.0, 255.0)
+    for ring: u64 in 0..14 {
+        let r = ring.to_f32() * 2.0
+        let n = 1 + ring * 6
+        for k in 0..n {
+            let a = (k.to_f32() / n.to_f32() + x * 0.37) * std.f32.TAU
+            let px = std.f32.clamp(cx + std.f32.cos(a) * r, 1.0, 255.0)
+            let pz = std.f32.clamp(cz + std.f32.sin(a) * r, 1.0, 255.0)
+            let c = cell_of(px, pz)
+            if s.rock[c] == 0 && s.dist[c] != 0xffff_ffff { return (px, pz) }
+        }
+    }
+    (x, z)
+}
+
+/// True when nothing that cannot be walked through lies on the straight line between two points.
+pub fn clear_way(s: Sim, x0: f32, z0: f32, x1: f32, z1: f32) -> bool {
+    let d = std.f32.hypot(x1 - x0, z1 - z0)
+    let n = (d * 0.7).to_u32_sat().to_u64() + 1
+    for i in 1..n { let t = i.to_f32() / n.to_f32()
+        if s.rock[cell_of(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t)] != 0 { return false } }
+    true
+}
+
+/// River only, once a tick for a walking body in cell `c`: the share of its speed it keeps. A body in deep water is gone.
+pub fn wade(mut s: Sim, i: u64, c: u64) -> f32 {
+    let k = s.soil[c]
+    if k == OPEN_SOIL || k == BRIDGE { return 1.0 }
+    if k == DEEP && !is_boss(s.zt[i]) { drown(mut s, i)
+        return 0.0 }
+    if s.wade_t <= 0.0 && s.rnd() < 0.2 {
+        s.wade_t = SPLASH
+        s.event(58.0, s.zx[i], s.zz[i], if is_boss(s.zt[i]) { 1.0 } else { 0.0 })
+    }
+    WADE
+}
+
+/// River only: a body pressed against cell `c` by the crowd (`push`, metres this tick) may lose its footing at the bank.
+pub fn slip(mut s: Sim, i: u64, c: u64, push: f32) {
+    if s.soil[c] == DEEP && (push > 0.22 || push < -0.22) && s.rnd() < 0.03 { drown(mut s, i) }
+}
+
+/// River only: a blast throws a living body up to `far` metres along (dx, dz). Into the water it goes if that is where it lands.
+pub fn toss(mut s: Sim, i: u64, dx: f32, dz: f32, far: f32) {
+    if s.zhp[i] <= 0.0 || is_boss(s.zt[i]) || s.zclimb[i] > 0.0 { return }
+    let f = if heavy(s.zt[i]) { far * 0.5 } else { far }
+    if s.soil[cell_of(s.zx[i] + dx * f, s.zz[i] + dz * f)] == DEEP || s.soil[cell_of(s.zx[i] + dx * f * 0.5, s.zz[i] + dz * f * 0.5)] == DEEP { drown(mut s, i) }
+}
+
+/// Gone in the river: a kill that leaves no body behind.
+pub fn drown(mut s: Sim, i: u64) {
+    if s.zhp[i] <= 0.0 { return }
+    s.zhp[i] = 0.0
+    s.kills += 1
+    s.drowned += 1
+    s.sup += (if s.zt[i] == BRUTE { 1.0 } else if s.zt[i] >= SPITTER { 0.4 } else { 0.07 }) * kill_pay(s)
+    s.tolls[s.hand.to_u64()] += 1
+    if s.gulp_t <= 0.0 {
+        s.gulp_t = GULP
+        s.event(57.0, s.zx[i], s.zz[i], if s.zt[i] == BRUTE { 1.0 } else { 0.0 })
+    }
 }
 
 /// Draw buffer 19: one number for each of the 128 x 128 cells, row by row along x.
