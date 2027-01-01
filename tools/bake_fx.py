@@ -9,7 +9,14 @@ D='cuda';out,sim=sys.argv[1:3];FS=int(sys.argv[3]) if len(sys.argv)>3 else 192;S
 def load(k,f):
     import os
     while f>1 and not os.path.exists(f'{sim}/{k}/{f:03d}.npz'): f-=1
-    z=np.load(f'{sim}/{k}/{f:03d}.npz');return {q:torch.tensor(z[q].astype(np.float32),device=D) for q in z.files}
+    z=np.load(f'{sim}/{k}/{f:03d}.npz');g={q:torch.tensor(z[q].astype(np.float32),device=D) for q in z.files}
+    # Gas that has reached the walls of the box would end in a straight edge: it thins out before, along a wavy round border.
+    if k in('blast','smoke','column'):
+        nz,ny,nx=g['d'].shape;y=(torch.arange(ny,device=D)+.5)/ny*2-1;x=(torch.arange(nx,device=D)+.5)/nx*2-1;h=(torch.arange(nz,device=D)+.5)/nz;a=torch.atan2(y[:,None].expand(ny,nx),x[None].expand(ny,nx));r=(x[None]**2+y[:,None]**2).sqrt();w=.06*torch.sin(a[None]*5+h[:,None,None]*19)+.05*torch.sin(a[None]*9-h[:,None,None]*31+2)
+        e=((1.0+w-r[None])/.34).clamp(0,1);e=e*e*(3-2*e)
+        if k!='column': e=e*((1.02+w-h[:,None,None])/.16).clamp(0,1)
+        g['d']=g['d']*e;g['f']=g['f']*e
+    return g
 def light(d,ax,sgn,k,size,blur=2):
     # Optical depth towards the light, seen straight and, blurred, as the soft light that wanders through the gas.
     n=d.shape[ax];dz=size/n;v=torch.flip(d,[ax]) if sgn>0 else d;o=torch.cumsum(v,ax)*dz;o=torch.flip(o,[ax]) if sgn>0 else o
