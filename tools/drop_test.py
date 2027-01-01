@@ -15,12 +15,12 @@ try:
             g.wait_for_timeout(1000);e=g.evaluate("[EV.splice(0),S[137],S[138],S[9],S[140],+S[143].toFixed(2)]")
             if e[0]:print(n,i,e,flush=True)
             for v in e[0]:
-                if v[0] in(53,54,55,51) and len(P)<12:
+                if v[0] in(53,54,55,51) and len(P)<30:
                     if v[0]!=51:g.evaluate(f"cam.x={v[2]};cam.z={v[3]};cam.d=46")
                     else:g.evaluate("cam.x=128;cam.z=134;cam.d=46")
                     g.wait_for_timeout(700);P.append(Image.open(BytesIO(g.screenshot())).convert('RGB'))
             if not e[3]:
-                if not seen:g.wait_for_timeout(2500);P.append(Image.open(BytesIO(g.screenshot())).convert('RGB'));seen=1;print(n,'dawn',i)
+                if not seen:g.evaluate("document.querySelectorAll('button').forEach(b=>b.textContent.trim()==='Later'&&b.click());setSpeed(1)");g.evaluate("(()=>{const o=R.cam;cam.d=60})()");[(g.wait_for_timeout(2600),P.append(Image.open(BytesIO(g.screenshot())).convert('RGB'))) for _ in range(5)];P.append(Image.open(BytesIO(g.screenshot())).convert('RGB'));seen=1;print(n,'dawn',i)
                 else:break
         g.close()
 finally:s.terminate()
