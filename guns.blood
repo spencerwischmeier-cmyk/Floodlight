@@ -45,7 +45,8 @@ pub fn seek(mut s: Sim, x: f32, z: f32, near: f32, far: f32, thick: bool) -> u32
 }
 
 pub fn run_guns(mut s: Sim) {
-    let pow_eff: f32 = if s.power_used > s.power { s.power / std.f32.max(1.0, s.power_used) } else { 1.0 }
+    let live = live_power(s)
+    let pow_eff: f32 = if s.power_used > live { live / std.f32.max(1.0, s.power_used) } else { 1.0 }
     let crew_eff: f32 = if s.crew_used > s.crew { s.crew / std.f32.max(1.0, s.crew_used) } else { 1.0 }
     let base = 1.0 + s.up[0].to_f32() * 0.2
     let rate = 1.0 + s.up[1].to_f32() * 0.12
@@ -66,8 +67,9 @@ pub fn run_guns(mut s: Sim) {
         if s.bammo[b] != 0 && s.bfire[b] > 0.05 { s.bheat[(s.bammo[b] - 1).to_u64()] = 0.2 }
         let x = s.bx[b]
         let z = s.bz[b]
-        let far = kind(k).range * reach * level_reach(k, s.blv[b]) * perk_reach(s, k) * post_reach(s)
+        let far = kind(k).range * reach * level_reach(k, s.blv[b]) * perk_reach(s, k) * post_reach(s) * omen_reach(s, b)
         let dmg = base * level_dmg(k, s.blv[b]) * perk_dmg(s, b)
+        s.hand = killer(k)
         if k >= SNIPER {
             run_arm(mut s, b, k, far, dmg, crew_eff * (if kind(k).power < 0.0 { pow_eff } else { 1.0 }), rate * level_rate(k, s.blv[b]))
             continue
@@ -96,11 +98,12 @@ pub fn run_guns(mut s: Sim) {
             13 => fire_mortar(mut s, b, cc, tx, tz, dmg),
             14 => fire_tesla(mut s, b, cc, dmg),
             15 => fire_cannon(mut s, b, far, dmg),
-            18 => fire_cryo(mut s, b, far, level_dmg(k, s.blv[b])),
+            18 => fire_cryo(mut s, b, far, level_dmg(k, s.blv[b]) * omen_cold(s)),
             _ => fire_rockets(mut s, b, cc, tx, tz, dmg),
         }
     }
     s.by_gun = false
+    s.hand = BY_OTHER
 }
 
 pub fn wrap_angle(a: f32) -> f32 { std.f32.rem_euclid(a + std.f32.PI, std.f32.TAU) - std.f32.PI }
@@ -309,7 +312,7 @@ const ROCKET_SCRAP: f32 = 2.0
 pub fn strike_cost(s: Sim, k: u64) -> f32 { (match k { 0 => 40.0, 1 => 110.0, 2 => 200.0, 3 => 450.0, 4 => 160.0, 5 => 240.0, _ => 320.0 }) * post_strike(s) }
 pub fn strike_wait(s: Sim, k: u64) -> f32 {
     let base: f32 = match k { 0 => 16.0, 1 => 38.0, 2 => 62.0, 3 => 140.0, 4 => 45.0, 5 => 70.0, _ => 110.0 }
-    base * (1.0 - s.up[5].to_f32() * 0.15) * post_strike(s) * perk_wait(s)
+    base * (1.0 - s.up[5].to_f32() * 0.15) * post_strike(s) * perk_wait(s) * omen_wait(s)
 }
 
 /// Calls a strike at (x, z); (dx, dz) is the heading of the airstrike and the napalm run. 0 ok, 1 too poor, 5 not ready.
@@ -320,6 +323,7 @@ pub fn strike(mut s: Sim, k: u64, x: f32, z: f32, dx: f32, dz: f32) -> i32 {
     s.sup -= strike_cost(s, k)
     s.cool[k] = strike_wait(s, k)
     let p = 1.0 + s.up[5].to_f32() * 0.2
+    s.hand = BY_STRIKE
     match k {
         0 => {
             for i: u64 in 0..5 { shell(mut s, x + s.jit() * 4.5, z + s.jit() * 4.5, 6.5, 150.0 * p, 0.8 + i.to_f32() * 0.22, 0.0) }
@@ -344,6 +348,7 @@ pub fn strike(mut s: Sim, k: u64, x: f32, z: f32, dx: f32, dz: f32) -> i32 {
         _ => call_ship(mut s, x, z, p),
     }
     burn_strike(mut s, k, x, z, dx, dz)
+    s.hand = BY_OTHER
     s.event(11.0, x, z, k.to_f32())
     0
 }
