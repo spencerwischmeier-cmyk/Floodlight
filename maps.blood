@@ -202,6 +202,14 @@ pub fn drown(mut s: Sim, i: u64) {
     }
 }
 
+/// River only: a dead body comes down in deep water and is gone.
+pub fn splash(mut s: Sim, i: u64) {
+    s.cage[i] = 99.0
+    if s.gulp_t > 0.0 || s.ck[i] == GIB { return }
+    s.gulp_t = GULP
+    s.event(57.0, s.cpx[i], s.cpz[i], 0.0)
+}
+
 /// Draw buffer 19: one number for each of the 128 x 128 cells, row by row along x.
 pub fn pack_soil(s: Sim, mut out: [f32]) -> u64 {
     for i in 0..GG { out[i] = s.soil[i].to_f32() }

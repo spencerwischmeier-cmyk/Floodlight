@@ -1,0 +1,154 @@
+/// The battlefields: ground, ways in, building, saves, the river's bite, and crowds that never get stuck.
+namespace floodlight
+
+fn on_map(map: u32, seed: u32) -> Sim {
+    let s = Sim.new(20000)
+    s.map = map
+    new_game(mut s, 0, seed)
+    s
+}
+
+fn count_soil(s: Sim, k: u8) -> u64 {
+    let n: u64 = 0
+    for c in 0..GG { if s.soil[c] == k { n += 1 } }
+    n
+}
+
+test "the crossroads stay plain and each new map has its own ground" {
+    let a = on_map(CROSSROADS, 7)
+    assert count_soil(a, OPEN_SOIL) == GG
+    let r = on_map(RIVER, 7)
+    assert count_soil(r, DEEP) > 600 && count_soil(r, FORD) > 150 && count_soil(r, BRIDGE) == 80 && count_soil(r, RUIN) == 0
+    let c = on_map(CITY, 7)
+    assert count_soil(c, RUIN) > 2000 && count_soil(c, DEEP) == 0
+}
+
+test "the ground is the same for every seed, plain near the post, and every open cell has a way in" {
+    for map in RIVER..CITY + 1 {
+        let s = on_map(map, 7)
+        let o = on_map(map, 991)
+        for c in 0..GG {
+            assert s.soil[c] == o.soil[c]
+            let shut = s.soil[c] == DEEP || s.soil[c] == RUIN
+            if shut { assert s.rock[c] != 0 }
+            if s.rock[c] == 0 { assert s.dist[c] != 0xffff_ffff }
+            let x = (c % G).to_f32() * 2.0 + 1.0
+            let z = (c / G).to_f32() * 2.0 + 1.0
+            if std.f32.hypot(x - MID, z - MID) < 38.0 { assert s.soil[c] == OPEN_SOIL }
+        }
+    }
+}
+
+test "props never stand in water, at a crossing or in a ruin" {
+    for map in RIVER..CITY + 1 {
+        for seed: u32 in 1..6 {
+            let s = on_map(map, seed * 31)
+            assert s.pn > 200
+            for i in 0..s.pn { assert s.soil[cell_of(s.px[i], s.pz[i])] == OPEN_SOIL }
+        }
+    }
+}
+
+test "ruins are whole upright blocks with streets of at least six metres, and the roads are free" {
+    for i in 0..BLOCKS {
+        let (ax, az, aw, ad) = block(i)
+        if aw == 0 { continue }
+        for z in az..az + ad { for x in ax..ax + aw { assert !near_road(x.to_f32() * 2.0 + 1.0, z.to_f32() * 2.0 + 1.0) } }
+        for j in 0..i {
+            let (bx, bz, bw, bd) = block(j)
+            if bw == 0 { continue }
+            let gx = std.num.max(if ax > bx + bw { ax - bx - bw } else { 0 }, if bx > ax + aw { bx - ax - aw } else { 0 })
+            let gz = std.num.max(if az > bz + bd { az - bz - bd } else { 0 }, if bz > az + ad { bz - az - ad } else { 0 })
+            assert std.num.max(gx, gz) >= 3
+        }
+    }
+}
+
+test "nothing is built in water, on a crossing or on a ruin, but traps lie on bridges" {
+    let s = on_map(RIVER, 7)
+    s.sup = 9000.0
+    s.scrap = 900.0
+    assert fits(s, GUN, 138.0, 65.0) == 2
+    assert fits(s, GUN, 113.0, 64.0) == 2
+    assert fits(s, WALL, 165.0, 77.0) == 2
+    assert trap_fits(s, WIRE, 113.0, 64.0) == 0
+    assert trap_fits(s, MINE, 138.0, 65.0) == 2
+    let c = on_map(CITY, 7)
+    for i in 0..BLOCKS { let (x, z, w, d) = block(i)
+        let px = (x.to_f32() + w.to_f32() * 0.5) * 2.0
+        let pz = (z.to_f32() + d.to_f32() * 0.5) * 2.0
+        if w > 0 && std.f32.hypot(px - MID, pz - MID) < 76.0 { assert fits(c, GUN, px, pz) == 2 } }
+}
+
+test "a save brings its map back, and the game it is loaded into need not know it" {
+    for map in RIVER..CITY + 1 {
+        let s = on_map(map, 5)
+        let out: Vec<f32> = Vec.filled(30000, 0.0)
+        let n = save(s, mut out)
+        let o = on_map(CROSSROADS, 9)
+        assert load(mut o, out[0..n]) == 0
+        assert o.map == map
+        for c in 0..GG { assert o.soil[c] == s.soil[c] && o.rock[c] == s.rock[c] }
+        for c in 0..GG { if o.rock[c] == 0 { assert o.dist[c] != 0xffff_ffff } }
+    }
+}
+
+test "bodies appear on walkable ground with a way in, from every heading" {
+    for map in RIVER..CITY + 1 {
+        let s = on_map(map, 5)
+        for i: u64 in 0..720 { spawn_side(mut s, i.to_f32() * 0.0087266, 26.0) }
+        assert s.zn == 720
+        for i in 0..s.zn { let c = cell_of(s.zx[i], s.zz[i])
+            assert s.rock[c] == 0 && s.dist[c] != 0xffff_ffff }
+    }
+}
+
+test "a crowd from all around gets through: nobody is left in a corner" {
+    for map in RIVER..CITY + 1 {
+        let s = on_map(map, 5)
+        for b in 0..s.bn { if b != s.hq { clear_building(mut s, b) } }
+        for i: u64 in 0..1800 { spawn_side(mut s, i.to_f32() * 0.0034907, 26.0) }
+        for i in 0..s.zn { s.zt[i] = WALKER
+            s.zhp[i] = 9999.0 }
+        s.bhp[s.hq] = 1000000.0
+        s.night = true
+        s.wave = 9999
+        s.left = 9999
+        for t: u64 in 0..3600 { s.spawn_acc = -999.0
+            s.boss_next = 0
+            tick(mut s) }
+        let far: u64 = 0
+        for i in 0..s.zn { if std.f32.hypot(s.zx[i] - MID, s.zz[i] - MID) > 50.0 { far += 1 } }
+        assert far == 0
+        assert s.zn > 1500
+    }
+}
+
+test "a blast at the bank throws bodies into the river, where they are gone and count" {
+    let s = on_map(RIVER, 7)
+    for i: u64 in 0..40 { spawn(mut s, WALKER, 126.0 + (i % 10).to_f32() * 0.5, 72.0 + (i / 10).to_f32() * 0.4)
+        s.zhp[i] = 9999.0 }
+    sort_crowd(mut s)
+    blast(mut s, 128.5, 75.0, 6.0, 40.0, 0.0)
+    assert s.drowned > 10
+    assert s.kills == s.drowned
+    let gone = s.drowned
+    sweep(mut s)
+    assert s.zn == 40 - gone
+}
+
+test "water sounds stay within their rate" {
+    let s = on_map(RIVER, 7)
+    for i: u64 in 0..3000 { spawn(mut s, WALKER, 155.0 + (i % 20).to_f32(), 40.0 + (i / 20 % 30).to_f32()) }
+    s.evn = 0
+    let wet: u64 = 0
+    let sunk: u64 = 0
+    for t: u64 in 0..600 {
+        tick(mut s)
+        for e in 0..s.evn { if s.ev[e * 4] == 58.0 { wet += 1 }
+            if s.ev[e * 4] == 57.0 { sunk += 1 } }
+        s.evn = 0
+    }
+    assert wet > 20 && wet <= 80
+    assert sunk <= 120
+}
