@@ -91,7 +91,7 @@ with sync_playwright() as p:
         g.evaluate("async()=>{cmd(4);let n=0;while(S[15]!==1&&S[8]<2&&n++<900){X.fl_step(H,30);await raf()}for(let i=0;i<60;i++)await raf()}");say('after night 1',st(),g.evaluate("store.get('save')?.[1]"))
         g.evaluate("async()=>{const[n,d]=pack(5),q=d.slice(0,n*8);for(let i=0;i<n;i++)cmd(1,0,q[i*8],q[i*8+1]);let k=0;while(S[15]!==1&&k++<4000){if(!S[9])cmd(4);X.fl_step(H,60);await raf()}for(let i=0;i<60;i++)await raf()}");g.wait_for_timeout(1500);say('lost',st(),g.evaluate("document.querySelector('#pRow').innerText"));shot(g,'lost');tap('#pRow button:nth-child(1)');say('retry',st());errs(g,'retry')
         g.evaluate('menu()');g.wait_for_timeout(500);g.evaluate("title()");g.wait_for_timeout(600);tap('#menu [data-m=new]');tap('#newMap [data-t="2"]');g.evaluate("document.querySelector('#new [data-n=\"0\"]').click()");g.wait_for_timeout(700);now=st();say('asks',g.evaluate("document.querySelector('#askRow').innerText"))
-        if now['sheet']=='ask':tap('#askRow .main')
+        if now['sheet']=='ask':tap('#askRow .warn')
         g.wait_for_timeout(900);say('city',now['sheet'],st());shot(g,'city');errs(g,'city')
         # rotate the phone in play, and back
         for z in ((390,844),(844,390)): g.set_viewport_size({'width':z[0],'height':z[1]});g.wait_for_timeout(900)
