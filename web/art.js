@@ -5,10 +5,10 @@ const Art = {
   // f: colour format on the card; exact: no colour management; part: [texture, width, height, y] when several pictures share one.
   want(name, url, f, exact, part) { this.add(this.tex, name, () => this.picture(url).then(im => this.put(im, f, exact, part), () => { console.warn('missing art', url); })); },
   put(im, f, exact, part) {
-    const gl = this.gl ||= document.querySelector('#view').getContext('webgl2', this.LOOK); if (!gl || gl.isContextLost()) return;
+    const gl = this.context(); if (!gl || gl.isContextLost()) return;
     const t = part && this.tex[part[0]]?.t || gl.createTexture(), T = gl.TEXTURE_2D, c = f === 'RGB8' ? gl.RGB : gl.RGBA; gl.bindTexture(T, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, exact ? gl.NONE : gl.BROWSER_DEFAULT_WEBGL);
     if (part) { if (!this.tex[part[0]]) { gl.texImage2D(T, 0, gl[f], part[1], part[2], 0, c, gl.UNSIGNED_BYTE, null); this.tex[part[0]] = { t, n: 0 }; } gl.texSubImage2D(T, 0, 0, part[3], c, gl.UNSIGNED_BYTE, im); this.tex[part[0]].n++; } else gl.texImage2D(T, 0, gl[f], c, gl.UNSIGNED_BYTE, im);
-    return { t, w: im.width, h: im.height };
+    const r = { t, w: im.width, h: im.height }; im.close?.(); return r;
   },
   LOOK: { antialias: false, alpha: false, powerPreference: 'high-performance' },
   // i: how many bytes of points a mesh has; without it the file is plain data.
@@ -19,7 +19,19 @@ const Art = {
   fetch(j) { if (!j.on) { j.on = j.get().then(v => { j.shelf[j.name] = j.and ? j.and(v) : v; this.got++; }); j.on.catch(() => { j.on = null; }); } return j.on; },
   load() { return Promise.all(this.list.map(j => this.fetch(j))); },
   free(...names) { for (const j of this.list) if (!names.length || names.includes(j.name)) { delete j.shelf[j.name]; j.on = null; } for (const n of names) delete this.tex[n]; },
-  picture(url) { return new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; }); },
+  context() { return this.gl ||= document.querySelector('#view').getContext('webgl2', this.LOOK); },
+  // Bitmaps are decoded away from the main thread. Some browsers spoil the colours under see-through spots in them (the atlases keep data there), so one pixel is sent through first; if it comes back changed, plain images are used.
+  BITMAP: { premultiplyAlpha: 'none', colorSpaceConversion: 'none' },
+  async test() {
+    try {
+      const s = atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mM4kWqkAQAE4AGInhy9GQAAAABJRU5ErkJggg=='), im = await createImageBitmap(new Blob([Uint8Array.from(s, c => c.charCodeAt(0))], { type: 'image/png' }), this.BITMAP), gl = this.context(), { t } = this.put(im, 'RGBA8'), fb = gl.createFramebuffer(), px = new Uint8Array(4);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb); gl.deleteTexture(t); return px.join() === '200,101,50,40';
+    } catch { return false; }
+  },
+  async picture(url) {
+    const plain = () => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+    if (await (this.bitmaps ??= this.test())) try { const r = await fetch(url); if (r.ok) return await createImageBitmap(await r.blob(), this.BITMAP); } catch {} return plain();
+  },
   async unpack(b) { if (typeof DecompressionStream === 'function') try { return await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer(); } catch {} return this.inflate(new Uint8Array(b)).buffer; },
   // Undoes tools/geo.py: columns of steps back into 20-byte points, then the corners.
   mesh(d, size) {
