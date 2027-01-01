@@ -14,6 +14,7 @@ const Weather = (() => {
     // The skies of the night conditions: fog so thick that only lamps open it, a wind full of ash.
     dense:  { sun: [.12,.17,.24], top: [.050,.066,.088], low: [.034,.041,.052], air: [.0200,.0330,.0470], mist: .92, haze: .0026, cold: [.86,1.0,1.09], warm: [1.06,1.0,.90], con: .52, sat: .94, exp: 1.66, el: 38, az: 160 },
     ashen:  { sun: [.42,.26,.155], top: [.066,.060,.064], low: [.046,.036,.031], air: [.0360,.0205,.0125], mist: .46, haze: .0019, ash: 3, cold: [.97,.97,1.04], warm: [1.08,1.0,.86], con: .58, sat: .90, exp: 1.60, el: 27, az: 205 },
+    rime:   { sun: [.30,.42,.64], top: [.046,.070,.116], low: [.040,.052,.074], air: [.0210,.0310,.0470], mist: .20, haze: .0010, snow: .45, cover: 1, cold: [.80,.97,1.20], warm: [1.03,1.0,.95], con: .58, sat: 1.0, exp: 1.50, el: 26, az: 156 },
     poster: { sun: [.34,.47,.70], top: [.040,.060,.098], low: [.026,.032,.045], air: [.0125,.0225,.0370], mist: .50, haze: .0013, wet: 1, rain: .30, bolt: 1, cold: [.78,.98,1.18], warm: [1.09,1.0,.85], con: .68, sat: 1.06, exp: 1.66, el: 24, az: 186 }
   }, D = {
     clear:  { sun: [2.02,1.70,1.36], top: [.180,.265,.440], low: [.125,.108,.088], air: [.200,.225,.270], mist: .02, haze: .0004, cold: [.88,.98,1.12], warm: [1.03,1.0,.95], con: .72, sat: 1.04, exp: 1.04, el: 50 },
@@ -30,7 +31,7 @@ const Weather = (() => {
   const hash = n => { const x = Math.sin(n * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x); }, mix = (a, b, k) => a + (b - a) * k, step = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
   const pair = d => PLAN[d - 1] || MORE[(d * 5 + Math.floor(hash(d) * 3)) % MORE.length];
   // What each condition (S[137]) makes of the sky. A blackout keeps the night it falls on. UI names the weather by the left word.
-  const SKY = { 2: ['fog','dense'], 3: ['blood','blood'], 4: ['storm','storm'], 5: ['snow','snow'], 6: ['dust','ashen'] }; let omen = 0, fake = null, late = null, gone = 0, backAt = -99, goneAt = -99, clock = 0, off = false, num0 = 0;
+  const SKY = { 2: ['fog','dense'], 3: ['blood','blood'], 4: ['storm','storm'], 5: ['snow','rime'], 6: ['dust','ashen'] }; let omen = 0, fake = null, late = null, gone = 0, backAt = -99, goneAt = -99, clock = 0, off = false, num0 = 0, soon = false;
   const V3 = ['sun','top','low','air','cold','warm'], V1 = ['mist','haze','wet','rain','snow','cover','bolt','ash','con','sat','exp'];
   const blank = () => { const o = {}; for (const k of V3) o[k] = [0,0,0]; for (const k of V1) o[k] = 0; return o; };
   const blend = (o, a, b, k) => { for (const c of V3) for (let i = 0; i < 3; i++) o[c][i] = mix(a[c][i], b[c][i], k); for (const c of V1) o[c] = mix(a[c] || 0, b[c] || 0, k); return o; };
@@ -40,11 +41,11 @@ const Weather = (() => {
   // The condition of tonight for everything that draws. omen: its number, power: how far it has set in (0 by day), black: how dark a blackout is now.
   function sense(F) {
     const S = F.S || [], dt = F.dt || 0, camp = F.playing && !S[16]; clock += dt; num0 = S[8] || 0; omen = fake ? fake[0] : camp ? S[137] | 0 : 0; const night = fake || (camp && S[9]) ? 1 : 0, out = omen === 1 && night && (fake ? fake[1] : S[138] || 0) > .02;
-    if (w.omen !== omen && night) w.power = fake ? 1 : 0; w.omen = omen; w.power = omen ? dt > 4 ? night : Math.max(0, Math.min(1, w.power + (night ? dt / 5 : -dt / 5))) : 0;
-    if (out !== off) { off = out; if (out) goneAt = clock; else backAt = clock; } gone += ((out ? fake ? fake[1] : Math.max(.6, S[138]) : 0) - gone) * Math.min(1, dt * (out ? 5 : 2.2)); w.black = gone < .004 ? 0 : gone;
+    if (w.omen !== omen && night) w.power = fake ? 1 : 0; w.omen = omen; w.power = omen ? dt > 4 ? night : Math.max(0, Math.min(1, w.power + (night ? dt / 4 : -dt / 5))) : 0;
+    if (out !== off) { off = out; if (out) goneAt = clock; else backAt = clock; } gone += ((out ? fake ? fake[1] : Math.max(.6, S[138]) : 0) - gone) * Math.min(1, dt * (out ? 5 : 2.2)); w.black = gone < .004 ? 0 : gone; soon = omen === 1 && night && !out && !fake && S[139] > 0 && S[139] < 1.5;
   }
   // Is there current in lamp h (0 to 1)? They die one after another within a second, stuttering, and come back the same way.
-  w.current = h => { const a = clock - (off ? goneAt : backAt), c = a - h * (off ? .8 : 1.3) - (off ? 0 : .25); return off ? c < 0 ? 1 : c < .22 ? Math.sin(clock * 70 + h * 90) > .1 ? .8 : .05 : 0 : backAt < 0 || c > .4 ? 1 : c < 0 ? 0 : Math.sin(clock * 55 + h * 90) > .3 ? 1.25 : .08; };
+  w.shaky = () => soon || off || clock - backAt < 2.5; w.current = h => { const a = clock - (off ? goneAt : backAt), c = a - h * (off ? .8 : 1.3) - (off ? 0 : .25); return off ? c < 0 ? 1 : c < .22 ? Math.sin(clock * 70 + h * 90) > .1 ? .8 : .05 : 0 : soon ? Math.sin(clock * 31 + h * 9) + Math.sin(clock * 47 + h * 5) > .5 ? .35 : 1 : backAt < 0 || c > .4 ? 1 : c < 0 ? 0 : Math.sin(clock * 55 + h * 90) > .3 ? 1.25 : .08; };
 
   const aim = (az, el) => { const a = az * Math.PI / 180, e = el * Math.PI / 180, c = Math.cos(e); dir[0] = Math.cos(a) * c; dir[1] = Math.sin(e); dir[2] = Math.sin(a) * c; };
   function tick(F) {
@@ -74,5 +75,5 @@ const Weather = (() => {
   }
   return { now: w, tick, reset() { cover = wet = -1; bolt = 3; next = 6; late = null; gone = 0; off = false; goneAt = backAt = -99; w.power = 0; },
     // For pictures: show condition k at strength b whatever the rules say.
-    fake(k, b = 1) { fake = k ? [k, b] : null; const q = SKY[k]; force = q ? [k === 6 ? 'dust' : 'clear', q[1]] : force; cover = wet = -1; }, force(v) { force = v ? (Array.isArray(v) ? v : [v in D ? v : 'clear', v in N ? v : 'clear']) : null; cover = wet = -1; }, night: x => x === num0 && SKY[omen] ? SKY[omen][0] : pair(x)[1], hash };
+    fake(k, b = 1) { fake = k ? [k, b] : null; const q = SKY[k]; force = q ? [{ 2: 'hazy', 3: 'dust', 4: 'drizzle', 5: 'white', 6: 'dust' }[k], q[1]] : force; cover = wet = -1; }, force(v) { force = v ? (Array.isArray(v) ? v : [v in D ? v : 'clear', v in N ? v : 'clear']) : null; cover = wet = -1; }, night: x => x === num0 && SKY[omen] ? SKY[omen][0] : pair(x)[1], hash };
 })();
