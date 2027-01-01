@@ -11,7 +11,7 @@ if bpy is None:
     D=sys.argv[1];out=sys.argv[2];T=int(sys.argv[3]) if len(sys.argv)>3 else 768;rows=[];box=lambda a:a.reshape(T,a.shape[0]//T,T,a.shape[1]//T).mean((1,3))
     for k,n in enumerate(NAMES):
         c=box(np.load(f'{D}/{n}_c.npy'));h=box(np.load(f'{D}/{n}_h.npy'));c=c/c.mean();low=G(c,T/9,mode='wrap');c=c/(low/low.mean())**.7  # slow drift out, so that repeats do not show from far away
-        v=.5*(c/c.mean())**(1/1.45);v=v+(v-G(v,1.1,mode='wrap'))*.5;h=h-G(h,T/24,mode='wrap')*.8;lo,hi=np.quantile(h,[.004,.996]);h=(h-lo)/(hi-lo);print(n,'mean %.3f std %.3f height %.3f'%(v.mean(),v.std(),h.mean()));rows.append(np.hstack([v+.5-v.mean(),h]).clip(0,1))
+        v=.5*(c/c.mean())**(1/1.45);v=v+(v-G(v,1.1,mode='wrap'))*.5;h=h-G(h,T/16,mode='wrap')*.8;lo,hi=np.quantile(h,[.004,.996]);h=(h-lo)/(hi-lo);print(n,'mean %.3f std %.3f height %.3f'%(v.mean(),v.std(),h.mean()));rows.append(np.hstack([v+.5-v.mean(),h]).clip(0,1))
     im=Image.fromarray((np.vstack(rows)*255+.5).astype('uint8'));im.save(out,quality=int(sys.argv[4]) if len(sys.argv)>4 else 74,method=6);print(im.size,os.path.getsize(out))
     v=Image.new('L',(T*5,T*2))
     for i in range(5): v.paste(im.crop((0,T*i,T,T*i+T)),(T*i,0));v.paste(im.crop((T,T*i,T*2,T*i+T)),(T*i,T))
@@ -76,8 +76,8 @@ def field(H,C):  # the ground itself, one point per texel, closed across the sea
 STONE=rocks(14,3,9,.05);PEB=rocks(10,2,5,.06);CLOD=rocks(12,3,3,.13);BIG=rocks(10,4,11,.05)
 def dirt():
     w=[fbm(4,40,1.5)*.16,fbm(4,40,1.5)*.16];dry=ss(-.2,.9,fbm(2,7));a,b,c,ox,oy=cells(15,w);rs=R(225)[c];e=b-a;H=fbm(3,24,1.5)*.0035+fbm(20,160,1.1)*.0011;H+=dry*(ss(.0,.16,e)*.0055+ss(.55,.05,e)*ss(0,.08,e)*.0022+(rs-.5)*.0035);C=.36+fbm(4,40,1.1)*.03+dry*(rs-.5)*.07-dry*ss(.10,.0,e)*.12;field(H,C)
-    d=ss(-.6,1.2,fbm(2,9));n=3400;x,y=spots(n,d);s=.0026+.0125*R(n)**3.;scatter(CLOD,x,y,at(H,x,y),s,.31+.15*R(n),.8,.33)
-    n=5200;x,y=spots(n,d*.9+.1);scatter(PEB,x,y,at(H,x,y),.0013+.0024*R(n)**2,.28+.38*R(n),.7,.3);n=480;x,y=spots(n,1-d*.7);scatter(STONE,x,y,at(H,x,y),.006+.010*R(n)**2,.34+.34*R(n),.66,.28,.4);n=46;x,y=spots(n);scatter(BIG,x,y,at(H,x,y),.014+.014*R(n),.38+.22*R(n),.6,.33,.3)
+    d=ss(.1,1.3,fbm(2,9))*.95+.05;n=2500;x,y=spots(n,d);s=.0026+.0125*R(n)**3.;scatter(CLOD,x,y,at(H,x,y),s,.31+.15*R(n),.8,.33)
+    n=5200;x,y=spots(n,d*.9+.1);scatter(PEB,x,y,at(H,x,y),.0013+.0024*R(n)**2,.28+.38*R(n),.7,.3);n=330;x,y=spots(n,1-d*.7);scatter(STONE,x,y,at(H,x,y),.006+.010*R(n)**2,.34+.34*R(n),.66,.28,.4);n=36;x,y=spots(n);scatter(BIG,x,y,at(H,x,y),.014+.014*R(n),.38+.22*R(n),.6,.33,.3)
     m=ss(.5,1.6,fbm(2,8));leaves(900,H,.0035,.0065,.22,.62,m*.9+.06);twigs(110,H,.03,.10,.0006,.0015,.16,.5);tufts(H,60,(14,30),.022,m*.7+.3,.3,.62)
 def tufts(H,n,per,ln,mask,v0,v1,lean=0.,wd=.0009,hgt=.5):
     x,y=spots(n,mask);k=rng.integers(per[0],per[1],n);q=np.repeat(np.arange(n),k);m=len(q);sz=(.5+.8*R(n))[q];an=R(m)*6.283;r=R(m)*.006*sz;X=x[q]+np.cos(an)*r;Y=y[q]+np.sin(an)*r;vx=np.cos(an)+lean*(1+.5*np.sin(y[q]*6.283));vy=np.sin(an)+lean*.55*np.cos(x[q]*6.283);an=np.arctan2(vy,vx)+(R(m)-.5)*.5;L=ln*sz*(.45+.75*R(m))*(.65+.35*np.hypot(vx,vy).clip(0,2));t=(R(n)*.55)[q]*(v1-v0);v=v0+t+(v1-v0)*.45*R(m);ribbons(X,Y,at(H,X,Y),an,L,wd*(.7+.7*R(m)),L*hgt*(.35+.9*R(m)),L*hgt*.8*R(m),(R(m)-.5)*1.3,v*.62,v*1.12)
