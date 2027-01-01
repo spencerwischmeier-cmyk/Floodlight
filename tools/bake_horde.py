@@ -12,17 +12,17 @@ SRC={n:Src(f'{npz}/{n}.npz') for n in('z0','z1','z5','z6','z7','z8','z9','z10','
 def cut(n,lo,hi):c=cycle(SRC[n],lo,hi);return n,c[1],c[2]
 G=dict(casual=('z0',41,33),sprint=('z1',0,13.6),unsteady=cut('z5',22,27),injured=cut('z6',33,38),monster=cut('z7',30,36),orc=cut('z8',62,70),crawl=cut('z11',18,42),march=cut('n4',28,36));print(G)
 # Arms and trunk laid over a gait: s and c swing once a loop.
-def reach_out(q,s,c):q.spine(14,3*s);q.arms((.25,1,-.12+.1*s),(.12,1,-.35-.1*s));q.head(Y(16)@X(-6+4*c))
-def limp_arm(q,s,c):q.spine(13,-9+3*s);q.arms((.2,1,.02+.08*c),(.45,.5,-1),.9);q.head(Y(-24)@X(8))
-def sprint(q,s,c):q.spine(6);q.arms((.3,1,-.25+.35*s),(.3,1,-.25-.35*s),.6);q.head(X(-14))
-def sprint2(q,s,c):q.spine(4,4*s);q.arms((.55,.9,.15+.2*c),(.5,.8,-.5-.3*c),.75);q.head(Y(9)@X(-16))
-def heavy(q,s,c):q.spine(17,4*s);q.arms((.75,.8,-.75+.2*s),(.75,.8,-.75-.2*s),.8,.5);q.head(X(-10))
-def stagger(q,s,c):q.spine(10,7*c,6*s);q.arms((.9,.5,-.8+.25*c),(.8,.3,-.9-.2*c),.7,.35);q.head(Y(-10*c)@X(4))
-def waddle(q,s,c):q.spine(-3,6*s);q.arms((.95,.45,-.75+.1*s),(.95,.45,-.75-.1*s),.8);q.head(Y(10*s))
-def droop(q,s,c):q.spine(20,5*s);q.arms((.3,.55,-1+.06*c),(.3,.7,-1-.06*c),.75,.1);q.head(X(18)@Y(12))
-def grab(q,s,c):q.spine(8,-4*s);q.arms((.35,1,.1+.12*c),(.3,1,.18-.12*s),.9,.15);q.head(X(-12)@Y(-9*s))
-def tilt(q,s,c):q.spine(5,8);q.head(Y(26)@X(6*c))
-def plain(q,s,c):q.head(X(-6)@Y(6*s))
+def reach_out(q,s,c):q.spine(20,7*s,9*c);q.arms((.28,1,.10+.16*s),(.10,1,-.28-.18*s));q.head(Y(18+6*s)@X(-16+5*c))
+def limp_arm(q,s,c):q.spine(17,-14+8*s,8*c);q.arms((.2,1,.02+.08*c),(.45,.5,-1),.9);q.head(Y(-24)@X(8))
+def sprint(q,s,c):q.spine(22,0,9*s);q.arms((.35,1,-.05+.45*s),(.35,1,-.05-.45*s),.7);q.head(X(-32))
+def sprint2(q,s,c):q.spine(28,7*s,6*c);q.arms((.5,.95,.2+.25*c),(.55,.45,-.8-.4*c),.8);q.head(Y(11)@X(-36))
+def heavy(q,s,c):q.spine(21,9*s,11*c);q.arms((.75,.8,-.75+.2*s),(.75,.8,-.75-.2*s),.8,.5);q.head(X(-10))
+def stagger(q,s,c):q.spine(14,13*c,12*s);q.arms((.9,.5,-.8+.25*c),(.8,.3,-.9-.2*c),.7,.35);q.head(Y(-10*c)@X(4))
+def waddle(q,s,c):q.spine(-4,11*s,7*c);q.arms((.95,.45,-.75+.1*s),(.95,.45,-.75-.1*s),.8);q.head(Y(10*s))
+def droop(q,s,c):q.spine(30,9*s,6*c);q.arms((.3,.55,-1+.06*c),(.3,.7,-1-.06*c),.75,.1);q.head(X(18)@Y(12))
+def grab(q,s,c):q.spine(15,-9*s,10*c);q.arms((.35,1,.1+.12*c),(.3,1,.18-.12*s),.9,.15);q.head(X(-12)@Y(-9*s))
+def tilt(q,s,c):q.spine(11,15+5*s,-8*c);q.head(Y(26)@X(6*c))
+def plain(q,s,c):q.spine(9,7*s,7*c);q.head(X(-14)@Y(8*s))
 # file, height, gait A and B (clip, overlay, leg swing), eyes in the front picture, colouring
 T=[('z0',1.75,('monster',reach_out,1.15),('unsteady',droop,1.15),((119,34),(136,34)),'cloth'),
    ('z4',1.75,('injured',limp_arm,1.2),('crawl',None,1),((120,50.5),(137,51)),'cloth'),
@@ -64,6 +64,17 @@ def dead(j,h):                                         # broken poses for bodies
        [(.6,-.3,-.7),(.9,-.3,.25),(-.9,.2,.3),(-.35,-.2,-1),(.7,-.5,-.6),(-.1,.45,-.9),(.4,-.7,-.7),(.25,.55,-.8),(6,-22,40),Y(-30)@Z(-35),12]][j]
     q.spine(*Q[8]);q.limb('LeftArm','LeftForeArm','LeftHand',Q[0],Q[1]);q.limb('RightArm','RightForeArm','RightHand',Q[2],Q[3]);q.limb('LeftUpLeg','LeftLeg','LeftFoot',Q[4],Q[5]);q.limb('RightUpLeg','RightLeg','RightFoot',Q[6],Q[7]);q.head(Q[9]);q.rot('Hips',Z(Q[10]));return q
 rng=np.random.default_rng(7)
+# What Cycles saw on the full model: folds and hollows dark, whatever looks up lighter, edges worn. Mean 1 over the body, so the colours keep their level.
+def relief(d,sd,k=1.):
+    if 'occ' not in d:return np.ones(d['cells'].shape[1:3]),np.zeros(d['cells'].shape[1:3])
+    o=d['occ'][sd].astype(np.float32)/255;n=d['nrm'][sd].astype(np.float32)/127.5-1;m=d['cells'][sd][...,3]>0;wide,cav,inn=o[...,0],o[...,1],o[...,2];up_=n[...,2]*.5+.5;edge=np.clip((1-inn)*1.5-.15,0,1)*np.clip(cav*2-1,0,1)
+    fine=GF(up_,1.)-GF(up_,7.);q=(.16+.84*wide**1.25)*(.25+.75*np.clip(cav*1.5-.45,0,1))*(.62+.60*up_)*(1+1.1*fine);q=q/np.maximum(q[m].mean(),1e-3);return 1+(np.clip(q,.10,1.9)-1)*k,edge
+# An open wound: soaked cloth, a dark torn rim, wet flesh, and over the chest the ribs.
+def wound(rgb,xx,yy,p,r,ribs,f,fine):
+    q=np.hypot(xx-p[0],(yy-p[1])*.85)/r+(f-.5)*1.5;soak=np.clip((1.75-q-.25*(yy>p[1]))*1.5,0,1);rim=np.clip(1-abs(q-1.02)*5,0,1);core=np.clip((1-q)*6,0,1)
+    rgb+=(np.array((.120,.020,.018))*(.6+.7*fine[...,None])-rgb)*(soak*.80)[...,None];rgb+=(np.array((.46,.085,.060))*(.45+1.0*fine[...,None])-rgb)*core[...,None]
+    if ribs:b=np.clip(np.sin(((yy-p[1])+.22*abs(xx-p[0]))*2*math.pi/(r*.50))*2.6-.9,0,1)*np.clip((.82-q)*6,0,1);rgb+=(np.array((.70,.62,.47))*(.75+.4*fine[...,None])-rgb)*(b*.92)[...,None]
+    rgb*=(1-.72*rim)[...,None];return np.clip(np.maximum(core,soak*.6),0,1)
 def noise(h,w,f,r):                                    # smooth random field, 0..1
     g=r.random((int(f*h/w)+2,f+2));yy,xx=np.linspace(0,g.shape[0]-1.01,h),np.linspace(0,f+.99,w);y0,x0=yy.astype(int),xx.astype(int);fy,fx=(yy-y0)[:,None],(xx-x0)[None];fy=fy*fy*(3-2*fy);fx=fx*fx*(3-2*fx);return (g[y0][:,x0]*(1-fx)+g[y0][:,x0+1]*fx)*(1-fy)+(g[y0+1][:,x0]*(1-fx)+g[y0+1][:,x0+1]*fx)*fy
 LUM=np.array((.3,.59,.11));atlas=np.zeros((AH,AW,4),np.float32);atlas[...,3]=1
@@ -98,6 +109,12 @@ def grade(i,d,kind,eyes):
         if kind=='brute':b=np.maximum(b*.6,sum(np.exp(-(((xx-hd[0]-a)*c1+(yy-hd[1]+q)*s1)/1.1)**2-(((yy-hd[1]+q)*c1-(xx-hd[0]-a)*s1)/w)**2) for a,q,c1,s1,w in((-52,28,.8,.6,13),(47,22,.7,-.7,15),(12,-3,.9,.4,8),(60,40,.9,.3,11),(-66,45,.6,.8,10)))*.8)
         rgb+=(np.array((.125,.026,.022))*(.55+.8*n3)[...,None]-rgb)*(b*.92)[...,None]
         t1=noise(H,W,16,r);t2=noise(H,W,90,r);cloth=1-np.maximum(np.maximum(far(hl,15),far(hr,15)),far((hd[0],hd[1]+10),17));tear=np.clip((t1*.72+t2*.28-.685)*14,0,1)*cloth*(hgt>.10);edge=np.clip((t1*.72+t2*.28-.64)*14,0,1)*cloth*(hgt>.10);rgb*=(1-.3*edge)[...,None];rgb+=(rgb*np.array((.30,.24,.21))+np.array((.020,.012,.010))*(.6+t2[...,None])-rgb)*(tear*.85)[...,None]
+        J=lambda i,k=0,t=0.:at(d['heads'][i]*(1-t)+d['heads'][k]*t);f2=n2*.5+n3*.5;z=W/256;places=[(J(3,2,.3),19,1),(J(IX['LeftArm']),11,0),(J(IX['RightUpLeg'],IX['RightLeg'],.45),12,0),(J(1),16,0),(J(IX['RightArm'],IX['RightForeArm'],.4),9,0),(J(IX['LeftLeg']),9,0)]
+        for j in r.choice(6,3,replace=False,p=(.34,.14,.14,.14,.12,.12)) if kind!='brute' else (0,2,4):p,rad,ribs=places[j];p=(p[0]+r.uniform(-9,9),p[1]+r.uniform(-7,7));b=np.maximum(b,wound(rgb,xx,yy,p,rad*(1. if sd==0 else .9),ribs and sd==0,f2,n4*.5+n3*.5)*(m[...,3]>0))
+        sh,edge=relief(d,sd);rgb=rgb*sh[...,None]+edge[...,None]*np.array((.16,.15,.13))*(1-.7*b[...,None])
+        if sd==0:                                      # sunken eyes and an open mouth
+            for x,y in eyes:rgb*=(1-.80*np.exp(-((xx-x-.5)**2+((yy-(H-y)-.5)*1.1)**2)/22))[...,None]
+            g=np.exp(-((xx-ex)/5.5)**4-((yy-mouth[1]+1)/4.2)**4);rgb+=(np.array((.045,.008,.008))-rgb)*(g*.92)[...,None]
         a=1-.55*np.clip(b*1.3,0,1)*np.clip(n2*2,0,1)       # alpha: 1 dry, down to .45 wet, below .2 an eye
         if sd==0:
             for x,y in eyes:e=np.hypot(xx-x-.5,yy-(H-y))<1.75;rgb[e]=(.74,.76,.62);a[e]=.08
@@ -126,6 +143,7 @@ def grade2(i,d,kind,eyes):
         if kind=='butcher':ap=np.exp(-((xx-W/2)/(62*z))**4)*np.clip((.74-hgt)*8,0,1)*np.clip((hgt-.14)*5,0,1);b=np.maximum(b,np.clip((n1*.35+n2*.30+n3*.22+n4*.13-(.49 if sd==0 else .56))*8,0,1)*ap)
         col=np.array((.36,.50,.05)) if acid else np.array((.17,.022,.018));rgb+=(col*(.55+.9*n3)[...,None]-rgb)*(b*.9)[...,None];a-=.5*np.clip(b*1.2,0,1)*np.clip(n2*2,0,1);a=np.maximum(a,.42)
         if acid:g=(drip*1.5-f>.40)|((spots>.46)&(n3>.66));rgb[g]=(.62,.90,.10)
+        sh,edge=relief(d,sd,1.05 if z>1 else .9);k=(1-glow)[...,None];rgb=rgb*(1+(sh[...,None]-1)*k)+edge[...,None]*np.array((.17,.165,.155))*(1-.7*b[...,None])*k
         a[glow>.5]=.08
         if sd==0:
             for x,y in eyes:e=((xx-x*z-.5)/1.35)**2+(yy-(H-y*z))**2<(1.8*z)**2;rgb[e]=(1.,.42,.10) if z>1 else (.8,.82,.68);a[e]=.06
@@ -148,7 +166,7 @@ for i,(n,HT,ga,gb,eyes,kind) in enumerate(T):
     for clip,lay,amp in([ga] if isinstance(gb,str) else [ga,gb]):
         s,f0,L=G[clip];L0=loop(SRC[s],h,WALK,f0,L,amp);st=stride(L0)*sc
         if lay:
-            for k,q in enumerate(L0):a=k/WALK*2*math.pi;lay(q,math.sin(a),math.cos(a))
+            for k,q in enumerate(L0):a=k/WALK*2*math.pi;lay(q,math.sin(a),math.cos(a));q.hips[0]+=(.0 if 'sprint' in clip else .030)*ht*math.sin(a)   # the weight goes over the leg that stands
         low=[skin(q,M)[0][:,2].min() for q in L0];lo=np.percentile(low,40)
         for q,z in zip(L0,low):q.hips[2]-=max(lo-.0,min(z,lo)) if z>=lo else z
         v=6.4 if clip=='sprint' and i<12 else sp;cap={'sprint':2.3,'crawl':2.6}.get(clip,.95 if i==3 else 1.9);r=min(max(v/st,.5),cap);rt.append(round(r,2));P+=L0;print(n,clip,'stride %.2f m, %.2f loops a second (wanted %.2f)'%(st,r,v/st))
