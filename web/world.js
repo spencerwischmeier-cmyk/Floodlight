@@ -65,7 +65,7 @@ void main(){ vec3 n = normalize(vN);
   // A wall under attack: beaten in, scorched black, and hot where the metal tears.
   if ((uKind == 8 || uKind == 9) && vH < 0.85) { float dm = smoothstep(0.85, 0.30, vH); vec3 t2 = vec3(n.z, 0.0, -n.x); vec2 q = vec2(dot(vW.xz, t2.xz) + vW.y * 0.2, vW.y) * 0.115; float d0 = textureLod(uNoise, q, 1.0).r, d1 = textureLod(uNoise, q + vec2(0.012, 0.0), 1.0).r, d2 = textureLod(uNoise, q + vec2(0.0, 0.012), 1.0).r;
     n = normalize(n + (t2 * (d0 - d1) + vec3(0, 1, 0) * (d0 - d2)) * 6.0 * dm * (1.0 - upw)); a *= mix(1.0, 0.25 + 1.15 * smoothstep(0.28, 0.66, d0), dm); a = mix(a, vec3(0.20, 0.19, 0.18), smoothstep(0.66, 0.74, d0) * dm * 0.55);
-    float crack = smoothstep(0.030, 0.0, abs(d0 - 0.40)) * smoothstep(0.50, 0.22, vH); c0 += vec3(1.5, 0.33, 0.045) * crack * (0.55 + 0.45 * sin(uTime * 3.0 + vL * 4.0 + d1 * 20.0)) * (1.0 - 0.7 * uDay); }
+    float crack = smoothstep(0.026, 0.0, abs(d0 - 0.40)) * smoothstep(0.50, 0.15, vH) * smoothstep(0.46, 0.66, g); c0 += vec3(0.95, 0.19, 0.025) * crack * (0.55 + 0.45 * sin(uTime * 3.0 + vL * 4.0 + d1 * 20.0)) * (1.0 - 0.7 * uDay); }
   vec3 v = normalize(uEye - vW); float sh = moonlit(vW + n * 0.08), nv = max(dot(n, v), 0.0);
   // Snow lies as one soft blanket, thin along edges, ribs and wherever the wind got at it. Rain leaves its sheen in patches.
   vec3 nw = n; if (uWx.x + uWx.y > 0.03) { float pt = ${lite ? 'g' : 'texture(uNoise, vW.xz * 0.43 + vW.y * 0.31).r * 0.55 + g * 0.45'}; nw.y *= 0.70 + 0.30 * smoothstep(0.30, 0.66, pt); if (uKind == 8) nw.y = min(nw.y, 0.66);
