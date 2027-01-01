@@ -120,7 +120,7 @@ function markList() {
     for (let i = 0; i < 8; i++) if (S[59 + i] > 0 && (!S[16] || low[i] < .4)) want['a' + i] = [i / 8 * 6.28318, `${SIDES[i]} ${wall[i] ? 'wall' : 'side'}${low[i] < 1 ? ` ${Math.ceil(low[i] * 100)}%` : ''}`, '<svg viewBox="0 0 24 24"><path d="M12 4v10M12 19v.5"/></svg>', 0, low[i]]; if (!S[9] && (!tidy() || S[10] < 12 || time < infoTill || build >= 0)) for (let i = 1; i <= S[51]; i++) want['s' + i] = [S[51 + i], `Horde, ${SIDES[side(S[51 + i])].toLowerCase()}`, '<svg viewBox="0 0 24 24"><path d="M20 14A8.5 8.5 0 0110 4a8.500 8.500 0 1010 10z"/></svg>', 1]; }
 }
 function drawMarks() {
-  if (frames % 4 === 0 || !playing || ended) markList(); const keys = Object.keys(want); if (!keys.length) { for (const k in marks) { marks[k].remove(); delete marks[k]; } return; }
+  if (frames % 4 === 0 || !playing || ended) markList(); const keys = Object.keys(want); if (!keys.length && !S[79]) { for (const k in marks) { marks[k].remove(); delete marks[k]; } return; }
   // At most three: the worst first, close ones folded into one, all kept clear of the panels.
   const w = vw, h = vh, top = frames % 15 && hudBox.length ? 0 : (hudBox = ['#res', '#util', '#state', '#dial', '#boss', '#due', '#hq', '#warn', '#tonight', '#pickNote', '#info', '#mapBox', '#strikes', '#dock', '#acts', '.msg', '#card', '#keys'].flatMap(q => $$(q)).filter(e => !e.hidden && e.childNodes.length).map(e => e.getBoundingClientRect()).filter(r => r.width)), shown = [];
   const all = keys.map(k => { const [a, , , soon] = want[k]; let r = soon ? 84 : 40, at = null; if (!soon) { const s = k[1] * 3, m = hitAt[s+2]; if (m) lastAt[k] = [hitAt[s] / m, hitAt[s+1] / m]; at = lastAt[k]; }
