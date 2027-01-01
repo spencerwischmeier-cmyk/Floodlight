@@ -314,7 +314,7 @@ pub fn Sim.new(cap: u64) -> Sim {
         zt: Vec.filled(cap, 0)
         zatk: Vec.filled(cap, 0)
         cell: Vec.filled(cap, 0)
-        start: Vec.filled(FF + 1, 0)
+        start: Vec.filled(FF + 2, 0)
         fill: Vec.filled(FF, 0)
         order: Vec.filled(cap, 0)
         coarse: Vec.filled(CC, 0)

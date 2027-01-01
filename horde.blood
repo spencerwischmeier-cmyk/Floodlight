@@ -24,27 +24,35 @@ pub fn spawn(mut s: Sim, t: u8, x: f32, z: f32) {
 }
 
 /// Counting sort into 1 m cells, plus 4 m head counts for targeting and the minimap.
+/// Heads are counted two places up, so that after the running sum start[c + 1] is where cell c begins, and after the bodies are
+/// put down it is where cell c ends: one pass over the cells and no second table.
+@overflow(wrap)
 pub fn sort_crowd(mut s: Sim) {
-    for c in 0..s.start.len() { s.start[c] = 0 }
+    let n = s.zn
     for c in 0..CC { s.coarse[c] = 0 }
-    for i in 0..s.zn {
-        let c = fine_of(s.zx[i], s.zz[i])
+    for c in 0..s.start.len() { s.start[c] = 0 }
+    for i in 0..n {
+        let x = idx(s.zx[i], 1.0, 255.0)
+        let z = idx(s.zz[i], 1.0, 255.0)
+        let c = z * F + x
         s.cell[i] = c.to_u32()
-        s.start[c + 1] += 1
-        s.coarse[(c / F / 4) * C + (c % F) / 4] += 1
+        s.start[c + 2] += 1
+        s.coarse[(z / 4) * C + x / 4] += 1
     }
-    for c in 0..FF {
-        s.fill[c] = s.start[c]
-        s.start[c + 1] += s.start[c]
+    let sum: u32 = 0
+    for c in 0..s.start.len() {
+        sum += s.start[c]
+        s.start[c] = sum
     }
-    for i in 0..s.zn {
-        let c = s.cell[i].to_u64()
-        let at = s.fill[c]
+    for i in 0..n {
+        let c = s.cell[i].to_u64() + 1
+        let at = s.start[c]
         s.order[at.to_u64()] = i.to_u32()
-        s.fill[c] = at + 1
+        s.start[c] = at + 1
     }
 }
 
+@overflow(wrap)
 pub fn move_horde(mut s: Sim) {
     let odd = (s.tick & 1).to_u64()
     let hurry: f32 = if s.hush > 0.0 { 0.25 } else if s.night && s.left == 0 && s.zn < 60 { 1.8 } else { 1.0 }
@@ -133,6 +141,7 @@ pub fn move_horde(mut s: Sim) {
 }
 
 /// Pushes one body off its neighbours in the four closest 1 m cells.
+@overflow(wrap)
 fn shove(s: Sim, i: u64, x: f32, z: f32, reach: f32) -> (f32, f32) {
     let px: f32 = 0.0
     let pz: f32 = 0.0

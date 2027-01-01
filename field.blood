@@ -63,10 +63,17 @@ fn enter_cost(s: Sim, c: u64) -> u32 {
     if k == STEEL { 200 + crowd } else if k == WALL { 150 + crowd } else { 60 + crowd }
 }
 
+const SHUT: u32 = 0x8000_0000
+const STONE: u32 = 0x4000_0000
+const COST: u32 = 0xffff
+
 /// Dial's bucket queue: a Dijkstra pass outward from the command post over 16k cells.
+@overflow(wrap)
 pub fn rebuild_flow(mut s: Sim) {
     let far: u32 = 0xffff_ffff
     for i in 0..GG { s.dist[i] = far }
+    // What a cell costs and whether it is shut, worked out once: the search asks for each cell many times.
+    for i in 0..GG { s.fill[i] = enter_cost(s, i) | (if s.rock[i] != 0 { SHUT | STONE } else if s.grid[i] != 0 { SHUT } else { 0 }) }
     for i in 0..512 { s.bhead[i] = 0 }
     let used: u64 = 1
     let pending: u64 = 0
@@ -89,23 +96,23 @@ pub fn rebuild_flow(mut s: Sim) {
             let c = s.bcell[e].to_u64()
             if s.dist[c] != d { continue }
             // Cost of standing in c is charged when stepping toward the goal out of a neighbour.
-            let into = enter_cost(s, c)
+            let into = d + (s.fill[c] & COST)
             let cx = c % G
             let cz = c / G
             for dz: u64 in 0..3 {
+                let nz1 = cz + dz
+                if nz1 < 1 || nz1 > G { continue }
+                let row = (nz1 - 1) * G
                 for dx: u64 in 0..3 {
-                    if dx == 1 && dz == 1 { continue }
                     let nx1 = cx + dx
-                    let nz1 = cz + dz
-                    if nx1 < 1 || nz1 < 1 || nx1 > G || nz1 > G { continue }
-                    let nx = nx1 - 1
-                    let nz = nz1 - 1
-                    let n = nz * G + nx
-                    if s.rock[n] != 0 { continue }
+                    if nx1 < 1 || nx1 > G { continue }
+                    let n = row + nx1 - 1
                     let diag = dx != 1 && dz != 1
-                    if diag && (solid(s, cz * G + nx) || solid(s, nz * G + cx)) { continue }
-                    let nd = d + into + (if diag { 14 } else { 10 })
-                    if nd < s.dist[n] && used < limit {
+                    let nd = into + (if diag { 14 } else { 10 })
+                    // Most neighbours are already reached at less: that test first.
+                    if nd >= s.dist[n] || s.fill[n] & STONE != 0 { continue }
+                    if diag && (s.fill[cz * G + nx1 - 1] | s.fill[row + cx]) & SHUT != 0 { continue }
+                    if used < limit {
                         s.dist[n] = nd
                         let ns = (nd & 511).to_u64()
                         s.bcell[used] = n.to_u32()
@@ -126,6 +133,7 @@ pub fn rebuild_flow(mut s: Sim) {
 pub fn solid(s: Sim, c: u64) -> bool { s.grid[c] != 0 || s.rock[c] != 0 }
 
 /// Points a cell at its cheapest neighbour, blending the two best for smoother paths.
+@overflow(wrap)
 fn aim_cell(mut s: Sim, c: u64) {
     let cx = c % G
     let cz = c / G
@@ -146,9 +154,9 @@ fn aim_cell(mut s: Sim, c: u64) {
             let n = (nz1 - 1) * G + nx1 - 1
             if s.dist[n] >= s.dist[c] { continue }
             let diag = dx != 1 && dz != 1
-            if diag && (solid(s, cz * G + nx1 - 1) || solid(s, (nz1 - 1) * G + cx)) { continue }
+            if diag && (s.fill[cz * G + nx1 - 1] | s.fill[(nz1 - 1) * G + cx]) & SHUT != 0 { continue }
             let step: u32 = if diag { 14 } else { 10 }
-            let total = s.dist[n] + step + enter_cost(s, n)
+            let total = s.dist[n] + step + (s.fill[n] & COST)
             if total <= s.dist[c] + 2 {
                 let w: f32 = if diag { 0.7071 } else { 1.0 }
                 ax += (dx.to_f32() - 1.0) * w
