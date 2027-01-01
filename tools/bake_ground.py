@@ -89,11 +89,13 @@ def grass():
     H=fbm(3,24,1.4)*.005+fbm(20,200,1.)*.0012;field(H,.20+fbm(8,200,.8)*.025);d=ss(-1.3,.5,fbm(3,10));n=22000;x,y=spots(n);ribbons(x,y,at(H,x,y)+.001,R(n)*6.283,.012+.025*R(n),.0006+.0006*R(n),.002+.004*R(n),.003*R(n),(R(n)-.5)*2,.2+.2*R(n),.26+.26*R(n))
     tufts(H,1900,(50,110),.044,d,.16,.66,1.1,.0009,.5);tufts(H,260,(60,120),.062,d,.24,.72,.5,.0009,.75);leaves(500,H+.003,.004,.0065,.18,.5);n=40;x,y=spots(n,1-d*.9);scatter(STONE,x,y,at(H,x,y),.007+.012*R(n),.36+.25*R(n),.6,.3,.3)
 def asphalt():
-    w=[fbm(3,12,1.5)*.10+fbm(12,50,1.6)*.022,fbm(3,12,1.5)*.10+fbm(12,50,1.6)*.022];bad=ss(.55,1.25,fbm(2,6,1.2));m1=ss(-1.0,-.2,fbm(2,6));H=fbm(2,10,1.5)*.0018+fbm(150,600,.3)*.00045;C=.40+fbm(4,40,1.3)*.022+fbm(150,600,.3)*.035;K=H*0
-    for n,wid,am,msk in((4,.034,.0045,m1),(11,.062,.0055,ss(.25,.8,fbm(2,7))),(24,.12,.0070,bad)):
-        a,b,c,ox,oy=cells(n,[w[0]*n/5,w[1]*n/5]);q=R((n*n,4));e=b-a;k=ss(wid,wid*.35,e)*msk;H+=msk*((q[c,0]-.5)*am+((q[c,1]-.5)*ox+(q[c,2]-.5)*oy)*am*2.6+ss(wid*5,wid,e)*.0010*q[c,3]);C=C+msk*(q[c,3]-.5)*.055+ss(wid*3,wid,e)*msk*.03;K=np.maximum(K,k)
-    hole=ss(1.62,1.74,fbm(3,18,1.6)+bad*.6);H=H-np.maximum(K*.011,hole*.014);C=np.where(hole>.5,.27,C*(1-K*.55));field(H,C);e=np.maximum(hole,K*.55*bad)
-    n=7000;x,y=spots(n,hole+bad*.10+K*.12);scatter(PEB,x,y,at(H,x,y),.0012+.0030*R(n)**1.6,.24+.34*R(n),.75,.3);n=420;x,y=spots(n,hole+.01);scatter(STONE,x,y,at(H,x,y),.004+.006*R(n),.28+.32*R(n),.7,.3);twigs(40,H,.02,.07,.0006,.0013,.14,.4);leaves(260,H,.003,.0055,.2,.52,K*.5+.1);tufts(H,46,(12,34),.018,K*(.3+bad),.34,.62)
+    w=[fbm(3,12,1.5)*.10+fbm(12,50,1.6)*.022,fbm(3,12,1.5)*.10+fbm(12,50,1.6)*.022];bad=ss(.55,1.25,fbm(2,6,1.2));m1=ss(-1.0,-.2,fbm(2,6));H=fbm(2,10,1.5)*.0018+fbm(150,600,.3)*.00045;C=.40+fbm(4,40,1.3)*.022+fbm(150,600,.3)*.035;K=H*0;thick=np.clip(.42+.62*fbm(2,9,.8),.0,1.9)
+    for n,wid,am,msk in((4,.060,.0045,m1),(9,.062,.0050,ss(.75,1.3,fbm(2,7))),(24,.12,.0070,bad)):
+        a,b,c,ox,oy=cells(n,[w[0]*n/5,w[1]*n/5]);q=R((n*n,4));e=b-a;lw=wid*thick+1e-4;k=ss(lw,lw*.35,e)*msk*ss(.0,.25,thick);H+=msk*((q[c,0]-.5)*am+((q[c,1]-.5)*ox+(q[c,2]-.5)*oy)*am*2.6+ss(wid*5,wid,e)*.0010*q[c,3]);C=C+msk*(q[c,3]-.5)*.055+ss(wid*3,wid,e)*msk*.03;K=np.maximum(K,k)
+    hole=ss(1.45,1.60,fbm(2,7,1.)+.16*fbm(10,60,1.3)+bad*.35);pat=H*0
+    for x0,y0,hw,hh in((.24,.30,.085,.060),(.70,.16,.055,.075),(.52,.74,.120,.050)): ed_=.006*fbm(4,60,1.3);q=np.minimum(hw-np.abs((xx-x0+.5)%1-.5),hh-np.abs((yy-y0+.5)%1-.5))+ed_*.5;f=ss(-.001,.003,q);seam=ss(.006,.001,np.abs(q));pat=np.maximum(pat,f);H=H*(1-f*.8)+f*.0022+seam*.0012;K=K*(1-f*.93);C=C*(1-f)+f*(.27+fbm(200,600,.3)*.03)-seam*.10
+    H=H-np.maximum(K*.011,hole*.014);C=np.where(hole>.5,.27,C*(1-K*.55));field(H,C);e=np.maximum(hole,K*.55*bad)
+    n=7000;x,y=spots(n,hole+bad*.10+K*.12);scatter(PEB,x,y,at(H,x,y),.0012+.0030*R(n)**1.6,.24+.34*R(n),.75,.3);n=520;x,y=spots(n,hole+.01);scatter(STONE,x,y,at(H,x,y),.005+.009*R(n),.28+.32*R(n),.7,.3);twigs(40,H,.02,.07,.0006,.0013,.14,.4);leaves(260,H,.003,.0055,.2,.52,K*.5+.1);tufts(H,46,(12,34),.018,K*(.3+bad),.34,.62)
 def mud():
     sw=fbm(2,4)*.008;H=fbm(3,24,1.4)*.0035+fbm(20,200,1.2)*.0013;C=.36+fbm(4,60,1.1)*.03;cov=H*0
     for u,v,a0,s,bow in((xx,yy,.17,1.,.030),(xx,yy,.325,1.,.030),(yy,xx,.60,.75,-.045),(yy,xx,.755,.75,-.045)):

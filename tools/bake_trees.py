@@ -4,7 +4,7 @@ import sys,math,os,json
 import numpy as np
 try: import bpy
 except ImportError: bpy=None
-TILE={'pine':(0,1024),'leaf':(512,1024),'bush':(1024,1024),'grass':(1536,1024)};S=512;M=('pine','pineF','grass')
+TILE={'pine':(0,1024),'leaf':(512,1024),'bush':(1024,1024),'grass':(1536,1024)};S=512;M=('pine','pineF','grass','broad','broadF','thin')
 if bpy is None:
     import base64,re
     from PIL import Image
@@ -83,8 +83,24 @@ def tuft():  # three clumps, each of crossed cards fanning out of one root, seen
             a=i/k*6.283+R()*.5;d=np.array([math.cos(a),0,math.sin(a)]);q=np.array([-d[2],0,d[0]]);H=h*(.85+.3*R());o=np.array([cx,-.03,cz])-d*.02;up=np.array([0,H*.86,0])+d*H*(.30+.34*R());w=H*.62;p=[o-q*w,o+q*w,o+q*w+up,o-q*w+up];v=uv('grass',[0,1,1,0],[1,1,0,0])
             for f in((0,1,2),(0,2,3)): f=list(f);V.append(np.array([p[i] for i in f]));N.append(np.array([d*.35+[0,1,0]]*3));T.append(v[f]);C.append(np.array([[.8,1.]]*3))
     return tuple(np.array(q,float) for q in(V,N,T,C))
+def crown(leaves,size,seed,far=False):  # a trunk that forks and forks again, leaf clumps along the outer twigs
+    r=np.random.default_rng(seed);V=[];N=[];T=[];C=[];wx,wy,ws=1540/2048,1796/2048,248/2048;tips=[]
+    def pipe(a,b,ra,rb,k,ao):
+        t=(b-a)/np.linalg.norm(b-a);u=np.cross(t,[.3,.1,1.]);u/=np.linalg.norm(u);v=np.cross(t,u);L=np.linalg.norm(b-a)
+        for i in range(k):
+            o=[math.cos(q/k*6.283)*u+math.sin(q/k*6.283)*v for q in(i,i+1)];p=[a+o[0]*ra,a+o[1]*ra,b+o[1]*rb,b+o[0]*rb];n=[o[0],o[1],o[1],o[0]];w=np.array([[wx,wy],[wx,wy+ws*.1],[wx+ws*min(L*.3,1),wy+ws*.1],[wx+ws*min(L*.3,1),wy]])
+            for f in([0,2,1],[0,3,2]): V.append(np.array([p[j] for j in f]));N.append(np.array([n[j] for j in f]));T.append(w[f]);C.append(np.array([[.05,ao]]*3))
+    P0=np.array([0,-.15,0.]);P1=np.array([.10,1.15,.05])*[1,size,1];P2=np.array([-.06,2.1,.12])*[1,size,1];pipe(P0,P1,.24,.17,3 if far else 5,.6);pipe(P1,P2,.17,.13,3 if far else 5,.7);n=4 if far else 6
+    for i in range(n):
+        a=i*2.4+r.random()*.6;el=.35+.75*(i/n)+.2*r.random();L=(1.75-.5*el+.3*r.random())*size;d=np.array([math.cos(a)*math.cos(el),math.sin(el),math.sin(a)*math.cos(el)]);b0=P1+(P2-P1)*(.25+.75*i/n);m=b0+d*L*.55+np.array([0,.08,0]);e=b0+d*L+np.array([0,.35*size,0])
+        pipe(b0,m,.095,.065,3,.8);far or pipe(m,e,.065,.02,3,.95);tips.append((m,e))
+        for j in range(1 if far else 3): a2=a+(j-1)*.95+(r.random()-.5)*.5;d2=np.array([math.cos(a2)*.8,.45+.6*r.random(),math.sin(a2)*.8]);q=m+(e-m)*r.random()*.6;f=q+d2*(.75+.45*r.random())*size;far or pipe(q,f,.04,.012,3,1.);tips.append((q,f))
+    for i in range(leaves):
+        a,b=tips[i%len(tips)];c=a+(b-a)*(.45+.65*r.random())+(r.random(3)-.5)*.42*size;o=c-np.array([0,3.0*size,0]);o/=np.linalg.norm(o);f=o*.55+np.array([r.random()-.5,.25+.6*r.random(),r.random()-.5]);f/=np.linalg.norm(f);u=np.cross(f,[.2,.1,1.]);u/=np.linalg.norm(u);v=np.cross(f,u);th=r.random()*6.283;u,v=u*math.cos(th)+v*math.sin(th),v*math.cos(th)-u*math.sin(th);w=(.95 if far else .40+.30*r.random())*size;p=[c-u*w-v*w,c+u*w-v*w,c+u*w+v*w,c-u*w+v*w];t=uv('leaf',[0,1,1,0],[1,1,0,0])
+        for g in([0,1,2],[0,2,3]): V.append(np.array([p[j] for j in g]));N.append(np.array([o+[0,.45,0]]*3));T.append(t[g]);C.append(np.array([[.6,1.]]*3))
+    return tuple(np.array(q,float) for q in(V,N,T,C))
 for name in M:
-    V,N,T,C=tuft() if name=='grass' else tree(name=='pine');F=V.reshape(-1,3);bv=BVHTree.FromPolygons(F.tolist(),np.arange(len(F)).reshape(-1,3).tolist());Q=N.reshape(-1,3);Q=Q/np.linalg.norm(Q,axis=1)[:,None];ao=np.empty(len(F));g=2.39996;D=[Vector((math.sqrt(1-z*z)*math.cos(i*g),z,math.sqrt(1-z*z)*math.sin(i*g))) for i in range(40) for z in[.08+.9*(i+.5)/40]]
+    V,N,T,C=crown(118,1.28,4) if name=='broad' else crown(18,1.28,4,True) if name=='broadF' else crown(46,1.18,9) if name=='thin' else tuft() if name=='grass' else tree(name=='pine');F=V.reshape(-1,3);bv=BVHTree.FromPolygons(F.tolist(),np.arange(len(F)).reshape(-1,3).tolist());Q=N.reshape(-1,3);Q=Q/np.linalg.norm(Q,axis=1)[:,None];ao=np.empty(len(F));g=2.39996;D=[Vector((math.sqrt(1-z*z)*math.cos(i*g),z,math.sqrt(1-z*z)*math.sin(i*g))) for i in range(40) for z in[.08+.9*(i+.5)/40]]
     for i in range(len(F)): o=Vector(F[i]*.97+Q[i]*.16);h=sum(.75 for d in D if bv.ray_cast(o,d,2.0)[0] is not None)/len(D);ao[i]=1-h
     ao=(ao*C.reshape(-1,2)[:,1]**.6*1.25).clip(.06,1);rec=np.zeros(len(F),np.dtype([('p','<i2',4),('n','i1',4),('u','<u2',2),('a','u1',4)]));rec['p'][:,:3]=np.round(F*1000);rec['n'][:,:3]=np.round(Q*127);rec['n'][:,3]=C.reshape(-1,2)[:,0]*127;rec['u']=np.round(T.reshape(-1,2)*65535);rec['a'][:,1]=ao*255;rec['a'][:,3]=0
     raw,ix=np.unique(rec.view('V20'),return_inverse=True);np.savez(f'{OUT}/{name}.npz',v=np.frombuffer(raw.tobytes(),'u1'),i=ix.reshape(-1),r=round(float(np.abs(F).max()),1));print(name,len(ix)//3,'tris',len(raw),'verts ao',ao.mean().round(2),flush=True)
