@@ -1,0 +1,18 @@
+/* The tag at the finger and the undo key (feel.js). Both are there only while they are of use. */
+#right{position:relative}
+#undo{position:absolute;right:0;bottom:calc(100% + 8px);z-index:3;pointer-events:auto;display:grid;grid-auto-flow:column;align-items:center;gap:0 7px;min-height:48px;padding:0 16px 3px 12px;font-size:17px;font-weight:800;color:var(--ink);overflow:hidden;animation:undoIn .14s ease-out}
+#undo .ic{width:22px;height:22px;stroke-width:2.2;color:var(--sodium)}
+#undo em{font-style:normal;color:var(--sodium)}
+#undo em:empty{display:none}
+#undo u{position:absolute;left:2px;right:2px;bottom:2px;height:3px;background:var(--sodium);transform-origin:0 50%;animation:undoT 5s linear both}
+#undo:active{filter:brightness(1.35)}
+@keyframes undoT{to{transform:scaleX(0)}}
+@keyframes undoIn{from{opacity:0;transform:translateY(8px)}}
+#tag{position:fixed;left:0;top:0;z-index:6;pointer-events:none;display:flex;align-items:center;gap:0 8px;padding:5px 11px;white-space:nowrap;font-size:17px;font-weight:700;color:var(--ink);background:#0d120df2;border-radius:3px;box-shadow:inset 0 0 0 1px #5b6857,0 3px 8px #0008}
+#tag[hidden]{display:none}
+#tag b{font-size:21px;font-weight:800;color:var(--sodium)}
+#tag i{font-style:normal;display:inline-flex;align-items:center;gap:3px}
+#tag .ic{width:15px;height:15px;color:var(--dim)}
+#tag u{text-decoration:none}
+#tag.bad,#tag.bad b{color:#ffb3a1}
+#tag.bad{box-shadow:inset 0 0 0 1px var(--alarm),0 3px 8px #0008}
