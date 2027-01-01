@@ -375,6 +375,10 @@ pub struct Sim {
     pub gulp_t: f32
     pub wade_t: f32
     pub drowned: u64
+    /// What was placed today, the newest last, for taking it back: x, z, kind, supplies, scrap, and the health of what it replaced. See undo in econ.blood.
+    pub un: Vec<f32>
+    pub un_n: u64
+    pub un_at: u32
 }
 
 pub fn Sim.new(cap: u64) -> Sim {
@@ -584,6 +588,9 @@ pub fn Sim.new(cap: u64) -> Sim {
         gulp_t: 0.0
         wade_t: 0.0
         drowned: 0
+        un: Vec.filled(UNDOS * 6, 0.0)
+        un_n: 0
+        un_at: 0
     }
 }
 

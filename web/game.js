@@ -5,7 +5,7 @@ const BLURB = ['Lose this and it is over.','Room for 6 crew.','Room for 18 crew.
 const TABS = [['Homes',[1,2]],['Works',[3,4,5]],['Power',[6,7]],['Walls',[8,9,11,16,17]],['Guns',[10,12,13,14,15]]];
 const STRIKES = [['Mortar',6.5+4.5,'<path d="M12 3c3 3 4 6 4 9v4H8v-4c0-3 1-6 4-9zM8 16l-3 4h14l-3-4"/>'],['Cluster',16,'<circle cx="7" cy="8" r="2.6"/><circle cx="16" cy="7" r="2.6"/><circle cx="12" cy="13" r="2.6"/><circle cx="6" cy="18" r="2.6"/><circle cx="18" cy="17" r="2.6"/>'],['Airstrike',9,'<path d="M12 2l2 8 8 5v2l-8-2-1 5 3 2H8l3-2-1-5-8 2v-2l8-5z"/>'],['Hellfire',25,'<path d="M20 4c-6 0-11 4-13 9l4 4c5-2 9-7 9-13zM7 13l-4 1 3-5 4-1M11 17l-1 4 5-3 1-4M5 19l-2 2"/>'],['Napalm run',6.500,'<path d="M2.500 20.500h19M6 17c-2-1-2.500-3-1-5 .5 1 1 1.300 1.500 1.300C6 10 7.500 8 9 7c0 2.500 1.500 3 1.800 4.500C11.500 9 11 6 13.500 3c.3 4 4.500 6 4.500 10 0 2-1 3.300-2.500 4"/>'],['Decoy flare',11,'<path d="M12 11v10M9 21h6M12 8V2.500M8 9L4.500 5M16 9l3.500-4M7 13l-4.500 1M17 13l4.500 1"/><circle cx="12" cy="10.500" r="1.800"/>'],['Gunship',26,'<path d="M2 11l9-1.500V5a1 1 0 012 0v4.500l9 1.500v2l-9-.5v5l2.500 2v1.500L12 20l-3.500 1V19.500l2.500-2v-5l-9 .5zM5.500 8.500v2M8.500 8v2M15.500 8v2M18.500 8.500v2"/>']];
 // Strikes 4 and 5 keep their numbers in another part of the stats. A strike that has not been earned is not shown.
-const sCool = k => S[k > 5 ? 128 : k < 4 ? 21 + k : 65 + k] || 0, sCost = k => S[k > 5 ? 129 : k < 4 ? 29 + k : 69 + k] || 0, openBits = () => (S[87] || 0) | (S[127] || 0) << 16, sOpen = k => k < 4 || !!(openBits() >> (k > 5 ? 28 : k - 2) & 1), sLine = k => k === 2 || k === 4, SKEYS = 'jkl;iop', BKEYS = 'zxcvbghftm,.';
+const sCool = k => S[k > 5 ? 128 : k < 4 ? 21 + k : 65 + k] || 0, sCost = k => S[k > 5 ? 129 : k < 4 ? 29 + k : 69 + k] || 0, openBits = () => (S[87] || 0) | (S[127] || 0) << 16, sOpen = k => !(S[136] & 32) && (k < 4 || !!(openBits() >> (k > 5 ? 28 : k - 2) & 1)), sLine = k => k === 2 || k === 4, SKEYS = 'jkl;iop', BKEYS = 'zxcvbghftm,.';
 const UPS = [['Heavy rounds','Turrets hit 20% harder'],['Faster feeds','Turrets fire 12% faster'],['Long sights','Turrets reach 10% farther'],['Armour plate','Walls get 40% tougher'],['Supply lines','30% more supplies and scrap'],['Direct line','Strikes hit harder, ready sooner']];
 const SIDES = ['East','South-east','South','South-west','West','North-west','North','North-east'];
 const WHY = { 1:'Not enough supplies', 2:'Something is in the way', 3:'Too far from the command post', 4:'The horde is standing there', 5:'Not ready yet', 6:'Not enough scrap', 7:'Not enough crew. Build homes.', 8:'Not enough power. Build a generator.', 9:'All 400 traps are laid' };
@@ -49,14 +49,14 @@ let S = [], playing = false, paused = false, speed = 1, acc = 0, time = 0, day =
 let tab = 4, build = -1, strike = -1, picked = null, ghost = null, aim = null, jet = null, pad = false, bd = [0, new Float32Array(0)], best = store.get('best') || {}, saved = store.get('save');
 const cam = { x: 128, z: 128, d: 74, yaw: .5, vx: 0, vz: 0 };
 // At nightfall and at dawn the view lifts for a moment and settles again. It only adds to the player's own camera, and any input ends it.
-let cine = null; const still = matchMedia('(prefers-reduced-motion:reduce)').matches, glance = up => { if (playing && !S[16] && !still && !pts.size && build < 0 && strike < 0) cine = { t: 0, k: 1, up }; }, cut = () => { if (cine) cine.out = true; };
+let cine = null, fly = null; const still = matchMedia('(prefers-reduced-motion:reduce)').matches, glance = up => { if (playing && !S[16] && !still && !pts.size && build < 0 && strike < 0) cine = { t: 0, k: 1, up }; }, cut = (all = true) => { if (cine) cine.out = true; if (all) fly = null; };
 const lift = () => { if (!cine) return 0; const u = cine.t / 3.4; return Math.sin(Math.PI * clamp(u < .4 ? u / .8 : .5 + (u - .4) / 1.2, 0, 1)) ** 2 * cine.k; };
 const pitch = () => (playing ? .74 + clamp((cam.d - 24) / 140, 0, 1) * .34 : vw < vh ? .60 : .47) - lift() * .20;
 
 function begin(mode, data) {
   // What the player chose and has unlocked goes in before the game is made; the title's siege is always the plain one.
   const g = playing || starting ? game : {}; X.fl_setup(H, g.diff ?? 1, mode ? 0 : g.post ?? 0, g.open ?? 0); X.fl_place(H, mode ? 0 : g.map ?? 0, mode ? 0 : g.rules ?? 0); if (!data) tellOpen(g.open ?? 0);
-  try { if (data) { const p = X.blood_alloc(data.length * 4, 16) >>> 0; mem(p, data.length).set(data); const r = X.fl_load(H, p, data.length); X.blood_free(p, data.length * 4); if (r) { store.set('save', null); saved = null; return title('That save could not be read, so it was cleared.'); } } else X.fl_new(H, mode, mode ? (Math.random() * 2 ** 31) | 0 : g.seed ?? (Math.random() * 2 ** 31) | 0); } catch (e) { return crash(e); }
+  try { if (data) { const p = X.blood_alloc(data.length * 4, 16) >>> 0; mem(p, data.length).set(data); const r = X.fl_load(H, p, data.length); X.blood_free(p, data.length * 4); if (r) { if (dayGo) { dayBroken(); title('That run could not be read, so it was cleared.'); return 1; } store.set('save', null); saved = null; title('That save could not be read, so it was cleared.'); return 1; } } else X.fl_new(H, mode, mode ? (Math.random() * 2 ** 31) | 0 : g.seed ?? (Math.random() * 2 ** 31) | 0); } catch (e) { return crash(e); }
   Land.take(pack(19)[1], mode ? 0 : X.fl_place && pack(7)[1][135] | 0); R.splats(null, 0, -1); R.reset(); bver = pver = -1; stats(); day = S[9] || S[16] ? 0 : 1; cine = null; trails.length = 0; acc = 0; ended = false; jet = null; red = 0; choose(-1); aimAt(-1); info(null); layHud();
 }
 function title(msg) {
@@ -66,31 +66,30 @@ function title(msg) {
 }
 // The next run's settings: difficulty 0-3, starting post, unlock bits. menus.js fills them in.
 let starting = false; const game = { diff: 1, post: 0, open: 0, map: 0, rules: 0, seed: null }, tellOpen = bits => { TABS[4][1] = [10,12,13,14,15, ...(bits & 1 ? [18] : []), ...(bits & 2 ? [19] : []), ...[20,21,22,23,25].filter(k => bits >> (k + 1) & 1)]; TABS[1][1] = [3,4,5, ...[24,26].filter(k => bits >> (k + 1) & 1)]; const w = TABS[3][1].filter(k => k !== 11); if (!(starting || playing) || S[68] !== 1) w.splice(2, 0, 11); TABS[3][1] = w; };
-function play(mode, data) { Sound.start(); starting = true; begin(mode, data); tellOpen(openBits()); starting = false; playing = true; drawItems(); paused = false; setSpeed(1); $('#title').hidden = true; $('#hud').hidden = false; $('#pause').hidden = true; cam.x = 128; cam.z = 128; cam.d = mode === 1 ? 96 : 66; cam.yaw = 0; if (mode === 1) { const a = S[52]; cam.d = 84; cam.x = 128 + Math.cos(a) * 60; cam.z = 128 + Math.sin(a) * 60; cam.yaw = Math.atan2(-Math.cos(a), -Math.sin(a)); }
+function play(mode, data) { Sound.start(); starting = true; if (begin(mode, data) === 1) { starting = false; return; } tellOpen(openBits()); starting = false; playing = true; drawItems(); paused = false; setSpeed(1); $('#title').hidden = true; $('#hud').hidden = false; $('#pause').hidden = true; cam.x = 128; cam.z = 128; cam.d = mode === 1 ? 96 : 66; cam.yaw = 0; if (mode === 1) { const a = S[52]; cam.d = 84; cam.x = 128 + Math.cos(a) * 60; cam.z = 128 + Math.sin(a) * 60; cam.yaw = Math.atan2(-Math.cos(a), -Math.sin(a)); }
   newRun(mode, !!data); tell('begin', mode, !!data); Sound.dim(false); Sound.scene(mode === 1 ? 'siege' : data ? 'resume' : 'intro');
   if (mode === 0 && !data) { const a = S[52]; toast(`First attack from the ${SIDES[side(a)].toLowerCase()}. Put guns on that side.`, false, 6); } }
 const side = a => Math.floor((((a / 6.28318 + 1.0625) % 1) + 1) % 1 * 8) % 8;
 function crash(e) { console.error(e); boot(); title('The simulation stopped unexpectedly. Your last dawn save is safe.'); }
 
-function keep() { const [n, d] = pack(10); saved = [...d.subarray(0, n)].map(v => Math.round(v * 1000) / 1000); store.set('save', saved); }
+function keep() { const [n, d] = pack(10), s = [...d.subarray(0, n)].map(v => Math.round(v * 1000) / 1000); if (dayRun) return dayKeep(s); saved = s; store.set('save', saved); }
 self.claude?.hot?.snapshot?.(() => ({ save: saved }));
 // ── Orders ──────────────────────────────────────────────────────────────────
 const at = e => R.ground(e.clientX / vw * 2 - 1, 1 - e.clientY / vh * 2);
 const snap = (k, x, z) => { const s = KIND[k].size, f = v => (Math.floor(v / 2 - s / 2 + .5) + s / 2) * 2; return [f(x), f(z)]; };
 const isWall = k => k === 8 || k === 9, isTrap = k => k === 16 || k === 17, isLine = k => isWall(k) || isTrap(k), whyNot = (r, k) => r === 3 && isTrap(k) ? 'Traps reach 96 m from the command post' : WHY[r];
-let lastWhy = 0;
-function put(x, z, quiet) { const r = cmd(0, build, x, z); if (r) { if (!quiet || (r !== 2 && time - lastWhy > 1.2)) { toast(whyNot(r, build) || 'Not there', true); Sound.play('no'); lastWhy = time; } return false; } return true; }
+function put(x, z, quiet) { const r = cmd(0, build, x, z); if (r) { if (quiet) { if (r !== 2) lineWhy = r; } else { toast(whyNot(r, build) || 'Not there', true); Sound.play('no'); rumble(0, .45, 90); } return false; } laid(); return true; }
 let lastMine = null; function putLine(a, b) { if (build === 16) { if (!lastMine || Math.hypot(b[0]-lastMine[0], b[1]-lastMine[1]) >= 4) { if (put(b[0], b[1], true)) lastMine = b; } return; } const n = Math.max(1, Math.ceil(Math.hypot(b[0]-a[0], b[1]-a[1]) / 1.4)); for (let i = 1; i <= n; i++) put(a[0] + (b[0]-a[0]) * i / n, a[1] + (b[1]-a[1]) * i / n, true); }
 function fire(x, z, dx = 0, dz = 0) { const k = strike, r = cmd(2, k, x, z, dx, dz); if (r) { toast(WHY[r], true); Sound.play('no'); } stats(); strike = -1; aim = null; info(null); $$('#strikes .on').forEach(b => b.classList.remove('on')); }
 const right = () => [Math.cos(cam.yaw), -Math.sin(cam.yaw)];
 
 // ── Touch and mouse ─────────────────────────────────────────────────────────
 const pts = new Map(); let drag = null, pinch = null;
-for (const e of ['pointerdown', 'keydown', 'wheel']) addEventListener(e, () => cut(), { capture: true, passive: true });
+for (const n of ['pointerdown', 'keydown', 'wheel']) addEventListener(n, e => cut(!e.repeat), { capture: true, passive: true });
 canvas.addEventListener('pointerdown', e => {
-  Sound.start(); if (!playing || paused) return; usePad(false); canvas.setPointerCapture(e.pointerId); pts.set(e.pointerId, e); cam.vx = cam.vz = 0;
+  Sound.start(); if (!playing || paused) return; usePad(false); canvas.setPointerCapture(e.pointerId); pts.set(e.pointerId, e); cam.vx = cam.vz = 0; zoomTo = 0; stroke = null; lineWhy = 0; slideN = 0;
   if (pts.size === 2) { drag = null; aim = null; ghost = null; pinch = gauge(); return; } if (pts.size > 2) return;
-  const g = at(e); if (!g) return; const pan = e.button > 0; drag = { g, x: e.clientX, y: e.clientY, moved: false, pan, t: time };
+  const g = at(e); if (!g) return; const pan = e.button > 0; drag = { g, x: e.clientX, y: e.clientY, moved: false, pan, t: time, at: e.timeStamp, slop: e.pointerType === 'mouse' ? 9 : 12 };
   if (pan) return; if (strike >= 0) aim = { x: g[0], z: g[1], sx: g[0], sz: g[1] }; else if (isLine(build)) { drag.paint = g; lastMine = null; } else if (build >= 0) ghost = g;
 });
 function gauge() { const [a, b] = [...pts.values()]; return { d: Math.hypot(a.clientX-b.clientX, a.clientY-b.clientY), a: Math.atan2(b.clientY-a.clientY, b.clientX-a.clientX), g: at({ clientX: (a.clientX+b.clientX)/2, clientY: (a.clientY+b.clientY)/2 }) }; }
@@ -98,17 +97,22 @@ canvas.addEventListener('pointermove', e => {
   if (!pts.has(e.pointerId)) { if (e.pointerType === 'mouse' && playing && !paused) { usePad(false); const g = at(e); if (g && build >= 0) ghost = g; if (g && strike >= 0 && !drag) aim = { x: g[0], z: g[1], sx: g[0], sz: g[1], hover: 1 }; } return; }
   pts.set(e.pointerId, e);
   if (pts.size === 2 && pinch) { const n = gauge(); cam.d = clamp(cam.d * pinch.d / Math.max(20, n.d), 22, 175); let t = n.a - pinch.a; t = Math.atan2(Math.sin(t), Math.cos(t)); cam.yaw += t; look(); const m = gauge(); if (m.g && pinch.g) { cam.x += pinch.g[0] - m.g[0]; cam.z += pinch.g[1] - m.g[1]; look(); } pinch = { ...gauge(), g: pinch.g }; bound(); return; }
-  if (!drag) return; const g = at(e); if (!g) return; if (!drag.moved && Math.hypot(e.clientX-drag.x, e.clientY-drag.y) > 9) drag.moved = true;
-  if (aim && !drag.pan) { aim.x = g[0]; aim.z = g[1]; return; } if (drag.paint) { if (drag.moved) { putLine(drag.paint, g); drag.paint = g; drag.painted = true; } ghost = g; return; }
-  if (drag.moved) { const dx = drag.g[0] - g[0], dz = drag.g[1] - g[1]; cam.x += dx; cam.z += dz; const dt = Math.max(.008, time - drag.t); cam.vx = dx / dt * .5; cam.vz = dz / dt * .5; drag.t = time; bound(); look(); if (build >= 0 && e.pointerType !== 'mouse') ghost = null; }
+  if (!drag) return; const g = at(e); if (!g) return; const gone2 = Math.hypot(e.clientX-drag.x, e.clientY-drag.y);
+  // A finger that rests on the spot first carries the thing to be built; the ghost rises clear of the finger. One that moves at once pans, as ever. The ground is taken hold of anew where the pan begins, so nothing jumps.
+  if (!drag.moved && gone2 > drag.slop) { drag.moved = true; if (!drag.pan && build >= 0 && !drag.paint && e.pointerType === 'touch' && e.timeStamp - drag.at > 260) drag.carry = true; else if (!drag.paint && !aim) { drag.g = g; return; } }
+  if (drag.carry) { const q = at({ clientX: e.clientX, clientY: e.clientY - Math.min(60, (gone2 - drag.slop) * 1.6) }); if (q) { ghost = q; spotTag(e, q); } return; }
+  if (aim && !drag.pan) { aim.x = g[0]; aim.z = g[1]; return; } if (drag.paint) { if (drag.moved) { putLine(drag.paint, g); drag.paint = g; drag.painted = true; lineTag(e); } ghost = g; return; }
+  if (drag.moved) { const dx = drag.g[0] - g[0], dz = drag.g[1] - g[1]; cam.x += dx; cam.z += dz; drag.t = time; bound(); look(); slid(e.timeStamp); if (build >= 0 && e.pointerType !== 'mouse') ghost = null; }
 });
 function release(e) {
-  const had = pts.delete(e.pointerId); if (pts.size) { drag = null; pinch = null; return; } pinch = null; if (!drag || !had) return; const g = at(e), d = drag; drag = null; if (!g || e.type === 'pointercancel') { aim = null; return; } if (time - d.t > .1) cam.vx = cam.vz = 0;
+  const had = pts.delete(e.pointerId);
+  // When one of two fingers leaves, the other goes on panning.
+  if (pts.size) { drag = pinch = null; if (pts.size === 2) pinch = gauge(); else if (pts.size === 1) { const p = [...pts.values()][0], g = at(p); slideN = 0; if (g && playing && !paused) drag = { g, x: p.clientX, y: p.clientY, moved: false, pan: true, t: time, at: e.timeStamp, slop: 12 }; } return; } pinch = null; if (!drag || !had) return; const g = at(e), d = drag; drag = null; if (!g || e.type === 'pointercancel') { aim = null; return; } if (d.moved && !d.carry && !d.paint && !aim) fling(e.timeStamp);
   if (strike >= 0 && aim && !d.pan) { const dx = aim.x - aim.sx, dz = aim.z - aim.sz; if (sLine(strike)) { const l = Math.hypot(dx, dz), r = right(); l > 5 ? fire((aim.x+aim.sx)/2, (aim.z+aim.sz)/2, dx, dz) : fire(aim.x, aim.z, ...r); } else fire(aim.x, aim.z); return; }
-  if (d.moved || d.pan) return; if (build >= 0) { ghost = g; put(...g); } else pick(...g);
+  if (d.carry) { tagT = 0; if (ghost) put(...ghost); return; } if (d.painted) lineEnd(); if (d.moved || d.pan) return; if (build >= 0) { ghost = g; put(...g); } else { pickNear(e, g); twice(e, g); }
 }
 canvas.addEventListener('pointerup', release); canvas.addEventListener('pointercancel', release); canvas.oncontextmenu = e => e.preventDefault();
-canvas.addEventListener('wheel', e => { e.preventDefault(); if (playing) cam.d = clamp(cam.d * Math.exp(e.deltaY * .0012), 22, 175); }, { passive: false });
+canvas.addEventListener('wheel', e => { e.preventDefault(); if (playing && !paused) zoomBy(Math.exp(clamp(e.deltaY * (e.deltaMode ? 16 : 1), -240, 240) * .0012), e); }, { passive: false });
 document.addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('dblclick', e => e.preventDefault());
 function bound() { const r = Math.hypot(cam.x - 128, cam.z - 128); if (r > 112) { cam.x = 128 + (cam.x - 128) / r * 112; cam.z = 128 + (cam.z - 128) / r * 112; } }
 
@@ -120,31 +124,31 @@ addEventListener('keydown', e => {
   else if ('12345'.includes(k)) { tab = +k - 1; drawItems(); dock(true); } else if (k === 'r') raiseTap(e.shiftKey); else if (BKEYS.includes(k)) { const b = TABS[tab][1][BKEYS.indexOf(k)]; if (b) choose(b === build ? -1 : b); } else if (SKEYS.includes(k)) { const s = SKEYS.indexOf(k); if (sOpen(s)) aimAt(s === strike ? -1 : s); } else if (k === 'n') cmd(4); else if (k === 'u') lab(true); else if (k === 'y') jump();
 });
 addEventListener('keyup', e => held.delete(e.key.toLowerCase())); addEventListener('blur', () => held.clear());
-function jump() { if (S[79] && Math.hypot(cam.x - S[81], cam.z - S[82]) > 9 && bossGo()) return; const m = Object.values(marks)[0]; if (m) { cam.x = m.at[0]; cam.z = m.at[1]; } }
+function jump() { if (S[79] && Math.hypot(cam.x - S[81], cam.z - S[82]) > 9 && bossGo()) return; const m = Object.values(marks)[0]; if (m) flyTo(m.at[0], m.at[1]); }
 
 // ── Controller ──────────────────────────────────────────────────────────────
-let was = [], sel = null, padPaint = null, stickT = 0;
+let was = [], sel = null, padPaint = null, padDrew = false, stickT = 0;
 function usePad(v) { if (pad === v) return; pad = v; document.body.classList.toggle('pad', v); $('#reticle').hidden = !(v && playing); $('#keys').hidden = !v; if (!v && sel) { sel.classList.remove('sel'); sel = null; } if (!v) { ghost = null; } }
 function select(e) { if (sel) sel.classList.remove('sel'); sel = e; if (e && pad) { e.classList.add('sel'); e.scrollIntoView({ block: 'nearest' }); } }
 function focusFirst(q) { setTimeout(() => select($(q + ' button')), 0); }
 function gamepad(dt) {
   let g = null; try { g = [...(navigator.getGamepads?.() || [])].find(p => p && p.connected && p.buttons.length > 11); } catch {} if (!g) { if (pad) usePad(false); return; }
-  const b = g.buttons.map(q => q.pressed || q.value > .4), hit = i => b[i] && !was[i], ax = i => { const v = g.axes[i] || 0; return Math.abs(v) < .16 ? 0 : (v - Math.sign(v) * .16) / .84; }, lx = ax(0), ly = ax(1), rx = ax(2), ry = ax(3);
-  if (b.some(Boolean) || lx || ly || rx || ry) cut();
+  const b = g.buttons.map(q => q.pressed || q.value > .4), hit = i => b[i] && !was[i], ax = i => { const v = g.axes[i] || 0; return Math.abs(v) < .16 ? 0 : (v - Math.sign(v) * .16) / .84; }, lx = ax(0), ly = ax(1), rx = ax(2), ry = ax(3); padNow = g;
+  if (b.some(Boolean) || lx || ly || rx || ry) cut(!!(lx || ly || rx || ry));
   if (!pad && (b.some(Boolean) || lx || ly || rx || ry)) { usePad(true); Sound.start(); select($(!playing ? '#menu button' : !$('#lab').hidden ? '#ups button' : '#pRow button')); }
   if (menuPad(b, hit, lx, ly, dt)) { $('#reticle').hidden = true; was = b; return; } // Every open menu, in menus.js.
   const open = !$('#pause').hidden ? '#pRow' : !$('#lab').hidden ? '#lab' : !playing ? '#menu' : null;
   if (open) { $('#reticle').hidden = true; const list = $$(open + ' button'); let i = Math.max(0, list.indexOf(sel)); stickT -= dt; const st = stickT <= 0 && (Math.abs(lx) > .6 || Math.abs(ly) > .6), step = (hit(13) || (st && ly > .6)) ? (open === '#lab' ? 2 : 1) : (hit(12) || (st && ly < -.6)) ? (open === '#lab' ? -2 : -1) : (hit(15) || (st && lx > .6)) ? 1 : (hit(14) || (st && lx < -.6)) ? -1 : 0; if (st) stickT = .22; if (step || !list.includes(sel)) select(list[clamp(i + step, 0, list.length - 1)]); if (hit(0) && sel) sel.click(); else if (hit(1) || hit(9)) { if (open === '#pRow' && !playing) { $('#pause').hidden = true; focusFirst('#menu'); } else if (open === '#lab') lab(false); else if (open === '#pRow' && !ended) menu(); } hints([['dpad', 'Move'], ['x', 'Choose'], ['o', 'Back']]); was = b; return; }
   if (!pad) { was = b; return; } // Connected but not in use: touch and mouse keep the sight and the ghost to themselves.
-  if (lx || ly) cardsTill = 0; $('#reticle').hidden = false; const c = Math.cos(cam.yaw), s = Math.sin(cam.yaw), v = cam.d * 1.05 * dt; cam.x += (lx * c + ly * s) * v; cam.z += (-lx * s + ly * c) * v; cam.yaw -= rx * dt * 1.9; cam.d = clamp(cam.d * Math.exp(ry * dt * 1.4), 22, 175); bound(); look(); const o = R.ground(0, 0) || [128, 128];
+  if (lx || ly) cardsTill = 0; $('#reticle').hidden = false; sightStep(g.axes[0] || 0, g.axes[1] || 0, g.axes[2] || 0, g.axes[3] || 0, dt); const o = R.ground(0, 0) || [128, 128];
   if (hit(4)) { tab = (tab + 4) % 5; drawItems(); choose(TABS[tab][1][0]); } if (hit(5)) { tab = (tab + 1) % 5; drawItems(); choose(TABS[tab][1][0]); }
-  for (const [i, d] of [[14, -1], [15, 1]]) if (hit(i)) { const l = TABS[tab][1], n = l.indexOf(build); choose(n < 0 ? l[0] : l[(n + d + l.length) % l.length]); $('#items .on')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }
+  for (const [i, d] of [[14, -1], [15, 1]]) if (again2(i, b[i], hit(i), dt)) { Sound.play('select', .5); const l = TABS[tab][1], n = l.indexOf(build); choose(n < 0 ? l[0] : l[(n + d + l.length) % l.length]); $('#items .on')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }
   for (const [i, d] of [[6, -1], [7, 1], [12, -1], [13, 1]]) if (hit(i)) { let n = strike < 0 ? (d > 0 ? -1 : 7) : strike; for (let q = 0; q < 7; q++) { n = (n + d + 7) % 7; if (sOpen(n) && sCool(n) <= 0) { aimAt(n); break; } } if (strike < 0) toast('No strikes ready', true); break; }
   if (build >= 0) ghost = o; if (strike >= 0) { const r = right(); aim = sLine(strike) ? { x: o[0] + r[0] * 34, z: o[1] + r[1] * 34, sx: o[0] - r[0] * 34, sz: o[1] - r[1] * 34 } : { x: o[0], z: o[1], sx: o[0], sz: o[1] }; }
-  if (hit(0)) { if (strike >= 0) fire(o[0], o[1], ...right()); else if (build >= 0) { lastMine = null; if (put(...o)) lastMine = o; padPaint = o; } else if (!raisePad(o)) pick(...o); } else if (b[0] && padPaint && isLine(build)) { if (Math.hypot(o[0]-padPaint[0], o[1]-padPaint[1]) > 1) { putLine(padPaint, o); padPaint = o; } } if (!b[0]) padPaint = null; armsHeld(b[0], b[2], dt);
-  if (hit(1)) { if (build >= 0 || strike >= 0 || picked || !bossInfo()) done(); } if (hit(2)) { const r = cmd(1, 0, ...(picked && picked.k ? [picked.x, picked.z] : o)); if (r) Sound.play('no'); else { toast('Sold'); soldTrap = picked && picked.trap ? picked : null; picked = null; if (build < 0 && strike < 0) info(null); } } if (hit(3)) S[9] || S[16] ? jump() : cmd(4); if (hit(9)) menu(); if (hit(8) || hit(17)) lab(true); if (hit(10)) setSpeed(speed % 3 + 1); if (hit(11)) mapBig();
+  if (hit(0)) { if (strike >= 0) fire(o[0], o[1], ...right()); else if (build >= 0) { lastMine = null; stroke = null; lineWhy = 0; padDrew = false; if (put(...o)) lastMine = o; padPaint = o; } else if (!raisePad(o)) pick(...o); } else if (b[0] && padPaint && isLine(build)) { if (Math.hypot(o[0]-padPaint[0], o[1]-padPaint[1]) > 1) { putLine(padPaint, o); padPaint = o; padDrew = true; if (stroke?.n > 1) lineTag({ clientX: vw / 2, clientY: vh / 2 }); } } if (!b[0]) { if (padPaint && padDrew && lineWhy) lineEnd(); padPaint = null; } armsHeld(b[0], b[2], dt);
+  if (hit(1)) { if (build >= 0 || strike >= 0 || picked || !bossInfo()) done(); } if (hit(2) && build >= 0 && undoHere(o)) undoLast(); else if (hit(2)) { const r = cmd(1, 0, ...(picked && picked.k ? [picked.x, picked.z] : o)); if (r) Sound.play('no'); else { toast('Sold'); soldTrap = picked && picked.trap ? picked : null; picked = null; if (build < 0 && strike < 0) info(null); } } if (hit(3)) S[9] || S[16] ? jump() : cmd(4); if (hit(9)) menu(); if (hit(8) || hit(17)) lab(true); if (hit(10)) setSpeed(speed % 3 + 1); if (hit(11)) mapBig();
   const fight = S[9] || S[16], hit4 = Object.keys(marks).some(k => k[0] === 'a');
-  hints(strike >= 0 ? [['x', 'Fire'], ['o', 'Cancel'], ...(sLine(strike) ? [['rs', 'Turn the line']] : []), ['L2 R2', 'Other strike', sLine(strike)]] : build >= 0 ? [['x', isLine(build) ? 'Hold and drag' : 'Place'], ['o', 'Done'], ['dpad', 'Item'], ['L1 R1', 'Tab']] : picked ? [...raiseHint(), ...(picked.k ? [['s', 'Sell']] : []), ['o', 'Close'], ['L1 R1', 'Build', 1]] : fight ? [['L2 R2', tidy() ? `Strikes ${readyN()}` : 'Strikes'], ...(S[79] ? [['t', 'Go to boss']] : hit4 ? [['t', 'Go to attack']] : []), ['L1 R1', 'Build'], S[78] ? ['pad', 'Pick an upgrade'] : ['pad', 'Upgrades', 1], ['L3', 'Speed', 1], ['R3', 'Map', 1]] : [['L1 R1', 'Build'], ['t', 'Start night'], ...(S[83] ? [['o', 'The boss']] : []), ['s', 'Sell', 1], S[78] ? ['pad', 'Pick an upgrade'] : ['pad', 'Upgrades', 1], ['L3', 'Speed', 1], ['R3', 'Map', 1]]);
+  hints(strike >= 0 ? [['x', 'Fire'], ['o', 'Cancel'], ...(sLine(strike) ? [['rs', 'Turn the line']] : []), ['L2 R2', 'Other strike', sLine(strike)]] : build >= 0 ? [['x', isLine(build) ? 'Hold and drag' : 'Place'], ...(undoHere(o) ? [['s', 'Undo']] : []), ['o', 'Done'], ['dpad', 'Item'], ['L1 R1', 'Tab']] : picked ? [...raiseHint(), ...(picked.k ? [['s', 'Sell']] : []), ['o', 'Close'], ['L1 R1', 'Build', 1]] : fight ? [['L2 R2', tidy() ? `Strikes ${readyN()}` : 'Strikes'], ...(S[79] ? [['t', 'Go to boss']] : hit4 ? [['t', 'Go to attack']] : []), ['L1 R1', 'Build'], S[78] ? ['pad', 'Pick an upgrade'] : ['pad', 'Upgrades', 1], ['L3', 'Speed', 1], ['R3', 'Map', 1]] : [['L1 R1', 'Build'], ['t', 'Start night'], ...(S[83] ? [['o', 'The boss']] : []), ['s', 'Sell', 1], S[78] ? ['pad', 'Pick an upgrade'] : ['pad', 'Upgrades', 1], ['L3', 'Speed', 1], ['R3', 'Map', 1]]);
   was = b;
 }
 
@@ -154,7 +158,7 @@ function events() {
   for (let i = 0; i < n; i++) {
     const o = i * 4, t = d[o], x = d[o+1], z = d[o+2], v = d[o+3], dx = x - cam.x, dz = z - cam.z, far = Math.hypot(dx, dz), vol = playing ? clamp(1.25 - far / (cam.d * 1.6 + 30), .04, 1) * kSize : 0, pan = (dx * rx + dz * rz) / (cam.d * .55 + 12); if (t === 16) stats(); Sound.on(t, v, { vol, pan, S, playing }); R.event(t, x, z, v);
     if (playing) { story(t, v, x, z); tell('event', t, x, z, v); }
-    if (t === 5) { if (playing && opts.shake) shake = Math.min(1.6, shake + v * .035 * clamp(1.2 - far / 90, 0, 1)); }
+    if (t === 5) { if (playing && opts.shake) shock(v, dx, dz, far); }
     else if (!playing) { if (t === 9) setTimeout(() => !playing && begin(1), 4000); }
     else if (t === 3) { if (!S[16] && !(time - attackAt[v] < 25) && $('#card').hidden) toast(`${SIDES[v]} ${wallAt(x, z) ? 'wall' : 'side'} under attack`, true); attackAt[v] = time; }
     else if (t === 4) { if (v !== 8 && v !== 9) toast(`${NAMES[v]} destroyed`, true); } else if (t === 9) setTimeout(() => playing && !ended && finish(false), 2200);
@@ -243,16 +247,16 @@ let prev = performance.now(), screenT = 16.7, askedT = prev, restT = 0, things =
 const idle = () => playing && !paused && !ended ? 0 : document.querySelector('.sheet:not([hidden])') ? paused ? .064 : .031 : 0;
 function loop(now) {
   requestAnimationFrame(loop); const gap = now - prev; screenT += (clamp(now - askedT, 1, 40) - screenT) * .05; askedT = now; if (gap >= 0 && gap < 10.5 && screenT < 12.5) return; // Screens of 120 and more: every second picture, which is a steady 60. A late picture on a slower screen is not skipped.
-  const raw = gap / 1000; prev = now; if (document.hidden || gone) return; let dt = Math.max(0, Math.min(.1, raw));
+  const raw = gap / 1000; prev = now; if (document.hidden || gone || R.gl.isContextLost()) return; let dt = Math.max(0, Math.min(.1, raw));
   try {
     gamepad(dt); const wait = idle(); if (wait && !sized) { restT += dt; if (restT < wait) return; dt = Math.min(.1, restT); } restT = 0; time += dt;
     if (sized || frames % 60 === 0) measure(); const w = Math.max(2, Math.round(vw * scale)), h = Math.max(2, Math.round(vh * scale)); const o = scale < least() - .01 ? scale : most(); R.size(w, h, Math.max(2, Math.round(vw * o)), Math.max(2, Math.round(vh * o)));
-    if (playing && !paused) { const c = Math.cos(cam.yaw), s = Math.sin(cam.yaw), kx = (held.has('d') || held.has('arrowright')) - (held.has('a') || held.has('arrowleft')), kz = (held.has('s') || held.has('arrowdown')) - (held.has('w') || held.has('arrowup')); cam.x += (kx * c + kz * s) * cam.d * dt; cam.z += (-kx * s + kz * c) * cam.d * dt; cam.yaw += (held.has('q') - held.has('e')) * dt * 1.6; if (!drag) { cam.x += cam.vx * dt; cam.z += cam.vz * dt; const f = Math.exp(-dt * 6); cam.vx *= f; cam.vz *= f; } bound(); }
+    if (playing && !paused) { const c = Math.cos(cam.yaw), s = Math.sin(cam.yaw), kx = (held.has('d') || held.has('arrowright')) - (held.has('a') || held.has('arrowleft')), kz = (held.has('s') || held.has('arrowdown')) - (held.has('w') || held.has('arrowup')); cam.x += (kx * c + kz * s) * cam.d * dt; cam.z += (-kx * s + kz * c) * cam.d * dt; cam.yaw += (held.has('q') - held.has('e')) * dt * 1.6; if (!drag) { cam.x += cam.vx * dt; cam.z += cam.vz * dt; const f = Math.exp(-dt * 4.4); cam.vx *= f; cam.vz *= f; } bound(); camStep(dt); }
     if (cine) { cine.t += dt; if (cine.out) cine.k -= dt * 4; if (cine.t > 3.4 || cine.k <= 0) cine = null; }
     // Title: along the inside of the wall at head height of the towers, looking out at what is coming.
     if (!playing) { showTime(); const a = 2.2 + time * .022, up = vw < vh; cam.d = (up ? 66 : 47) + Math.sin(time * .11) * 5; cam.yaw = Math.atan2(-Math.cos(a), -Math.sin(a)) + (up ? 0 : .42) + Math.sin(time * .07) * .12; const r = up ? 60 : 63, s = up ? 0 : -9; cam.x = 128 + Math.cos(a) * r + Math.cos(cam.yaw) * s; cam.z = 128 + Math.sin(a) * r - Math.sin(cam.yaw) * s; }
     if (!paused) { acc += dt * (playing ? speed : 1); let n = Math.min(speed > 1 ? 5 : 3, Math.floor(acc / DT)); acc = Math.min(acc - n * DT, DT); if (n) X.fl_step(H, n); }
-    stats(); events(); shake *= Math.exp(-dt * 5); const q = cam.d * .011 * shake; look(q * .5 * (Math.sin(time * 47) + Math.sin(time * 71 + 1)) * .5, q * .5 * (Math.sin(time * 53 + 2) + Math.sin(time * 83)) * .5);
+    stats(); events(); { const q = shakeStep(paused ? 0 : dt); look(q[0], q[1]); }
     const v = mem(view, 17); v.set(R.cam.pl); v[16] = paused ? 0 : clamp(acc / DT, 0, 1);
     { const [n, d] = pack(5); for (let i = n * 8; i--;) things[i] = d[i]; bd[0] = n; bd[1] = things; const l = pack(15)[1]; for (let i = n; i--;) ranks[i] = l[i]; levels = ranks; } R.buildings(bd[1], bd[0], levels); let sh = S[18] !== bver; if (S[19] !== pver) { const [n, d] = pack(6); R.props(d, n); pver = S[19]; sh = true; } if (sh) { R.shadows(); bver = S[18]; }
     if (playing && !paused && !ended) gunfire();
