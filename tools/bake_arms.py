@@ -10,7 +10,7 @@ head = head[:i]+"TILE = {n: ((i % 4)*512, i//4*512, 512) for i, n in enumerate(N
 exec(compile(head, 'bake_world.py', 'exec')); LOW = RAW; HI = LOW+'/hi'
 def load(f): n = os.path.basename(f)[:-4]; d = np.load(f'{LOW}/{n}.npz'); return d['P'], d['UV'], Image.open(f'{LOW}/{n}.png').convert('RGB')
 exec(compile(cut('# per model: brightness', '# container sides and armour'), 'bake_world.py', 'exec')); exec(compile(cut('# ---- geometry built here', 'def build():'), 'bake_world.py', 'exec'))
-GRADE.update(k20=(.85, .95), k21=(.9, 1.05), k22=(1.0, .95), k23=(.95, 1.2), k24=(.85, .9), k25=(.95, .95), k26=(1.0, 1.0), gunship=(1.1, .9), drone=(1.2, 1.0))
+GRADE.update(k20=(.85, .95), k21=(.9, 1.05), k22=(1.0, .95), k23=(.95, 1.2), k24=(.85, .9), k25=(.95, .95), k26=(1.0, 1.0), gunship=(.55, .9), drone=(1.2, 1.0))
 LIT.update(k23=lambda c, r, g, b, sat, mx: np.clip((r-np.maximum(g, b)-.22)*5, 0, 1)*(r > .35), k26=lambda c, r, g, b, sat, mx: np.clip((b-r-.10)*6, 0, 1)*(b > .45), k25=lambda c, r, g, b, sat, mx: np.clip((r-np.maximum(g, b)-.3)*5, 0, 1)*(r > .5))
 
 model_ = model
