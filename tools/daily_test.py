@@ -18,7 +18,9 @@ try:
             E('__game.step(300)');W(60)
             if E('S[8]')>d or E('ended'): break
         W(300)
-    def press(i,ms=380): E('i=>{__pad={connected:true,axes:[0,0,0,0],buttons:Array.from({length:18},(_,j)=>({pressed:j===i,value:j===i?1:0}))}}',i);W(ms);E('__pad.buttons.forEach(b=>{b.pressed=false;b.value=0})');W(ms)
+    def frames(k=3): n=E('frames');g.wait_for_function(f'frames>={n+k}',timeout=30000)
+    def press(i,ms=90): # held until the page has drawn with it, however busy the machine is
+        E('i=>{__pad={connected:true,axes:[0,0,0,0],buttons:Array.from({length:18},(_,j)=>({pressed:j===i,value:j===i?1:0}))}}',i);frames(2);W(min(ms,120));E('__pad.buttons.forEach(b=>{b.pressed=false;b.value=0})');frames();W(ms)
     go()
     # What a day brings.
     l=E("Array.from({length:400},(_,i)=>daySpec(20819+i))");ok('a day is the same every time',l==E("Array.from({length:400},(_,i)=>daySpec(20819+i))"));ok('two rules a day',all(bin(q['rules']).count('1')==2 for q in l));ok('every battlefield and every rule comes up',{q['map'] for q in l}=={0,1,2} and {1,2,4,8,16,32}=={r for q in l for r in(1,2,4,8,16,32) if q['rules']&r} and {q['post'] for q in l}==set(range(6)))
@@ -34,7 +36,7 @@ try:
     # Closed in the middle: it goes on from its dawn, and the own post too.
     go();ok('title still offers the own post',"Night 3" in E("document.querySelector('[data-g=load]').textContent") and 'waits' in E("document.querySelector('#menu [data-m=day]').textContent"),E("document.querySelector('#menu').innerText.slice(0,160)"));E("dailyPage()");W();t=E("document.querySelector('#dayRow').innerText");ok('the scored run waits',f'Continue, night {v}' in t,t);E("document.querySelector('#dayRow .main').click()");W(500)
     ok('and goes on where it was',E('S[8]')==v and E('S[135]')==q['map'] and E('S[136]')==q['rules'] and E('dayRun.hp')>0,E('[S[8],S[135],S[136],dayRun]'));E('payRun()');ok('nothing is paid twice',E('purse.pts')==pts,E('purse.pts'))
-    E('S=[...pack(7)[1]];finish(false)');W(2600);t=E("document.querySelector('#pause').innerText");ok('the end shows the score',fm in t if (fm:=E('fmt(DAY.res[dayNo()].s)')) else False,t[:200]);ok('and closes the day',E('DAY.res[dayNo()].over') and E('DAY.run')is None);E("[...document.querySelectorAll('#pRow button')].find(b=>b.innerText==='Daily challenge').click()");W(600)
+    E('S=[...pack(7)[1]];finish(false)');W(2600);t=E("document.querySelector('#pause').innerText");ok('a first score is not called better than itself','was' not in E("document.querySelector('#pause .badges').innerText"),E("document.querySelector('#pause .badges').innerText"));ok('the end shows the score',fm in t if (fm:=E('fmt(DAY.res[dayNo()].s)')) else False,t[:200]);ok('and closes the day',E('DAY.res[dayNo()].over') and E('DAY.run')is None);E("[...document.querySelectorAll('#pRow button')].find(b=>b.innerText==='Daily challenge').click()");W(600)
     t=E("document.querySelector('#dayRow').innerText");ok('only practice is left today','scored' not in t and 'Practice' in t,t);s=E('DAY.res[dayNo()].s');E("document.querySelector('#dayRow .main').click()");W(500);ok('practice is the same battle',E('dayRun.free') and E('S[136]')==q['rules'] and E('[...pack(6)[1].slice(0,600)].join()')==one);dawn();E('S=[...pack(7)[1]];finish(false)');W(2500);ok('practice never counts',E('DAY.res[dayNo()].s')==s)
     go();ok('result is kept',E('DAY.res[dayNo()].s')==s and E('dayStreak()')==1);ok('own post plays on',E('(play(0,saved),S[8])')==3 and E('dayRun')is None and E('tour.id')=='mine');E('title()')
     # Tomorrow, and a day left out.

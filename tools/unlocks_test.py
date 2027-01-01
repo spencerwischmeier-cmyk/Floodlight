@@ -11,7 +11,9 @@ try:
     g.add_init_script('window.__pad=null;navigator.getGamepads=()=>[window.__pad];')
     def go(): g.goto(f'http://localhost:{port}/',wait_until='commit');g.wait_for_function('window.__game',timeout=120000);g.evaluate('__game.scale=.2');g.wait_for_timeout(900)
     E=g.evaluate;W=lambda t=500:g.wait_for_timeout(t)
-    def press(i,ms=340): E('i=>{__pad={connected:true,axes:[0,0,0,0],buttons:Array.from({length:18},(_,j)=>({pressed:j===i,value:j===i?1:0}))}}',i);W(ms);E('__pad.buttons.forEach(b=>{b.pressed=false;b.value=0})');W(ms)
+    def frames(k=3): n=E('frames');g.wait_for_function(f'frames>={n+k}',timeout=30000)
+    def press(i,ms=90): # held until the page has drawn with it, however busy the machine is
+        E('i=>{__pad={connected:true,axes:[0,0,0,0],buttons:Array.from({length:18},(_,j)=>({pressed:j===i,value:j===i?1:0}))}}',i);frames(2);W(min(ms,120));E('__pad.buttons.forEach(b=>{b.pressed=false;b.value=0})');frames();W(ms)
     def dawn():
         d=E('S[8]')
         for i in range(60):
