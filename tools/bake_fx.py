@@ -37,7 +37,7 @@ yu=(Y+1)/2
 for f in range(16):
     p=f/16;F=0
     for i,(cx,hh,ww) in enumerate(((.02,1.0,.44),(-.36,.60,.30),(.38,.74,.29))):
-        y=(yu-.03)/hh;yc=y.clamp(0,1);sway=(pn(yu*2.2-p*4+i*1.3,yu*0+i*2.1+.4,yu*0+.3,60+i,4)*.95+.25*pn(yu*5-p*8,yu*0+i+.4,yu*0+.6,70+i,8))*yc**.8;x=X-cx*(1-.55*yc)-sway*.62;w=ww*(.35+.65*(yc/.24).clamp(0,1)**.8)*(1-yc)**.55*(1-.25*yc)+.004
+        y=(yu-.03)/hh;yc=y.clamp(0,1);sway=(pn(yu*2.2-p*4+i*1.3,yu*0+i*2.1+.4,yu*0+.3,60+i,4)*.95+.25*pn(yu*5-p*8,yu*0+i+.4,yu*0+.6,70+i,8))*yc**.8;x=X-cx*(.25+.75*sm(0,.42,yu))*(1-.30*yc)-sway*.62;w=ww*(.62+.38*(yc/.20).clamp(0,1)**.8)*(1-yc)**.55*(1-.25*yc)+.004
         n=pn(x*4.6+i*3,yu*3.4-p*8,Z*4.6,80+i,8)+.55*pn(x*9+i,yu*6.4-p*16,Z*9,85+i,8)+.28*pn(x*18,yu*12-p*32,Z*18,88+i,16);F=torch.maximum(F if i else torch.zeros_like(X),(1-(x*x+Z*Z).sqrt()/w+n*(.35+2.1*yc)-.42*yc)*sm(-.02,.16,y)*sm(1.12,.88,y))
     F=F.clamp(0,1.2);d=sm(0,.35,F);h=1-torch.exp(-(F*d).sum(0)*4./N*(8.5-2.5*yu[0]));h=h*(1.04-.40*yu[0]);cov=1-torch.exp(-d.sum(0)*4./N*4);frames.append(Fn.interpolate(torch.flip(torch.stack([h,cov,cov*0+.5]),[1])[None],size=(FS,FS),mode='area')[0].clamp(0,1))
 # Smoke
