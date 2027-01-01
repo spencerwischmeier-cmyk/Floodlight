@@ -112,7 +112,7 @@ test "every other condition changes its numbers by night only, half as badly on 
     s.omen = FROST
     assert gun_stat(s, 150.0, 90.0, 0, 0) == 360 && omen_pace(s) == 0.85
     s.omen = BLOODMOON
-    assert kill_pay(s) == 1.5 && omen_pace(s) == 1.12
+    assert kill_pay(s) == 1.5 && omen_pace(s) == 1.15
     s.night = false
     assert kill_pay(s) == 1.0 && omen_pace(s) == 1.0 && strike_wait(s, 0) == 16.0
 }
