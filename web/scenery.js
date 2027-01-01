@@ -223,6 +223,7 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
   }
   function over(F) {
     let m = marks.length; markBuf.set(marks); const add = (...v) => { if (m + 8 <= markBuf.length) { markBuf.set(v, m); m += 8; } }; for (const w of wreck) { const f = w.life < 0 ? 1 : Math.min(1, w.life / 9), s = w.k === 0 ? 8 : w.k === 8 || w.k === 9 || w.k === 11 ? 2.3 : 4.2; add(w.x, w.z, w.h * 6.28, 0, s, s, .9 * f, w.h); } if (F.jet) { const h = F.jet[1], l = typeof Weather === 'object' ? Weather.now.dir : [-.555, .62, .555], q = h / Math.max(.35, l[1]); add(F.jet[0] - l[0] * q, F.jet[2] - l[2] * q, F.jet[3], 3, 9, 7, .5, 0); }
+    for (let i = 0, d = F.air, n = F.nAir | 0; i < n; i++) { const a = i * 6, h = d[a+1], l = Weather.now.dir, q = h / Math.max(.45, l[1]); if (h > 3) d[a+4] === 1 ? add(d[a] - l[0] * q, d[a+2] - l[2] * q, d[a+3], 3, 8.5, 8.5, .6, 0) : add(d[a] - l[0] * q, d[a+2] - l[2] * q, 0, 0, 1.3, 1.3, .62, .3); }
     if (m) { common(P.mark, F); up(I.m, markBuf, m); gl.bindVertexArray(vMark); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, m / 8); }
     if (nWire + nCable) { const u = common(P.wire, F); gl.uniform2f(u.uPx, view.w * .5, view.h * .5); if (nCable) { gl.bindVertexArray(vCable); gl.drawArrays(gl.TRIANGLES, 0, nCable); } gl.bindVertexArray(vWire); gl.drawArrays(gl.TRIANGLES, 0, nWire); }
   }
