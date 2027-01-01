@@ -32,6 +32,7 @@ const Weather = (() => {
   const pair = d => PLAN[d - 1] || MORE[(d * 5 + Math.floor(hash(d) * 3)) % MORE.length];
   // What each condition (S[137]) makes of the sky. A blackout keeps the night it falls on. UI names the weather by the left word.
   const POSTER = ['poster','blood','rime','poster','ashen']; let poster = Math.random() * 5 | 0;
+  const STAR = { sun: [.30,.46,.80], top: [.017,.030,.060], low: [.010,.015,.025], air: [.0038,.0078,.0150], cold: [.80,.97,1.20], warm: [1.07,1.0,.88], con: .64, sat: 1.06, exp: 1.74 };
   const SKY = { 2: ['fog','dense'], 3: ['blood','blood'], 4: ['storm','storm'], 5: ['snow','rime'], 6: ['dust','ashen'] }; let omen = 0, fake = null, late = null, gone = 0, backAt = -99, goneAt = -99, clock = 0, off = false, num0 = 0, soon = false;
   const V3 = ['sun','top','low','air','cold','warm'], V1 = ['mist','haze','wet','rain','snow','cover','bolt','ash','con','sat','exp'];
   const blank = () => { const o = {}; for (const k of V3) o[k] = [0,0,0]; for (const k of V1) o[k] = 0; return o; };
@@ -65,8 +66,8 @@ const Weather = (() => {
     // Between the two the sun is gone and the moon not yet up: only a blue sky over a last ember of red. That is also when the light changes sides unseen.
     const sun = step(.46, .84, day), mn = step(.45, .27, day), dusk = 4 * day * (1 - day); for (let i = 0; i < 3; i++) w.sun[i] = d.sun[i] * sun + n.sun[i] * mn; w.top[0] += dusk * .034; w.top[1] += dusk * .076; w.top[2] += dusk * .126; w.low[0] += dusk * .034; w.low[1] += dusk * .032; w.low[2] += dusk * .034; w.air[0] += dusk * .010; w.air[1] += dusk * .011; w.air[2] += dusk * .016;
     if (day > .455) aim(136 + 84 * ph, el); else aim(moon.az, moon.el);
-    // No power: the night itself closes in. Moon, sky and haze sink, and the eye opens a little, so that every flash and fire counts for more.
-    if (w.black) { const b = w.black * (1 - day); for (let i = 0; i < 3; i++) { w.sun[i] *= 1 - b * (.50 - .06 * i); w.top[i] *= 1 - b * (.62 - .08 * i); w.low[i] *= 1 - b * .62; w.air[i] *= 1 - b * .66; } w.mist *= 1 - b * .4; w.con += b * .05; w.exp *= 1 + b * .06; }
+    // No power: whatever the night was, now it is starlight. Cold and dark, with just enough on shoulders and roofs to play by, so that every flash and fire counts.
+    if (w.black) { const b = w.black * (1 - day) * .96; for (const k of V3) for (let i = 0; i < 3; i++) w[k][i] = mix(w[k][i], STAR[k][i], b); for (const k of ['mist','con','sat','exp']) w[k] = mix(w[k], k === 'mist' ? Math.min(w.mist, .2) : STAR[k], b); }
     // Snow lies and rain soaks in over time.
     if (cover < 0 || dt > 4) { cover = w.cover * (S[9] ? .6 : 1); wet = w.wet; } cover += Math.max(-dt * .025, Math.min(dt * .02, w.cover - cover)); wet += Math.max(-dt * .03, Math.min(dt * .14, w.wet - wet)); w.lying = cover; w.soaked = wet;
     // Lightning: a double beat, then dark for a while. One in two is seen to strike, far out.
