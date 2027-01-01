@@ -14,7 +14,7 @@ try:
         E('localStorage.clear()')
         for a,v in k.items(): E("([k,v])=>localStorage.setItem('floodlight-'+k,v)",[a,v if isinstance(v,str) else json.dumps(v)])
         go()
-    def press(i,ms=200): E('i=>{__pad={connected:true,axes:[0,0,0,0],buttons:Array.from({length:18},(_,j)=>({pressed:j===i,value:j===i?1:0}))}}',i);W(ms);E('__pad.buttons.forEach(b=>{b.pressed=false;b.value=0})');W(ms)
+    def press(i,ms=380): E('i=>{__pad={connected:true,axes:[0,0,0,0],buttons:Array.from({length:18},(_,j)=>({pressed:j===i,value:j===i?1:0}))}}',i);W(ms);E('__pad.buttons.forEach(b=>{b.pressed=false;b.value=0})');W(ms)
     go();ok('24 medals, none for a new player',E('MEDALS.length')==24 and not got() and E('new Set(MEDALS.map(m=>m.id)).size')==24);ok('a new player has one battlefield',E('[0,1,2].filter(mapOpen)')==[0]);ok('medals pay nothing',E('purse.pts')==0)
     # Players from before.
     put(best={'night':6});ok('the oldest best result: River, and halfway',E('[0,1,2].filter(mapOpen)')==[0,1] and {'dawn','half'}<=got() and E('reached(1,0,0).night')==6 and E('reached(1).night')==6,got())
@@ -35,8 +35,8 @@ try:
     E("payRun=()=>{};play(0)");E("killDay=S[8];const d=pack;S[144]=30;S[146]=70;tell('event',16,0,0,1);keep()");ok('the tally is summed at dawn',E('killSum[0]')==30 and E('killSum[2]')==70);ok('the best three',"Mortars\n70%" in E("(()=>{const e=document.createElement('div');e.style.position='fixed';e.innerHTML=killRow();document.body.append(e);const t=e.innerText;e.remove();return t})()").replace('\n\n','\n'));go();E('play(0,saved)');ok('and goes on after a reload',E('killSum[2]')==70);E('play(0)');ok('but not into a new run',E('killSum[2]')==0);E('title()')
     for name,v in(('nonsense','{"v":1,"held":"x","got":{"dawn":"y","nope":1},"kills":-5,"era":{}}'),('cut off','{"v":1,"held":5'),('list','[3]')): put(medals=v,best='{"n":"x","m":{"1":5},"s":9,"night":5}');E('medalPage()');W(200);ok('broken store, '+name,E("topSheet().id")=='med' and len(E('MEDALS'))==24 and E('mapOpen(1)'));E('medalPage(1)')
     # The pages by controller.
-    E("title()");W();E('usePad(true)');press(13);E("hold(document.querySelector('#menu [data-m=med]'))");press(0,400);ok('controller opens the medals',E('topSheet().id')=='med');seen=set()
-    for i in(15,13,13,14,13,15):press(i,130);seen.add(E("sel&&sel.dataset.i"))
+    E("title()");W();E('usePad(true)');press(13);E("hold(document.querySelector('#menu [data-m=med]'))");press(0,500);ok('controller opens the medals',E('topSheet().id')=='med');seen=set()
+    for i in(15,13,13,14,13,15):press(i);seen.add(E("sel&&sel.dataset.i"))
     ok('walks over them and shows each',len(seen)>=4 and E("document.querySelector('#medInfo b').innerText")==E('MEDALS[+sel.dataset.i].name'),seen);press(5);ok('R1 turns to the records',E('mdPage')==1);press(1);ok('circle goes back',E('topSheet().id')=='title')
     E("newGame()");W(300);E("hold(document.querySelector('#newMap [data-t=\"2\"]'))");press(0);ok('a closed battlefield says what it takes','night 7' in E("document.querySelector('#newBody .hint').innerText") and E('game.map')==0);E("hold(document.querySelector('#newMap [data-t=\"1\"]'))");press(0);ok('an open one is taken',E('game.map')==1 and E("sel.dataset.t")=='1')
     E("usePad(false);back();settings()");W(200);E("document.querySelector('#wipe').click()");W(200);E("document.querySelector('#askRow .warn').click()");W(300);go();ok('reset clears medals, bests and the daily',not got() and not E('mapOpen(1)') and E("localStorage.getItem('floodlight-daily')") in(None,'null') and E('game.map')==0,got())

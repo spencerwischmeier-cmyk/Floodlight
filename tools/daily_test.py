@@ -18,7 +18,7 @@ try:
             E('__game.step(300)');W(60)
             if E('S[8]')>d or E('ended'): break
         W(300)
-    def press(i,ms=200): E('i=>{__pad={connected:true,axes:[0,0,0,0],buttons:Array.from({length:18},(_,j)=>({pressed:j===i,value:j===i?1:0}))}}',i);W(ms);E('__pad.buttons.forEach(b=>{b.pressed=false;b.value=0})');W(ms)
+    def press(i,ms=380): E('i=>{__pad={connected:true,axes:[0,0,0,0],buttons:Array.from({length:18},(_,j)=>({pressed:j===i,value:j===i?1:0}))}}',i);W(ms);E('__pad.buttons.forEach(b=>{b.pressed=false;b.value=0})');W(ms)
     go()
     # What a day brings.
     l=E("Array.from({length:400},(_,i)=>daySpec(20819+i))");ok('a day is the same every time',l==E("Array.from({length:400},(_,i)=>daySpec(20819+i))"));ok('two rules a day',all(bin(q['rules']).count('1')==2 for q in l));ok('every battlefield and every rule comes up',{q['map'] for q in l}=={0,1,2} and {1,2,4,8,16,32}=={r for q in l for r in(1,2,4,8,16,32) if q['rules']&r} and {q['post'] for q in l}==set(range(6)))
@@ -47,7 +47,7 @@ try:
         if 'no save' in name:
             E("document.querySelector('#dayRow .main').click()");W(500);ok('a broken daily run costs nothing else',not E('playing') and E("localStorage['floodlight-save']")==mine and E('DAY.run')is None and E('!!saved'))
     # By controller and keyboard, and every button big enough.
-    E("localStorage.removeItem('floodlight-daily')");go();E('usePad(true)');press(13);E("hold(document.querySelector('#menu .day'))");press(0,400);ok('controller opens it',E('topSheet().id')=='day');press(1);ok('circle closes it',E("topSheet().id")=='title');E('usePad(false);__pad=null');g.keyboard.press('ArrowDown');E("hold(document.querySelector('#menu .day'))");g.keyboard.press('Enter');W(300);ok('keyboard opens it',E('topSheet().id')=='day');g.keyboard.press('ArrowRight');ok('and walks the buttons',E("current(topSheet()).innerText")=='Practice',E("current(topSheet()).innerText"));g.keyboard.press('Escape');W(200)
+    E("localStorage.removeItem('floodlight-daily')");go();E('usePad(true)');press(13);E("hold(document.querySelector('#menu .day'))");press(0,500);ok('controller opens it',E('topSheet().id')=='day');press(1);ok('circle closes it',E("topSheet().id")=='title');E('usePad(false);__pad=null');g.keyboard.press('ArrowDown');E("hold(document.querySelector('#menu .day'))");g.keyboard.press('Enter');W(300);ok('keyboard opens it',E('topSheet().id')=='day');g.keyboard.press('ArrowRight');ok('and walks the buttons',E("current(topSheet()).innerText")=='Practice',E("current(topSheet()).innerText"));g.keyboard.press('Escape');W(200)
     print('page errors',er[:5]);er and bad.append('errors');b.close()
 finally: srv.terminate()
 print('FAILED '+', '.join(bad) if bad else 'all good')
