@@ -178,14 +178,15 @@ pub fn wade(mut s: Sim, i: u64, c: u64) -> f32 {
 
 /// River only: a body pressed against cell `c` by the crowd (`push`, metres this tick) may lose its footing at the bank.
 pub fn slip(mut s: Sim, i: u64, c: u64, push: f32) {
-    if s.soil[c] == DEEP && (push > 0.22 || push < -0.22) && s.rnd() < 0.03 { drown(mut s, i) }
+    if s.soil[c] == DEEP && (push > 0.22 || push < -0.22) && s.rnd() < 0.05 { drown(mut s, i) }
 }
 
 /// River only: a blast throws a living body up to `far` metres along (dx, dz). Into the water it goes if that is where it lands.
 pub fn toss(mut s: Sim, i: u64, dx: f32, dz: f32, far: f32) {
     if s.zhp[i] <= 0.0 || is_boss(s.zt[i]) || s.zclimb[i] > 0.0 { return }
     let f = if heavy(s.zt[i]) { far * 0.5 } else { far }
-    if s.soil[cell_of(s.zx[i] + dx * f, s.zz[i] + dz * f)] == DEEP || s.soil[cell_of(s.zx[i] + dx * f * 0.5, s.zz[i] + dz * f * 0.5)] == DEEP { drown(mut s, i) }
+    for k: u64 in 1..4 { let w = f * k.to_f32() / 3.0
+        if s.soil[cell_of(s.zx[i] + dx * w, s.zz[i] + dz * w)] == DEEP { return drown(mut s, i) } }
 }
 
 /// Gone in the river: a kill that leaves no body behind.
