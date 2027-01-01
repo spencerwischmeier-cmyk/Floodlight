@@ -230,11 +230,11 @@ function overlays(F) {
   if (strike >= 0 && aim) { const c = [1.25,.24,.14,.9]; if (strike === 5) F.rings.push({ x: aim.x, z: aim.z, r: 45, c: [1.3,.75,.25,.6] }); if (sLine(strike)) { let dx = aim.x - aim.sx, dz = aim.z - aim.sz, l = Math.hypot(dx, dz); if (l < 5) { [dx, dz] = right(); l = 1; } aimDir = [dx / l, dz / l]; const mx2 = l > 1 ? (aim.x+aim.sx)/2 : aim.x, mz = l > 1 ? (aim.z+aim.sz)/2 : aim.z; for (let i = 0; i < 7; i++) { const o = (i - 3) * 10.4; F.rings.push({ x: mx2 + dx/l*o, z: mz + dz/l*o, r: 8, c, fill: 1 }); } } else F.rings.push({ x: aim.x, z: aim.z, r: STRIKES[strike][1], c, fill: 1 }); }
   const [m, h] = pack(11); for (let i = 0; i < m; i++) { const o = i * 7; if (h[o+5] === 3) F.rings.push({ x: h[o], z: h[o+1], r: h[o+2], c: [1.2,.26,.12,.7], fill: 1 }); }
 }
-let prev = performance.now(), restT = 0, things = new Float32Array(SIZE[5]), ranks = new Float32Array(SIZE[15]);
+let prev = performance.now(), screenT = 16.7, askedT = prev, restT = 0, things = new Float32Array(SIZE[5]), ranks = new Float32Array(SIZE[15]);
 // Behind an open sheet little of the field shows: it is drawn 15 times a second while the game stands still and 30 times otherwise, so that the phone cools.
 const idle = () => playing && !paused && !ended ? 0 : document.querySelector('.sheet:not([hidden])') ? paused ? .064 : .031 : 0;
 function loop(now) {
-  requestAnimationFrame(loop); const gap = now - prev; if (gap >= 0 && gap < 10.5) return; // Screens of 120 and more: every second picture, which is a steady 60.
+  requestAnimationFrame(loop); const gap = now - prev; screenT += (clamp(now - askedT, 1, 40) - screenT) * .05; askedT = now; if (gap >= 0 && gap < 10.5 && screenT < 12.5) return; // Screens of 120 and more: every second picture, which is a steady 60. A late picture on a slower screen is not skipped.
   const raw = gap / 1000; prev = now; if (document.hidden || gone) return; let dt = Math.max(0, Math.min(.1, raw));
   try {
     gamepad(dt); const wait = idle(); if (wait && !sized) { restT += dt; if (restT < wait) return; dt = Math.min(.1, restT); } restT = 0; time += dt;
