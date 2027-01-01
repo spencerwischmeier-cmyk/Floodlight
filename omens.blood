@@ -19,7 +19,7 @@ pub const NO_STRIKES: u32 = 32
 
 /// Share of the walkers that run under a blood moon.
 pub const MOON_RUN: f32 = 0.25
-pub const MOON_PACE: f32 = 0.15
+pub const MOON_PACE: f32 = 0.2
 pub const MOON_MORE: f32 = 0.1
 /// Generators this close to the command post hold out in a blackout, at half power. Guns this close to a flood tower see through the fog.
 pub const RESERVE_R: f32 = 16.0

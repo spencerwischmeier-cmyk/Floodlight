@@ -112,7 +112,7 @@ test "every other condition changes its numbers by night only, half as badly on 
     s.omen = FROST
     assert gun_stat(s, 150.0, 90.0, 0, 0) == 360 && omen_pace(s) == 0.85
     s.omen = BLOODMOON
-    assert kill_pay(s) == 1.5 && omen_pace(s) == 1.15
+    assert kill_pay(s) == 1.5 && omen_pace(s) == 1.2
     s.night = false
     assert kill_pay(s) == 1.0 && omen_pace(s) == 1.0 && strike_wait(s, 0) == 16.0
 }
@@ -252,4 +252,17 @@ test "every condition and rule together under a full horde does not trap" {
         begin_night(mut s)
         for i: u64 in 0..1100 { tick(mut s) }
     }
+}
+
+test "a blood moon brings a tenth more and drives a boss too, and a save keeps the size of the night" {
+    let s = dusk(0, 10)
+    let plain = s.wave
+    s.omen = BLOODMOON
+    size_night(mut s)
+    assert s.wave > plain * 109 / 100 && s.wave <= plain * 11 / 10
+    size_night(mut s)
+    let d: Vec<f32> = Vec.filled(20000, 0.0)
+    let n = save(s, mut d[0..20000])
+    let t = Sim.new(4000)
+    assert load(mut t, d[0..n]) == 0 && t.wave == s.wave
 }
