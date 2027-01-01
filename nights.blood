@@ -9,8 +9,8 @@ pub fn diff_count(s: Sim) -> f32 {
 }
 pub fn diff_hp(s: Sim) -> f32 { match s.diff { 0 => 0.8, 1 => 1.0, 2 => 1.15, _ => 1.4 } }
 /// A boss gains less from the difficulty than the crowd does: it alone can end a run.
-pub fn body_hp(s: Sim, t: u8) -> f32 { zombie_hp(t) * toughness(s) * (if is_boss(t) { match s.diff { 2 => 0.9, 3 => 0.8, _ => 1.0 } } else { 1.0 }) }
-pub fn diff_income(s: Sim) -> f32 { match s.diff { 0 => 1.25, 1 => 1.0, 2 => 0.92, _ => 0.85 } }
+pub fn body_hp(s: Sim, t: u8) -> f32 { zombie_hp(t) * rule_hp(s, t) * toughness(s) * (if is_boss(t) { match s.diff { 2 => 0.9, 3 => 0.8, _ => 1.0 } } else { 1.0 }) }
+pub fn diff_income(s: Sim) -> f32 { (match s.diff { 0 => 1.25, 1 => 1.0, 2 => 0.92, _ => 0.85 }) * rule_income(s) }
 
 /// Past night 10 the count grows slowly and stops at 80,000: health and the plan of attack carry the rest.
 pub fn wave_size(day: u32) -> u64 {
@@ -45,7 +45,7 @@ pub fn night_plan(day: u32) -> u32 {
 }
 
 /// How long a night takes to send everyone, s.
-fn night_len(s: Sim) -> f32 { (24.0 + std.f32.min(26.0, s.day.to_f32()) * 1.6) * (if night_plan(s.day) == COLUMN { 0.7 } else { 1.0 }) }
+fn night_len(s: Sim) -> f32 { (24.0 + std.f32.min(26.0, s.day.to_f32()) * 1.6) * (if night_plan(s.day) == COLUMN { 0.7 } else { 1.0 }) * omen_len(s) }
 
 /// Bodies a second right now.
 pub fn spawn_now(s: Sim) -> f32 {
@@ -60,6 +60,7 @@ pub fn night_kind(mut s: Sim) -> u8 {
     let p: u32 = if s.mode == 1 { 0 } else { night_plan(s.day) }
     let t = roll_kind(mut s)
     if t != WALKER { return t }
+    if omen_is(s, BLOODMOON) && s.rnd() < MOON_RUN * mild(s) { return RUNNER }
     if p == RUSH && s.rnd() < 0.55 { return RUNNER }
     if p == HEAVY { let r = s.rnd()
         if r < 0.09 { return ARMORED }
@@ -69,6 +70,7 @@ pub fn night_kind(mut s: Sim) -> u8 {
 
 /// Rolls the next night's headings, size, mix and boss, so the page can warn about them during the day.
 pub fn plan_night(mut s: Sim) {
+    same_dice(mut s)
     let p = night_plan(s.day)
     let n: u64 = if s.day < 3 || p == COLUMN { 1 } else if s.day < 5 { 2 } else if s.day < 8 { 3 } else if p == AROUND { 7 } else { 5 }
     s.sides[0] = n.to_f32()
@@ -77,8 +79,11 @@ pub fn plan_night(mut s: Sim) {
         s.sides[i + 1] = wrap_angle(a)
         a += std.f32.TAU / n.to_f32() * (0.75 + s.rnd() * 0.5)
     }
-    s.wave = (wave_size(s.day).to_f32() * diff_count(s) * perk_horde(s)).to_u64()
     s.mix = mix_of(s)
     s.boss_next = boss_for(s.day)
     plan_omen(mut s)
+    size_night(mut s)
 }
+
+/// How many come: again after a save has brought its own condition.
+pub fn size_night(mut s: Sim) { s.wave = (wave_size(s.day).to_f32() * diff_count(s) * perk_horde(s) * rule_count(s) * omen_count(s)).to_u64() }
