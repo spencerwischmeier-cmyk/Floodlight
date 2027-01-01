@@ -1,50 +1,80 @@
-# Bakes web/art/fx.webp (8x8 flipbook: 32 blast, 16 flame, 16 smoke frames) by marching through billowing noise volumes on the GPU.
-# Red = heat, green = cover, blue = light from above. Usage: python3 tools/bake_fx.py out.webp [frame size]
-import torch,sys,math
+# Bakes web/art/fx.webp, a flipbook of 8 x 10 cells, from the gas simulations of tools/sim_fx.py by marching through their grids on the GPU.
+# Cells: 0-23 fireball, 24-31 rising column (loop), 32-47 flame (loop), 48-63 smoke puff, 64-75 burst of earth and dust, 76-79 muzzle flash.
+# Green = cover, blue = light from above. Red = heat where there is fire (0-23, 32-47, 76-79), light from below in the smoke and the dust.
+# Usage: python3 tools/bake_fx.py out.webp simdir [cell size]
+import torch,sys,math,numpy as np
 import torch.nn.functional as Fn
 from PIL import Image
-D='cuda';N=288;out=sys.argv[1];FS=int(sys.argv[2]) if len(sys.argv)>2 else 192
-ax=(torch.arange(N,device=D).float()+.5)/N*2-1;az=(torch.arange(N//2,device=D).float()+.5)/N*4-1;Z,Y,X=torch.meshgrid(az,ax,ax,indexing='ij')
-sm=lambda a,b,x:(lambda t:t*t*(3-2*t))(((x-a)/(b-a)).clamp(0,1))
-def lat(seed,P): g=torch.Generator(D).manual_seed(seed);v=torch.randn(P,P,P,3,device=D,generator=g);return v/v.norm(dim=-1,keepdim=True)
-LA={}
-# Gradient noise that repeats every P steps.
-def pn(x,y,z,seed,P=16):
-    G=LA.setdefault((seed,P),lat(seed,P));fx,fy,fz=x.floor(),y.floor(),z.floor();a,b,c=x-fx,y-fy,z-fz;ix,iy,iz=fx.long(),fy.long(),fz.long();q=lambda t:t*t*t*(t*(t*6-15)+10);u,v,w=q(a),q(b),q(c);r=0
-    for i in(0,1):
-        for j in(0,1):
-            for k in(0,1):
-                g=G[(iz+k)%P,(iy+j)%P,(ix+i)%P];r=r+(g[...,0]*(a-i)+g[...,1]*(b-j)+g[...,2]*(c-k))*(u if i else 1-u)*(v if j else 1-v)*(w if k else 1-w)
+D='cuda';out,sim=sys.argv[1:3];FS=int(sys.argv[3]) if len(sys.argv)>3 else 192;SS=2
+def load(k,f):
+    import os
+    while f>1 and not os.path.exists(f'{sim}/{k}/{f:03d}.npz'): f-=1
+    z=np.load(f'{sim}/{k}/{f:03d}.npz');return {q:torch.tensor(z[q].astype(np.float32),device=D) for q in z.files}
+def light(d,ax,sgn,k,size,blur=2):
+    # Optical depth towards the light, seen straight and, blurred, as the soft light that wanders through the gas.
+    n=d.shape[ax];dz=size/n;v=torch.flip(d,[ax]) if sgn>0 else d;o=torch.cumsum(v,ax)*dz;o=torch.flip(o,[ax]) if sgn>0 else o
+    s=Fn.avg_pool3d(o[None,None],9,1,4,count_include_pad=False)[0,0];return .55*torch.exp(-o*k)+.45*torch.exp(-s*k*.35)
+# Cut out a window (centre, width, height in metres), lean the camera over by `tilt` and march.
+def view(vols,size,cx,cz,w,h,tilt=.5,steps=224,stretch=1.):
+    sx,sy,sz=size;R=FS*SS;u=(torch.arange(R,device=D)+.5)/R*2-1;dist=1.6*max(sx,sy);t=((torch.arange(steps,device=D)+.5)/steps*2-1)*dist/2
+    T,V,U=torch.meshgrid(t,-u,u,indexing='ij');V=V*h/2;U=U*w/2;c,s=math.cos(tilt),math.sin(tilt)
+    X=U+cx;Yy=V*s*1.+T*c;Zz=cz+V*c-T*s
+    G=torch.stack([X/(sx/2),Yy/(sy/2),(Zz-sz/2)/(sz/2)],-1)[None];return [Fn.grid_sample(v[None,None],G,padding_mode='zeros',align_corners=False)[0,0] for v in vols],dist/steps
+def firm(d,k,top): v=d[d>.01*d.max()];return d*(k/max(float(torch.quantile(v[::max(1,v.numel()//400000)],.9)),top))
+down=lambda im:Fn.interpolate(im[None],size=(FS,FS),mode='area')[0].clamp(0,1)
+def march(d,size,win,kd,sk,heat=None,kh=1.,tilt=.5):
+    a=light(d,0,1,sk,size[2])*.8+light(d,2,-1,sk,size[0])*.2;b=light(d,0,-1,sk,size[2])*.75+light(d,1,-1,sk,size[1])*.25;v=[d,a,b]+([heat] if heat is not None else [])
+    s,dz=view(v,size,*win,tilt=tilt);dd=s[0]*kd*dz+(s[3]*kh*dz*.35 if heat is not None else 0);tr=torch.exp(-(torch.cumsum(dd,0)-dd));w=tr*(1-torch.exp(-dd));cov=w.sum(0);e=cov+1e-3
+    L=(w*s[1]).sum(0)/e;B=(w*s[2]).sum(0)/e;H=1-torch.exp(-(tr*s[3]).sum(0)*dz*kh) if heat is not None else None;return H,cov,L,B
+edge=lambda: (lambda u:(1-((u[None]**2+u[:,None]**2).sqrt()-.86).div(.14).clamp(0,1)))((torch.arange(FS,device=D)+.5)/FS*2-1)
+norm=lambda x,lo,hi:((x-lo)/(hi-lo)).clamp(0,1)
+E=edge();F=[]
+pick=lambda n,a,b,p=1.:[round(a+(b-a)*(i/(n-1))**p) for i in range(n)]
+kinds=sys.argv[4].split(',') if len(sys.argv)>4 else 'blast column flame smoke dust muzzle'.split()
+blank=lambda n:[torch.zeros(3,FS,FS,device=D)]*n
+# The soot is thin where the gas still burns, and hot gas glows on for a while after the flame has gone.
+def blast():
+    r=[];S=(4,4,5.6)
+    for i,f in enumerate(pick(24,2,58,1.3)):
+        g=load('blast',f);t=i/23;c=1.05+1.75*t**.85;w=2.3+2.2*min(1,t*1.7);fl=g['f'].clamp(0,1);h=torch.maximum(fl,((g['t']-1.1)/1.6).clamp(0,1)*(1-t)**1.5*.8*(g['d']>.02))
+        H,C,L,B=march(firm(g['d'],.8,.06)*(1-.8*(fl*3).clamp(0,1)),S,(0,c,w,w),16-5*t,3.2,h**1.8,11.*(1-.45*t),tilt=.4);H=(H**1.5*(1.62-.60*norm(L,.05,.95))).clamp(0,1);r.append(down(torch.stack([H,C,norm(L,.05,.95)]))*E)
     return r
-def billow(x,y,z,seed,octs): s=0;t=0;f=1.;a=1.;r=[];[r.append(pn(x*2**o+o*5.3,y*2**o+o*1.7,z*2**o,seed+o).abs()*2) for o in range(octs)];return sum(q*.5**o for o,q in enumerate(r))/sum(.5**o for o in range(octs))
-def shot(d,T,kd,sk=.16,ao=1.):
-    dz=4./N;dd=d*kd*dz;a=torch.exp(-torch.cumsum(dd,0));tr=torch.cat([torch.ones_like(a[:1]),a[:-1]]);w=tr*(1-torch.exp(-dd));cov=w.sum(0);dy=2./N*kd
-    sh=torch.exp(-torch.flip(torch.cumsum(torch.flip(d,[1]),1),[1])*dy*sk)*.8+torch.exp(-torch.cumsum(d,2)*dy*sk)*.2;sh=sh*ao;lum=(w*sh).sum(0)/(cov+1e-3);heat=(w*T).sum(0)
-    im=torch.flip(torch.stack([heat,cov,lum]),[1]);return Fn.interpolate(im[None],size=(FS,FS),mode='area')[0].clamp(0,1)
-frames=[]
-# Blast: a ball of cauliflower billows. The creases stay hot while the outer skin turns to soot, then it all frays away.
-def ball(R,seed,t,roll,fray,octs=5,bump=.62,freq=2.3):
-    yy=Y-.06*t;r=(X*X+yy*yy*1.06+Z*Z).sqrt()+1e-4;q=freq/R*.62;s=roll/r;b=billow(X*q-X*s+3.1,yy*q-yy*s-t*.5,Z*q-Z*s+7.7,seed,octs);big=pn(X/R*.9+1.3,yy/R*.9+t*.3,Z/R*.9+4.4,seed+40)
-    rd=R*(.66+bump*b*1.1+.34*big);e=(rd-r)/R
-    if fray>0: e=e-fray*(.10+1.15*pn(X*5+2,yy*5-t*1.5,Z*5+9,seed+50).abs()*2*.6+.5*pn(X*2.2,yy*2.2-t,Z*2.2,seed+51).abs()*2)
-    return e,b
-edge=sm(1.,.88,(X*X+Y*Y).sqrt())
-for f in range(32):
-    t=f/31;R=.25+.67*(1-math.exp(-t*6.5));e,b=ball(R,5,t,.10+.5*t,max(.10,(t-.34)*.95));d=sm(0,.10+.25*t,e)*edge;k=(b/.62).clamp(0,1.4)
-    T=(1.35-1.0*t-(.15+min(t*3.8,1.75))*k**1.1).clamp(0,1)*(1-sm(.50,.86,torch.tensor(t)).item());frames.append(shot(d*(1-.45*t),T,30-12*t))
-# Fire: three tongues, torn by noise that climbs through them. The climb repeats after 16 frames.
-yu=(Y+1)/2
-for f in range(16):
-    p=f/16;F=0
-    for i,(cx,hh,ww) in enumerate(((.02,1.0,.44),(-.36,.60,.30),(.38,.74,.29))):
-        y=(yu-.03)/hh;yc=y.clamp(0,1);sway=(pn(yu*2.2-p*4+i*1.3,yu*0+i*2.1+.4,yu*0+.3,60+i,4)*.95+.25*pn(yu*5-p*8,yu*0+i+.4,yu*0+.6,70+i,8))*yc**.8;x=X-cx*(.25+.75*sm(0,.42,yu))*(1-.30*yc)-sway*.62;w=ww*(.62+.38*(yc/.20).clamp(0,1)**.8)*(1-yc)**.55*(1-.25*yc)+.004
-        n=pn(x*4.6+i*3,yu*3.4-p*8,Z*4.6,80+i,8)+.55*pn(x*9+i,yu*6.4-p*16,Z*9,85+i,8)+.28*pn(x*18,yu*12-p*32,Z*18,88+i,16);F=torch.maximum(F if i else torch.zeros_like(X),(1-(x*x+Z*Z).sqrt()/w+n*(.35+2.1*yc)-.42*yc)*sm(-.02,.16,y)*sm(1.12,.88,y))
-    F=F.clamp(0,1.2);d=sm(0,.35,F);h=1-torch.exp(-(F*d).sum(0)*4./N*(8.5-2.5*yu[0]));h=h*(1.04-.40*yu[0]);cov=1-torch.exp(-d.sum(0)*4./N*4);frames.append(Fn.interpolate(torch.flip(torch.stack([h,cov,cov*0+.5]),[1])[None],size=(FS,FS),mode='area')[0].clamp(0,1))
-# Smoke
-for f in range(16):
-    t=f/15;R=.78+.26*(1-math.exp(-t*2.6));e,b=ball(R,21,t*.8,.25*t,.34+.55*t,5,.62,2.3);d=sm(-.04,.62,e)*sm(1.,.55,(X*X+Y*Y).sqrt());frames.append(shot(d,d*0,8-4*t,.34,.45+.55*(b/.55).clamp(0,1)))
-A=torch.cat([torch.cat(frames[r*8:r*8+8],2) for r in range(8)],1)
-im=Image.fromarray((A.permute(1,2,0).cpu().numpy()*255+.5).astype('uint8'));im.save(out,quality=86,method=6);im.save(out+'.png')
-# Preview in colour on grey
-import numpy as np
-a=np.asarray(im).astype(float)/255;h,c,l=a[...,0:1],a[...,1:2],a[...,2:3];fire=np.concatenate([np.clip(h*2.6,0,1)**1.0,np.clip(h*1.9-.35,0,1)**1.2,np.clip(h*1.8-.95,0,1)],2);o=(.25*(1-c)+c*l*np.array([.45,.44,.43])*(1-np.clip(h*2,0,1))+fire*1.0).clip(0,1);Image.fromarray((o*255).astype('uint8')).resize((1152,1152)).save(out+'.jpg',quality=85)
+def column():
+    def one(f): g=load('column',f);H,C,L,B=march(g['d'],(2.8,2.8,6),(0,2.75,3.0,5.5),7,2.,tilt=.2);return down(torch.stack([norm(B,.05,.9),C,norm(L,.05,.9)]))
+    return [one(72+i*4)*(1-i/8)+one(40+i*4)*(i/8) for i in range(8)]
+def flame():
+    q=[]
+    for f in range(40,40+32):
+        g=load('flame',f);h=g['f'].clamp(0,1.)**1.4;_,C,L,B=march(h,(2,2,3),(0,1.28,1.72,2.5),3.2,1,tilt=.25);s,dz=view([h],(2,2,3),0,1.28,1.72,2.5,tilt=.25);H=(1-torch.exp(-s[0].sum(0)*dz*4.2))**1.3;q.append(down(torch.stack([H,C,C*0+.5])))
+    return [q[i+16]*(1-i/16)+q[i]*(i/16) for i in range(16)]
+def smoke():
+    r=[]
+    for i,f in enumerate(pick(16,3,44,1.2)):
+        g=load('smoke',f);t=i/15;w=2.5+1.3*t;H,C,L,B=march(firm(g['d'],.9,.03),(4,4,4),(0,1.85+.35*t,w,w),5.5-2.6*t,2.2,tilt=.5);r.append(down(torch.stack([norm(B,.05,.9),C,norm(L,.05,.9)]))*E)
+    return r
+# Earth: thousands of crumbs on ballistic paths, bunched into fingers, inside the dust of the simulation.
+def dust():
+    r=[];q=torch.Generator(D).manual_seed(4);M=500000;rnd=lambda *n:torch.rand(*n,device=D,generator=q);NF=46;n=160;S=(4,4,4)
+    fa=torch.arange(NF,device=D)*2.39996+rnd(NF)*.9;fe=.45+1.08*rnd(NF)**.8;fv=(5+8.5*rnd(NF)**1.3)*(.55+.45*torch.sin(fe));fw=.025+.06*rnd(NF);k=(rnd(M)**1.15*NF).long();a=fa[k]+torch.randn(M,device=D,generator=q)*fw[k]*1.6;e=fe[k]+torch.randn(M,device=D,generator=q)*fw[k]
+    u=rnd(M);v=fv[k]*(.10+.90*u**.75)*(1+.06*torch.randn(M,device=D,generator=q));m=(1.15-u)*(.3+.7*rnd(M));jit=torch.randn(3,M,device=D,generator=q);dr=1.5;G=24
+    for i in range(12):
+        t=(i+.35)/11.35;T=t*1.05;f=round(2+52*t**1.5);g=load('dust',f);s=(1-math.exp(-dr*T))/dr;X=torch.cos(a)*torch.cos(e)*v*s;Y=torch.sin(a)*torch.cos(e)*v*s;Z=(torch.sin(e)*v+G/dr)*s-G/dr*T;j=.012+.075*T;X=X+jit[0]*j;Y=Y+jit[1]*j;Z=Z+jit[2]*j+.05;ok=(Z>0)&(Z<4)&(X.abs()<2)&(Y.abs()<2)
+        ix=((X[ok]+2)/4*n).long().clamp(0,n-1);iy=((Y[ok]+2)/4*n).long().clamp(0,n-1);iz=(Z[ok]/4*n).long().clamp(0,n-1);V=torch.zeros(n*n*n,device=D).index_add_(0,iz*n*n+iy*n+ix,m[ok]).view(n,n,n);V=(V*.6+Fn.avg_pool3d(V[None,None],3,1,1)[0,0]*.4)*.75
+        d=Fn.interpolate(firm(g['d'],.5,.1)[None,None],size=(n,n,n),mode='trilinear')[0,0]*(.9-.35*t)+V.clamp(0,6)
+        H,C,L,B=march(d,S,(0,1.55,3.9,3.9),9,2.4,tilt=.25);r.append(down(torch.stack([norm(B,.05,.9),C,norm(L,.05,.9)])))
+    return r
+def muzzle():
+    r=[]
+    for f in(2,3,4,5):
+        g=load('muzzle',f);H,C,L,B=march(g['d'],(2,2,3),(0,1.35,1.6,2.7),2,1,g['f'].clamp(0,1.)**1.5,5,tilt=.1);r.append(down(torch.stack([H,C,norm(L,.05,.95)])))
+    return r
+N=dict(blast=24,column=8,flame=16,smoke=16,dust=12,muzzle=4)
+for k in N:
+    try: F+=globals()[k]() if k in kinds else blank(N[k])
+    except FileNotFoundError as e: print('missing',k,e);F+=blank(N[k])
+    a=torch.stack(F[-N[k]:]);print(k,[round(float(a[:,c].max()),2) for c in range(3)],[round(float(x[1].mean()),3) for x in a])
+A=torch.cat([torch.cat(F[r*8:r*8+8],2) for r in range(10)],1).clamp(0,1);im=Image.fromarray((A.permute(1,2,0).cpu().numpy()*255+.5).astype('uint8'));im.save(out,quality=86,method=6);im.save(out+'.png')
+# Preview in colour on grey, lit from above with a fire below.
+a=np.asarray(im).astype(float)/255;h,c,l=a[...,0:1],a[...,1:2],a[...,2:3];n=FS;fm=np.ones_like(h);fm[3*n:4*n]=0;fm[6*n:9*n]=0;fm[9*n:,:4*n]=0
+hh=h*fm;bl=h*(1-fm);fire=np.array([1,.2,.028])*hh*hh*2+np.array([1,.43,.085])*np.clip((hh-.3)/.55,0,1)*1.25+np.array([.7,.72,.5])*np.clip((hh-.74)/.26,0,1)*1.15
+o=.22*(1-c)+c*(l*l*np.array([.5,.5,.52])+.03)*(1-np.clip(hh*3,0,1))+bl*bl*c*np.array([.7,.3,.08])*.6+fire;o=o/(1+o*.35);Image.fromarray((np.clip(o,0,1)**.7*255).astype('uint8')).save(out+'.jpg',quality=85)
