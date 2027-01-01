@@ -203,12 +203,12 @@ pub fn drown(mut s: Sim, i: u64) {
     }
 }
 
-/// River only: a dead body comes down in deep water and is gone.
+/// River only: a dead body comes down in deep water. It lies there like any other (the page lets it sink); loose limbs are gone at once.
 pub fn splash(mut s: Sim, i: u64) {
-    s.cage[i] = 99.0
-    if s.gulp_t > 0.0 || s.ck[i] == GIB { return }
-    s.gulp_t = GULP
-    s.event(57.0, s.cpx[i], s.cpz[i], 0.0)
+    if s.ck[i] == GIB { s.cage[i] = 99.0 }
+    if s.wade_t > 0.0 { return }
+    s.wade_t = SPLASH
+    s.event(58.0, s.cpx[i], s.cpz[i], 1.0)
 }
 
 /// Draw buffer 19: one number for each of the 128 x 128 cells, row by row along x.

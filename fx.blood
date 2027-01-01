@@ -209,9 +209,9 @@ pub fn run_fx(mut s: Sim) {
         s.cpy[i] += s.cvy[i] * DT
         s.crot[i] += s.cspin[i] * DT
         if s.cpy[i] <= 0.0 {
-            if s.map == RIVER && s.soil[cell_of(s.cpx[i], s.cpz[i])] == DEEP { splash(mut s, i)
-                continue }
-            if s.cvy[i] < -6.0 {
+            let sinks = s.map == RIVER && s.soil[cell_of(s.cpx[i], s.cpz[i])] == DEEP
+            if sinks { splash(mut s, i) }
+            if s.cvy[i] < -6.0 && !sinks {
                 s.cvy[i] *= -0.3
                 s.cvx[i] *= 0.5
                 s.cvz[i] *= 0.5
