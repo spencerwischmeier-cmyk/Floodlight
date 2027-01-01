@@ -97,8 +97,8 @@ function Sfx(K) {
   }
   // What runs on without a break has a voice that glides instead of one sound for each shot: motor and hum from oscillators, rounds and hiss from a loop. `x` 0..1 moves the pitch (spin, heat).
   // wave: [shape, slow, fast]; take: [loop, slow, fast, how loud]; hiss: [centre, how loud]; cut: lowpass slow, fast.
-  const HUMS = { vulcan: { loud: .5, wave: [['sawtooth', 62, 168], ['square', 31, 84]], tone: .07, take: ['guns', 1.15, 1.9, .5], cut: [500, 5200] }, laser: { loud: .32, wave: [['sawtooth', 196, 466], ['sine', 393, 938], ['sine', 98, 117]], tone: .12, hiss: [3200, .10], cut: [900, 3800] },
-    drones: { loud: .20, wave: [['sawtooth', 208, 236], ['sawtooth', 215, 247]], tone: .11, cut: [1300, 1700] }, ship: { loud: .55, wave: [['sawtooth', 55, 55], ['sawtooth', 57.3, 57.3], ['sine', 41, 41]], tone: .22, take: ['guns', 1.45, 1.45, .28], cut: [620, 620] } }, hums = {}, runs = {};
+  const HUMS = { vulcan: { loud: .62, wave: [['sawtooth', 62, 168], ['square', 31, 84]], tone: .07, take: ['guns', 1.15, 1.9, .5], cut: [500, 5200] }, laser: { loud: .32, wave: [['sawtooth', 196, 466], ['sine', 393, 938], ['sine', 98, 117]], tone: .12, hiss: [3200, .10], cut: [900, 3800] },
+    drones: { loud: .20, wave: [['sawtooth', 208, 236], ['sawtooth', 215, 247]], tone: .11, cut: [1300, 1700] }, ship: { loud: .33, wave: [['sawtooth', 55, 55], ['sawtooth', 57.3, 57.3], ['sine', 41, 41]], tone: .34, take: ['guns', 1.45, 1.45, .28], cut: [620, 620] } }, hums = {}, runs = {};
   const run = (n, v, x = 0) => { const t = K.ac?.currentTime ?? 0, r = runs[n] ||= { v: 0, x: 0, t: -9 }; r.v = Math.max(v, t - r.t < .6 ? r.v * .85 : 0); r.x = Math.max(x, t - r.t < .6 ? r.x - .06 : 0); r.t = t; hum(n, r.v, r.x); };
   function hum(n, v, x = 0) {
     if (!K.ac) return; const t = K.ac.currentTime, d = HUMS[n]; let l = hums[n]; v = K.muted ? 0 : clamp(v);
@@ -108,7 +108,7 @@ function Sfx(K) {
       const at = d.take && spot(d.take[0]); if (at) { const [b, a] = take(at); l.take = loop(b, a + .02, at[2], d.take[3], g)[0]; }
       if (d.hiss) { const bp = K.ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = .8; bp.frequency.value = d.hiss[0]; bp.connect(g); loop(K.noise, 0, 0, d.hiss[1], bp); } }
     if (v >= .02) l.on = t; else if (t - l.on > 12) { for (const s of l.all) try { s.stop(); } catch {} l.g.disconnect(); delete hums[n]; return; }
-    l.g.gain.setTargetAtTime(v * d.loud, t, v > l.v ? .09 : .24); l.v = v; const to = (p, a, b) => p.setTargetAtTime(a + (b - a) * x, t, .2); d.wave.forEach((w, i) => to(l.osc[i].frequency, w[1], w[2])); if (l.take) to(l.take.playbackRate, d.take[1], d.take[2]); to(l.lp.frequency, d.cut[0], d.cut[1]);
+    l.g.gain.setTargetAtTime(v * d.loud * (.62 + .38 * x), t, v > l.v ? .09 : .24); l.v = v; const to = (p, a, b) => p.setTargetAtTime(a + (b - a) * x, t, .2); d.wave.forEach((w, i) => to(l.osc[i].frequency, w[1], w[2])); if (l.take) to(l.take.playbackRate, d.take[1], d.take[2]); to(l.lp.frequency, d.cut[0], d.cut[1]);
   }
   const PLACE = ['heavy', 'wood', 'wood', 'metal', 'metal', 'metal', 'heavy', 'heavy', 'heavy', 'heavy', 'metal', 'metal', 'heavy', 'heavy', 'heavy', 'heavy', 'metal', 'wire', 'heavy', 'heavy', 'metal', 'heavy', 'heavy', 'metal', 'wood', 'metal', 'metal'];
   // Every event from the simulation. t is the event number in state.blood, v its value; at has vol and pan for where it happened.
@@ -136,7 +136,7 @@ function Sfx(K) {
     // The second batch. Marksman: a dry crack with a long tail. Thumper: a low blow with iron in it. Gunship cannon: a deep thud from above. The ones that run on go to their voices.
     else if (t === 40) { play('gun', Math.min(1.3, vol * 1.5), pan, .58); play('rail', vol * .42, pan, 1.7); } else if (t === 41) run('vulcan', vol, clamp(v)); else if (t === 42) { play('heavy', vol, pan, .62); play('stomp', Math.min(1.4, vol * 1.8), pan, .7); }
     else if (t === 43) run('laser', vol, clamp(v)); else if (t === 44) { run('drones', vol); play('gunfar', vol * .55, pan, 1.55); } else if (t === 46) play('mortar', Math.max(.45, vol), pan * .6, .68); else if (t === 47) play('ignite', vol * .8, pan, 1.7);
-    else if (t === 48) { play('huge', Math.max(.5, vol), pan, 1.28); play('cluster', Math.max(.5, vol), pan, .9); if (mix) duck(.3, .8); }
+    else if (t === 48) { play('huge', Math.max(.45, vol * .8), pan, 1.28); play('cluster', Math.max(.5, vol), pan, .9); if (mix) duck(.3, .8); }
   }
   // About six times a second while playing. near: how many are out there; wall 0..1 being hit near the camera, steel 0..1 how much of that is steel; zoom: camera distance.
   function mood(m) {
