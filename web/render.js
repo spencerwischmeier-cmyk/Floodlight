@@ -125,10 +125,10 @@ vec3 lit(vec3 a, vec3 n, vec3 p, float sh){ vec3 l = lamp(p), v = normalize(uEye
   const world = World(C), horde = Horde(C), scenery = Scenery(C), crew = Crew(C), fx = Effects(C), parts = [world, horde, scenery, crew, fx], tell = (f, ...a) => { for (const p of parts) try { p[f]?.(...a); } catch (e) { console.error(f, e); } }; // Decoration that fails must not end the game.
   if (keep) ART_WORLD.d = keep;
 
-  let stale = true, shadeT = -9; // The shadow map costs as much as a frame: when walls fall one after another it is redrawn five times a second at most.
+  let stale = true, shadeT = -9; // The shadow map costs as much as a frame: when walls fall one after another it is redrawn three times a second at most.
   let bad = 0; const safe = (p, f, F) => { if (bad < 60) try { p[f](F); } catch (e) { if (!bad++) console.error(f, e); gl.bindVertexArray(null); } };
   function frame(F) {
-    Weather.tick(F); const d = wx.dir, dot = d[0] * sunAt[0] + d[1] * sunAt[1] + d[2] * sunAt[2]; if (dot < .99996 && (F.time - sunT > (lite ? .6 : .3) || F.time < sunT || dot < .98)) { sunT = F.time; turn(); stale = true; shadeT = -9; } if (stale && (F.time - shadeT > .2 || F.time < shadeT)) { stale = false; shadeT = F.time; tell('shadows'); } // A moving sun means a new shadow map, a few times a second at most.
+    Weather.tick(F); const d = wx.dir, dot = d[0] * sunAt[0] + d[1] * sunAt[1] + d[2] * sunAt[2]; if (dot < .99996 && (F.time - sunT > (lite ? .6 : .3) || F.time < sunT || dot < .98)) { sunT = F.time; turn(); stale = true; shadeT = -9; } if (stale && (F.time - shadeT > .35 || F.time < shadeT)) { stale = false; shadeT = F.time; tell('shadows'); } // A moving sun means a new shadow map, a few times a second at most.
     fx.lightmap(F); binds(); safe(horde, 'before', F);
     gl.bindFramebuffer(gl.FRAMEBUFFER, scene.ms); gl.viewport(0, 0, W, H); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.enable(gl.CULL_FACE); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     world.draw(F); safe(scenery, 'draw', F); horde.draw(F); safe(crew, 'draw', F);
