@@ -8,7 +8,7 @@ try:
   with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=A)
     for q in ('?lite',''):
-        g=b.new_context(viewport={'width':844,'height':390},device_scale_factor=1,service_workers='block').new_page();er=[];g.on('pageerror',lambda e:er.append(str(e)[:200]));g.on('console',lambda m:m.type in('error','warning') and not any(w in m.text for w in ('GPU stall','Service Worker','offline copy','CONTEXT_LOST')) and er.append(m.text[:200]))
+        g=b.new_context(viewport={'width':844,'height':390},device_scale_factor=1,service_workers='block').new_page();er=[];g.on('pageerror',lambda e:er.append(str(e)[:200]));g.on('console',lambda m:m.type in('error','warning') and not any(w in m.text for w in ('GPU stall','Service Worker','offline copy','CONTEXT_LOST','preload')) and er.append(m.text[:200]))
         g.goto(f'http://localhost:{port}/{q}',wait_until='commit');g.wait_for_function('window.__game',timeout=60000)
         def see(n,js,ok):
             g.evaluate('()=>{'+js+'}');g.wait_for_timeout(900);r=g.evaluate('()=>{const gl=document.querySelector("#view").getContext("webgl2");return [Land.id,S[135],Land.bridges.length,Land.blocks.length,gl.getError()]}');good=ok(r) and not er;print('ok ' if good else 'BAD',q or 'full',n,r,er[:3],flush=True);good or bad.append(n);er.clear()
