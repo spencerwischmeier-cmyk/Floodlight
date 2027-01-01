@@ -79,8 +79,11 @@ pub fn plan_night(mut s: Sim) {
         s.sides[i + 1] = wrap_angle(a)
         a += std.f32.TAU / n.to_f32() * (0.75 + s.rnd() * 0.5)
     }
-    s.wave = (wave_size(s.day).to_f32() * diff_count(s) * perk_horde(s) * rule_count(s)).to_u64()
     s.mix = mix_of(s)
     s.boss_next = boss_for(s.day)
     plan_omen(mut s)
+    size_night(mut s)
 }
+
+/// How many come: again after a save has brought its own condition.
+pub fn size_night(mut s: Sim) { s.wave = (wave_size(s.day).to_f32() * diff_count(s) * perk_horde(s) * rule_count(s) * omen_count(s)).to_u64() }
