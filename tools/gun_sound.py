@@ -2,9 +2,9 @@
 import subprocess,time,os
 from playwright.sync_api import sync_playwright
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));port=os.environ.get('PORT','8193');srv=subprocess.Popen(['python3','-m','http.server',port,'-d',R+'/web'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
-LOG='''window.__clips=[];const st=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(w,o,l){if(!this.loop&&l)window.__clips.push([Math.max(w||0,this.context.currentTime),o,l/this.playbackRate.value,this.buffer.duration,this.context]);return st.apply(this,arguments)};'''
+LOG='''window.__clips=[];const st=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(w,o,l){if(!this.loop&&l)window.__clips.push([Math.max(w||0,this.context.currentTime),o,l/this.playbackRate.value,this.buffer.duration,this.context,this.buffer.take]);return st.apply(this,arguments)};'''
 WATCH='''()=>{const at=(f,o)=>{const s=AUDIO[f];for(const k in s)if(/^gun/.test(k)&&k!=='guns'&&Math.abs(Sound.state.off[f]+s[k][0]-o)<.02)return k};window.__r={n:0,fire:0,heard:0,gap:0,worst:0,near:0,names:{}};let seen=0,ends=[],t0=performance.now();clearInterval(window.__w);
- window.__w=setInterval(()=>{const r=__r,dt=(performance.now()-t0)/1000;t0=performance.now();for(;seen<__clips.length;seen++){const c=__clips[seen],k=at('sfx',c[1])||at('sfx2',c[1]);if(k){ends.push(c[0]+({gun1:.2,gun2:.2,gun3:.18,gun4:.14,gun5:.18,gunfar1:.9,gunfar2:.62,gunfar3:.6})[k]);r.names[k]=(r.names[k]||0)+1}window.__ac=c[4]}
+ window.__w=setInterval(()=>{const r=__r,dt=(performance.now()-t0)/1000;t0=performance.now();for(;seen<__clips.length;seen++){const c=__clips[seen],k=c[5]||at('sfx',c[1])||at('sfx2',c[1]);if(k&&/^gun/.test(k)){ends.push(c[0]+({gun1:.2,gun2:.2,gun3:.18,gun4:.14,gun5:.18,gunfar1:.9,gunfar2:.62,gunfar3:.6})[k]);r.names[k]=(r.names[k]||0)+1}window.__ac=c[4]}
  let f=0;const[n,d]=bd;for(let i=0;i<n;i++)if(d[i*8+2]===10&&d[i*8+5]>0)f++;r.near=Math.max(r.near,f);const now=window.__ac?.currentTime||0;ends=ends.filter(e=>e>now);const loud=ends.length||(Sound.state.loops.guns||0)>.05;if(f){r.fire+=dt;if(loud){r.heard+=dt;r.gap=0}else{r.gap+=dt;r.worst=Math.max(r.worst,r.gap)}}},50)}'''
 try:
   with sync_playwright() as p:

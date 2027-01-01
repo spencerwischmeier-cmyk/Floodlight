@@ -37,7 +37,7 @@ function Sfx(K) {
   // The buffer for a take from spot, and where in it the take begins. Two hundredths of a second are kept before it and a tenth after it.
   function take([f, a, len, k]) {
     a += off[f]; const p = pcm[f]; if (!p) return [buf[f], a]; let c = cuts.get(k); if (c) cuts.delete(k);
-    else { const i = Math.max(0, Math.floor((a - .02) * p.rate)), n = Math.min(p.q.length, Math.ceil((a + len + .1) * p.rate)) - i, b = K.ac.createBuffer(1, n, p.rate), d = b.getChannelData(0); for (let j = 0; j < n; j++) d[j] = p.q[i + j] * p.k; c = { b, at: a - i / p.rate, n }; held += n; for (const [o, v] of cuts) { if (held < p.rate * 30) break; cuts.delete(o); held -= v.n; } }
+    else { const i = Math.max(0, Math.floor((a - .02) * p.rate)), n = Math.min(p.q.length, Math.ceil((a + len + .1) * p.rate)) - i, b = K.ac.createBuffer(1, n, p.rate), d = b.getChannelData(0); for (let j = 0; j < n; j++) d[j] = p.q[i + j] * p.k; b.take = k; c = { b, at: a - i / p.rate, n }; held += n; for (const [o, v] of cuts) { if (held < p.rate * 30) break; cuts.delete(o); held -= v.n; } }
     cuts.set(k, c); return [c.b, c.at];
   }
   // Deals the takes like cards: all of them before any comes round again, and never the same one twice running.

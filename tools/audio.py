@@ -13,7 +13,7 @@ try:
     pg.evaluate('__game.cmd(4)');pg.wait_for_timeout(3500);st('night 1')
     pg.evaluate('__game.step(700)');pg.wait_for_timeout(2500);st('contact')
     pg.evaluate('__game.cmd(2,0,150,150)');pg.wait_for_timeout(900);st('mortar')
-    pg.tap('#bMenu');pg.wait_for_timeout(600);print(pg.inner_text('#pRow').replace('\n',' | '));pg.tap('#pRow button:nth-child(2)');pg.wait_for_timeout(200);pg.evaluate("(()=>{const i=document.querySelector('#opts input');i.value=35;i.dispatchEvent(new Event('input'))})()");print('music now',pg.evaluate('Sound.vol.music'));pg.screenshot(path='/tmp/p.png',timeout=90000);pg.tap('#set [data-x]');pg.tap('#pRow button:nth-child(1)')
+    pg.tap('#bMenu');pg.wait_for_timeout(600);print(pg.inner_text('#pRow').replace('\n',' | '));pg.get_by_role('button',name='Settings').last.tap();pg.wait_for_timeout(200);pg.evaluate("(()=>{const i=document.querySelector('#opts input');i.value=35;i.dispatchEvent(new Event('input'))})()");print('music now',pg.evaluate('Sound.vol.music'));pg.screenshot(path='/tmp/p.png',timeout=90000);pg.tap('#set [data-x]');pg.tap('#pRow button:nth-child(1)')
     for i in range(16):
         pg.evaluate('__game.step(300)');pg.wait_for_timeout(300)
         if pg.evaluate('__game.S[8]')>1:break
