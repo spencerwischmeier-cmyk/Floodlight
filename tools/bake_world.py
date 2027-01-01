@@ -134,7 +134,9 @@ n1, n2 = noise(256, 4), noise(256, 24); yy, xx = np.mgrid[0:256, 0:256]/255; ed 
 pd = np.array([.36, .35, .325])*(.62+.4*n1+.32*n2)[..., None]; dirt = np.clip(1.25-ed*7+(n1-.5)*2.2, 0, 1)[..., None]; pd = pd*(1-dirt*.8)+np.array([.17, .15, .12])*(.7+.6*n2)[..., None]*dirt*.8
 for q in (.5,): pd[np.abs(xx-q) < .006] *= .55; pd[np.abs(yy-q) < .006] *= .55
 oil = np.clip((noise(256, 7)-.60)*7, 0, 1)[..., None]*.75; scr = np.clip((rows_(256)-.80)*6, 0, 1)[..., None]; pd = pd*.74*(1-oil)+np.array([.045, .040, .036])*oil+scr*.035
-put('pad', np.dstack([pd, np.ones((256, 256))]))
+cn = noise(256, 5); crk = np.clip(1-np.abs(cn-.5)*46, 0, 1)*np.clip((n1-.42)*6, 0, 1); hz_ = (ed < .062) & (ed > .016); st_ = ((xx+yy)*14 % 1 < .5); wr = np.clip((n2-.42)*6, 0, 1)*np.clip(1.3-n1, 0, 1)
+pd = np.where(hz_[..., None], pd*(1-wr[..., None]*.85)+np.where(st_[..., None], np.array([.42, .29, .07]), np.array([.05, .048, .045]))*wr[..., None]*.85, pd); pd = pd*(1-.75*crk)[..., None]  # worn hazard band, cracks
+jn = (np.abs(xx-.5) < .008) | (np.abs(yy-.5) < .008); rr_ = np.hypot(xx-.5, yy-.5); ring = np.exp(-((rr_-.33)/.012)**2); pd *= (1-.30*ring)[..., None]; px_, py_ = slope(soft(-.03*crk-.03*jn+.012*n2+.02*(ed > .016)-.02*ring, .7), 4/256, 4/256); putn('pad', np.clip(px_, -1, 1), np.clip(py_, -1, 1), .12+.8*oil[..., 0]); put('pad', np.dstack([pd, np.ones((256, 256))]))
 
 # container sides and armour plate, painted here so that they stay sharp up close. Grey is paint for the shader to tint, brown is rust. Upper half: first side, lower half: second side.
 def rows(n, f): return np.asarray(Image.fromarray(rng.random((max(2, n//f[0]), max(2, n//f[1]))).astype(np.float32)).resize((n, n), Image.BICUBIC))
@@ -184,6 +186,7 @@ for y0, x0, x1, y1 in ((0, 0, 512, 92), (92, 0, 300, 256), (92, 300, 512, 200), 
     for by in range(y0+37, y1-24, 26):
         for bx in (x0+11, x1-11): bolts = np.maximum(bolts, np.clip(4.4-np.hypot(xx-bx, yy-by), 0, 1.5))
 c *= shade[..., None]; c *= (1-.72*seams)[..., None]; streak = drips(20, 90, 2, 5); c = rusty(c, np.clip(streak*.75+np.clip((v-.84)*4+(n1-.5)*1.4, 0, 1)*.7+np.clip((n2-.72)*12, 0, 1)*np.clip((n1-.5)*6, 0, 1)*.8, 0, 1)); c = c*(1-.55*np.clip(bolts, 0, 1)[..., None])+np.array([.46, .45, .43])*(np.clip(bolts-.5, 0, 1)*.9)[..., None]
+fld = np.clip((noise(512, 5)-.56)*5, 0, 1)*np.clip(.4+n2, 0, 1)*.7; c = rusty(c, fld); c *= (.72+.5*noise(512, 4))[..., None]
 for i in range(9): a = rng.integers(60, 440); b = rng.integers(270, 440); [c.__setitem__((slice(b+j, b+j+1), slice(max(0, a+int(j*.22)+q*9), a+int(j*.22)+q*9+2)), np.array([.62, .60, .56])) for j in range(int(rng.integers(20, 60))) for q in range(3)]
 hb = np.zeros((512, 512))  # height of the plates, bolts, seams and dents in metres
 for y0, x0, x1, y1 in ((0, 0, 512, 92), (92, 0, 300, 256), (92, 300, 512, 200), (200, 300, 512, 256), (256, 0, 236, 400), (256, 236, 512, 356), (400, 0, 236, 512), (356, 236, 512, 512)): hb[y0:y1, x0:x1] = rng.random()*.03
@@ -292,6 +295,17 @@ def bags(s, a, b, rows=3, y=.09):  # a breastwork of sandbags from a to b, laid 
     for j in range(rows):
         for i in range(n-(j % 2)-(j == rows-1 and i_drop(j, n))): p = a+d*(L/n)*(i+.5+.5*(j % 2)); s.box([p[0]+.03*math.sin(i*5+j), y+j*.235, p[1]+.03*math.cos(i*3+j*2)], [L/n*.97, .25, .37], ('bag', 'bag2', 'bag2')[(i*2+j) % 3], ry=yaw+.10*math.sin(i*7+j*3))
 def i_drop(j, n): return 1 if n > 3 else 0
+def dress(s, *what, y=.10):  # what stands on the corners of a gun's pad; low, so that the gun turns over it
+    for (sx, sz), w in zip(((1, 1), (-1, 1), (-1, -1), (1, -1)), what):
+        x, z = 1.62*sx, 1.62*sz
+        if w == 'bags': bags(s, (1.80*sx, .62*sz), (1.80*sx, 1.86*sz), 2, y); bags(s, (.62*sx, 1.80*sz), (1.52*sx, 1.80*sz), 2, y)
+        if w == 'drums':
+            for a, b, k in ((0, 0, 'rust'), (-.58, .06, 'olive')): s.pipe([[x+a*sx, y, z+b*sz], [x+a*sx, y+.80, z+b*sz]], .25, k, 8); s.torus(y+.42, .25, .02, 'dark', 8, 3) if 0 else None
+            s.box([x, y, z-.62*sz], [.46, .34, .36], 'crate', ry=.3)
+        if w == 'crates': s.box([x, y, z], [.66, .42, .5], 'crate', ry=.25); s.box([x-.05*sx, y+.42, z], [.5, .26, .36], 'olive', ry=-.2); s.box([x-.66*sx, y, z+.05], [.44, .30, .34], 'olive', ry=.6)
+        if w == 'cable':
+            for i in range(3): s.P and [s.pipe([[x+(.34-.05*i)*math.cos(t*6.2832/n), y+.05+i*.09, z+(.34-.05*i)*math.sin(t*6.2832/n)] for t in range(n+1)], .05, 'dark', 3, cap=False) for n in ((9 if LOD == 1 else 4),)]
+            s.pipe([[x-.3*sx, y+.06, z], [x-.7*sx, y+.05, z-.3*sz], [x-.9*sx, y+.10, z-.9*sz]], .05, 'dark', 3, cap=False)
 def bulbs(s, a, b, n=7, sag=.45):  # a string of small lamps
     a, b = np.array(a, float), np.array(b, float); p = [a+(b-a)*i/n-[0, sag*4*(i/n)*(1-i/n), 0] for i in range(n+1)]; s.pipe(p if LOD == 1 else p[::3]+[p[-1]], .018, 'dark', 3, cap=False); [s.box(q-[0, .12, 0], [.09, .11, .09], 'bulb', glow=.7) for q in p[1:-1]]
 def torn(s, H):  # what is left of a wall near its end (variant 9): roof fallen in, sheets peeled outwards, bent beams, its filling spilled
@@ -369,14 +383,19 @@ def build():
     torn(s, 3.0)
     for x in (-.52, .48):
         for z in (-1.05, 1.05): s.box([x, 0, z], [.16, 3.2 if z > 0 else 3.0, .14], 'plate')
-    s.box([0, 1.5, 1.04], [2.02, .16, .1], 'steel'); s.box([0, 1.5, -1.04], [2.02, .16, .1], 'steel')
+    s.box([0, 1.5, 1.04], [2.02, .16, .1], 'rust'); s.box([0, 1.5, -1.04], [2.02, .14, .1], 'rust')
+    s.pipe([[-1.01, 2.45, -1.08], [1.01, 2.45, -1.08]], .055, 'dark', 4, cap=False); s.pipe([[-1.01, 2.25, -1.06], [0, 2.17, -1.07], [1.01, 2.25, -1.06]], .03, 'dark', 3, cap=False)
+    s.pipe([[-.9, 0, -1.62], [-.9, 1.95, -1.0]], .075, 'rust', 4, var=2); s.box([-.9, 0, -1.62], [.34, .10, .34], 'conc', var=2); s.pipe([[.92, 0, -1.62], [.92, 1.95, -1.0]], .075, 'rust', 4, var=4); s.box([.92, 0, -1.62], [.34, .10, .34], 'conc', var=4)
     s.coil(3.3, L=2.02, r=.25, turns=4, z=.95, var=8)
     for i in range(3): s.box([-.55+i*.5, 3.06, .55], [.48, .27, .36], 'bag' if i % 2 else 'bag2', ry=(i-1)*.09, var=1)
     for i in range(3): a = -.7+i*.7; s.pipe([[a, 2.5, 1.0], [a+.05, 3.15, 1.75]], .06, 'rust' if i % 2 else 'steel', 3, r2=.004, cap=False, var=2)
-    s.box([.35, 3.06, -.35], [.75, .36, .5], 'olive', ry=.3, var=3); s.box([-.4, 3.06, .1], [.5, .3, .4], 'crate', ry=-.4, var=4); M.append(s)
+    s.box([.35, 3.06, -.35], [.75, .36, .5], 'olive', ry=.3, var=3); s.box([-.4, 3.06, .1], [.5, .3, .4], 'crate', ry=-.4, var=4); s.box([.2, 3.06, .05], [.44, .26, .36], 'olive', ry=.2, var=4); s.box([-.45, 3.06, -.2], [.9, .05, 1.1], 'tarp', ry=.1, var=1); M.append(s)
     # 10 gun nest
     s = Soup(); s.pad(3.6, .07, 14); P, U = model('b10', 2500, lambda C: np.where((C[:, 1] < -.13) & (np.hypot(C[:, 0], C[:, 2]) < .35))[0]); C = P.mean(1); r = np.hypot(C[:, 0]+.02, C[:, 2]+.02); h = (C[:, 1] > .055) & (r < .36); B = (P[~h]+[0, .237, 0])*[4, 4.3, 4]; s.add(B, U[~h])
     H = R(P[h]-[-.02, .055, -.02], '-z'); a = math.radians(-9); H = np.stack([H[..., 0]*math.cos(a)-H[..., 1]*math.sin(a), H[..., 0]*math.sin(a)+H[..., 1]*math.cos(a), H[..., 2]], -1)*[7.6, 6.6, 7.4]+[0, 1.24, 0]; s.add(H, U[h], part=1); s.pipe([[0, .05, 0], [0, 1.3, 0]], .3, 'dark', 7); s.box([-1.0, .07, .75], [.7, .4, .45], 'olive', ry=.9); s.box([-.95, .07, -.8], [.6, .32, .4], 'crate', ry=-.6)
+    for z in (-.30, .30): s.pipe([[.05, 1.05, z*2.3], [.15, 1.50, z*2.1], [.28, 1.68, z*1.3]], .07, 'copper', 4, cap=False, part=1); s.box([.02, .86, z*2.4], [.44, .34, .26], 'olive', part=1)  # belts out of their cans
+    for i in range(12 if LOD == 1 else 0): a_ = rng.random()*6.28; q = .5+.75*rng.random(); s.pipe([[q*math.cos(a_), .10, q*math.sin(a_)], [q*math.cos(a_)+.13*math.cos(i*2.), .10, q*math.sin(a_)+.13*math.sin(i*2.)]], .025, 'copper', 3, cap=False)
+    s.box([-1.28, .07, .15], [.34, .46, .5], 'olive', ry=.1); s.pipe([[-1.3, .5, .3], [-1.36, 2.9, .36]], .018, 'dark', 3); s.box([-.9, .47, .75], [.5, .3, .35], 'crate', ry=.5)
     chevrons(s, 2.02, rim(s, 1.8)); [shield(s, .62, 1.25, .5, .85, z=z) for z in (-.52, .52)]; s.box([-.55, 1.0, .75], [.9, .62, .42], 'olive', part=1, var=1)
     for z in (-.34, .34): s.pipe([[.5, 1.98, z], [2.55, 1.72, z]], .13, 'dark', 7, part=1, var=2); s.pipe([[2.35, 1.745, z], [2.62, 1.71, z]], .19, 'steel', 7, part=1, var=2); s.pipe([[1.2, 1.89, z], [1.35, 1.87, z]], .19, 'steel', 7, part=1, var=2)
     s.box([.5, 1.72, 0], [.7, .5, 1.05], 'plate', part=1, var=2); s.box([.5, 2.22, 0], [.72, .05, .3], 'mark', glow=.2, part=1, var=2); M.append(s)
@@ -400,7 +419,7 @@ def build():
     s = Soup(); s.pad(4); P, U = model('b12', 2300); Q = P.copy(); y = Q[..., 1]+.373; Q[..., 1] = np.where(y < .27, y*.55, y-.27*.45)*3.7; Q[..., 0] *= 3.9; Q[..., 2] = (Q[..., 2]+.06)*3.9; Q = R(Q, '+z'); Q[..., 1] += .09
     for c in comps(P): m = P[c].reshape(-1, 3); s.add(Q[c], U[c], part=0 if m[:, 1].max() < -.03 and m[:, 2].mean() > -.3 else 1)
     s.box([2.16, 2.17, 0], [.1, .12, .12], 'flame', glow=.9, part=1)
-    chevrons(s, 2.0)
+    chevrons(s, 2.0); dress(s, 'bags', 'drums', 'drums', 'bags')
     for z in (-.95, .95): s.pipe([[-1.3, 1.5, z], [-.2, 1.5, z]], .32, 'red', 8, part=1, var=1); s.pipe([[-1.42, 1.5, z], [-1.3, 1.5, z]], .2, 'steel', 6, part=1, var=1); s.pipe([[-.2, 1.5, z], [.5, 1.9, z*.5], [1.5, 2.15, z*.25]], .06, 'copper', 4, cap=False, part=1, var=1)
     s.pipe([[1.9, 2.2, 0], [2.95, 2.32, 0]], .15, 'dark', 7, part=1, var=2); s.pipe([[2.75, 2.3, 0], [3.0, 2.33, 0]], .24, 'steel', 7, part=1, var=2); M.append(s)
     # 13 mortar: the loose muzzle slides back down onto the tube
@@ -410,7 +429,8 @@ def build():
         if m[1] > .03 and m[0] < -.05: T += [.095, -.105, 0] if m[1] > .13 else [.06, -.06, 0]
         if head: s.add(R(T-[.03, -.344, 0], '-x')*[5, 4.7, 5]+[0, .04, 0], U[c], part=1)
         else: s.add((T+[0, .344, 0])*[4, 5.2, 4], U[c])
-    s.box([.75, .07, 1.0], [.9, .4, .45], 'crate', ry=.5)
+    s.box([.75, .07, 1.0], [.9, .4, .45], 'crate', ry=.5); s.box([-.9, .07, -.85], [.7, .36, .5], 'olive', ry=-.7)
+    for i in range(4): x, z = -1.25+i*.20, .55+i*.20; s.pipe([[x, .07, z], [x, .50, z]], .085, 'olive', 5, cap=False); s.pipe([[x, .50, z], [x, .72, z]], .085, 'mark', 5, r2=.015, cap=False)
     chevrons(s, 2.02, rim(s, 1.8))
     for z in (-1.0, 1.0): s.box([-.5, .07, z], [1.1, .75, .12], 'plate', var=1)
     s.pipe([[.62, 1.9, 0], [1.55, 3.15, 0]], .42, 'dark', 9, part=1, var=2); s.pipe([[1.42, 2.98, 0], [1.6, 3.22, 0]], .54, 'steel', 9, part=1, var=2); s.pipe([[.75, 2.08, 0], [.9, 2.28, 0]], .52, 'mark', 9, glow=.14, part=1, var=2)
@@ -421,7 +441,7 @@ def build():
     s.torus(4.75, .78, .3, 'steel', 16, 7, .8); s.pipe([[0, 4.4, 0], [0, 5.1, 0]], .3, 'dark', 8); s.pipe([[0, 5.0, 0], [0, 5.55, 0]], .16, 'cyan', 7, r2=.03, glow=1)
     for y in (3.35, 3.7, 4.05): s.torus(y, .47, .05, 'cyan', 14, 4, glow=.8)
     for x, z in ((-1.1, -1.1), (1.1, 1.1), (-1.1, 1.1), (1.1, -1.1)): s.pipe([[x, .6, z], [x, 1.5, z]], .15, 'copper', 6); s.pipe([[x, 1.5, z], [x, 1.75, z]], .12, 'cyan', 6, glow=.9)
-    chevrons(s, 2.0); s.torus(2.55, .74, .10, 'copper', 14, 5, var=1); s.torus(2.95, .68, .10, 'copper', 14, 5, var=1)
+    dress(s, 'cable', 'bags', 'crates', 'bags'); chevrons(s, 2.0); s.torus(2.55, .74, .10, 'copper', 14, 5, var=1); s.torus(2.95, .68, .10, 'copper', 14, 5, var=1)
     s.torus(5.55, .52, .2, 'steel', 14, 6, .8, var=2); s.torus(5.55, .80, .05, 'cyan', 14, 4, glow=.9, var=2); s.pipe([[0, 5.4, 0], [0, 6.5, 0]], .14, 'cyan', 7, r2=.03, glow=1, var=2)
     for i in range(4): a = i*math.pi/2; s.pipe([[1.55*math.cos(a), .6, 1.55*math.sin(a)], [1.55*math.cos(a), 2.6, 1.55*math.sin(a)]], .09, 'copper', 5, var=2); s.pipe([[1.55*math.cos(a), 2.6, 1.55*math.sin(a)], [1.55*math.cos(a), 2.95, 1.55*math.sin(a)]], .16, 'cyan', 6, glow=.9, var=2)
     M.append(s)
@@ -430,7 +450,7 @@ def build():
     for z in (-.22, .22): s.box([2.45, 1.92, z], [2.6, .36, .15], 'dark', part=1); s.box([2.45, 2.28, z], [2.6, .06, .09], 'steel', part=1)
     for x in (1.4, 2.0, 2.6, 3.2): s.box([x, 1.84-(2-x)*-.02, 0], [.12, .54-(x-1.4)*.04, .7-(x-1.4)*.05], 'steel', part=1)
     s.box([2.45, 2.04, 0], [2.4, .12, .12], 'cyan', glow=.75, part=1); s.box([3.68, 1.86, 0], [.14, .46, .62], 'jetdark', part=1)
-    chevrons(s, 2.0); [shield(s, 1.15, 1.25, .5, 1.05, z=z) for z in (-.85, .85)]
+    dress(s, 'crates', 'bags', 'cable', 'bags'); chevrons(s, 2.0); [shield(s, 1.15, 1.25, .5, 1.05, z=z) for z in (-.85, .85)]
     for z in (-.42, .42): s.box([3.0, 1.86, z], [3.9, .44, .16], 'jetdark', part=1, var=2); s.box([3.0, 2.30, z], [3.9, .06, .10], 'cyan', glow=.7, part=1, var=2)
     for x in (3.9, 4.9): s.box([x, 1.8, 0], [.16, .58, 1.05], 'steel', part=1, var=2)
     for z in (-.95, .95): s.pipe([[-1.2, 1.7, z], [.2, 1.7, z]], .26, 'copper', 8, part=1, var=2)
@@ -450,14 +470,14 @@ def build():
     # 21 cryo sprayer: plate and tanks stay, the gun on top turns. Its barrel points to -x and it turns about the middle of the plate
     s = Soup(); s.pad(3.9); P, U = model('b18', 2300); C = P.mean(1); h = C[:, 1] > .10; Q = R(P-[.115, -.336, 0], '-x')*[4.9, 4.7, 4.9]; Q[..., 1] += .09
     s.add(Q[~h], U[~h]); s.add(Q[h], U[h], part=1); s.pipe([[0, 1.9, 0], [0, 2.5, 0]], .28, 'dark', 7); s.box([3.02, 2.85, 0], [.05, .2, .2], 'frost', glow=.8, part=1)
-    chevrons(s, 1.95); s.torus(1.0, 1.0, .06, 'frost', 12, 4, glow=.35, var=1)
+    dress(s, 'drums', 'bags', 'cable', 'bags', y=.1); chevrons(s, 1.95); s.torus(1.0, 1.0, .06, 'frost', 12, 4, glow=.35, var=1)
     s.pipe([[2.7, 2.95, 0], [3.7, 2.95, 0]], .22, 'steel', 8, r2=.46, part=1, var=2); s.pipe([[3.3, 2.95, 0], [3.42, 2.95, 0]], .46, 'frost', 8, glow=.6, part=1, var=2); s.box([-.2, 3.45, 0], [1.5, .3, .8], 'plate', part=1, var=2)
     for z in (-.62, .62): s.pipe([[-1.5, 3.1, z], [.2, 3.1, z]], .27, 'jet', 8, part=1, var=1); s.pipe([[.2, 3.1, z], [1.4, 2.95, z*.4]], .06, 'frost', 4, cap=False, glow=.5, part=1, var=1)
     M.append(s)
     # 22 rocket battery: the lower block stays; ring, cradle and tubes turn, tipped up so that the muzzles show
     s = Soup(); s.pad(3.9); P, U = model('b19', 2500); C = P.mean(1); h = C[:, 1] > -.285; Q = R(P-[0, -.494, 0], '+z')*[3.8, 3.9, 3.9]; Q[..., 1] += .09; a = math.radians(17); T = C[:, 1] > .02
     q = Q[T]; x, y = q[..., 0].copy(), q[..., 1]-1.75; Q[T] = np.stack([x*math.cos(a)-y*math.sin(a), x*math.sin(a)+y*math.cos(a)+1.75, q[..., 2]], -1); s.add(Q[~h], U[~h]); s.add(Q[h], U[h], part=1)
-    chevrons(s, 1.98, .60); [s.box([-.2, 1.1, z], [1.7, 1.5, .1], 'plate', rz=.25, part=1, var=1) for z in (-1.72, 1.72)]
+    dress(s, 'crates', 'crates', 'bags', 'bags'); chevrons(s, 1.98, .60); [s.box([-.2, 1.1, z], [1.7, 1.5, .1], 'plate', rz=.25, part=1, var=1) for z in (-1.72, 1.72)]
     for i in range(4): z = -.96+i*.64; s.pipe([[-1.9, 3.55, z], [1.7, 4.65, z]], .29, 'olive', 8, part=1, var=2); s.pipe([[1.62, 4.62, z], [1.95, 4.72, z]], .2, 'red', 7, r2=.05, part=1, var=2)
     s.box([.1, 3.7, 0], [.25, .3, 2.6], 'steel', rz=.3, part=1, var=2); M.append(s)
     # 23 mine: pressure plate with prongs and one small red lamp
@@ -481,5 +501,5 @@ lin = (atlas[..., :3]/255.)**2.2; l = lin @ [.3, .59, .11]; f = np.clip(l/(soft(
 for n_ in ('b8', 'rf', 'dr'): x, y, z = TILE[n_]; k[y:y+z, x:x+z] = .25
 for n_ in ('p0', 'p1', 'p2', 'p3'): x, y, z = TILE[n_]; k[y:y+z, x:x+z] = 0
 atlas[..., :3] = (np.clip(lin*(1+(f-1)*k)[..., None], 0, 1)**(1/2.2)*255).round()
-os.makedirs(WEB+'/art', exist_ok=True); rl = np.dstack([fit(relief[..., i], A//2, H//2) for i in range(3)]); Image.fromarray((np.clip(rl, 0, 1)*255).round().astype(np.uint8)).save(WEB+'/art/world-n.jpg', quality=86, subsampling=0, optimize=True); im = Image.fromarray(atlas, 'RGBA'); im.save(WEB+'/art/world.webp', quality=86, method=5, exact=True); im.convert('RGB').resize((1024, 1280)).save('/tmp/world_atlas.jpg')
+os.makedirs(WEB+'/art', exist_ok=True); rl = np.dstack([fit(relief[..., i], A//2, H//2) for i in range(3)]); Image.fromarray((np.clip(rl, 0, 1)*255).round().astype(np.uint8)).save(WEB+'/art/world-n.jpg', quality=82, subsampling=0, optimize=True); im = Image.fromarray(atlas, 'RGBA'); im.save(WEB+'/art/world.webp', quality=82, method=6, exact=True); im.convert('RGB').resize((1024, 1280)).save('/tmp/world_atlas.jpg')
 print('relief', os.path.getsize(WEB+'/art/world-n.jpg'), 'geometry', len(d), 'webp', os.path.getsize(WEB+'/art/world.webp'), 'tris', len(I)//6)
