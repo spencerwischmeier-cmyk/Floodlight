@@ -361,7 +361,9 @@ fn pack_stats(s: Sim, mut out: [f32]) -> u64 {
     out[141] = s.drop_z
     out[142] = s.drop_t
     out[143] = s.drop_k
-    144
+    // 144: tonight's kills by what did it, see killer() in omens.blood.
+    for i: u64 in 0..16 { out[144 + i] = s.tolls[i].to_f32() }
+    160
 }
 
 fn pack_kinds(mut out: [f32]) -> u64 {
@@ -404,7 +406,7 @@ fn save(s: Sim, mut out: [f32]) -> u64 {
     out[22] = s.owed.to_f32()
     for i in 0..PERKS { out[24 + i] = s.perk[i].to_f32() }
     out[61] = s.map.to_f32()
-    out[62] = s.rules.to_f32()
+    out[62] = ((s.rules & 0xff) | (s.seed << 8)).to_f32()
     out[63] = s.omen.to_f32()
     let w = HEAD
     let props: u64 = 0
@@ -459,6 +461,7 @@ fn load(mut s: Sim, d: [f32]) -> i32 {
     s.map = if old { 0 } else { std.num.min(d[61].to_u32_sat(), 2) }
     s.rules = if old { 0 } else { d[62].to_u32_sat() & 0xff }
     new_game(mut s, 0, 77)
+    if !old { s.seed = (d[62].to_u32_sat() >> 8) & 0x7fff }
     for b in 0..s.bn { clear_building(mut s, b) }
     s.bn = 0
     for i in 0..GG { s.rock[i] = 0 }

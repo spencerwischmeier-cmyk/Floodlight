@@ -91,6 +91,7 @@ fn tripped(s: Sim, x: f32, z: f32) -> bool {
 
 /// Once a tick; each trap looks ten times a second.
 pub fn run_traps(mut s: Sim) {
+    s.hand = BY_TRAP
     let i: u64 = 0
     while i < s.mn {
         if (s.tick.to_u64() + i) % 3 != 0 {
@@ -116,6 +117,7 @@ pub fn run_traps(mut s: Sim) {
         }
         i += 1
     }
+    s.hand = BY_OTHER
 }
 
 /// Wire holds and cuts whoever stands in its cell, and wears down with every body. Returns true when it is used up.
@@ -147,7 +149,7 @@ pub fn zone(mut s: Sim, k: u8, x: f32, z: f32, r: f32, secs: f32, power: f32) {
     s.ga[a] = x
     s.ga[a + 1] = z
     s.ga[a + 2] = r
-    s.ga[a + 3] = secs
+    s.ga[a + 3] = if k == 0 { secs * fire_time(s) } else { secs }
     s.ga[a + 4] = power
     s.gk[s.gn] = k
     s.gn += 1
@@ -155,6 +157,7 @@ pub fn zone(mut s: Sim, k: u8, x: f32, z: f32, r: f32, secs: f32, power: f32) {
 
 /// Once a tick: fire burns, frost slows, acid eats buildings.
 pub fn run_zones(mut s: Sim) {
+    s.hand = BY_FIRE
     let i: u64 = 0
     while i < s.gn {
         let a = i * 5
@@ -170,6 +173,7 @@ pub fn run_zones(mut s: Sim) {
         if (s.tick.to_u64() + i) % 5 == 0 { act_zone(mut s, i) }
         i += 1
     }
+    s.hand = BY_OTHER
 }
 
 fn act_zone(mut s: Sim, g: u64) {
@@ -217,9 +221,9 @@ pub fn gun_stat(s: Sim, x: f32, z: f32, what: u32, lv: u8) -> i32 {
         20 => (SNIPE_HIT, SNIPE_WAIT), 21 => (VULCAN_HIT, VULCAN_WAIT), 22 => (THUMP_HIT, THUMP_WAIT), 23 => (LASER_HIT * (1.0 + LASER_CLIMB), 1.0),
         _ => (DRONE_HIT, DRONE_WAIT / drones_of(lv).to_f32()) }
     let v: f32 = match what {
-        0 => hit * level_dmg(k, lv) * (if k == CRYO { 1.0 } else { (1.0 + s.up[0].to_f32() * 0.2) * perk_dmg(s, b) }),
+        0 => hit * level_dmg(k, lv) * (if k == CRYO { omen_cold(s) } else { (1.0 + s.up[0].to_f32() * 0.2) * perk_dmg(s, b) }),
         1 => level_rate(k, lv) * (1.0 + s.up[1].to_f32() * 0.12) * gun_pace(s, b, k) / wait,
-        2 => kind(k).range * level_reach(k, lv) * perk_reach(s, k) * (1.0 + s.up[2].to_f32() * 0.1) * post_reach(s),
+        2 => kind(k).range * level_reach(k, lv) * perk_reach(s, k) * (1.0 + s.up[2].to_f32() * 0.1) * post_reach(s) * omen_reach(s, b),
         3 => if lv == 0 { 0.0 } else { priced(s, level_sup(k, lv - 1)) },
         _ => if lv == 0 { 0.0 } else { priced(s, level_scrap(k, lv - 1)) },
     }
