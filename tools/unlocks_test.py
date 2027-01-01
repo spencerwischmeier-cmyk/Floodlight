@@ -64,7 +64,7 @@ try:
     # Controller: title -> change -> hard -> quarry -> start.
     E("purse.pts=purse.seen=28200;purse.news=0;game.open=opened();title()");W();press(0,150) if False else None
     E("usePad(true)");press(13);E("hold(document.querySelector('#menu .tune'))");press(0,700);ok('controller opens the choice',E("!document.querySelector('#new').hidden"))
-    press(5);ok('R1 raises the difficulty',E('game.diff')==2);press(13);press(15);press(0);ok('controller picks a post',E('game.post')>0,E('game.post'))
+    press(5);ok('R1 raises the difficulty',E('game.diff')==2);press(13);press(13);press(15);press(0);ok('controller picks a post',E('game.post')>0,E('game.post'))
     p0=E('game.post');press(13);press(13);ok('focus reaches start',E("sel&&sel.dataset.n")=='0' or E("sel&&sel.dataset.n")=='1');E("hold(document.querySelector('#new [data-n=\"0\"]'))");press(0,700);ok('starts hard at the post',E('playing')and E('S[67]')==2 and E('S[68]')==p0)
     E('cmd(4)');W(300);seen=set()
     for i in range(8): press(7,300);seen.add(E('strike'))
