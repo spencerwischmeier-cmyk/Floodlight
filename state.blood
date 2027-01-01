@@ -42,9 +42,17 @@ pub const WIRE: u64 = 17
 // Guns that have to be unlocked first.
 pub const CRYO: u64 = 18
 pub const ROCKET: u64 = 19
-pub const KINDS: u64 = 20
-pub const STRIKES: u64 = 6
-pub const PERKS: u64 = 32
+// The second batch of unlocks: guns, then two supports that help what stands near them.
+pub const SNIPER: u64 = 20
+pub const VULCAN: u64 = 21
+pub const THUMPER: u64 = 22
+pub const LASER: u64 = 23
+pub const AMMO: u64 = 24
+pub const DRONES: u64 = 25
+pub const SHIELD: u64 = 26
+pub const KINDS: u64 = 27
+pub const STRIKES: u64 = 7
+pub const PERKS: u64 = 37
 pub const MAXTRAP: u64 = 400
 pub const MAXZONE: u64 = 120
 pub const MAXSPIT: u64 = 90
@@ -98,12 +106,19 @@ pub fn kind(k: u64) -> Kind {
         16 => Kind { size: 1, hp: 1.0, sup: 18.0, scrap: 2.0, crew: 0.0, power: 0.0, range: 0.0 },
         17 => Kind { size: 1, hp: 260.0, sup: 7.0, scrap: 1.0, crew: 0.0, power: 0.0, range: 0.0 },
         18 => Kind { size: 2, hp: 700.0, sup: 190.0, scrap: 30.0, crew: -2.0, power: -3.0, range: 18.0 },
-        _ => Kind { size: 2, hp: 700.0, sup: 420.0, scrap: 95.0, crew: -4.0, power: -4.0, range: 56.0 },
+        19 => Kind { size: 2, hp: 700.0, sup: 420.0, scrap: 95.0, crew: -4.0, power: -4.0, range: 56.0 },
+        20 => Kind { size: 2, hp: 600.0, sup: 240.0, scrap: 40.0, crew: -2.0, power: 0.0, range: 74.0 },
+        21 => Kind { size: 2, hp: 900.0, sup: 380.0, scrap: 80.0, crew: -3.0, power: -2.0, range: 34.0 },
+        22 => Kind { size: 2, hp: 1000.0, sup: 190.0, scrap: 30.0, crew: -1.0, power: -4.0, range: 15.0 },
+        23 => Kind { size: 2, hp: 700.0, sup: 360.0, scrap: 85.0, crew: -1.0, power: -8.0, range: 42.0 },
+        24 => Kind { size: 2, hp: 500.0, sup: 200.0, scrap: 30.0, crew: -2.0, power: 0.0, range: 16.0 },
+        25 => Kind { size: 2, hp: 700.0, sup: 320.0, scrap: 60.0, crew: -2.0, power: -4.0, range: 46.0 },
+        _ => Kind { size: 2, hp: 600.0, sup: 300.0, scrap: 70.0, crew: -1.0, power: -6.0, range: 14.0 },
     }
 }
 
 pub fn is_wall(k: u64) -> bool { k == WALL || k == STEEL }
-pub fn is_gun(k: u64) -> bool { k == GUN || (k >= FLAMER && k <= CANNON) || k == CRYO || k == ROCKET }
+pub fn is_gun(k: u64) -> bool { k == GUN || (k >= FLAMER && k <= CANNON) || (k >= CRYO && k <= LASER) || k == DRONES }
 pub fn is_trap(k: u64) -> bool { k == MINE || k == WIRE }
 
 pub struct Sim {
@@ -205,7 +220,7 @@ pub struct Sim {
     pub qmax: Vec<f32>
     pub qsize: Vec<f32>
     pub qk: Vec<u8>
-    // Tracers and bolts. Kinds: 0 bullet, 1 cannon, 2 lightning, 3 falling shell.
+    // Tracers and bolts. Kinds: 0 bullet, 1 cannon, 2 lightning, 3 falling shell, 4 rocket, 5 marksman, 6 laser beam, 7 vulcan, 8 drone, 9 gunship shell.
     pub tw: u64
     pub tr: Vec<f32>
     pub tlife: Vec<f32>
@@ -294,6 +309,37 @@ pub struct Sim {
     pub pkill: u64
     pub dn: u64
     pub da: Vec<f32>
+    /// The second batch of guns (arms.blood), by building: the ammo dump and the shield pylon that reach it (slot plus 1), heat or spin 0 to 1,
+    /// the body it holds on to (index plus 1, its zseed, where it was last seen) and a laser's second body.
+    pub bammo: Vec<u32>
+    pub bguard: Vec<u32>
+    pub bheat: Vec<f32>
+    pub bmark: Vec<u32>
+    pub bseed: Vec<f32>
+    pub bmx: Vec<f32>
+    pub bmz: Vec<f32>
+    pub bsplit: Vec<u32>
+    /// The `bver` the links and the swarm were last worked out for.
+    pub sver: u32
+    pub dver: u32
+    /// Seconds until the next sound of a kind that could flood the page.
+    pub say: Vec<f32>
+    /// True while a gun is doing the killing, and for each waiting shell whether a gun fired it.
+    pub by_gun: bool
+    pub sg: Vec<bool>
+    /// Drones in the air (air.blood), and the gunship: the spot it circles, its clock (below 0 while it comes in), force, angle and guns.
+    pub drn: u64
+    pub dr: Vec<f32>
+    pub ship_on: bool
+    pub ship_x: f32
+    pub ship_z: f32
+    pub ship_t: f32
+    pub ship_p: f32
+    pub ship_a: f32
+    pub ship_gun: f32
+    pub ship_fire: f32
+    pub ship_at: u32
+    pub ship_n: u32
 }
 
 pub fn Sim.new(cap: u64) -> Sim {
@@ -453,6 +499,31 @@ pub fn Sim.new(cap: u64) -> Sim {
         pkill: 0
         dn: 0
         da: Vec.filled(900, 0.0)
+        bammo: Vec.filled(MAXB, 0)
+        bguard: Vec.filled(MAXB, 0)
+        bheat: Vec.filled(MAXB, 0.0)
+        bmark: Vec.filled(MAXB, 0)
+        bseed: Vec.filled(MAXB, 0.0)
+        bmx: Vec.filled(MAXB, 0.0)
+        bmz: Vec.filled(MAXB, 0.0)
+        bsplit: Vec.filled(MAXB, 0)
+        sver: 0
+        dver: 0
+        say: Vec.filled(3, 0.0)
+        by_gun: false
+        sg: Vec.filled(MAXSHELL, false)
+        drn: 0
+        dr: Vec.filled(MAXDRONE * 9, 0.0)
+        ship_on: false
+        ship_x: 0.0
+        ship_z: 0.0
+        ship_t: 0.0
+        ship_p: 1.0
+        ship_a: 0.0
+        ship_gun: 0.0
+        ship_fire: 0.0
+        ship_at: 0
+        ship_n: 0
     }
 }
 

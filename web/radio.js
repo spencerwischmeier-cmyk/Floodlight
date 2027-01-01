@@ -65,7 +65,7 @@ function Radio(K) {
     if (!at.playing) return; S = at.S; siege = !!S[16]; const c = now();
     if (t === 3) { if (c - raid > (siege ? 38 : raids < 3 ? 8 : 17)) { raid = c; raids++; say('c' + v, 1, undefined, .35); } calm = c; }
     else if (t === 4) { if (v === 8 || v === 9) say('breach', 2, undefined, .3); else if (v === 6) { powerWarned = true; say('gen', 2, undefined, .4); } else if (v === 1 || v === 2) say('home', 1, undefined, .6); else if (v >= 10 && v !== 11) say('gun', 1, undefined, .4); }
-    else if (t === 11) say('s' + v); else if (t === 14) say('up', 1, undefined, .5);
+    else if (t === 11) say(v === 6 ? 's2' : 's' + v); // The gunship has the strike pilot's voice. else if (t === 14) say('up', 1, undefined, .5);
     else if (t === 15) { worst = S[20]; raids = 0; raid = -99; seen = {}; if (v > 4 && Math.random() < .55) seen.brute = 0; if (v > 3 && Math.random() < .55) seen.bloat = 0; calm = c + 14; era++; queue = null; story(v === 10 ? 'ten' : v >= 5 ? 'big' : 'night', 1.6); }
     else if (t === 18) say(v > 9 ? 'atc' : 'atb', 3, 0, 1.6); else if (t === 19) say('fell', 3, 0, 2.2); else if (t === 20) say('perk', 1, undefined, 7);
     else if (t === 22) spy('wail', 1); else if (t === 23) spy('spit'); else if (t === 25) spy('over');

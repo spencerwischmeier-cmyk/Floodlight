@@ -18,14 +18,14 @@ It opens full screen and plays without a connection. Updates load the next time 
 | | Touch | PS5 controller | Keyboard and mouse |
 |---|---|---|---|
 | Move, zoom, turn | Drag, pinch, twist | Left stick, right stick | WASD, wheel, Q E |
-| Pick a building | Tabs and cards | L1 R1, D-pad left and right | 1–5, then Z X C V B G H |
+| Pick a building | Tabs and cards | L1 R1, D-pad left and right | 1–5, then Z X C V B G H F T M , . |
 | Place, or lay a wall | Tap, or drag | Cross, hold to lay | Click, or drag |
-| Strikes | Buttons, then tap the target | L2 R2, then Cross | J K L ; I O |
+| Strikes | Buttons, then tap the target | L2 R2, then Cross | J K L ; I O P |
 | Upgrade a gun | Tap it, then Upgrade (hold for all of that kind in view) | Cross on it, then Cross (hold for all) | R, Shift R |
 | Sell | Tap a building | Square | Click a building |
 | Start night, or go to an attack | Buttons and markers | Triangle | N, Y |
 | Pick an upgrade | Arrow button | Touchpad or Create | U |
-| Pause | Top right | Options | Space |
+| Pause | Top right | Options | Space, Esc |
 
 ## What to expect
 
@@ -33,7 +33,7 @@ It opens full screen and plays without a connection. Updates load the next time 
 - **Zombies that break a plan:** spitters hit guns from behind the horde, climbers go over walls, screamers drive the crowd mad, armoured dead shrug off bullets.
 - **Bosses** on night 5, night 10 and every fifth night after.
 - **One upgrade of three** at each dawn, most with a catch. Guns also go up two levels, and mines and razor wire lie outside the wall.
-- **Every run earns points**, lost or won, toward new guns, strikes, upgrades and starting posts.
+- **Every run earns points**, lost or won, toward thirty unlocks: new guns, strikes, upgrades and starting posts.
 
 ## How it works
 

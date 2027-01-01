@@ -36,6 +36,11 @@ pub const P_RIGGED: u64 = 28
 pub const P_SHATTER: u64 = 29
 pub const P_WILDFIRE: u64 = 30
 pub const P_BIGGAME: u64 = 31
+pub const P_SAVINGS: u64 = 32
+pub const P_STAND: u64 = 33
+pub const P_CHAIN: u64 = 34
+pub const P_RING: u64 = 35
+pub const P_BUILDERS: u64 = 36
 
 // Shell kinds of our own, see perk_blast.
 const ICE: f32 = 30.0
@@ -66,7 +71,7 @@ fn perk_open(s: Sim, p: u64) -> bool {
     if p >= 24 && !unlocked(s, (p - 16).to_u32()) { return false }
     // Nothing for lamps where there can be none, and nothing about days in a siege that has none.
     if (p == P_HOTLAMPS || p == P_BRIGHT) && !kind_open(s, LAMP) { return false }
-    if s.mode == 1 && (p == P_MASONS || p == P_DAYSHIFT) { return false }
+    if s.mode == 1 && (p == P_MASONS || p == P_DAYSHIFT || p == P_SAVINGS || p == P_BUILDERS) { return false }
     true
 }
 
@@ -94,6 +99,9 @@ fn perk_fits(s: Sim, p: u64) -> bool {
         29 => standing(s, CRYO) > 0 || laid(s, WIRE) > 3,
         30 => standing(s, FLAMER) + standing(s, MORTAR) + standing(s, ROCKET) > 0,
         31 => s.day > 3,
+        32 => s.day > 2,
+        33 => standing(s, WALL) + standing(s, STEEL) > 20,
+        34 => standing(s, GUN) + standing(s, VULCAN) + standing(s, MORTAR) + standing(s, CANNON) > 2,
         _ => true,
     }
 }
@@ -188,6 +196,7 @@ pub fn perk_reach(s: Sim, k: u64) -> f32 { if k == FLAMER && has(s, P_SCORCH) > 
 pub fn gun_pace(s: Sim, b: u64, k: u64) -> f32 {
     let v: f32 = 1.0
     if k == GUN && has(s, P_PIERCE) > 0.0 { v *= 0.88 }
+    if s.bammo[b] != 0 { v *= ammo_pace(s, b) }
     if k == CANNON && has(s, P_RAIL) > 0.0 { v *= 0.85 }
     if k == MORTAR && has(s, P_TWIN) > 0.0 { v *= 0.85 }
     if has(s, P_WATCH) > 0.0 { v *= 0.9 }
@@ -198,6 +207,24 @@ pub fn gun_pace(s: Sim, b: u64, k: u64) -> f32 {
     }
     v
 }
+
+/// Force of one gun: chain reaction takes a little from all, the inner ring moves it toward the command post.
+pub fn perk_dmg(s: Sim, b: u64) -> f32 {
+    let v: f32 = if s.perk[P_CHAIN] != 0 { 0.92 } else { 1.0 }
+    if s.perk[P_RING] != 0 {
+        let d = std.f32.hypot(s.bx[b] - s.bx[s.hq], s.bz[b] - s.bz[s.hq])
+        v *= if d <= 24.0 { 1.35 } else if d > 40.0 { 0.85 } else { 1.0 }
+    }
+    v
+}
+
+/// Share of a bite a nearly broken wall still takes.
+pub fn last_stand(s: Sim, b: u64) -> f32 {
+    if s.perk[P_STAND] == 0 || !is_wall(s.bk[b].to_u64()) || s.bhp[b] > max_hp(s, s.bk[b].to_u64()) * 0.3333 { 1.0 } else { 0.4 }
+}
+
+/// What savings pay at dawn.
+pub fn savings(s: Sim) -> f32 { if s.perk[P_SAVINGS] == 0 { 0.0 } else { std.f32.min(250.0, std.f32.max(0.0, s.sup) * 0.15) } }
 
 /// Share of a hit that lands on one body.
 @inline
@@ -214,6 +241,13 @@ pub fn perk_death(mut s: Sim, i: u64) {
     let t = s.zt[i]
     if s.perk[P_BOUNTY] != 0 && (t == BRUTE || t == ARMORED || is_boss(t)) { s.scrap += if is_boss(t) { 50.0 } else { 0.5 } }
     if s.perk[P_SHATTER] != 0 && s.zcold[i] > 0.0 && s.sn < 160 && s.rnd() < 0.5 { shell(mut s, s.zx[i], s.zz[i], 2.8, 34.0, 0.07, ICE) }
+    // One in 25 that a gun kills. The blast is nobody's, so it does not set off the next.
+    if s.perk[P_CHAIN] != 0 && s.by_gun && s.sn < 200 && s.rnd() < 0.04 {
+        s.by_gun = false
+        shell(mut s, s.zx[i], s.zz[i], 3.8, 80.0, 0.06, 0.0)
+        s.by_gun = true
+        s.event(47.0, s.zx[i], s.zz[i], 0.0)
+    }
 }
 
 /// Shells that are not plain explosions: ice from a frozen body, and jellied fuel that lands and burns.

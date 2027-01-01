@@ -35,6 +35,8 @@
  .tidy #strikes{grid-template-columns:repeat(4,1fr)!important}
  .tidy #strikes[data-n="5"]{grid-template-columns:repeat(5,1fr)!important}
  .tidy #strikes[data-n="6"]{grid-template-columns:repeat(6,1fr)!important}
+ .tidy #strikes[data-n="7"]{grid-template-columns:repeat(7,1fr)!important;gap:3px!important}
+ .tidy #strikes[data-n="7"] .key span{font-size:13px!important;letter-spacing:-.02em}
  .tidy #hud:has(#dock:not(.shut)) #left,.tidy #hud:has(#info:not([hidden])) #left{display:none}
  .tidy #hud:has(#dock:not(.shut)) #acts{margin-left:0;min-height:0}
 }
@@ -54,6 +56,7 @@
  .tidy #strikes{grid-template-columns:repeat(4,62px)!important}
  .tidy #strikes[data-n="5"]{grid-template-columns:repeat(5,60px)!important}
  .tidy #strikes[data-n="6"]{grid-template-columns:repeat(6,58px)!important}
+ .tidy #strikes[data-n="7"]{grid-template-columns:repeat(7,minmax(0,56px))!important}
 }
 /* One thing at a time: a picked building puts the strikes away, and with a controller the sight already names the strike. */
 .tidy:not(.pad) #hud:has(#info:not([hidden])) #strikes,.tidy.pad .tray:not(.slim) #info{display:none!important}

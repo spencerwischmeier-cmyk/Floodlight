@@ -1,0 +1,425 @@
+/// The second batch of guns, marksman tower to laser lance, and the two supports that help what stands near them.
+/// The drone nest's drones and the gunship are in air.blood.
+namespace floodlight
+
+// What they hit with. gun_stat shows the same numbers.
+pub const SNIPE_HIT: f32 = 370.0
+pub const SNIPE_WAIT: f32 = 1.9
+pub const VULCAN_HIT: f32 = 19.0
+pub const VULCAN_WAIT: f32 = 0.0333
+pub const THUMP_HIT: f32 = 18.0
+pub const THUMP_WAIT: f32 = 4.0
+/// Damage a second of a cold beam; a hot one does LASER_CLIMB times more on top.
+pub const LASER_HIT: f32 = 110.0
+pub const LASER_CLIMB: f32 = 4.0
+const AMMO_PACE: f32 = 1.25
+const SHIELD_LEAK: f32 = 0.6
+/// A thrown body carries this in `zclimb` until it lies still, see tumble().
+pub const THROWN_BODY: f32 = -9.0
+
+// Heights the shots leave from.
+const SNIPE_TOP: f32 = 5.0
+const VULCAN_TOP: f32 = 2.5
+const LASER_TOP: f32 = 3.5
+// And how far ahead of the middle the muzzles are.
+const SNIPE_OUT: f32 = 4.9
+const VULCAN_OUT: f32 = 3.1
+const LASER_OUT: f32 = 3.0
+
+/// Which ammo dump and which shield pylon reach each building, its slot plus 1. Worked out anew only when something was built or fell.
+pub fn link_supports(mut s: Sim) {
+    if s.sver == s.bver { return }
+    s.sver = s.bver
+    for b in 0..s.bn { s.bammo[b] = 0
+        s.bguard[b] = 0 }
+    for b in 0..s.bn {
+        let k = s.bk[b].to_u64()
+        if s.balive[b] && (k == AMMO || k == SHIELD) { link(mut s, b, k) }
+    }
+}
+
+fn link(mut s: Sim, b: u64, k: u64) {
+    let x = s.bx[b]
+    let z = s.bz[b]
+    let r = kind(k).range
+    for cz in idx(z - r - 1.0, 0.5, 127.0)..=idx(z + r + 1.0, 0.5, 127.0) {
+        for cx in idx(x - r - 1.0, 0.5, 127.0)..=idx(x + r + 1.0, 0.5, 127.0) {
+            let g = s.grid[cz * G + cx]
+            if g == 0 { continue }
+            let o = (g - 1).to_u64()
+            if std.f32.hypot(s.bx[o] - x, s.bz[o] - z) > r { continue }
+            if k == SHIELD { s.bguard[o] = b.to_u32() + 1 } else if fed(s.bk[o].to_u64()) { s.bammo[o] = b.to_u32() + 1 }
+        }
+    }
+}
+
+/// Guns an ammo dump can help: those that fire something out of a crate.
+pub fn fed(k: u64) -> bool { is_gun(k) && k != LASER && k != CRYO && k != TESLA }
+
+/// How much faster gun `b` fires for the ammo dump next to it.
+pub fn ammo_pace(s: Sim, b: u64) -> f32 {
+    let a = s.bammo[b]
+    if a == 0 || !s.balive[(a - 1).to_u64()] || s.bk[(a - 1).to_u64()].to_u64() != AMMO { 1.0 } else { AMMO_PACE }
+}
+
+/// Share of a bite that gets through to building `b`. A pylon without enough power does nothing.
+pub fn shielded(mut s: Sim, b: u64) -> f32 {
+    let g = s.bguard[b]
+    if g == 0 || s.power_used > s.power { return 1.0 }
+    let p = (g - 1).to_u64()
+    if !s.balive[p] || s.bk[p].to_u64() != SHIELD { return 1.0 }
+    s.bfire[p] = 0.5
+    SHIELD_LEAK
+}
+
+/// Says something at most about four times a second in all, from a different gun each time. `n`: 0 vulcan, 1 laser, 2 drones.
+pub fn murmur(mut s: Sim, n: u64, what: f32, x: f32, z: f32, v: f32) {
+    if s.say[n] > 0.0 || s.rnd() > 0.4 { return }
+    s.say[n] = 0.2
+    s.event(what, x, z, v)
+}
+
+/// One tick of a gun or support of kind 20 and up. `eff` is the share of crew and power it gets, `rate` the research and level factor.
+pub fn run_arm(mut s: Sim, b: u64, k: u64, far: f32, dmg: f32, eff: f32, rate: f32) {
+    match k {
+        20 => run_sniper(mut s, b, far, dmg, eff * rate * gun_pace(s, b, k)),
+        21 => run_vulcan(mut s, b, far, dmg, eff * rate * gun_pace(s, b, k)),
+        22 => run_thumper(mut s, b, far, dmg, eff * rate * gun_pace(s, b, k)),
+        23 => run_laser(mut s, b, far, dmg, eff * rate * gun_pace(s, b, k)),
+        24 => { if s.bheat[b] > 0.0 { s.bheat[b] -= DT
+                s.bfire[b] = 0.2 } },
+        25 => run_nest(mut s, b, far, eff * rate * gun_pace(s, b, k)),
+        _ => if s.power_used <= s.power { s.bfire[b] = std.f32.max(s.bfire[b], 0.1) } else { s.bfire[b] = 0.0 },
+    }
+}
+
+/// Turns a gun toward a point. Returns how far off it still was.
+fn swing(mut s: Sim, b: u64, x: f32, z: f32, most: f32) -> f32 {
+    s.baim[b] = std.f32.atan2(z - s.bz[b], x - s.bx[b])
+    let turn = wrap_angle(s.baim[b] - s.byaw[b])
+    s.byaw[b] = wrap_angle(s.byaw[b] + std.f32.clamp(turn, -most, most))
+    std.f32.max(turn, -turn)
+}
+
+// Holding on to one body. Bodies change places in the arrays when others die, so a gun knows its own by `zseed`.
+
+fn grab(mut s: Sim, b: u64, i: u64) {
+    s.bmark[b] = i.to_u32() + 1
+    s.bseed[b] = s.zseed[i]
+    s.bmx[b] = s.zx[i]
+    s.bmz[b] = s.zz[i]
+}
+
+/// Where the held body is now, or s.cap when it is gone.
+fn held(mut s: Sim, b: u64) -> u64 {
+    if s.bmark[b] == 0 { return s.cap }
+    let i = (s.bmark[b] - 1).to_u64()
+    if i < s.zn && s.zseed[i] == s.bseed[b] && std.f32.hypot(s.zx[i] - s.bmx[b], s.zz[i] - s.bmz[b]) < 3.0 {
+        if s.zhp[i] > 0.0 { grab(mut s, b, i)
+            return i }
+    } else {
+        let x0 = idx(s.bmx[b] - 1.5, 1.0, 252.0)
+        for cz in idx(s.bmz[b] - 1.5, 1.0, 255.0)..=idx(s.bmz[b] + 1.5, 1.0, 255.0) {
+            for o in s.start[cz * F + x0].to_u64()..s.start[cz * F + x0 + 4].to_u64() {
+                let j = s.order[o].to_u64()
+                if s.zseed[j] == s.bseed[b] && s.zhp[j] > 0.0 { grab(mut s, b, j)
+                    return j }
+            }
+        }
+    }
+    s.bmark[b] = 0
+    s.cap
+}
+
+/// The toughest body in reach: bosses first, then armour, then brutes, then whoever has most left. s.cap when nobody is there.
+fn toughest(s: Sim, x: f32, z: f32, far: f32) -> u64 {
+    let best: f32 = -1000000.0
+    let at = s.cap
+    let f2 = far * far
+    for i in 0..s.zn {
+        let t = s.zt[i]
+        let rank: f32 = if t < BRUTE { 0.0 } else if is_boss(t) { 900000.0 } else if t == ARMORED { 90000.0 } else if t == BRUTE { 60000.0 } else { 4000.0 }
+        if rank + 3000.0 < best { continue }
+        let dx = s.zx[i] - x
+        let dz = s.zz[i] - z
+        let d2 = dx * dx + dz * dz
+        if d2 > f2 || s.zhp[i] <= 0.0 { continue }
+        let score = rank + std.f32.min(s.zhp[i], 2500.0) - std.f32.sqrt(d2) * 4.0
+        if score > best {
+            best = score
+            at = i
+        }
+    }
+    at
+}
+
+/// A well placed shot: armour does not help, and a boss feels it.
+fn pin(mut s: Sim, i: u64, dmg: f32, c: f32, n: f32) { wound(mut s, i, dmg * (if is_boss(s.zt[i]) { 0.5 } else { 1.0 }), c * 9.0, n * 9.0, 3.5) }
+
+/// Marksman tower: one slow shot at a time at the toughest body around. Top level: the round goes on into whoever stands behind.
+fn run_sniper(mut s: Sim, b: u64, far: f32, dmg: f32, pace: f32) {
+    if s.bcool[b] > 0.0 { s.bcool[b] -= DT * pace }
+    let x = s.bx[b]
+    let z = s.bz[b]
+    let i = held(mut s, b)
+    if i >= s.zn || (s.tick.to_u64() + b) % 30 == 0 {
+        if (s.tick.to_u64() + b) % 6 != 0 || s.bcool[b] > 0.7 { if i >= s.zn { return } } else {
+            i = toughest(s, x, z, far)
+            if i >= s.zn { return }
+            grab(mut s, b, i)
+        }
+    }
+    let tx = s.zx[i]
+    let tz = s.zz[i]
+    let off = swing(mut s, b, tx, tz, 0.16)
+    if s.bcool[b] > 0.0 || off > 0.12 || pace <= 0.0 { return }
+    let d = std.f32.hypot(tx - x, tz - z) + 0.01
+    if d > far + 2.0 { s.bmark[b] = 0
+        return }
+    let c = (tx - x) / d
+    let n = (tz - z) / d
+    s.bcool[b] = SNIPE_WAIT
+    s.bfire[b] = 0.3
+    let ex = tx
+    let ez = tz
+    pin(mut s, i, SNIPE_HIT * dmg, c, n)
+    if s.blv[b] > 1 {
+        let q = behind(s, tx, tz, c, n, i)
+        ex = tx + c * 9.0
+        ez = tz + n * 9.0
+        if q < s.zn {
+            ex = s.zx[q]
+            ez = s.zz[q]
+            pin(mut s, q, SNIPE_HIT * 0.7 * dmg, c, n)
+        }
+    }
+    trace(mut s, 5, x + c * SNIPE_OUT, SNIPE_TOP, z + n * SNIPE_OUT, ex, 1.0, ez, 0.35)
+    flash(mut s, x + c * SNIPE_OUT, z + n * SNIPE_OUT, 10.0, 1.3, 0.09, 1.0)
+    for p: u64 in 0..2 { puff(mut s, 1, x + c * 5.1, SNIPE_TOP, z + n * 5.1, c * (2.0 + s.rnd() * 2.0), 0.6 + s.rnd(), n * (2.0 + s.rnd() * 2.0), 0.6 + s.rnd() * 0.4, 0.5 + s.rnd() * 0.4) }
+    s.event(40.0, x, z, 0.0)
+}
+
+/// The first body on the line behind (x, z), or s.cap.
+fn behind(s: Sim, x: f32, z: f32, c: f32, n: f32, not: u64) -> u64 {
+    for q: u64 in 1..14 {
+        let d = q.to_f32()
+        let gx = idx(x + c * d - 0.5, 1.0, 254.0)
+        let gz = idx(z + n * d - 0.5, 1.0, 254.0)
+        for cz in gz..gz + 2 {
+            for o in s.start[cz * F + gx].to_u64()..s.start[cz * F + gx + 2].to_u64() {
+                let j = s.order[o].to_u64()
+                if j != not && s.zhp[j] > 0.0 { return j }
+            }
+        }
+    }
+    s.cap
+}
+
+/// Vulcan cannon: nothing until it turns, a storm once it does. Top level: it never quite stops turning.
+fn run_vulcan(mut s: Sim, b: u64, far: f32, dmg: f32, pace: f32) {
+    let x = s.bx[b]
+    let z = s.bz[b]
+    if (s.tick.to_u64() + b) % 7 == 0 { s.btgt[b] = seek(mut s, x, z, 0.0, far, false) }
+    let t = s.btgt[b]
+    let on = t != 0 && pace > 0.0
+    let idle: f32 = if s.blv[b] > 1 && pace > 0.0 { 0.5 } else { 0.0 }
+    s.bheat[b] = if on { std.f32.min(1.0, s.bheat[b] + DT * 0.4) } else { std.f32.max(std.f32.min(idle, s.bheat[b] + DT * 0.4), s.bheat[b] - DT * 0.5) }
+    let spin = s.bheat[b]
+    s.bfire[b] = spin * 0.5
+    if t == 0 { return }
+    let cc = (t - 1).to_u64()
+    let off = swing(mut s, b, (cc % C).to_f32() * 4.0 + 2.0, (cc / C).to_f32() * 4.0 + 2.0, 0.16)
+    if !on || off > 0.5 || spin < 0.3 { return }
+    murmur(mut s, 0, 41.0, x, z, spin)
+    let c = std.f32.cos(s.byaw[b])
+    let n = std.f32.sin(s.byaw[b])
+    s.bcool[b] -= DT * pace * spin
+    let shots: u64 = 0
+    while s.bcool[b] <= 0.0 && shots < 3 {
+        s.bcool[b] += VULCAN_WAIT
+        shots += 1
+        for q: u64 in 0..3 {
+            let i = pick_in(mut s, cc)
+            if i >= s.zn { return }
+            if q == 0 && (s.tick.to_u64() + b) % 2 == 0 {
+                trace(mut s, 7, x + c * VULCAN_OUT + s.jit() * 0.15, VULCAN_TOP, z + n * VULCAN_OUT + s.jit() * 0.15, s.zx[i] + c * 2.0, 0.6, s.zz[i] + n * 2.0, 0.07)
+            }
+            hurt(mut s, i, VULCAN_HIT * dmg, c * 4.5, n * 4.5, 2.0)
+        }
+    }
+    if s.bcool[b] < -0.1 { s.bcool[b] = 0.0 }
+    if s.rnd() < 0.3 { flash(mut s, x + c * VULCAN_OUT, z + n * VULCAN_OUT, 8.0, 1.1, 0.08, 1.0) }
+}
+
+/// Thumper: waits until somebody is close, then slams. Top level: a second, wider ring follows half a second later.
+fn run_thumper(mut s: Sim, b: u64, far: f32, dmg: f32, pace: f32) {
+    let x = s.bx[b]
+    let z = s.bz[b]
+    if s.bheat[b] > 0.0 {
+        s.bheat[b] -= DT
+        if s.bheat[b] <= 0.0 {
+            s.bfire[b] = 0.5
+            slam(mut s, x, z, far * 1.3, THUMP_HIT * dmg * 0.6, 20.0)
+        }
+    }
+    if s.bcool[b] > 0.0 { s.bcool[b] -= DT * pace }
+    if s.bcool[b] > 0.0 || pace <= 0.0 || (s.tick.to_u64() + b) % 3 != 0 || !anyone(s, x, z, far) || echoes(s, b, far) { return }
+    s.bcool[b] = THUMP_WAIT
+    s.bfire[b] = 0.5
+    if s.blv[b] > 1 { s.bheat[b] = 0.5 }
+    slam(mut s, x, z, far, THUMP_HIT * dmg, 26.0)
+}
+
+/// Whether another thumper close by slammed in the last three seconds. They take turns, or a handful of them would hold a horde still for ever.
+fn echoes(s: Sim, b: u64, far: f32) -> bool {
+    for o in 0..s.bn {
+        if s.bk[o].to_u64() != THUMPER || o == b || !s.balive[o] || s.bcool[o] < THUMP_WAIT - 3.2 { continue }
+        if std.f32.hypot(s.bx[o] - s.bx[b], s.bz[o] - s.bz[b]) < far * 1.4 { return true }
+    }
+    false
+}
+
+/// Whether more than a straggler or two stand within r.
+fn anyone(s: Sim, x: f32, z: f32, r: f32) -> bool {
+    let n: u32 = 0
+    let need: u32 = if s.zn < 40 { 1 } else { 3 }
+    let x0 = idx(x - r, 1.0, 255.0)
+    let x1 = idx(x + r, 1.0, 255.0)
+    for cz in idx(z - r, 1.0, 255.0)..=idx(z + r, 1.0, 255.0) {
+        for o in s.start[cz * F + x0].to_u64()..s.start[cz * F + x1 + 1].to_u64() {
+            let i = s.order[o].to_u64()
+            let dx = s.zx[i] - x
+            let dz = s.zz[i] - z
+            if dx * dx + dz * dz > r * r || is_boss(s.zt[i]) { continue }
+            n += 1
+            if n >= need { return true }
+        }
+    }
+    false
+}
+
+fn slam(mut s: Sim, x: f32, z: f32, r: f32, dmg: f32, push: f32) {
+    let x0 = idx(x - r, 1.0, 255.0)
+    let x1 = idx(x + r, 1.0, 255.0)
+    for cz in idx(z - r, 1.0, 255.0)..=idx(z + r, 1.0, 255.0) {
+        for o in s.start[cz * F + x0].to_u64()..s.start[cz * F + x1 + 1].to_u64() {
+            let i = s.order[o].to_u64()
+            let dx = s.zx[i] - x
+            let dz = s.zz[i] - z
+            let d = std.f32.sqrt(dx * dx + dz * dz) + 0.05
+            if d > r || is_boss(s.zt[i]) { continue }
+            s.zstun[i] = std.f32.max(s.zstun[i], 1.2)
+            // Whoever is up on a wall only stops there. Heavy bodies slide half as far.
+            if s.zclimb[i] <= 0.0 {
+                let v = push * (1.1 - d / r * 0.4) * (if heavy(s.zt[i]) { 0.5 } else { 1.0 })
+                s.zclimb[i] = THROWN_BODY
+                s.zvx[i] = dx / d * v
+                s.zvz[i] = dz / d * v
+            }
+            hurt(mut s, i, dmg, dx / d * 6.0, dz / d * 6.0, 4.0)
+        }
+    }
+    for p: u64 in 0..26 {
+        let a = p.to_f32() * 0.2417 + s.rnd() * 0.1
+        let c = std.f32.cos(a)
+        let n = std.f32.sin(a)
+        let v = r * (1.3 + s.rnd() * 0.5)
+        puff(mut s, 4, x + c * 2.2, 0.4, z + n * 2.2, c * v, 0.5 + s.rnd(), n * v, 0.7 + s.rnd() * 0.5, 1.1 + s.rnd() * 1.1)
+    }
+    s.event(42.0, x, z, r)
+}
+
+/// One tick of a body that was thrown: it slides to a stop, against a wall or on open ground.
+pub fn tumble(mut s: Sim, i: u64) {
+    let nx = std.f32.clamp(s.zx[i] + s.zvx[i] * DT, 0.6, 255.4)
+    let nz = std.f32.clamp(s.zz[i] + s.zvz[i] * DT, 0.6, 255.4)
+    if solid(s, cell_of(nx, s.zz[i])) { s.zvx[i] = 0.0 } else { s.zx[i] = nx }
+    if solid(s, cell_of(s.zx[i], nz)) { s.zvz[i] = 0.0 } else { s.zz[i] = nz }
+    s.zvx[i] *= 0.85
+    s.zvz[i] *= 0.85
+    if s.zstun[i] <= 0.0 { s.zclimb[i] = 0.0 }
+}
+
+/// Laser lance: one steady beam that burns hotter the longer it stays on a body. Top level: it splits into a second one.
+fn run_laser(mut s: Sim, b: u64, far: f32, dmg: f32, pace: f32) {
+    let x = s.bx[b]
+    let z = s.bz[b]
+    let i = held(mut s, b)
+    if i < s.zn && std.f32.hypot(s.zx[i] - x, s.zz[i] - z) > far + 2.0 { i = s.cap }
+    if i >= s.zn {
+        // A new body: most of the heat is lost.
+        if (s.tick.to_u64() + b) % 3 == 0 && pace > 0.2 {
+            i = worth_burning(s, x, z, far)
+            if i < s.zn { grab(mut s, b, i)
+                s.bheat[b] *= 0.5 }
+        }
+        if i >= s.zn { s.bheat[b] = std.f32.max(0.0, s.bheat[b] - DT * 0.5)
+            return }
+    }
+    let tx = s.zx[i]
+    let tz = s.zz[i]
+    if swing(mut s, b, tx, tz, 0.3) > 0.2 || pace <= 0.2 { return }
+    s.bheat[b] = std.f32.min(1.0, s.bheat[b] + DT / 3.0)
+    let heat = s.bheat[b]
+    s.bfire[b] = 0.2
+    murmur(mut s, 1, 43.0, x, z, heat)
+    let d = std.f32.hypot(tx - x, tz - z) + 0.01
+    let c = (tx - x) / d
+    let n = (tz - z) / d
+    let hit = LASER_HIT * (1.0 + LASER_CLIMB * heat) * dmg * pace * DT
+    trace(mut s, 6, x + c * LASER_OUT, LASER_TOP, z + n * LASER_OUT, tx, 1.0, tz, 0.06)
+    if s.tick % 4 == 0 { flash(mut s, tx, tz, 7.0 + heat * 5.0, 0.8 + heat, 0.16, 0.0) }
+    if s.tick % 3 == 0 { puff(mut s, 2, tx, 1.1, tz, s.jit() * 4.0, 2.0 + s.rnd() * 4.0, s.jit() * 4.0, 0.25 + s.rnd() * 0.3, 0.09) }
+    // Whoever stands in the beam is cut a little.
+    let last = s.start.len()
+    for q: u64 in 3..d.to_u64() {
+        let f = fine_of(x + c * q.to_f32(), z + n * q.to_f32())
+        if f == last { continue }
+        last = f
+        for o in s.start[f].to_u64()..s.start[f + 1].to_u64() {
+            let j = s.order[o].to_u64()
+            if j != i { sear(mut s, j, hit * 0.25, c, n) }
+        }
+    }
+    if s.blv[b] > 1 {
+        let q = pick_in(mut s, coarse_of(tx, tz))
+        if s.bsplit[b] != 0 && (s.bsplit[b] - 1).to_u64() < s.zn && (s.tick.to_u64() + b) % 12 != 0 {
+            let w = (s.bsplit[b] - 1).to_u64()
+            if std.f32.hypot(s.zx[w] - tx, s.zz[w] - tz) < 7.0 { q = w }
+        }
+        if q < s.zn && q != i {
+            s.bsplit[b] = q.to_u32() + 1
+            trace(mut s, 6, tx, 1.0, tz, s.zx[q], 1.0, s.zz[q], 0.06)
+            s.zburn[q] = std.f32.max(s.zburn[q], 1.5)
+            sear(mut s, q, hit * 0.6, c, n)
+        }
+    }
+    s.zburn[i] = std.f32.max(s.zburn[i], 1.5)
+    sear(mut s, i, hit, c, n)
+}
+
+/// The beam's touch: plate holds off some of it, a boss's hide most of it.
+fn sear(mut s: Sim, i: u64, dmg: f32, c: f32, n: f32) { wound(mut s, i, dmg * (if is_boss(s.zt[i]) { 0.4 } else if s.zt[i] == ARMORED { 0.6 } else { 1.0 }), c * 2.0, n * 2.0, 1.0) }
+
+/// The best body for a beam: one that will last, near rather than far.
+fn worth_burning(s: Sim, x: f32, z: f32, far: f32) -> u64 {
+    let best: f32 = -1000000.0
+    let at = s.cap
+    let x0 = idx(x - far, 1.0, 255.0)
+    let x1 = idx(x + far, 1.0, 255.0)
+    for cz in idx(z - far, 1.0, 255.0)..=idx(z + far, 1.0, 255.0) {
+        for o in s.start[cz * F + x0].to_u64()..s.start[cz * F + x1 + 1].to_u64() {
+            let i = s.order[o].to_u64()
+            let dx = s.zx[i] - x
+            let dz = s.zz[i] - z
+            let d2 = dx * dx + dz * dz
+            if d2 > far * far || s.zhp[i] <= 0.0 { continue }
+            let score = std.f32.min(s.zhp[i], 1500.0) - std.f32.sqrt(d2) * 12.0
+            if score > best {
+                best = score
+                at = i
+            }
+        }
+    }
+    at
+}

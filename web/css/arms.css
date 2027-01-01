@@ -58,3 +58,19 @@
 @media(max-width:740px){#raise:not([hidden])~p .hp u{width:28px}}
 .pad #raise b{padding-left:15px}
 @media(max-width:560px) and (orientation:portrait){#raise:not([hidden])~p .hp u{display:none}}
+/* Eight to twelve cards: two rows, so that every one of them is on the screen. Should the room run out (larger text, a very low window) the block scrolls by finger. */
+#items.lots{flex-wrap:wrap;overflow:hidden auto;touch-action:pan-y;overscroll-behavior:contain;max-height:min(252px,calc(100dvh - 190px - var(--t) - var(--b)))}
+#items.lots button{flex:0 0 calc((100% - 3px*(var(--half) - 1))/var(--half));max-width:none}
+#items.lots canvas{height:40px;margin-bottom:0}
+@media(orientation:landscape) and (max-height:620px){
+ #items.lots{max-height:calc(100dvh - 118px - var(--t) - var(--b))}
+ #items.lots canvas{height:27px}
+ #items.lots button{padding:2px 0 3px}
+ #items.lots em,#items.lots span{line-height:13px}
+}
+@media(min-width:900px) and (min-height:621px){#items.lots canvas{height:58px}#items.lots{max-height:none}}
+#info small.aid{color:var(--good);font-weight:600}
+#hud.slim #info small.aid{display:block}
+/* With a controller on a phone held sideways two rows would stand under the sight: one row there, which follows the card in hand. */
+@media(orientation:landscape) and (max-height:620px){.pad #items.lots{flex-wrap:nowrap;overflow:auto hidden;touch-action:pan-x}.pad #items.lots button{flex:0 0 54px}}
+@media(orientation:landscape) and (max-height:620px){#items:not(.many) em{gap:4px}#items:not(.many) em i{gap:1px}#items:not(.many) em .ic{width:11px;height:11px}}

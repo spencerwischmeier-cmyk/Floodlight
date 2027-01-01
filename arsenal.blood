@@ -1,21 +1,36 @@
 /// What a player unlocks between runs: two guns, two strikes and other starting posts.
 namespace floodlight
 
-/// Bits of `s.open`. 4 to 6 are the starting posts, which only the page asks about.
+/// Bits of `s.open`. 4 to 6, 29 and 30 are the starting posts, which only the page asks about. 8 to 20 are perks 24 to 36, 21 to 27 kinds 20 to 26, 28 strike 6.
 pub fn unlocked(s: Sim, bit: u32) -> bool { (s.open >> bit) & 1 == 1 }
-pub fn kind_open(s: Sim, k: u64) -> bool { if k == CRYO { unlocked(s, 0) } else if k == ROCKET { unlocked(s, 1) } else if k == LAMP { !at_post(s, QUARRY) } else { true } }
-pub fn strike_open(s: Sim, k: u64) -> bool { if k == 4 { unlocked(s, 2) } else if k == 5 { unlocked(s, 3) } else { true } }
+pub fn kind_open(s: Sim, k: u64) -> bool {
+    if k == CRYO { unlocked(s, 0) } else if k == ROCKET { unlocked(s, 1) } else if k == LAMP { !at_post(s, QUARRY) } else if k >= SNIPER { unlocked(s, (k + 1).to_u32()) } else { true }
+}
+pub fn strike_open(s: Sim, k: u64) -> bool { if k == 4 { unlocked(s, 2) } else if k == 5 { unlocked(s, 3) } else if k == 6 { unlocked(s, 28) } else { true } }
 
 // Starting posts. What sets one apart holds for the whole run.
 pub const QUARRY: u32 = 1
 pub const FUELYARD: u32 = 2
 pub const RADIO: u32 = 3
+pub const IRONWORKS: u32 = 4
+pub const LOOKOUT: u32 = 5
 
 pub fn at_post(s: Sim, p: u32) -> bool { s.mode == 0 && s.post == p }
 pub fn post_scrap(s: Sim) -> f32 { if at_post(s, QUARRY) { 1.6 } else { 1.0 } }
 /// The fuel yard's sheds are tinder, the radio hill has only thin walls.
 pub fn post_hp(s: Sim, k: u64) -> f32 { if at_post(s, FUELYARD) && !is_wall(k) && k != HQ { 0.65 } else if at_post(s, RADIO) && is_wall(k) { 0.5 } else { 1.0 } }
 pub fn post_power(s: Sim) -> f32 { if at_post(s, FUELYARD) { 1.5 } else { 1.0 } }
+/// The observation post sees far and earns little; the ironworks' repair bays are slow.
+pub fn post_reach(s: Sim) -> f32 { if at_post(s, LOOKOUT) { 1.2 } else { 1.0 } }
+pub fn post_income(s: Sim) -> f32 { if at_post(s, LOOKOUT) { 0.75 } else { 1.0 } }
+pub fn post_mend(s: Sim) -> f32 { if at_post(s, IRONWORKS) { 0.5 } else { 1.0 } }
+
+/// What a building costs here and now: quick builders are cheap by day and dear at night, and the ironworks gives its steel away.
+pub fn cost_sup(s: Sim, k: u64) -> f32 { priced(s, kind(k).sup) }
+pub fn cost_scrap(s: Sim, k: u64) -> f32 { if k == STEEL && at_post(s, IRONWORKS) { 0.0 } else { priced(s, kind(k).scrap) } }
+pub fn price(s: Sim) -> f32 { if s.perk[P_BUILDERS] == 0 { 1.0 } else if s.night { 1.3 } else { 0.8 } }
+pub fn priced(s: Sim, v: f32) -> f32 { if s.perk[P_BUILDERS] == 0 { v } else { std.f32.floor(v * price(s) + 0.5) } }
+
 /// Price and waiting time of a strike.
 pub fn post_strike(s: Sim) -> f32 { if at_post(s, RADIO) { 0.6 } else { 1.0 } }
 
@@ -54,6 +69,16 @@ pub fn open_post(mut s: Sim) {
         s.pver += 1
     } else if s.post == RADIO {
         s.sup = 420.0
+    } else if s.post == IRONWORKS {
+        for b in 0..s.bn {
+            if s.balive[b] && s.bk[b].to_u64() == WALL {
+                s.bk[b] = STEEL.to_u8()
+                s.bhp[b] = max_hp(s, STEEL)
+            }
+        }
+    } else if s.post == LOOKOUT {
+        let _ = raise(mut s, SNIPER, 116.0, 112.0)
+        let _ = raise(mut s, SNIPER, 140.0, 144.0)
     }
 }
 

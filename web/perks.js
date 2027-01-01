@@ -28,6 +28,11 @@ const PERK = [
   ['Shatter', 'Cold bodies burst into ice when they die and cut those around them.', 'Until then they take 15% less damage.'],
   ['Wildfire', 'Burning bodies set their neighbours alight.', 'They run 12% faster while they burn.'],
   ['Big game', 'Guns, traps and strikes hit brutes, armoured dead and bosses 60% harder.', 'They hit everything else 10% weaker.'],
+  ['Savings', 'At dawn you get 15% more of the supplies you still have, up to 250.', 'Depots make 10% less.'],
+  ['Last stand', 'Walls under a third of their health take 60% less damage.', 'Repair bays mend walls 30% slower.'],
+  ['Chain reaction', 'One kill in 25 by a gun goes off like a grenade.', 'All guns hit 8% weaker.'],
+  ['Inner ring', 'Guns within 24 m of the command post hit 35% harder.', 'Guns farther than 40 m away hit 15% weaker.'],
+  ['Quick builders', 'Buildings and gun levels cost 20% less by day.', 'They cost 30% more at night.'],
 ];
 const UPI = [
   '<path d="M8 21V9c0-3 2-5 4-6 2 1 4 3 4 6v12zM8 16h8M8 19h8"/>', '<path d="M5 7h3v10H5zM10.500 7h3v10h-3zM16 7h3v10h-3zM3 20.500h18M3 4h13M13 1.500L16 4l-3 2.500"/>', '<path d="M12 19a7 7 0 100-14 7 7 0 000 14zM12 2v6M12 16v6M2 12h6M16 12h6"/>', '<path d="M4 5h16v14H4zM4 12h16M12 5v7M8 12v7M16 12v7"/>', '<path d="M2 7h11v9H2zM13 10h4.500L21 13v3h-8M6 19.500a2 2 0 100-4 2 2 0 000 4zM17 19.500a2 2 0 100-4 2 2 0 000 4z"/>', '<path d="M8 10a4 4 0 118 0M5 10a7 7 0 1114 0M12 10v5M9 21v-4a3 3 0 016 0v4z"/>',
@@ -57,16 +62,22 @@ const UPI = [
   '<path d="M12 2v6M12 16v6M3.300 7l5.200 3M15.500 14l5.200 3M20.700 7l-5.200 3M8.500 14l-5.200 3M12 8.500l3.500 3.500-3.500 3.500L8.500 12zM9.700 3l2.300 2 2.300-2M9.700 21l2.300-2 2.300 2"/>',
   '<path d="M6.500 21C4.300 21 3 19.600 3 17.800c0-2.100 2-3 2.300-5.800 2.700 1.300 4.700 3.200 4.700 5.800 0 1.800-1.300 3.200-3.500 3.200zM17.500 21c-2.200 0-3.500-1.400-3.500-3.200 0-2.100 2-3 2.300-5.800 2.700 1.300 4.700 3.200 4.700 5.800 0 1.800-1.300 3.200-3.500 3.200zM6.500 8c2.500-3.500 7-4.500 10.500-1.500M17.500 2.500v4.300h-4"/>',
   '<circle cx="12" cy="12" r="7.500"/><path d="M12 1.500V6M12 18v4.500M1.500 12H6M18 12h4.500M9 10l1.800 1.200M15 10l-1.800 1.200M9.500 15c1.500-1 3.500-1 5 0"/>',
+  '<path d="M3 9.500c0-1.700 2.700-3 6-3s6 1.300 6 3-2.700 3-6 3-6-1.300-6-3zM3 9.500v4c0 1.700 2.700 3 6 3s6-1.300 6-3v-4M3 13.500v4c0 1.700 2.700 3 6 3s6-1.300 6-3v-4M19 20V8M16 11l3-3 3 3"/>',
+  '<path d="M2.500 9h19v11h-19zM2.500 14.500h6M15 14.500h6.500M8 9v5.500M16 14.500V20M12.500 9l-2 3.500 3 2-2.500 5.500M12 2v4M5.500 3.500L7.500 6M18.500 3.500L16.500 6"/>',
+  '<circle cx="5" cy="18" r="2.500"/><circle cx="12" cy="11.500" r="2.500"/><path d="M6.800 16.300l3.400-3.200M13.800 9.800l2.200-2M19 1.500v3M19 8.500v3M14.500 6.500h2M21.500 6.500h1.500M15.800 3.300l1.500 1.500M22.200 3.300l-1.500 1.500M20.700 8.200l1.500 1.500"/>',
+  '<circle cx="12" cy="12" r="9.500" stroke-dasharray="3 2.500"/><circle cx="12" cy="12" r="5.500"/><path d="M10 14v-3l2-1.500 2 1.500v3zM12 6.500v-4M6.500 12h-4M17.500 12h4M12 17.500v4"/>',
+  '<path d="M3 6.500l4-4 5 4-1.500 1.700L20 19l-2 2L8 9.700 6.500 11zM14.500 8a5 5 0 116.500 6.500M18 5.500v3l2 1"/>',
 ];
 // The family of every perk: it gives the card its colour, its frame and the shape behind its picture. Order of the rack: FAMS.
 const FAMS = { guns: 'Guns', fire: 'Fire and strikes', volt: 'Power', base: 'Walls and crew', loot: 'Supplies', dare: 'Last stand' };
-const FAM = 'guns guns guns base loot fire fire volt guns guns guns base volt base volt loot dare fire base fire base loot volt fire dare fire dare volt dare volt fire guns'.split(' ');
+const FAM = 'guns guns guns base loot fire fire volt guns guns guns base volt base volt loot dare fire base fire base loot volt fire dare fire dare volt dare volt fire guns loot base fire guns base'.split(' ');
 // The one line on a card: the number (or none), what it is, and a small second line where it is needed. PERK keeps the full sentences.
 const GAIN = [['+20%', 'damage from all guns'], ['+12%', 'fire rate for all guns'], ['+10%', 'range for all guns'], ['+40%', 'wall health', 'Everything else gets 15%.'], ['+30%', 'supplies and scrap'], ['+20%', 'strike damage', 'Strikes come back 15% sooner.'],
   ['', 'Flames set the ground on fire', 'Flamethrowers and rockets.'], ['2\u00d7', 'jump for tesla coils', 'They hit almost twice as many.'], ['', 'Gun nest rounds fly on through', 'They hit whoever stands behind too.'], ['3', 'blasts along every rail shot'], ['2', 'shells at a time from mortar pits'], ['', 'Walls wound whoever claws at them'],
   ['', 'Razor wire shocks and stops them'], ['', 'Fallen walls return at dawn', 'Near repair bays, for free. Razor wire too.'], ['+50%', 'power', 'From generators and fuel plants.'], ['', 'Big ones leave scrap behind', 'Brutes, armoured dead and bosses.'], ['+80%', 'fire rate for damaged guns', 'More damage, more speed. This is the most.'], ['', 'Floodlights set zombies on fire', 'Within 24 m of the lamp.'],
   ['40 m', 'gun on the command post', 'It covers every side.'], ['\u22121 s', 'wait for every strike', 'For each 200 kills.'], ['\u22121', 'crew for every gun', 'Guns with a crew of two or more.'], ['3\u00d7', 'supplies and scrap by day'], ['+60%', 'damage in floodlight', 'It is 30% without this.'], ['2 in 3', 'mines still work after a blast'],
-  ['', 'The command post gets up once', 'At half health, with a blast around it.'], ['9 s', 'of burning ground after a strike'], ['+60%', 'fire rate when things go wrong', 'While the command post is under 70% health.'], ['+10%', 'fire rate per 10 spare power', 'Up to 30%.'], ['', 'Everything you lose explodes', 'Right among the horde.'], ['', 'Cold bodies burst into ice', 'It cuts those around them.'], ['', 'Fire jumps to the next body', 'Burning ones set their neighbours alight.'], ['+60%', 'damage to the big ones', 'Brutes, armoured dead and bosses.']];
+  ['', 'The command post gets up once', 'At half health, with a blast around it.'], ['9 s', 'of burning ground after a strike'], ['+60%', 'fire rate when things go wrong', 'While the command post is under 70% health.'], ['+10%', 'fire rate per 10 spare power', 'Up to 30%.'], ['', 'Everything you lose explodes', 'Right among the horde.'], ['', 'Cold bodies burst into ice', 'It cuts those around them.'], ['', 'Fire jumps to the next body', 'Burning ones set their neighbours alight.'], ['+60%', 'damage to the big ones', 'Brutes, armoured dead and bosses.'],
+  ['+15%', 'of your supplies at dawn', 'Of what you still have, up to 250.'], ['\u221260%', 'damage to nearly broken walls', 'Under a third of their health.'], ['1 in 25', 'kills by a gun blows up', 'Like a grenade.'], ['+35%', 'damage near the command post', 'For guns within 24 m of it.'], ['\u221220%', 'cost of building by day', 'Gun levels too.']];
 // An emblem: a shape for the family in two tones, and the picture on it with its own shadow and fill.
 const SHAPE = { guns: ['M48 3l39 22.500v45L48 93 9 70.500v-45z', 'M48 11l32 18.500v37L48 85 16 66.500v-37z'], fire: ['M48 2l46 46-46 46L2 48z', 'M48 12l36 36-36 36-36-36z'], volt: ['M28 5h40l23 23v40L68 91H28L5 68V28z', 'M31 12h34l19 19v34L65 84H31L12 65V31z'], base: ['M48 3l38 12v32c0 25-17 37-38 46C27 84 10 72 10 47V15z', 'M48 11l31 9.500V47c0 20-13 30-31 38-18-8-31-18-31-38V20.500z'],
   loot: ['M42 3h12l2 9 9 3.600 8-5 8.400 8.400-5 8 3.600 9 9 2v12l-9 2-3.600 9 5 8-8.400 8.400-8-5-9 3.600-2 9H42l-2-9-9-3.600-8 5-8.400-8.400 5-8-3.600-9-9-2V42l9-2 3.600-9-5-8 8.400-8.400 8 5 9-3.600z', 'M48 18a30 30 0 100 60 30 30 0 000-60z'], dare: ['M48 1l11 17 19-7-2 20 19 7-14 14 9 19-20 2-4 20-18-10-18 10-4-20-20-2 9-19L1 38l19-7-2-20 19 7z', 'M48 19l27 11 4 27-31 21-31-21 4-27z'] };
@@ -81,12 +92,13 @@ const perkMax = p => p < 6 ? 3 : p === 11 || p === 18 ? 2 : 1, owns = p => S[90 
 // The same rules as crew_of, power_of and perk_reach in perks.blood; KIND is what every panel, ring and sight reads.
 const kindWas = KIND.map(k => ({ ...k })), lampWas = BLURB[11], postWas = BLURB[0]; let perkSum = '';
 function perkKinds() {
-  const s = S.slice(90, 122).join(); if (s === perkSum) return; perkSum = s;
-  KIND.forEach((k, i) => { const w = kindWas[i], gun = i === 10 || i > 11 && i < 16 || i === 18 || i === 19;
+  const s = `${S.slice(90, 127).join()},${S[130]},${S[68]}`; if (s === perkSum) return; perkSum = s;
+  KIND.forEach((k, i) => { const w = kindWas[i], gun = isGun(i);
     k.crew = i === 0 ? w.crew - owns(18) * 4 : gun && w.crew < -1 && owns(20) ? w.crew + 1 : w.crew;
     k.power = (i === 14 && owns(7)) || (i === 11 && owns(17)) ? w.power * 2 : (i === 6 || i === 7) && owns(14) ? w.power * 1.5 : w.power;
+    k.sup = Math.round(w.sup * (S[130] || 1)); k.scrap = i === 9 && S[68] === 4 && !S[16] ? 0 : Math.round(w.scrap * (S[130] || 1));
     k.range = i === 0 ? owns(18) ? 40 : 0 : i === 12 && owns(6) ? w.range * .9 : w.range; });
-  BLURB[11] = `${owns(17) ? 'Sets fire to whoever it shines on within 24 m. ' : ''}${owns(22) ? lampWas.replace('30%', '60%') : lampWas}`; BLURB[0] = owns(18) ? `${postWas} It has a gun on the roof.` : postWas;
+  BLURB[11] = `${owns(17) ? 'Sets fire to whoever it shines on within 24 m. ' : ''}${owns(22) ? lampWas.replace('30%', '60%') : lampWas}`; BLURB[0] = owns(18) ? `${postWas} It has a gun on the roof.` : postWas; if (playing) drawItems();
 }
 
 // ── The sheet ───────────────────────────────────────────────────────────────
@@ -94,7 +106,7 @@ let labKept = false, labBusy = 0, labOpenAt = 0, dawnPick = 0;
 $('#bLab').onclick = () => lab(true); $('#labX').onclick = () => { Sound.play('tap'); lab(false); };
 function lab(open) {
   if (open === !$('#lab').hidden || (open && (!playing || ended || topSheet()))) return; paused = open; Sound.dim(open);
-  if (open) { S = [...pack(7)[1].subarray(0, 122)]; dawnPick = 0; labBusy = 0; labOpenAt = performance.now(); labKept = !S[78]; drawLab(); show('lab', '#ups button'); if (labKept && !$('#ups button')) hold($('#labX')); } else hide('lab');
+  if (open) { S = [...pack(7)[1].subarray(0, 130)]; dawnPick = 0; labBusy = 0; labOpenAt = performance.now(); labKept = !S[78]; drawLab(); show('lab', '#ups button'); if (labKept && !$('#ups button')) hold($('#labX')); } else hide('lab');
 }
 const perkPips = (p, n) => perkMax(p) > 1 ? `<u aria-label="${n} of ${perkMax(p)}">${Array.from({ length: perkMax(p) }, (_, i) => `<i class="${i < n ? 'f' : ''}"></i>`).join('')}</u>` : '';
 // The face of a card, the same on offer and in the rack.
@@ -115,7 +127,7 @@ $('#labTabs').onclick = e => { const b = e.target.closest('button'); if (!b) ret
 $('#ups').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.k) { showKept(+b.dataset.k); Sound.play('tap'); } else pickPerk(+b.dataset.u); };
 function pickPerk(i) {
   const b = $(`#ups [data-u="${i}"]`); if (!b || labBusy || performance.now() - labOpenAt < 350) return; const p = S[75 + i]; if (cmd(8, i)) { Sound.play('no'); return; }
-  S = [...pack(7)[1].subarray(0, 122)]; perkKinds(); Sound.play('tap'); navigator.vibrate?.(12); hold(b); $('#ups').classList.add('done'); b.classList.add('took'); b.querySelectorAll('u i')[owns(p) - 1]?.classList.add('f');
+  S = [...pack(7)[1].subarray(0, 130)]; perkKinds(); Sound.play('tap'); navigator.vibrate?.(12); hold(b); $('#ups').classList.add('done'); b.classList.add('took'); b.querySelectorAll('u i')[owns(p) - 1]?.classList.add('f');
   labBusy = setTimeout(() => { labBusy = 0; $('#ups').classList.remove('done'); if ($('#lab').hidden) return; if (S[78]) { labOpenAt = performance.now(); labKept = false; drawLab(); hold($('#ups button')); } else { lab(false); toast(`${PERK[p][0]} added`, false, 2); } }, still ? 160 : 640);
 }
 // Keys 1, 2 and 3 pick a card too: see the key handler in menus.js.

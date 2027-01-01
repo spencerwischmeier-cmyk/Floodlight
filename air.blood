@@ -1,0 +1,229 @@
+/// What flies for the player: the drone nest's drones and the gunship.
+namespace floodlight
+
+/// Drones at most; with the gunship they fit the 80 rows of draw buffer 18.
+pub const MAXDRONE: u64 = 76
+/// Numbers of one drone: x, height, z, heading, its nest, its place in the swarm, seconds of firing left, seconds to the next burst, speed.
+const DW: u64 = 9
+pub const DRONE_HIT: f32 = 30.0
+pub const DRONE_WAIT: f32 = 0.2
+const DRONE_SPEED: f32 = 15.0
+const DRONE_HIGH: f32 = 8.5
+/// Where a drone sits when it is home: lower than any flying one.
+const PAD_HIGH: f32 = 2.6
+const PAD_OUT: f32 = 1.1
+
+pub const SHIP_SECS: f32 = 14.0
+pub const SHIP_ROUND: f32 = 34.0
+const SHIP_HIGH: f32 = 24.0
+const SHIP_SEES: f32 = 26.0
+/// Seconds it takes to come in before the 14 and to leave after them.
+const SHIP_IN: f32 = 2.5
+const SHIP_OUT: f32 = 4.0
+const SHIP_TURN: f32 = 0.5
+
+/// Which way from the nest's middle drone `n` sits: three in a ring, the two of the top level between them.
+fn pad(n: f32) -> f32 { n * 2.0944 + (if n > 2.5 { 1.047 } else { 0.0 }) }
+pub fn drones_of(lv: u8) -> u64 { if lv > 1 { 5 } else { 3 } }
+
+/// The nest itself: picks the crowd and passes on how well it is manned and powered. The drones do the rest in run_air.
+pub fn run_nest(mut s: Sim, b: u64, far: f32, pace: f32) {
+    s.bheat[b] = pace
+    if (s.tick.to_u64() + b) % 20 == 0 { s.btgt[b] = if pace < 0.3 { 0 } else { seek(mut s, s.bx[b], s.bz[b], 0.0, far, true) } }
+}
+
+/// Every nest keeps its drones; whoever lost its nest comes down.
+fn muster(mut s: Sim) {
+    for b in 0..s.bn { s.bsplit[b] = if s.balive[b] && s.bk[b].to_u64() == DRONES { 0 } else { s.bsplit[b] } }
+    let i: u64 = 0
+    while i < s.drn {
+        let a = i * DW
+        let b = s.dr[a + 4].to_u64()
+        if s.balive[b] && s.bk[b].to_u64() == DRONES && s.bsplit[b].to_u64() < drones_of(s.blv[b]) {
+            s.dr[a + 5] = s.bsplit[b].to_f32()
+            s.bsplit[b] += 1
+            i += 1
+            continue
+        }
+        for p: u64 in 0..6 { puff(mut s, if p < 3 { 1 } else { 2 }, s.dr[a], s.dr[a + 1], s.dr[a + 2], s.jit() * 3.0, s.jit() * 2.0, s.jit() * 3.0, 0.6 + s.rnd() * 0.5, if p < 3 { 0.8 } else { 0.1 }) }
+        let l = (s.drn - 1) * DW
+        for j in 0..DW { s.dr[a + j] = s.dr[l + j] }
+        s.drn -= 1
+    }
+    for b in 0..s.bn {
+        if !s.balive[b] || s.bk[b].to_u64() != DRONES { continue }
+        while s.bsplit[b].to_u64() < drones_of(s.blv[b]) && s.drn < MAXDRONE {
+            let a = s.drn * DW
+            let n = s.bsplit[b].to_f32()
+            s.dr[a] = s.bx[b] + std.f32.cos(pad(n)) * PAD_OUT
+            s.dr[a + 1] = PAD_HIGH
+            s.dr[a + 2] = s.bz[b] + std.f32.sin(pad(n)) * PAD_OUT
+            s.dr[a + 3] = pad(n)
+            s.dr[a + 4] = b.to_f32()
+            s.dr[a + 5] = n
+            s.dr[a + 6] = 0.0
+            s.dr[a + 7] = n * 0.07
+            s.dr[a + 8] = 0.0
+            s.bsplit[b] += 1
+            s.drn += 1
+        }
+    }
+}
+
+/// Once a tick, after the guns.
+pub fn run_air(mut s: Sim) {
+    for i: u64 in 0..3 { if s.say[i] > 0.0 { s.say[i] -= DT } }
+    if s.dver != s.bver {
+        s.dver = s.bver
+        muster(mut s)
+    }
+    let hit = (1.0 + s.up[0].to_f32() * 0.2) * DRONE_HIT
+    s.by_gun = true
+    for i in 0..s.drn { fly(mut s, i, hit) }
+    s.by_gun = false
+    if s.ship_on { run_ship(mut s) }
+}
+
+/// Moves a drone toward a point, easing in, with the nose along its way. Returns how far it still has to go.
+fn glide(mut s: Sim, a: u64, x: f32, y: f32, z: f32) -> f32 {
+    let dx = x - s.dr[a]
+    let dz = z - s.dr[a + 2]
+    let d = std.f32.hypot(dx, dz)
+    s.dr[a + 8] += (std.f32.min(DRONE_SPEED, d * 2.5) - s.dr[a + 8]) * 0.12
+    let step = std.f32.min(s.dr[a + 8] * DT, d)
+    if d > 0.05 {
+        s.dr[a] += dx / d * step
+        s.dr[a + 2] += dz / d * step
+        s.dr[a + 3] = wrap_angle(s.dr[a + 3] + std.f32.clamp(wrap_angle(std.f32.atan2(dz, dx) - s.dr[a + 3]), -0.2, 0.2))
+    }
+    s.dr[a + 1] += std.f32.clamp((y - s.dr[a + 1]) * 0.08, -0.25, 0.25)
+    d
+}
+
+fn fly(mut s: Sim, i: u64, hit: f32) {
+    let a = i * DW
+    let b = s.dr[a + 4].to_u64()
+    let n = s.dr[a + 5]
+    if s.dr[a + 6] > 0.0 { s.dr[a + 6] -= DT }
+    let t = s.btgt[b]
+    let far = std.f32.hypot(s.dr[a] - s.bx[b], s.dr[a + 2] - s.bz[b])
+    if t == 0 || s.bheat[b] < 0.3 || s.over == 1 {
+        // Home: high until it is over its pad, then down.
+        let hx = s.bx[b] + std.f32.cos(pad(n)) * PAD_OUT
+        let hz = s.bz[b] + std.f32.sin(pad(n)) * PAD_OUT
+        glide(mut s, a, hx, if far > 2.5 { DRONE_HIGH } else { PAD_HIGH }, hz)
+        return
+    }
+    let cc = (t - 1).to_u64()
+    let tx = (cc % C).to_f32() * 4.0 + 2.0
+    let tz = (cc / C).to_f32() * 4.0 + 2.0
+    let turn = s.tick.to_f32() * DT * 1.3 + n * std.f32.TAU / drones_of(s.blv[b]).to_f32() + b.to_f32()
+    glide(mut s, a, tx + std.f32.cos(turn) * 6.5, DRONE_HIGH + n * 0.7 + std.f32.sin(turn * 1.7) * 0.5, tz + std.f32.sin(turn) * 6.5)
+    let x = s.dr[a]
+    let z = s.dr[a + 2]
+    let d = std.f32.hypot(tx - x, tz - z) + 0.01
+    if d > 12.0 { return }
+    s.dr[a + 3] = wrap_angle(s.dr[a + 3] + std.f32.clamp(wrap_angle(std.f32.atan2(tz - z, tx - x) - s.dr[a + 3]), -0.3, 0.3))
+    s.dr[a + 7] -= DT * s.bheat[b]
+    if s.dr[a + 7] > 0.0 { return }
+    s.dr[a + 7] += DRONE_WAIT
+    let c = (tx - x) / d
+    let m = (tz - z) / d
+    let dmg = hit * level_dmg(DRONES, s.blv[b]) * perk_dmg(s, b)
+    for q: u64 in 0..2 {
+        let j = pick_in(mut s, cc)
+        if j >= s.zn { return }
+        if q == 0 {
+            s.dr[a + 6] = 0.1
+            s.bfire[b] = 0.2
+            trace(mut s, 8, x + c * 0.5, s.dr[a + 1] - 0.3, z + m * 0.5, s.zx[j], 0.7, s.zz[j], 0.07)
+            murmur(mut s, 2, 44.0, x, z, 0.0)
+        }
+        hurt(mut s, j, if q == 0 { dmg } else { dmg * 0.55 }, c * 3.0, m * 3.0, 1.5)
+    }
+}
+
+/// Calls the gunship to circle (x, z).
+pub fn call_ship(mut s: Sim, x: f32, z: f32, p: f32) {
+    s.ship_on = true
+    s.ship_x = x
+    s.ship_z = z
+    s.ship_t = -SHIP_IN
+    s.ship_p = p
+    // It comes in from behind the command post's side of the spot, over friendly ground.
+    s.ship_a = std.f32.atan2(MID - z, MID - x + 0.01) - SHIP_TURN * 2.0
+    s.ship_gun = 0.0
+    s.ship_at = 0
+    s.ship_fire = 0.0
+    s.event(45.0, x, z, SHIP_SECS)
+}
+
+/// Where the gunship is: on its circle, or on the straight line into it and out of it. x, z, heading.
+fn ship_place(s: Sim) -> (f32, f32, f32) {
+    let on = std.f32.clamp(s.ship_t, 0.0, SHIP_SECS)
+    let a = s.ship_a + on * SHIP_TURN
+    let c = std.f32.cos(a)
+    let n = std.f32.sin(a)
+    let late = s.ship_t - on
+    let past = late * (1.0 + std.f32.max(late, -late) * 0.25) * SHIP_TURN * SHIP_ROUND
+    (s.ship_x + c * SHIP_ROUND - n * past, s.ship_z + n * SHIP_ROUND + c * past, wrap_angle(a + std.f32.PI * 0.5))
+}
+
+/// Once a tick while it is there: a cannon shell every 0.7 s and a minigun in between, always into the thickest of it.
+fn run_ship(mut s: Sim) {
+    s.ship_t += DT
+    if s.ship_fire > 0.0 { s.ship_fire -= DT }
+    if s.ship_t > SHIP_SECS + SHIP_OUT { s.ship_on = false
+        return }
+    if s.ship_t < 0.0 || s.ship_t > SHIP_SECS { return }
+    if s.tick % 9 == 0 || s.ship_at == 0 { s.ship_at = seek(mut s, s.ship_x, s.ship_z, 0.0, SHIP_SEES, true) }
+    let boss = s.boss != 0 && std.f32.hypot(s.boss_x - s.ship_x, s.boss_z - s.ship_z) < SHIP_SEES + 3.0
+    if s.ship_at == 0 && !boss { return }
+    let (x, z, yaw) = ship_place(s)
+    let cc = if s.ship_at == 0 { coarse_of(s.boss_x, s.boss_z) } else { (s.ship_at - 1).to_u64() }
+    s.ship_gun -= DT
+    if s.ship_gun <= 0.0 {
+        s.ship_gun = 0.7
+        s.ship_n += 1
+        let i = pick_in(mut s, cc)
+        let tx = (cc % C).to_f32() * 4.0 + 2.0 + s.jit() * 1.5
+        let tz = (cc / C).to_f32() * 4.0 + 2.0 + s.jit() * 1.5
+        if i < s.zn { tx += s.zvx[i] * 0.7
+            tz += s.zvz[i] * 0.7 }
+        if boss && (s.ship_n % 2 == 0 || s.ship_at == 0) { tx = s.boss_x
+            tz = s.boss_z }
+        shell(mut s, tx, tz, 5.6, 170.0 * s.ship_p, 0.7, 0.0)
+        trace(mut s, 9, x, SHIP_HIGH - 1.0, z, tx, 0.3, tz, 0.7)
+        s.ship_fire = 0.25
+        s.event(46.0, x, z, 0.0)
+    }
+    for q: u64 in 0..2 {
+        let j = pick_in(mut s, cc)
+        if j >= s.zn { break }
+        if q == 0 && s.tick % 2 == 0 {
+            trace(mut s, 7, x, SHIP_HIGH - 1.0, z, s.zx[j], 0.5, s.zz[j], 0.08)
+            s.ship_fire = std.f32.max(s.ship_fire, 0.1)
+        }
+        smash(mut s, j, 26.0 * s.ship_p * (if is_boss(s.zt[j]) { 0.3 } else { 1.0 }), s.jit() * 3.0, s.jit() * 3.0, 2.0)
+    }
+}
+
+/// Draw buffer 18, six floats each: x, height, z, heading, kind (0 drone, 1 gunship), seconds of firing left.
+/// Heading as with the buildings: cos along x, sin along z. A drone on its pad is at height 2.6, the gunship flies with its left side (the circle's middle) down.
+pub fn pack_air(s: Sim, mut out: [f32]) -> u64 {
+    for i in 0..s.drn {
+        for j: u64 in 0..4 { out[i * 6 + j] = s.dr[i * DW + j] }
+        out[i * 6 + 4] = 0.0
+        out[i * 6 + 5] = std.f32.max(0.0, s.dr[i * DW + 6])
+    }
+    if !s.ship_on { return s.drn }
+    let (x, z, yaw) = ship_place(s)
+    let o = s.drn * 6
+    out[o] = x
+    out[o + 1] = SHIP_HIGH + std.f32.max(0.0, std.f32.max(-s.ship_t, s.ship_t - SHIP_SECS)) * 3.0
+    out[o + 2] = z
+    out[o + 3] = yaw
+    out[o + 4] = 1.0
+    out[o + 5] = std.f32.max(0.0, s.ship_fire)
+    s.drn + 1
+}

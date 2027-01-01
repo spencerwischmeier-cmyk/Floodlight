@@ -256,6 +256,12 @@ pub fn raise(mut s: Sim, k: u64, x: f32, z: f32) -> u64 {
     s.bfire[b] = 0.0
     s.bhurt[b] = 0.0
     s.blv[b] = 0
+    s.btgt[b] = 0
+    s.bheat[b] = 0.0
+    s.bmark[b] = 0
+    s.bsplit[b] = 0
+    s.bammo[b] = 0
+    s.bguard[b] = 0
     s.balive[b] = true
     for j in gz..gz + info.size {
         for i in gx..gx + info.size { s.grid[j * G + i] = b.to_u32() + 1 }
