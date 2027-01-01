@@ -91,7 +91,7 @@ def texture(name, im, UV, P):
     if name == 'b11':  # worn olive paint with rust, concrete feet; the lamps stay white
         q = P.mean(1); w = Image.new('L', (1024, 1024), 0); d = ImageDraw.Draw(w); lo_ = P[..., 1].min()
         for t in UV[q[:, 1] < lo_+.075]*1024: d.polygon([tuple(p) for p in t], fill=1, outline=1)
-        w = np.asarray(w)[..., None]; l = (c @ [.3, .59, .11])[..., None]; q1, q2 = noise(1024, 9)[..., None], noise(1024, 70)[..., None]; r_ = np.clip((q1*.55+q2*.45-.50)*9, 0, 1); pnt = np.array([.37, .385, .245])*(.35+l*1.15)*(.8+.35*q1); pnt = pnt*(1-r_*.85)+np.array([.30, .145, .065])*(.35+l)*(.6+.7*q2)*r_*.85
+        w = np.asarray(w)[..., None]; l = (c @ [.3, .59, .11])[..., None]; q1, q2 = noise(1024, 9)[..., None], noise(1024, 70)[..., None]; r_ = np.clip((q1*.55+q2*.45-.50)*9, 0, 1); pnt = np.array([.44, .455, .30])*(.35+l*1.15)*(.8+.35*q1); pnt = pnt*(1-r_*.85)+np.array([.30, .145, .065])*(.35+l)*(.6+.7*q2)*r_*.85
         c = np.where(w > 0, np.array([.42, .40, .36])*(.35+.9*l)*(.7+.5*q1), pnt)*(1-e[..., None])+c*e[..., None]
     if name == 'b0':  # the door is painted like the windows but must stay dark
         c = c**.86; q = P.mean(1); w = Image.new('L', (1024, 1024), 1); d = ImageDraw.Draw(w)
@@ -100,6 +100,9 @@ def texture(name, im, UV, P):
         pane = (b > g*.94) & (b-r > .035) & (mx < .5) & (sat > .3); e = np.maximum(e*.25, pane*np.asarray(w)*(.55+.45*noise(1024, 40)))  # lamps burn behind the glass, not on the frames
         l = c @ [.3, .59, .11]; z = np.clip((l-.42)*5, 0, 1)[..., None]*(1-pane[..., None]); q1, q2 = noise(1024, 5), noise(1024, 60); plaster = (c*.55+l[..., None]*.45)*np.array([.50, .475, .425])*(.74+.34*q1+.30*q2)[..., None]
         c = c*(1-z)+plaster*z; bare = np.clip((q2*.5+q1*.5-.68)*22, 0, 1)[..., None]*z; c = c*(1-bare)+np.array([.235, .150, .115])*(.6+.7*q2)[..., None]*bare; gr = np.clip((g-np.maximum(r, b)-.02)*14, 0, 1)[..., None]; c = c*(1-gr*.75)+np.array([.20, .21, .15])*(.5+.9*q1)[..., None]*gr*.75
+    if name in ('b15', 'b18', 'b19'):  # bare pale metal gets worn paint: gunmetal, cold blue, olive
+        q1, q2 = noise(1024, 9)[..., None], noise(1024, 70)[..., None]; l = (c @ [.3, .59, .11])[..., None]; k_ = np.clip(1.25-sat*2.6, 0, 1)[..., None]*(1-e[..., None]); r_ = np.clip((q1*.5+q2*.5-.54)*10, 0, 1)*.75
+        pnt = np.array(dict(b15=(.50, .53, .56), b18=(.70, .92, 1.10), b19=(.44, .47, .31))[name])*(.12+l*.95)*(.8+.4*q1); pnt = pnt*(1-r_)+np.array([.34, .17, .08])*(.3+l)*(.6+.7*q2)*r_; c = c*(1-k_*.85)+pnt*k_*.85
     if name == 'b2': pane = (b > r*1.18) & (b > g*1.05) & (b > .13) & (mx < .5); e = np.maximum(e*.4, pane*.9)
     k, s = GRADE[name]; l = (c @ [.3, .59, .11])[..., None]; c = np.clip((l+(c-l)*s)*k, 0, 1)
     if os.path.exists(f'{HI}/{name}_ao.exr'):
