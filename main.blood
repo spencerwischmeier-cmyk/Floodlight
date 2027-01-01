@@ -503,7 +503,8 @@ fn load(mut s: Sim, d: [f32]) -> i32 {
     }
     if old { for i: u64 in 0..6 { s.perk[i] = s.up[i] } } else { for i in 0..PERKS { s.perk[i] = d[24 + i].to_u32_sat() } }
     plan_night(mut s)
-    if !old { s.omen = std.num.min(d[63].to_u32_sat(), 6) }
+    if !old { s.omen = std.num.min(d[63].to_u32_sat(), 6)
+        size_night(mut s) }
     // An old save still gets its pick for the dawn it was made at.
     if old { offer_perks(mut s) } else {
         for i: u64 in 0..3 { s.offer[i] = std.num.min(d[19 + i].to_u32_sat(), 36) }
