@@ -8,7 +8,7 @@ sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from rig import *
 npz,out=sys.argv[1:3];look=sys.argv[3] if len(sys.argv)>3 else None;CW,CH=1024,512;AW,AH=1024,2048;FOLK=(('s1',1.78),('s2',1.70),('s3',1.80),('s4',1.72));ARMED=(0,3);gain=[]
 SRC={n:Src(f'{npz}/{n}.npz') for n in('z0','z1','s1','s2')}
-CLIPS=dict(idle=10,walk=14,run=10,shoot=6,man=6,work=10,carry=14,sit=8)
+CLIPS=dict(idle=10,walk=14,run=10,shoot=6,man=6,work=10,carry=14,sit=8,cheer=12,seat=6,duck=6,torch=8)
 atlas=np.zeros((AH,AW,4),np.float32);atlas[...,3]=1;LUM=np.array((.3,.59,.11));bodies=[];rows=[];speed={}
 # Swatches in the empty corner of the first cell: gun metal, wood, steel, crate.
 def swatch(k,c,rng=np.random.default_rng(3)):
@@ -110,6 +110,21 @@ for i,(n,HT) in enumerate(FOLK):
         a=f/CLIPS['sit']*2*math.pi;s,c=math.sin(a),math.cos(a);q=Pose(h);q.limb('LeftUpLeg','LeftLeg','LeftFoot',(.35,-1,.30),(-.1,-.32,-1));q.limb('RightUpLeg','RightLeg','RightFoot',(-.40,-1,.20),(.12,-.50,-.95));q.R[IX['LeftFoot']]=q.R[IX['LeftToeBase']]=Z(10);q.R[IX['RightFoot']]=q.R[IX['RightToeBase']]=Z(-10);q.spine(20+1.5*s);q.head(X(2)@Z(8*s));ground(q,M);p=q.pos()
         for g,e in(('Left',1),('Right',-1)):q.reach(g,p[3]+np.array((.13*e,-.42+.02*c*e,-.14+.02*s))*k,(e,.1,-.8));q.hand(g,(-.15*e,-1,.35))
         put(q,None,None,lambda q:(Z(12),np.array((q.hips[0],q.hips[1]+.03*k,q.hips[2]-.27*k))))
+    for f in range(CLIPS['cheer']):                    # both arms up, a hop: dawn has come
+        a=f/CLIPS['cheer']*2*math.pi;s,c=math.sin(a),math.cos(a);up_=max(0,math.sin(2*a));q=stand(.14);b=.35*max(0,-math.sin(2*a));q.limb('LeftUpLeg','LeftLeg','LeftFoot',(.14,-.1-b,-1),(.1,.1+b,-1));q.limb('RightUpLeg','RightLeg','RightFoot',(-.14,-.1-b,-1),(-.1,.1+b,-1));q.spine(-7+10*b,4*s);q.head(X(-14))
+        w=.16*c;q.limb('LeftArm','LeftForeArm','LeftHand',(.55+w,-.15,1),(.12+w,-.1,1));q.limb('RightArm','RightForeArm','RightHand',(-.50+w,-.2,.9+.5*up_),(-.05+w,-.15,1));q.hand('Left',(.1,-.1,1));q.hand('Right',(0,-.1,1));ground(q,M);q.hips[2]+=.17*k*up_
+        P.append(q);X3.append(((between((0,-1,0),(-.75+w,-.15,.55)),wr(q,'Right')+np.array((.05,0,.03))*k) if i in ARMED else None,None,None))
+    for f in range(CLIPS['seat']):                     # in the seat of a gun, both hands on its grips
+        a=f/CLIPS['seat']*2*math.pi;s=math.sin(a);q=Pose(h);q.limb('LeftUpLeg','LeftLeg','LeftFoot',(.20,-1,-.08),(.04,-.35,-1));q.limb('RightUpLeg','RightLeg','RightFoot',(-.20,-1,-.08),(-.04,-.35,-1));q.spine(8+.8*s,0,1.5*s);q.head(X(-5));ground(q,M);p=q.pos()
+        for g,m in(('Left',1),('Right',-1)):q.reach(g,p[3]+np.array((.15*m,-.50+.008*s,-.06+.006*s))*k,(m*.8,.2,-1));q.hand(g,(-.1*m,-1,.25))
+        put(q)
+    for f in range(CLIPS['duck']):                     # down on the heels, arms over the head
+        a=f/CLIPS['duck']*2*math.pi;s=math.sin(a);q=Pose(h);q.limb('LeftUpLeg','LeftLeg','LeftFoot',(.25,-1,-.05),(.0,.75,-1));q.limb('RightUpLeg','RightLeg','RightFoot',(-.25,-.8,-.45),(-.02,.95,-.75));q.spine(40+2*s);q.head(X(18));ground(q,M);p=q.pos()
+        for g,m in(('Left',1),('Right',-1)):q.reach(g,p[IX['Head']]+np.array((.10*m,-.05,.17))*k,(m,-.3,-.2));q.hand(g,(-.8*m,.2,.3))
+        put(q,lambda q:(Y(90),np.array((q.hips[0]-.45*k,q.hips[1]-.1*k,.05*k))) if i in ARMED else None)
+    for f in range(CLIPS['torch']):                    # a torch held high in the right hand
+        a=f/CLIPS['torch']*2*math.pi;s,c=math.sin(a),math.cos(a);q=stand();q.spine(2,1.5*s,5*c);q.head(Z(22*s)@X(3));q.limb('LeftArm','LeftForeArm','LeftHand',(.35,.15,-1),(.05,-.3,-1));q.limb('RightArm','RightForeArm','RightHand',(-.75,-.55,.15+.04*s),(-.15,-.45,1));q.hand('Right',(-.05,-.3,1));t=between((0,-1,0),(-.05,-.22,1))
+        put(q,None,lambda q:(t,wr(q,'Right')+np.array((0,0,.04))*k))
     bodies.append(dict(h=h,s=sc,mesh=Ms,poses=P,extra=X3))
     if look:
         C=atlas[np.clip((Ms[0]['uv'][:,1]*AH).astype(int),0,AH-1),np.clip((Ms[0]['uv'][:,0]*AW).astype(int),0,AW-1),:3]*255;o=0
