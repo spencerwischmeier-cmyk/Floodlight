@@ -47,7 +47,7 @@ function Horde(C) {
   const WEAR = [0, 0, 3, 4, 12, 13, 14, 15];
   const bodyOf = (kind, seed) => kind > 1 ? WEAR[kind] : kind ? RUNNERS[fr(seed * 57.3) * 5 | 0] : WALKERS[fr(seed * 57.3) * 13 | 0];
   // How far a falling body has turned from where it looked to where the blow sends it. iB.x: that heading.
-  const TURN = `float turned(){ float fw = floor(iC.z * 0.49), g = iC.z - 2.0 * fw; fw = min(fw, 1.0); float d = iB.x - iC.y + 3.14159 * (1.0 - fw); d = atan(sin(d), cos(d)); return d * (1.0 - smoothstep(1.7, 2.4, abs(d))) * smoothstep(0.05, 0.85, g); }`;
+  const TURN = `float turned(){ float fw = floor(iC.z * 0.5 + 0.25), g = iC.z - 2.0 * fw; fw = min(fw, 1.0); float d = iB.x - iC.y + 3.14159 * (1.0 - fw); d = atan(sin(d), cos(d)); return d * (1.0 - smoothstep(1.7, 2.4, abs(d))) * smoothstep(0.05, 0.85, g); }`;
   // Shared by the living and the fallen: pack light and fog so that the pixel only reads the atlas.
   const HEAD = `layout(location=0) in vec4 aV; layout(location=4) in vec3 iA; layout(location=5) in vec3 iB; uniform vec4 uKind; uniform vec4 uGait; out vec2 vUV; out vec3 vL, vE, vS, vF; out float vY; float red = 0.0, torn = 0.0; int VID; uniform int uStump[5];
 ${rig.GLSL.replaceAll('gl_VertexID', 'VID')}
@@ -119,7 +119,7 @@ void main(){ maim(iB.y, 0.0); ${MOVE}
   // The fallen. iC: seed of the living body, the way it faced, progress of the fall (plus 2 when it goes forward), how much it tumbles.
   P.corpse = prog(`${HEAD}
 layout(location=6) in vec4 iC; ${TURN}
-void main(){ maim(iC.x, iC.w > 0.0 || fract(iC.x * 173.0) < 0.35 ? 1.0 : 0.0); float seed = iC.x, h = fract(seed * 13.7), h2 = fract(seed * 29.3), h3 = fract(seed * 71.9), wide = 0.88 + 0.30 * h2, tall = 0.85 + 0.29 * h3, fw = floor(iC.z * 0.49), g = iC.z - 2.0 * fw; vec3 w = vec3(0), n = vec3(0, 1, 0);
+void main(){ maim(iC.x, iC.w > 0.0 || fract(iC.x * 173.0) < 0.35 ? 1.0 : 0.0); float seed = iC.x, h = fract(seed * 13.7), h2 = fract(seed * 29.3), h3 = fract(seed * 71.9), wide = 0.88 + 0.30 * h2, tall = 0.85 + 0.29 * h3, fw = floor(iC.z * 0.5 + 0.25), g = iC.z - 2.0 * fw; vec3 w = vec3(0), n = vec3(0, 1, 0);
   if (iC.w < 1.0) { float f = min(g, 0.9999) * ${FL - 1}.0, a = floor(f); f -= a; int r = ${R_FALL} + int(fw) * ${FL} + int(a); uvec4 A = pose(r), B = pose(r + 1); vec3 p = mix(at(A), at(B), f) * tall; p.xz *= wide; n = mix(nrm(A.w), nrm(B.w), f);
     if (uKind.x > 3.5 && uKind.x < 4.5) p = mix(p, vec3(p.x * 1.12, p.y * 0.62, p.z), smoothstep(0.1, 1.0, g) * smoothstep(0.25, 0.6, aV.w)); // the bloater has burst: what is left lies flat
     p.y += 0.07 * sin(3.1416 * smoothstep(0.80, 1.0, g)) * (1.0 - step(0.999, g)); float yaw = iC.y + turned(), c = cos(yaw), s = sin(yaw); w = vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c); n = vec3(n.x * c + n.z * s, n.y, -n.x * s + n.z * c); }
@@ -136,7 +136,7 @@ void main(){ float h = fract(iB.x * 3.17 + iA.x * 0.37), h2 = fract(iB.x * 9.7);
   // Soft shadow under each body, stretched away from the moon. For the fallen it slides from the feet to under the body.
   P.blob = prog(`layout(location=0) in vec2 aP; layout(location=4) in vec3 iA; layout(location=5) in vec3 iB; layout(location=6) in vec4 iC; out vec2 vP; out float vS; out vec3 vC; ${TURN}
 uniform float uDead; void main(){ float k = mod(iB.z, 16.0), s = k > 1.5 && k < 2.5 ? 2.1 : k > 2.5 && k < 3.5 ? 1.35 : k > 7.5 ? (k > 8.5 ? 5.0 : 3.4) : 1.0; if (uDead > 0.5 && iB.z > 14.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
-  float fw = floor(iC.z * 0.49), g = (iC.z - 2.0 * fw); g *= g; if (fw > 1.5) fw = 0.68; vec2 a = vec2(0.7071, -0.7071), q = aP * vec2(0.78, 0.40) * s + vec2(0.42 * s, 0), o = iA.xy; if (uDead < 0.5) s *= 1.0 - 0.8 * clamp(length(vec2(iA.z, iB.x)) - 1.0, 0.0, 1.0); // a climber leaves its shadow behind
+  float fw = floor(iC.z * 0.5 + 0.25), g = (iC.z - 2.0 * fw); g *= g; if (fw > 1.5) fw = 0.68; vec2 a = vec2(0.7071, -0.7071), q = aP * vec2(0.78, 0.40) * s + vec2(0.42 * s, 0), o = iA.xy; if (uDead < 0.5) s *= 1.0 - 0.8 * clamp(length(vec2(iA.z, iB.x)) - 1.0, 0.0, 1.0); // a climber leaves its shadow behind
   if (uDead > 0.5) { float yaw = iC.y + turned(); vec2 u = vec2(sin(yaw), cos(yaw)); o = iA.xz + u * (fw * 1.25 - 0.85) * s * g * (1.0 - iC.w); a = iC.w > 0.5 ? vec2(sin(iB.x), cos(iB.x)) : u; q = aP * mix(vec2(0.5, 0.45), vec2(1.20, 0.78), max(g, iC.w)) * s; }
   vec3 w = vec3(o.x + q.x * a.x - q.y * a.y, 0.05, o.y + q.x * a.y + q.y * a.x); vP = aP; vS = uDead > 0.5 ? 0.56 * exp(-iA.y * 1.5) : 0.88; vC = vec3(0.0); if (uDead > 0.5 && iC.x < 2.0) vC = vec3(0.036,0.0060,0.0042) * (uTop * 1.6 + uSun * max(L.y, 0.0) * mix(1.0, 0.4, uDay) + lamp(w) * 0.32) * max(g, iC.w); gl_Position = uVP * vec4(w, 1.0); }`, `in vec2 vP; in float vS; in vec3 vC; out vec4 o; void main(){ float d = max(0.0, 1.0 - dot(vP, vP)), a = vS * d * (1.0 - 0.45 * smoothstep(-0.4, 1.0, vP.x)); o = vec4(vC * a, a); }`); // a pool of blood spreads with it (not through lit(): lying snow would turn it white)
 
