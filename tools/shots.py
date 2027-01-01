@@ -1,7 +1,7 @@
 # Pictures of the interface in every state and screen size: python3 tools/shots.py outdir [state ...] [size=phone,land,tablet,desk]. The battlefield is drawn small on purpose, to be quick.
 import subprocess,sys,os
 from playwright.sync_api import sync_playwright
-R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));out=sys.argv[1];os.makedirs(out,exist_ok=True);port=os.environ.get('PORT','8180')
+R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));out=sys.argv[1];os.makedirs(out,exist_ok=True);port=os.environ.get('PORT','8180');GPU=os.environ.get('GPU') # GPU=1: the field in full, on a machine with a graphics card
 SIZE={'phone':(393,760,2),'land':(844,390,2),'small':(667,375,2),'se':(375,667,2),'i14':(390,844,2),'tablet':(1180,820,1),'desk':(1440,900,1)}
 sizes=[k for a in sys.argv[2:] if a.startswith('size=') for k in a[5:].split(',')] or ['phone','land','desk'];want=[a for a in sys.argv[2:] if not a.startswith('size=')]
 PAD="window.__pad={connected:true,axes:[0,0,0,0],buttons:Array.from({length:18},(_,j)=>({pressed:j===5,value:j===5?1:0}))};setTimeout(()=>__pad.buttons=__pad.buttons.map(()=>({pressed:false,value:0})),300)"
@@ -40,16 +40,16 @@ ST.update({'a30':EARN+"earn(1510,1400);title();unlocks()",'a30end':ALL+"all();ti
 srv=subprocess.Popen(['python3','-m','http.server',port,'-d',R+'/web'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 try:
   with sync_playwright() as p:
-    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox'])
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--ignore-gpu-blocklist','--no-sandbox']+(['--use-angle=vulkan','--enable-features=Vulkan','--disable-vulkan-surface','--enable-gpu'] if GPU else ['--use-angle=swiftshader','--enable-unsafe-swiftshader']))
     for z in sizes:
         w,h,d=SIZE[z];c=b.new_context(viewport={'width':w,'height':h},device_scale_factor=d,service_workers='block',has_touch=z!='desk');g=c.new_page();er=[]
         g.on('pageerror',lambda e:er.append(str(e)[:300]));g.add_init_script('window.__pad=null;navigator.getGamepads=()=>[window.__pad];')
         
         if not want or 'loading' in want: l=c.new_page();l.route('**/game.js',lambda r:None);l.goto(f'http://localhost:{port}/',wait_until='commit');l.wait_for_timeout(2500);l.screenshot(path=f'{out}/{z}_loading.png',timeout=120000);l.unroute_all(behavior='ignoreErrors');l.close()
-        g.goto(f'http://localhost:{port}/',wait_until='commit');g.wait_for_function('window.__game',timeout=120000);g.evaluate('()=>{__game.scale=.25;'+GIVE+'}')
+        g.goto(f'http://localhost:{port}/',wait_until='commit');g.wait_for_function('window.__game',timeout=120000);g.evaluate('()=>{'+('' if GPU else '__game.scale=.25;')+GIVE+'}')
         for n,js in ST.items():
             if want and n not in want: continue
-            js,until=js if isinstance(js,tuple) else (js,None);g.evaluate('window.__pad=null;__game.scale=.25;opts.big=false;keepOpts();usePad(false)');g.evaluate('()=>{'+js+'}');until and g.wait_for_function(until,timeout=90000);g.wait_for_timeout(1800);g.screenshot(path=f'{out}/{z}_{n}.png',timeout=120000)
+            js,until=js if isinstance(js,tuple) else (js,None);g.evaluate('window.__pad=null;'+('' if GPU else '__game.scale=.25;')+'opts.big=false;keepOpts();usePad(false)');g.evaluate('()=>{'+js+'}');until and g.wait_for_function(until,timeout=90000);g.wait_for_timeout(1800);g.screenshot(path=f'{out}/{z}_{n}.png',timeout=120000)
         print(z,er[:4]);c.close()
     b.close()
 finally: srv.terminate()
