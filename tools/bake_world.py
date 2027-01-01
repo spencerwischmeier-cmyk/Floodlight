@@ -308,16 +308,16 @@ def dress(s, *what, y=.10):  # what stands on the corners of a gun's pad; low, s
             s.pipe([[x-.3*sx, y+.06, z], [x-.7*sx, y+.05, z-.3*sz], [x-.9*sx, y+.10, z-.9*sz]], .05, 'dark', 3, cap=False)
 def bulbs(s, a, b, n=7, sag=.45):  # a string of small lamps
     a, b = np.array(a, float), np.array(b, float); p = [a+(b-a)*i/n-[0, sag*4*(i/n)*(1-i/n), 0] for i in range(n+1)]; s.pipe(p if LOD == 1 else p[::3]+[p[-1]], .018, 'dark', 3, cap=False); [s.box(q-[0, .12, 0], [.09, .11, .09], 'bulb', glow=.7) for q in p[1:-1]]
-def torn(s, H):  # what is left of a wall near its end (variant 9): roof fallen in, sheets peeled outwards, bent beams, its filling spilled
+def torn(s, H):  # what is left of a wall near its end (variant 9, drawn from both sides): roof fallen in, sheets peeled outwards, bent beams, its filling spilled
     def sheet(pts, w0, w1, T, ax=0):
         L = [(np.array(p, float)+np.eye(3)[ax]*(w0+(w1-w0)*i/(len(pts)-1))*-.5, np.array(p, float)+np.eye(3)[ax]*(w0+(w1-w0)*i/(len(pts)-1))*.5) for i, p in enumerate(pts)]
         for i in range(len(L)-1):
             (a, b), (d, c) = L[i], L[i+1]; u = np.array([[.05, i/len(pts)], [.45, i/len(pts)], [.45, (i+1)/len(pts)], [.05, (i+1)/len(pts)]]); U = tuv('dr', u*[1, .44]+[0, .53]) if T == 'dr' else tuv('rf', u*[2, 1])
-            for t, k in (([a, b, c], [0, 1, 2]), ([a, c, d], [0, 2, 3]), ([c, b, a], [2, 1, 0]), ([d, c, a], [3, 2, 0])): s.add([t], [U[k]], var=9)
+            for t, k in (([a, b, c], [0, 1, 2]), ([a, c, d], [0, 2, 3])): s.add([t], [U[k]], var=9)
     sheet([[-1.0, H-.15, 0], [-.35, H*.62, .05], [.35, H*.40, -.05], [.95, H*.12, 0]], 1.8, 1.5, 'rf', 2)
-    for x, sg, w, o in ((-.6, 1, .55, .75), (.05, 1, .42, .45), (.66, 1, .5, 1.0), (-.35, -1, .5, .6), (.55, -1, .6, .85)): sheet([[x, H*.42, sg*.98], [x+.05, H*.66, sg*(1.0+.25*o)], [x+.16, H*.74, sg*(1.0+.65*o)], [x+.22, H*.60, sg*(1.05+.95*o)]][:4 if LOD == 1 else 3], w, w*.35, 'dr')
-    for a in ([[-.95, H-.1, .95], [-.5, H-.05, .98], [.2, H*.66, 1.10], [.55, H*.34, 1.25]], [[.95, H-.25, -.95], [.5, H*.86, -1.0], [-.1, H*.55, -1.15]], [[.95, .1, .95], [.98, H*.6, .98], [.72, H*.95, 1.15]]): s.pipe(a if LOD == 1 else a[::2], .065, 'rust', 4, var=9, cap=False)
-    for x, y, z, w, h, d, k, r in ((-.3, 0, .9, .6, .4, .45, 'crate', .5), (.5, 0, 1.25, .5, .28, .4, 'bag', .9), (-.75, 0, 1.3, .48, .26, .38, 'bag2', -.4), (.15, .0, -1.2, .55, .3, .5, 'rust', .7), (-.6, 0, -1.15, .5, .26, .38, 'bag', .2)): s.box([x, y, z], [w, h, d], k, ry=r, var=9)
+    for x, sg, w, o in ((-.6, 1, .55, .75), (.55, -1, .6, .85), (.66, 1, .5, 1.0), (-.35, -1, .5, .6), (.05, 1, .42, .45))[:5 if LOD == 1 else 2]: sheet([[x, H*.42, sg*.98], [x+.05, H*.66, sg*(1.0+.25*o)], [x+.16, H*.74, sg*(1.0+.65*o)], [x+.22, H*.60, sg*(1.05+.95*o)]][:4 if LOD == 1 else 3], w, w*.35, 'dr')
+    for a in ([[-.95, H-.1, .95], [-.5, H-.05, .98], [.2, H*.66, 1.10], [.55, H*.34, 1.25]], [[.95, H-.25, -.95], [.5, H*.86, -1.0], [-.1, H*.55, -1.15]], [[.95, .1, .95], [.98, H*.6, .98], [.72, H*.95, 1.15]])[:3 if LOD == 1 else 1]: s.pipe(a if LOD == 1 else a[::2], .065, 'rust', 3, var=9, cap=False)
+    for x, y, z, w, h, d, k, r in ((-.3, 0, .9, .6, .4, .45, 'crate', .5), (.5, 0, 1.25, .5, .28, .4, 'bag', .9), (-.75, 0, 1.3, .48, .26, .38, 'bag2', -.4), (.15, .0, -1.2, .55, .3, .5, 'rust', .7), (-.6, 0, -1.15, .5, .26, .38, 'bag', .2))[:5 if LOD == 1 else 1]: s.box([x, y, z], [w, h, d], k, ry=r, var=9)
 def build():
     M = []
     # 0 command post
@@ -366,7 +366,6 @@ def build():
         for x in (-.93, .93):
             for z in (-.93, .93): s.box([x, H-.10, z], [.20, .15, .20], 'steel', tint=1)  # corner castings
         for z in (-.62, -.22, .22, .62): s.pipe([[1.045, .14, z], [1.045, H-.12, z]], .026, 'steel', 3, cap=False)  # locking rods
-        for z in (-.42, .42): s.box([1.06, 1.05, z], [.05, .06, .42], 'steel')
     torn(s, H)
     for i in range(4): s.box([-.74+i*.49, 2.42, .68], [.47, .26, .4], 'bag' if i % 2 else 'bag2', ry=(i % 3-1)*.09, var=1)
     s.coil(2.42, var=2, turns=4); s.box([-.42, 2.4, .25], [.85, .24, .9], 'tarp', ry=.25, var=3); s.box([.45, 2.4, -.3], [.5, .3, .4], 'crate', ry=-.3, var=3)
@@ -384,12 +383,12 @@ def build():
     for x in (-.52, .48):
         for z in (-1.05, 1.05): s.box([x, 0, z], [.16, 3.2 if z > 0 else 3.0, .14], 'plate')
     s.box([0, 1.5, 1.04], [2.02, .16, .1], 'rust'); s.box([0, 1.5, -1.04], [2.02, .14, .1], 'rust')
-    s.pipe([[-1.01, 2.45, -1.08], [1.01, 2.45, -1.08]], .055, 'dark', 4, cap=False); s.pipe([[-1.01, 2.25, -1.06], [0, 2.17, -1.07], [1.01, 2.25, -1.06]], .03, 'dark', 3, cap=False)
-    s.pipe([[-.9, 0, -1.62], [-.9, 1.95, -1.0]], .075, 'rust', 4, var=2); s.box([-.9, 0, -1.62], [.34, .10, .34], 'conc', var=2); s.pipe([[.92, 0, -1.62], [.92, 1.95, -1.0]], .075, 'rust', 4, var=4); s.box([.92, 0, -1.62], [.34, .10, .34], 'conc', var=4)
+    if LOD == 1: s.pipe([[-1.01, 2.45, -1.08], [1.01, 2.45, -1.08]], .055, 'dark', 3, cap=False); s.box([-.05, 2.52, -1.10], [.16, .16, .14], 'bulb', glow=.8, var=3); s.box([-.05, 2.68, -1.14], [.26, .05, .26], 'dark', var=3)  # a work lamp on some cells
+    s.pipe([[-.9, 0, -1.62], [-.9, 1.95, -1.0]], .075, 'rust', 3, cap=False, var=2); s.box([-.9, 0, -1.62], [.34, .10, .34], 'conc', var=2)
     s.coil(3.3, L=2.02, r=.25, turns=4, z=.95, var=8)
     for i in range(3): s.box([-.55+i*.5, 3.06, .55], [.48, .27, .36], 'bag' if i % 2 else 'bag2', ry=(i-1)*.09, var=1)
     for i in range(3): a = -.7+i*.7; s.pipe([[a, 2.5, 1.0], [a+.05, 3.15, 1.75]], .06, 'rust' if i % 2 else 'steel', 3, r2=.004, cap=False, var=2)
-    s.box([.35, 3.06, -.35], [.75, .36, .5], 'olive', ry=.3, var=3); s.box([-.4, 3.06, .1], [.5, .3, .4], 'crate', ry=-.4, var=4); s.box([.2, 3.06, .05], [.44, .26, .36], 'olive', ry=.2, var=4); s.box([-.45, 3.06, -.2], [.9, .05, 1.1], 'tarp', ry=.1, var=1); M.append(s)
+    s.box([.35, 3.06, -.35], [.75, .36, .5], 'olive', ry=.3, var=3); s.box([-.4, 3.06, .1], [.5, .3, .4], 'crate', ry=-.4, var=4); s.box([-.45, 3.06, -.2], [.9, .05, 1.1], 'tarp', ry=.1, var=1); M.append(s)
     # 10 gun nest
     s = Soup(); s.pad(3.6, .07, 14); P, U = model('b10', 2500, lambda C: np.where((C[:, 1] < -.13) & (np.hypot(C[:, 0], C[:, 2]) < .35))[0]); C = P.mean(1); r = np.hypot(C[:, 0]+.02, C[:, 2]+.02); h = (C[:, 1] > .055) & (r < .36); B = (P[~h]+[0, .237, 0])*[4, 4.3, 4]; s.add(B, U[~h])
     H = R(P[h]-[-.02, .055, -.02], '-z'); a = math.radians(-9); H = np.stack([H[..., 0]*math.cos(a)-H[..., 1]*math.sin(a), H[..., 0]*math.sin(a)+H[..., 1]*math.cos(a), H[..., 2]], -1)*[7.6, 6.6, 7.4]+[0, 1.24, 0]; s.add(H, U[h], part=1); s.pipe([[0, .05, 0], [0, 1.3, 0]], .3, 'dark', 7); s.box([-1.0, .07, .75], [.7, .4, .45], 'olive', ry=.9); s.box([-.95, .07, -.8], [.6, .32, .4], 'crate', ry=-.6)
@@ -501,5 +500,5 @@ lin = (atlas[..., :3]/255.)**2.2; l = lin @ [.3, .59, .11]; f = np.clip(l/(soft(
 for n_ in ('b8', 'rf', 'dr'): x, y, z = TILE[n_]; k[y:y+z, x:x+z] = .25
 for n_ in ('p0', 'p1', 'p2', 'p3'): x, y, z = TILE[n_]; k[y:y+z, x:x+z] = 0
 atlas[..., :3] = (np.clip(lin*(1+(f-1)*k)[..., None], 0, 1)**(1/2.2)*255).round()
-os.makedirs(WEB+'/art', exist_ok=True); rl = np.dstack([fit(relief[..., i], A//2, H//2) for i in range(3)]); Image.fromarray((np.clip(rl, 0, 1)*255).round().astype(np.uint8)).save(WEB+'/art/world-n.jpg', quality=82, subsampling=0, optimize=True); im = Image.fromarray(atlas, 'RGBA'); im.save(WEB+'/art/world.webp', quality=82, method=6, exact=True); im.convert('RGB').resize((1024, 1280)).save('/tmp/world_atlas.jpg')
+os.makedirs(WEB+'/art', exist_ok=True); rl = np.dstack([fit(relief[..., i], A//2, H//2) for i in range(3)]); Image.fromarray((np.clip(rl, 0, 1)*255).round().astype(np.uint8)).save(WEB+'/art/world-n.jpg', quality=80, subsampling=0, optimize=True); im = Image.fromarray(atlas, 'RGBA'); im.save(WEB+'/art/world.webp', quality=82, method=6, exact=True); im.convert('RGB').resize((1024, 1280)).save('/tmp/world_atlas.jpg')
 print('relief', os.path.getsize(WEB+'/art/world-n.jpg'), 'geometry', len(d), 'webp', os.path.getsize(WEB+'/art/world.webp'), 'tris', len(I)//6)
