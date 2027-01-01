@@ -1,8 +1,9 @@
-# Step one for all people: rigged GLB files in, one plain .npz each out (two light meshes, front and back picture, bone weights, every clip as bone turns).
+# Step one for all people: rigged GLB files in, one plain .npz each out (two light meshes, front and back picture with baked occlusion, cavity, edges and normals, bone weights, every clip as bone turns).
+# The pictures are rendered by Cycles on the GPU (OptiX): pick one with CUDA_VISIBLE_DEVICES.
 # blender -b --python tools/people.py -- outdir near far cellw cellh height:file.glb ...
 import bpy,sys,math,os
 import numpy as np
-from mathutils import Vector
+from mathutils import Vector,Matrix
 from mathutils.bvhtree import BVHTree
 out,NT,FT,CW,CH=sys.argv[sys.argv.index('--')+1:][:5];NT,FT,CW,CH=int(NT),int(FT),int(CW),int(CH);os.makedirs(out,exist_ok=True)
 S=['Shoulder','Arm','ForeArm','Hand','UpLeg','Leg','Foot','ToeBase'];BN=['Hips','Spine02','Spine01','Spine','neck','Head']+['Left'+s for s in S]+['Right'+s for s in S]
@@ -13,24 +14,40 @@ def pull(img,mask):                                    # fills empty texels from
     h,w=mask.shape;H,W=h+h%2,w+w%2;a=np.zeros((H,W,3),np.float32);m=np.zeros((H,W),np.float32);a[:h,:w]=img*mask[...,None];m[:h,:w]=mask
     a2=a.reshape(H//2,2,W//2,2,3).sum((1,3));m2=m.reshape(H//2,2,W//2,2).sum((1,3));g=pull(np.where(m2[...,None]>0,a2/np.maximum(m2,1e-6)[...,None],0),(m2>0).astype(np.float32))
     return np.where(mask[...,None]>0,img,g.repeat(2,0).repeat(2,1)[:h,:w])
+def bake(sc,arm,src,img,sd,xr,vr,cw,ch,ht):          # colour, (wide occlusion, cavity, worn edges) and normals of the full model, seen from the front or the back
+    arm.data.pose_position='REST';sc.render.engine='CYCLES';cp=bpy.context.preferences.addons['cycles'].preferences;cp.compute_device_type='OPTIX';cp.get_devices()
+    for d in cp.devices:d.use=d.type=='OPTIX'
+    c=sc.cycles;c.device='GPU';c.samples=128;c.use_denoising=False;c.max_bounces=0;sc.render.film_transparent=True;sc.render.resolution_x=cw;sc.render.resolution_y=ch;sc.render.resolution_percentage=100
+    k=(vr[1]-vr[0])/(2*xr)*cw/ch;sc.render.pixel_aspect_x=max(1,1/k);sc.render.pixel_aspect_y=max(1,k);f=sc.render.image_settings;f.file_format='OPEN_EXR';f.color_mode='RGBA';f.color_depth='32'
+    if not sc.camera:cam=bpy.data.cameras.new('c');cam.type='ORTHO';cam.sensor_fit='HORIZONTAL';o=bpy.data.objects.new('c',cam);sc.collection.objects.link(o);sc.camera=o
+    o=sc.camera;o.data.ortho_scale=2*xr;right=U[sd].cross(D[sd]);M=Matrix((right,U[sd],D[sd])).transposed().to_4x4();M.translation=U[sd]*((vr[0]+vr[1])/2)+D[sd]*5;o.matrix_world=M;r=[]
+    for what in('alb','occ','nrm'):
+        m=bpy.data.materials.new(what);m.use_nodes=True;n=m.node_tree.nodes;n.clear();L=m.node_tree.links.new;e=n.new('ShaderNodeEmission');L(e.outputs[0],n.new('ShaderNodeOutputMaterial').inputs[0])
+        if what=='alb':t=n.new('ShaderNodeTexImage');t.image=img;L(t.outputs[0],e.inputs[0])
+        elif what=='occ':
+            q=n.new('ShaderNodeCombineColor');L(q.outputs[0],e.inputs[0])
+            for i,(dist,inn) in enumerate(((.30,False),(.030,False),(.016,True))):a=n.new('ShaderNodeAmbientOcclusion');a.samples=8;a.inside=inn;a.only_local=False;a.inputs['Distance'].default_value=dist*ht;L(a.outputs['AO'],q.inputs[i])
+        else:
+            g=n.new('ShaderNodeNewGeometry');v=n.new('ShaderNodeVectorMath');v.operation='MULTIPLY_ADD';v.inputs[1].default_value=(.5,)*3;v.inputs[2].default_value=(.5,)*3;L(g.outputs['Normal'],v.inputs[0]);L(v.outputs[0],e.inputs[0])
+        src.data.materials.clear();src.data.materials.append(m);sc.render.filepath=f'/tmp/people_{os.getpid()}.exr';bpy.ops.render.render(write_still=True)
+        i=bpy.data.images.load(sc.render.filepath);i.colorspace_settings.name='Non-Color';a=np.empty(cw*ch*4,np.float32);i.pixels.foreach_get(a);a=a.reshape(ch,cw,4).copy();bpy.data.images.remove(i);a[...,:3]/=np.maximum(a[...,3:],1e-4)
+        if what=='alb':q=np.clip(a[...,:3],0,1);a[...,:3]=np.where(q<.0031308,q*12.92,1.055*q**(1/2.4)-.055)
+        r.append(a[:,::-1] if sd else a)
+    arm.data.pose_position='POSE';return r
 for arg in sys.argv[sys.argv.index('--')+6:]:
     HT,file=arg.split(':');HT=float(HT);name=os.path.basename(file)[:-4]
     bpy.ops.wm.read_factory_settings(use_empty=True);bpy.ops.import_scene.gltf(filepath=file);sc=bpy.context.scene
     arm=[o for o in bpy.data.objects if o.type=='ARMATURE'][0];src=[o for o in bpy.data.objects if o.name.startswith('Mesh')][0]
-    im=[m for m in bpy.data.images if m.size[0]>0][0];w,h=im.size;px=np.empty(w*h*4,np.float32);im.pixels.foreach_get(px);px=px.reshape(h,w,4)[...,:3];px=px.reshape(h//2,2,w//2,2,3).mean((1,3));h//=2;w//=2
+    im0=[m for m in bpy.data.images if m.size[0]>0][0]
     me=src.data;me.calc_loop_triangles();V=[v.co.copy() for v in me.vertices];tr=[tuple(t.vertices) for t in me.loop_triangles];tl=[tuple(t.loops) for t in me.loop_triangles];uv=np.array([d.uv for d in me.uv_layers[0].data])
     bvh=BVHTree.FromPolygons(V,tr);A=np.array(V);ht=A[:,2].max();scl=HT/ht;B=arm.data.bones
     pr=np.concatenate([A@np.array(U[0]),A@np.array(U[1])]);vr=(pr.min()-.02,pr.max()+.02);xr=abs(A[:,0]).max()+.02;cw,ch=CW//2,CH;cells=[]
-    for sd in(0,1):
-        cell=np.zeros((ch,cw,3),np.float32);mk=np.zeros((ch,cw),np.float32);z0=np.zeros((ch,cw),np.float32)
-        for yy in range(ch):
-            for xx in range(cw):
-                o=Vector(((xx+.5)/cw*2*xr-xr,0,0))+U[sd]*(vr[0]+(yy+.5)/ch*(vr[1]-vr[0]));q,n,ti,_=bvh.ray_cast(o+D[sd]*4,-D[sd])
-                if ti is None:continue
-                a,b,c=[A[k] for k in tr[ti]];P=np.array(q);v0,v1,v2=b-a,c-a,P-a;d00,d01,d11,d20,d21=v0@v0,v0@v1,v1@v1,v2@v0,v2@v1;de=d00*d11-d01*d01 or 1e-9;vv=(d11*d20-d01*d21)/de;ww=(d00*d21-d01*d20)/de
-                t=uv[tl[ti][0]]*(1-vv-ww)+uv[tl[ti][1]]*vv+uv[tl[ti][2]]*ww;cell[yy,xx]=px[int(t[1]*h)%h,int(t[0]*w)%w];mk[yy,xx]=1
-        cells.append(np.concatenate([pull(cell,mk),mk[...,None]],2))
-    R=dict(cells=np.stack(cells),scl=scl,ht=ht,xr=xr,vr=vr,heads=np.array([B[b].head_local for b in BN]))
+    shots=[bake(sc,arm,src,im0,sd,xr,vr,cw,ch,ht) for sd in(0,1)]
+    for alb,occ,nrm in shots:
+        mk=(alb[...,3]>.35).astype(np.float32);cells.append(np.concatenate([pull(alb[...,:3],mk),mk[...,None]],2))
+    extra=dict(occ=np.stack([pull(o[...,:3],(a[...,3]>.35).astype(np.float32)) for a,o,_ in shots]),nrm=np.stack([pull(n[...,:3],(a[...,3]>.35).astype(np.float32)) for a,_,n in shots]))
+    extra={k:np.clip(v*255+.5,0,255).astype(np.uint8) for k,v in extra.items()}
+    R=dict(**extra,cells=np.stack(cells),scl=scl,ht=ht,xr=xr,vr=vr,heads=np.array([B[b].head_local for b in BN]))
     for e,b in(('handL','LeftHand_End'),('handR','RightHand_End'),('top','head_end'),('front','headfront')):R[e]=np.array(B[b].head_local) if b in B else np.zeros(3)
     for lod,tris in((0,NT),(1,FT)):
         o=src.copy();o.data=src.data.copy();sc.collection.objects.link(o);bpy.context.view_layer.objects.active=o
