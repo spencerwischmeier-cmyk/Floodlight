@@ -26,7 +26,7 @@ void place(out vec3 p, out vec3 n, out float h){ p = aP * 0.001; n = aN.xyz; h =
 out vec3 vN, vW, vP; out vec2 vU; out vec4 vT; out vec3 vM; out float vH, vI, vG, vO, vL, vF; // vP: place on the model in metres. vF: heat of a barrel that has just fired.
 void main(){ float h; place(vW, vN, h); float h2 = fract(h * 91.7), h3 = fract(h * 317.3); vP = aP * 0.001; vF = uSwap > 0.5 || uKind < 10 || uKind == 11 || uKind > 22 ? 0.0 : fract(iB.w) * 2.2; vL = vP.x + vP.z * 1.3 + h * 7.0; vU = aU; vG = aA.x * (uKind == 14 ? 0.8 + vF * 1.6 : 1.0); vF *= uKind > 13 ? 0.0 : aN.w * smoothstep(1.7, 3.0, vP.x) * smoothstep(0.50, 0.97, vF); vO = aA.y; vH = iB.x; vI = uSwap > 0.5 ? 0.0 : iB.z; vM = vec3(1.0); vT = vec4(0.0);
   if (uKind == 8) { vT = vec4(h < 0.24 ? vec3(0.215,0.046,0.034) : h < 0.36 ? vec3(0.215,0.118,0.036) : h < 0.62 ? vec3(0.036,0.088,0.165) : h < 0.82 ? vec3(0.052,0.112,0.066) : h < 0.92 ? vec3(0.185,0.180,0.155) : vec3(0.220,0.165,0.045), aA.w); vM = vec3(0.78 + 0.4 * h3); }
-  else if (uKind == 9) vM = mix(vec3(0.84,0.92,1.04), vec3(1.04,1.0,0.95), h2) * (0.74 + 0.36 * h3);
+  else if (uKind == 9) vM = mix(vec3(0.84,0.92,1.04), vec3(1.04,1.0,0.95), h2) * (0.98 + 0.40 * h3);
   else if (uKind == 16) vM = mix(vec3(0.86,0.90,0.94), vec3(1.02,1.0,0.94), h2) * (0.75 + 0.35 * h3);
   else if (uKind == 17) vM = mix(vec3(0.50,0.66,0.46), vec3(0.62,0.62,0.36), h2 * h2) * (0.75 + 0.45 * h3) * (0.6 + 0.4 * smoothstep(0.5, 5.0, aP.y * 0.001));
   else if (uKind == 18) { vT = vec4(h < 0.25 ? vec3(0.22,0.075,0.05) : h < 0.5 ? vec3(0.07,0.11,0.16) : h < 0.75 ? vec3(0.20,0.19,0.16) : vec3(0.10,0.13,0.08), 1.0); vM = vec3(0.62 + 0.3 * h3); }
@@ -71,7 +71,7 @@ void main(){ vec3 n = normalize(vN);
     if (town && uWx.y > 0.02) { nw.y = min(n.y, 0.52); float sn = smoothstep(0.42, 0.80, n.y) * (0.92 - 0.42 * smoothstep(0.30, 0.85, s * 0.6 + pt * 0.4)); if (uKind == 8 || uKind == 9) sn *= (0.84 + 0.16 * cos(vP.x * 21.99) * (1.0 - smoothstep(0.07, 0.20, fwidth(vP.x)))) * (1.0 - 0.60 * smoothstep(0.70, 1.0, abs(vP.z))); else sn *= 0.78 + 0.22 * smoothstep(0.04, 0.22, l);
       a = mix(a, vec3(0.37, 0.40, 0.455) * (0.86 + 0.28 * g), sn * min(uWx.y * 1.15, 1.0)); wet *= 1.0 - uWx.y; } }
   vec3 c = lit(a, nw, vW + n * 0.12, sh);
-  if (town) c += a * uTop * (0.42 * uDay * (1.0 - sh) * (0.4 + 0.6 * vO)); // by day the shade stays readable
+  if (town) c += a * uTop * ((0.42 * uDay * (1.0 - sh) + (uKind == 8 || uKind == 9 ? 0.55 : 0.18) * (1.0 - uDay)) * (0.4 + 0.6 * vO)); // the shade stays readable, walls at night too
   float sp = pow(max(dot(n, normalize(v + L)), 0.0), 22.0) * sh * (uKind == 16 || uKind == 17 ? 0.04 : metal ? mix(0.34, 0.16, upw) : 0.05) * (0.25 + g) * (0.3 + 2.0 * rl.b);
   c += moonc() * 0.7 * sp * vO * (1.0 + 1.6 * uWx.x) + vec3(0.030, 0.042, 0.075) * pow(1.0 - nv, 3.0) * vO * (1.0 + uDay);
   if (vH > 0.0) c += (uGlow * (1.0 - t.a) * 2.0 * (0.35 + 0.8 * g + min(l * 2.0, 0.5)) + t.rgb * vG * 7.0) * (1.0 - uDay * 0.985);
