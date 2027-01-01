@@ -3,7 +3,7 @@
 namespace floodlight
 
 // What they hit with. gun_stat shows the same numbers.
-pub const SNIPE_HIT: f32 = 420.0
+pub const SNIPE_HIT: f32 = 370.0
 pub const SNIPE_WAIT: f32 = 1.9
 pub const VULCAN_HIT: f32 = 19.0
 pub const VULCAN_WAIT: f32 = 0.0333
@@ -150,7 +150,7 @@ fn toughest(s: Sim, x: f32, z: f32, far: f32) -> u64 {
 }
 
 /// A well placed shot: armour does not help, and a boss feels it.
-fn pin(mut s: Sim, i: u64, dmg: f32, c: f32, n: f32) { wound(mut s, i, dmg * (if is_boss(s.zt[i]) { 0.8 } else { 1.0 }), c * 9.0, n * 9.0, 3.5) }
+fn pin(mut s: Sim, i: u64, dmg: f32, c: f32, n: f32) { wound(mut s, i, dmg * (if is_boss(s.zt[i]) { 0.5 } else { 1.0 }), c * 9.0, n * 9.0, 3.5) }
 
 /// Marksman tower: one slow shot at a time at the toughest body around. Top level: the round goes on into whoever stands behind.
 fn run_sniper(mut s: Sim, b: u64, far: f32, dmg: f32, pace: f32) {

@@ -60,7 +60,7 @@ test "a marksman's top level goes on into a second body" {
     let _ = stand(mut s, BRUTE, 128.0, 60.0, 9000.0)
     let _ = stand(mut s, BRUTE, 128.0, 55.0, 8000.0)
     for t: u64 in 0..75 { tick(mut s) }
-    assert s.zhp[0] < 8600.0 && s.zhp[1] < 7800.0
+    assert s.zhp[0] < 8650.0 && s.zhp[1] < 7800.0
 }
 
 test "a vulcan needs time to spin up, and its top level never stops" {
