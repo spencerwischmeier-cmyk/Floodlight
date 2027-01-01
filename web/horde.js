@@ -162,9 +162,10 @@ void main(){ int c = gl_VertexID % 6; VID = gl_VertexID > 5 ? uAt.y : uAt.x; vP 
 
   // One vertex buffer and one index buffer hold every mesh. gl_VertexID finds the column in the pose table.
   // Four models of each body: near and middle share one set of points, far and tiny another (middle and tiny index lists come from tools/bake_mid.mjs).
-  const mid = H.mid || H.m.map(m => [m[0], m[1]]), tiny = H.tiny || H.m.map(m => [m[4], m[5]]), extra = H.mid ? new Uint16Array(Art.geo['horde-mid']) : new Uint16Array(0), all = new Uint16Array(rig.idx.length + extra.length); all.set(rig.idx); all.set(extra, rig.idx.length); for (const m of H.m) { woven(all, m[0], m[1]); woven(all, m[4], m[5]); } if (H.mid) for (const g of H.mid.concat(H.tiny)) woven(all, g[0], g[1]);
+  const mid = H.mid || H.m.map(m => [m[0], m[1]]), tiny = H.tiny || H.m.map(m => [m[4], m[5]]), extra = H.mid ? new Uint16Array(Art.geo['horde-mid']) : new Uint16Array(0), all = new Uint16Array(rig.idx.length + extra.length); all.set(rig.idx); all.set(extra, rig.idx.length);
   const I = { z: dyn(), c: dyn() }, SZ = [3, 3], SC = [3, 3, 4], vb = buf(rig.uvs); gl.bindVertexArray(null); const ib = gl.createBuffer();
   const body = (inst, sz) => { const v = gl.createVertexArray(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.UNSIGNED_SHORT, true, 8, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); attach(inst, sz); return v; };
+  for (const m of H.m) { woven(all, m[0], m[1]); woven(all, m[4], m[5]); } if (H.mid) for (const g of H.mid.concat(H.tiny)) woven(all, g[0], g[1]);
   const vZ = body(I.z, SZ); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, all, gl.STATIC_DRAW); const vC = body(I.c, SC), vB = sprite(I.z, SZ), vD = sprite(I.c, SC);
   const vG = gl.createVertexArray(), gd = [], cv = i => [0, 1, 2].map(a => (i >> a & 1 ? 1 : -1) * (.62 + .38 * Math.sin(i * 5.3 + a * 2.1)));
   for (const f of ['1375', '0462', '2673', '0154', '4576', '0231']) for (const i of [0, 1, 2, 0, 2, 3]) gd.push(...cv(+f[i]));
