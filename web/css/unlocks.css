@@ -80,6 +80,12 @@
 /* How to play: the horde */
 .step b i{font-style:normal;font-size:calc(14px*var(--k));font-weight:600;color:var(--sodium);margin-left:9px}
 
+/* Seven strikes: four above, three below */
+#strikes[data-n="7"]{grid-template-columns:repeat(4,1fr)}
+#strikes[data-n="7"] button{height:50px}
+@media(min-width:900px){#strikes[data-n="7"]{grid-template-columns:repeat(4,68px)}#strikes[data-n="7"] button{height:66px}}
+@media(orientation:landscape) and (max-height:620px){#strikes[data-n="7"]{grid-template-columns:repeat(4,48px)}#strikes[data-n="7"] button{height:46px}}
+
 /* Five or six strikes: two rows of three */
 #strikes:is([data-n="5"],[data-n="6"]){grid-template-columns:repeat(3,1fr)}
 #strikes:is([data-n="5"],[data-n="6"]) button{height:50px}
@@ -93,7 +99,7 @@
 
 @media(min-width:640px){
  #new .plate{width:min(760px,100%)}#unl .plate{width:min(900px,100%)}
- #newPost{grid-template-columns:repeat(4,1fr)}
+ #newPost{grid-template-columns:repeat(3,1fr)}
  #unlBody{grid-template-columns:280px 1fr;gap:20px}
  #unlInfo{grid-template-columns:1fr;grid-template-rows:auto auto 1fr auto}#unlInfo .art{grid-row:auto;height:148px}#unlInfo>b{padding:10px 12px 0}#unlInfo p{padding:0 12px}#unlInfo em{padding:0 12px 9px}
 }
@@ -111,3 +117,19 @@
 }
 @media(orientation:landscape) and (max-width:740px){#how header{gap:8px;flex-wrap:nowrap}#how header>h2{flex:none;font-size:21px;padding:4px 20px 5px}#how header .btn{min-width:66px}#how #howTabs{flex:1}#how #howTabs button{min-width:0;padding:0 5px;font-size:15.5px}.earn p u,.end .facts b small{display:none}html.big .end .facts b{font-size:19px}html.big .end .facts div{padding:4px 6px 5px}html.big #menu .util{padding:0 2px 0 6px;font-size:15px;gap:4px}#unlBody{grid-template-columns:230px 1fr;gap:12px}}
 @media(max-width:639px){.end .earn p,html.big .earn p{flex-wrap:wrap}#menu .tune{grid-column:8/13;padding:6px 4px 6px 20px}html.big #menu .tune i{font-size:14px}.end .earn p span{flex:1 0 100%;text-align:left;margin-top:5px}.earn .won .emb{width:24px;height:24px}.earn .won b{font-size:calc(15.5px*var(--k))}.earn .won span{padding:2px 9px 2px 3px;gap:5px}#how #howTabs button{padding:0 4px;min-width:0;font-size:calc(15px*var(--k))}}
+
+/* Thirty rewards: the heading, the points and the one in focus stay put, and only the rail slides under the finger. */
+#unl{overflow:hidden}
+#unl>.plate{display:flex;flex-direction:column;max-height:100%;min-height:0}
+#unl>.plate>*{flex:none}#unl #unlBody{flex:0 1 auto;min-height:0;grid-template-rows:auto minmax(0,1fr)}
+#rail{overflow:hidden auto;touch-action:pan-y;overscroll-behavior:contain;margin:0 -5px;padding:8px 5px 10px;scrollbar-width:none;-webkit-mask:linear-gradient(#0000,#000 12px calc(100% - 22px),#0000);mask:linear-gradient(#0000,#000 12px calc(100% - 22px),#0000)}
+#rail::-webkit-scrollbar{display:none}
+@media(min-width:640px){#unl #unlBody{grid-template-rows:minmax(0,1fr)}#unlInfo{align-self:start}}
+/* Six posts: the two start buttons stay on the screen, and what stands above them slides if it has to. */
+#new{overflow:hidden}
+#new>.plate{display:flex;flex-direction:column;max-height:100%;min-height:0}#new>.plate>*{flex:none}
+#new #newBody{flex:0 1 auto;min-height:0;overflow:hidden auto;touch-action:pan-y;overscroll-behavior:contain;margin:0 -5px;padding:5px;scrollbar-width:none}#newBody::-webkit-scrollbar{display:none}
+@media(orientation:landscape) and (max-height:620px){
+ #new header{margin-bottom:-53px}#new #newDiff{width:auto;margin:0 104px 0 166px}#new .hint:not(.warn){display:none}#newPost{gap:5px}#newPost button{padding:5px 9px 6px}#newPost small{line-height:1.12}
+}
+@media(max-width:639px){#unlInfo{grid-template-columns:104px 1fr}#unlInfo .art{min-height:104px}#unlInfo .art .emb{width:78px;height:78px}#unlInfo>b{font-size:calc(22px*var(--k));padding-top:5px}#unlInfo em{padding-bottom:4px;white-space:nowrap}#unlInfo em strong{font-size:calc(28px*var(--k))}#unlInfo canvas{width:120px;height:120px}#unlBody{gap:6px}#newPost button{padding:7px 10px}}

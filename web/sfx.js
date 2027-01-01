@@ -95,7 +95,22 @@ function Sfx(K) {
     if (v >= .01) l.on = t; else if (LAND[n] && t - l.on > 25) { l.s.stop(); l.g.disconnect(); delete loops[n]; K.forget('sfx-' + n); return; }
     l.g.gain.setTargetAtTime(v, t, n === 'flame' || n === 'cryo' ? .09 : n === 'guns' ? .25 : LAND[n] ? .7 : .3);
   }
-  const PLACE = ['heavy', 'wood', 'wood', 'metal', 'metal', 'metal', 'heavy', 'heavy', 'heavy', 'heavy', 'metal', 'metal', 'heavy', 'heavy', 'heavy', 'heavy', 'metal', 'wire', 'heavy', 'heavy'];
+  // What runs on without a break has a voice that glides instead of one sound for each shot: motor and hum from oscillators, rounds and hiss from a loop. `x` 0..1 moves the pitch (spin, heat).
+  // wave: [shape, slow, fast]; take: [loop, slow, fast, how loud]; hiss: [centre, how loud]; cut: lowpass slow, fast.
+  const HUMS = { vulcan: { loud: .62, wave: [['sawtooth', 62, 168], ['square', 31, 84]], tone: .07, take: ['guns', 1.15, 1.9, .5], cut: [500, 5200] }, laser: { loud: .32, wave: [['sawtooth', 196, 466], ['sine', 393, 938], ['sine', 98, 117]], tone: .12, hiss: [3200, .10], cut: [900, 3800] },
+    drones: { loud: .20, wave: [['sawtooth', 208, 236], ['sawtooth', 215, 247]], tone: .11, cut: [1300, 1700] }, ship: { loud: .33, wave: [['sawtooth', 55, 55], ['sawtooth', 57.3, 57.3], ['sine', 41, 41]], tone: .34, take: ['guns', 1.45, 1.45, .28], cut: [620, 620] } }, hums = {}, runs = {};
+  const run = (n, v, x = 0) => { const t = K.ac?.currentTime ?? 0, r = runs[n] ||= { v: 0, x: 0, t: -9 }; r.v = Math.max(v, t - r.t < .6 ? r.v * .85 : 0); r.x = Math.max(x, t - r.t < .6 ? r.x - .06 : 0); r.t = t; hum(n, r.v, r.x); };
+  function hum(n, v, x = 0) {
+    if (!K.ac) return; const t = K.ac.currentTime, d = HUMS[n]; let l = hums[n]; v = K.muted ? 0 : clamp(v);
+    if (!l) { if (v < .02) return; chain(); const g = K.ac.createGain(), lp = K.ac.createBiquadFilter(), tg = K.ac.createGain(); g.gain.value = 0; lp.type = 'lowpass'; lp.frequency.value = d.cut[0]; tg.gain.value = d.tone; tg.connect(lp); lp.connect(g); g.connect(soft); l = hums[n] = { g, lp, v: 0, on: t, all: [], osc: [] };
+      for (const [type, f] of d.wave) { const o = K.ac.createOscillator(); o.type = type; o.frequency.value = f; o.connect(tg); o.start(); l.osc.push(o); l.all.push(o); }
+      const loop = (b, a, len, k, to) => { const s = K.ac.createBufferSource(), q = K.ac.createGain(); s.buffer = b; s.loop = true; if (len) { s.loopStart = a; s.loopEnd = a + len; } q.gain.value = k; s.connect(q); q.connect(to); s.start(0, a); l.all.push(s); return [s, q]; };
+      const at = d.take && spot(d.take[0]); if (at) { const [b, a] = take(at); l.take = loop(b, a + .02, at[2], d.take[3], g)[0]; }
+      if (d.hiss) { const bp = K.ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = .8; bp.frequency.value = d.hiss[0]; bp.connect(g); loop(K.noise, 0, 0, d.hiss[1], bp); } }
+    if (v >= .02) l.on = t; else if (t - l.on > 12) { for (const s of l.all) try { s.stop(); } catch {} l.g.disconnect(); delete hums[n]; return; }
+    l.g.gain.setTargetAtTime(v * d.loud * (.62 + .38 * x), t, v > l.v ? .09 : .24); l.v = v; const to = (p, a, b) => p.setTargetAtTime(a + (b - a) * x, t, .2); d.wave.forEach((w, i) => to(l.osc[i].frequency, w[1], w[2])); if (l.take) to(l.take.playbackRate, d.take[1], d.take[2]); to(l.lp.frequency, d.cut[0], d.cut[1]);
+  }
+  const PLACE = ['heavy', 'wood', 'wood', 'metal', 'metal', 'metal', 'heavy', 'heavy', 'heavy', 'heavy', 'metal', 'metal', 'heavy', 'heavy', 'heavy', 'heavy', 'metal', 'wire', 'heavy', 'heavy', 'metal', 'heavy', 'heavy', 'metal', 'wood', 'metal', 'metal'];
   // Every event from the simulation. t is the event number in state.blood, v its value; at has vol and pan for where it happened.
   function on(t, v, at) {
     const { vol, pan, S, playing } = at, P = (n, k = 1) => play(n, vol * k, pan), now = K.ac?.currentTime ?? 0;
@@ -108,7 +123,7 @@ function Sfx(K) {
     } else if (t === 6) P('gas'); else if (t === 7) P('mortar'); else if (t === 8) P('tesla'); else if (t === 10) P('rail');
     else if (!playing) return;
     else if (t === 3) { if (!S[16]) play('horn', .8, pan * .5); } else if (t === 4) P(v === 8 ? 'fallC' : v === 9 ? 'fallS' : 'ruin', v < 8 ? 1.2 : 1); else if (t === 9) { play('ruin', 1); play('huge', 1); }
-    else if (t === 11) { if (v === 4) blaze = now + 4; if (v === 2 || v === 4) play('jet'); else play('whistle', v === 3 ? 1.3 : 1, pan, v === 3 ? .72 : 1); if (v === 1) ripple = now + 3; }
+    else if (t === 11 && v === 6) return; else if (t === 11) { if (v === 4) blaze = now + 4; if (v === 2 || v === 4) play('jet'); else play('whistle', v === 3 ? 1.3 : 1, pan, v === 3 ? .72 : 1); if (v === 1) ripple = now + 3; }
     else if (t === 12) play(PLACE[v] || 'wood', 1, pan * .5); else if (t === 13) play('sell', 1, pan * .5); else if (t === 14) play(spot('perk1') ? 'perk' : 'up'); else if (t === 15) play('siren'); else if (t === 16) play('dawn');
     // Bosses are heard wherever the camera is, only softer from afar.
     else if (t > 17 && t < 29) { const big = (q, k = 1, sp = 1) => play(q, Math.max(.45, vol) * k, pan * .7, sp);
@@ -118,6 +133,10 @@ function Sfx(K) {
       else if (t === 27) { if (!v) big('throw'); else if (v === 2) { big('slam'); P('boomM', .8); if (mix) duck(.45, .3); } }
       else if (t === 28) { if (v === 1) big('charge'); else { big('roarB', 1, .94); if (mix) duck(.35, 1.2); } } }
     else if (t === 31) P('flare'); else if (t === 34) chill = Math.max(chill, vol); else if (t === 35) P('wire'); else if (t === 36) P('rocket');
+    // The second batch. Marksman: a dry crack with a long tail. Thumper: a low blow with iron in it. Gunship cannon: a deep thud from above. The ones that run on go to their voices.
+    else if (t === 40) { play('gun', Math.min(1.3, vol * 1.5), pan, .58); play('rail', vol * .42, pan, 1.7); } else if (t === 41) run('vulcan', vol, clamp(v)); else if (t === 42) { play('heavy', vol, pan, .62); play('stomp', Math.min(1.4, vol * 1.8), pan, .7); }
+    else if (t === 43) run('laser', vol, clamp(v)); else if (t === 44) { run('drones', vol); play('gunfar', vol * .55, pan, 1.55); } else if (t === 46) play('mortar', Math.max(.45, vol), pan * .6, .68); else if (t === 47) play('ignite', vol * .8, pan, 1.7);
+    else if (t === 48) { play('huge', Math.max(.45, vol * .8), pan, 1.28); play('cluster', Math.max(.5, vol), pan, .9); if (mix) duck(.3, .8); }
   }
   // About six times a second while playing. near: how many are out there; wall 0..1 being hit near the camera, steel 0..1 how much of that is steel; zoom: camera distance.
   function mood(m) {
@@ -126,15 +145,16 @@ function Sfx(K) {
     bed('few', ease(n, .01, .12) * (1 - ease(n, .3, .6)) * .5); bed('crowd', ease(n, .12, .42) * (1 - .45 * ease(n, .6, 1)) * (.24 + .2 * close)); bed('swarm', ease(n, .4, .95) * (.26 + .14 * far));
     bed('wind', m.night ? .4 - n * .2 : .18); bed('day', m.night ? 0 : .42); bed('base', close * (m.night ? .3 * (1 - n) : .5));
     bed('hitC', m.wall * (1 - st) * .36); bed('hitS', m.wall * st * .32); bed('flame', Math.min(.32, fire * .32)); bed('fire', Math.min(.22, burn * .25) * (.4 + .6 * close)); bed('guns', ease(heat, 1.8, 7) * .2);
+    { const t = K.ac.currentTime, up = m.S?.[131] || 0; for (const n of ['vulcan', 'laser', 'drones']) { const r = runs[n]; if (r && hums[n]) { if (t - r.t > .5) hum(n, 0, n === 'vulcan' ? Math.max(0, r.x -= .18) : r.x); } } if (up > 0 || hums.ship) hum('ship', up > 0 ? Math.min(1, up / 2) * (.5 + .5 * close) : 0); }
     bed('cryo', Math.min(.34, chill * .34)); fire *= .72; chill *= .7; burn *= .965; heat *= .9;
     if (n > .03 && Math.random() < .05 + n * .2) { const q = Math.random(); play(q < .5 - m.wall * .25 ? 'moan' : q < .88 ? 'snarl' : 'shriek', (.3 + .6 * close) * rnd(.6, 1.1), rnd(-.8, .8)); }
     if (m.brutes && n > .05) { if (Math.random() < .02) play('roar', .45 + .5 * close, rnd(-.7, .7)); if (close > .25 && Math.random() < .1) play('stomp', close * rnd(.4, .9), rnd(-.7, .7)); }
     if (kills > seen && close > .3 && Math.random() < .2 + (kills - seen) * .05) play('body', close * rnd(.4, .9), rnd(-.6, .6)); seen = kills;
   }
-  function hush() { if (!K.ac || quiet) return; quiet = true; fire = burn = heat = chill = 0; for (const n in loops) if (n !== 'wind' && n !== 'day') bed(n, 0); for (const n in want) if (n !== 'wind' && n !== 'day') want[n] = 0; }
+  function hush() { if (!K.ac || quiet) return; quiet = true; for (const n in hums) hum(n, 0); fire = burn = heat = chill = 0; for (const n in loops) if (n !== 'wind' && n !== 'day') bed(n, 0); for (const n in want) if (n !== 'wind' && n !== 'day') want[n] = 0; }
   function scene(n) { if (n === 'title') { bed('day', 0); bed('wind', .28); } else if (K.ac) K.decode('sfx-jet').catch(() => {}); }
   function ready() { pack('sfx'); chain(); bed('wind', .28); const more = f => K.decode(f).then(b => { K.mark(f, b); pack(f); }).catch(() => {}); more('sfx2').then(() => more('sfx3')); }
   // Buttons the game has no sound for (menus, the upgrade sheet) open with a soft latch.
   document.addEventListener('click', e => { const b = e.target.closest?.('button'); over = b?.closest('#items, #strikes')?.id || ''; if (!b || b.closest('#ups')) return; const was = clicks; setTimeout(() => { if (clicks === was) play('open', .8); }, 0); }, true);
-  return { play, on, guns, mood, scene, hush, ready, get state() { return { packed: Object.keys(pcm), cuts: cuts.size, live: live.length, heat: +heat.toFixed(2), loops: Object.fromEntries(Object.entries(loops).map(([k, l]) => [k, +l.g.gain.value.toFixed(2)])) }; } };
+  return { play, on, guns, mood, scene, hush, ready, get state() { return { packed: Object.keys(pcm), cuts: cuts.size, live: live.length, hums: Object.fromEntries(Object.entries(hums).map(([k, l]) => [k, +l.g.gain.value.toFixed(3)])), heat: +heat.toFixed(2), loops: Object.fromEntries(Object.entries(loops).map(([k, l]) => [k, +l.g.gain.value.toFixed(2)])) }; } };
 }
