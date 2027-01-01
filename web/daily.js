@@ -11,11 +11,11 @@ const dayNo = (d = new Date()) => Math.floor(Date.UTC(d.getFullYear(), d.getMont
 function daySpec(n) { const rules = dayDeal(DAYPAIRS, n, 3), map = dayDeal([0, 1, 2], n, 5), diff = dayDeal([1, 1, 2, 2, 2, 2, 3], n, 7); let post = dayDeal([0, 1, 2, 3, 4, 5], n, 11); if ((post === 3 && rules & 32) || (post === 2 && rules & 8) || (post === 5 && rules & 4) || (post === 1 && rules & 16)) post = 0; return { n, map, diff, post, rules, seed: dayHash(n * 7 + 1) & 0x7fffffff, open: 0x7fffffff }; }
 // res: day -> score, nights held, kills, won, over. run and free: the scored and the practice run that wait at their last dawn.
 function readDay() {
-  const o = plainObj(store.get('daily')), res = {}, slot = (r, free) => { r = plainObj(r); return Array.isArray(r.save) && r.save.length > 64 && Number.isFinite(r.n) ? { n: r.n, save: r.save, hp: mdNum(r.hp), free, tour: { id: String(plainObj(r.tour).id || 'day'), paid: whole(plainObj(r.tour).paid) } } : null; };
+  const o = plainObj(store.get('daily')), res = {}, slot = (r, free) => { r = plainObj(r); return Array.isArray(r.save) && r.save.length > 64 && Number.isFinite(r.n) ? { n: r.n, save: r.save, hp: mdNum(r.hp), top: mdNum(r.top), free, tour: { id: String(plainObj(r.tour).id || 'day'), paid: whole(plainObj(r.tour).paid) } } : null; };
   for (const [k, r] of Object.entries(plainObj(o.res))) if (+k > 2e4 && +k < 6e4 && r && typeof r === 'object') res[+k] = { s: mdNum(r.s), h: mdNum(r.h), k: mdNum(r.k), won: !!r.won, over: !!r.over };
   return { v: 1, res, top: mdNum(o.top), run: slot(o.run, false), free: slot(o.free, true) };
 }
-const DAY = readDay(); let dayRun = null, dayGo = false; // The run being played: { n, free, hp, tour }; dayGo while it is being set up.
+const DAY = readDay(); let dayRun = null, dayGo = false; // The run being played: { n, free, hp, tour, top: the best score before it }; dayGo while it is being set up.
 const dayStore = () => { const l = Object.keys(DAY.res).map(Number).sort((a, b) => b - a); for (const k of l.slice(90)) delete DAY.res[k]; store.set('daily', DAY); };
 const dayTop = () => ({ s: Math.max(DAY.top, ...Object.values(DAY.res).map(r => r.s)) });
 // Days in a row up to today; today may still be open.
@@ -23,7 +23,7 @@ const dayStreak = () => { let n = dayNo(), c = 0; if (!DAY.res[n]) n--; while (D
 const dayScore = (held, kills, hp, secs, won) => ({ nights: held * 1000, kills: Math.floor(kills / 10), hp, secs: held >= 10 ? 0 : Math.min(300, Math.floor(secs)), won: won ? 2000 : 0 }), daySum = o => o.nights + o.kills + o.hp + o.secs + o.won;
 function dayPlay(free, from) {
   const today = dayNo(), n = from ? from.n : today, q = daySpec(n), was = { ...game }; if (!from && !free && DAY.res[today]?.over) free = true;
-  dayRun = from ? { n, free, hp: from.hp, tour: from.tour } : { n, free, hp: 0, tour: { id: Date.now().toString(36) + 'd', paid: 0 } }; if (!from) DAY[free ? 'free' : 'run'] = null; dayGo = true; for (const k of ['map', 'diff', 'post', 'rules', 'seed', 'open']) game[k] = q[k];
+  dayRun = from ? { n, free, hp: from.hp, top: from.top, tour: from.tour } : { n, free, hp: 0, top: DAY.top, tour: { id: Date.now().toString(36) + 'd', paid: 0 } }; if (!from) DAY[free ? 'free' : 'run'] = null; dayGo = true; for (const k of ['map', 'diff', 'post', 'rules', 'seed', 'open']) game[k] = q[k];
   try { play(0, from?.save); } finally { dayGo = false; Object.assign(game, was); game.open = opened(); }
   if (dayRun && playing) whenCalm(`${rulesOf(q.rules).map(r => `${r[0]}: ${r[1]}`).join(' ')}`, 8);
 }
@@ -32,14 +32,14 @@ function dayBroken() { const k = dayRun?.free ? 'free' : 'run'; DAY[k] = null; d
 function dayMark(secs, over) { const held = Math.max(0, S[8] - 1), won = held >= 10, o = dayScore(Math.min(10, held), S[14], dayRun.hp, secs, won), s = daySum(o); if (!dayRun.free) { const r = DAY.res[dayRun.n]; if (!r?.over) DAY.res[dayRun.n] = { s: Math.max(s, r?.s || 0), h: Math.min(10, held), k: S[14], won, over: !!over }; DAY.top = Math.max(DAY.top, s); if (won) MD.wins = Math.max(1, MD.wins); MD.streak = Math.max(MD.streak, dayStreak()); } return { ...o, s }; }
 // The day a run began on is the day it counts for, whatever the clock says when it ends; a day that is over is never written again.
 // At every dawn the run and its result so far are kept: see keep() in game.js.
-function dayKeep(d) { if (!dayRun) return; DAY[dayRun.free ? 'free' : 'run'] = { n: dayRun.n, save: d, hp: dayRun.hp, tour: dayRun.tour }; dayStore(); }
+function dayKeep(d) { if (!dayRun) return; DAY[dayRun.free ? 'free' : 'run'] = { n: dayRun.n, save: d, hp: dayRun.hp, top: dayRun.top, tour: dayRun.tour }; dayStore(); }
 let dayDusk = 0; MORE.event.push(t => { if (!dayRun) return; if (t === 15) dayDusk = lasted(); else if (t === 16) { dayRun.hp += Math.round(clamp(S[20], 0, 1) * 100); dayMark(0); keepMedals(); } });
 addEventListener('floodlight:title', () => { if (!dayGo) dayRun = null; });
 // The end of a daily run, drawn by finish() in menus.js.
 function dayEnd(won, sky, t) {
-  const me = dayRun, was = DAY.top, r = dayMark(won ? 0 : lasted() - dayDusk, true), today = me.n === dayNo(); DAY[me.free ? 'free' : 'run'] = null; dayStore(); const first = !was, high = !me.free && r.s > was, row = medalRow(), st = dayStreak();
+  const me = dayRun, was = me.top || 0, r = dayMark(won ? 0 : lasted() - dayDusk, true), today = me.n === dayNo(); DAY[me.free ? 'free' : 'run'] = null; dayStore(); const first = !was, high = !me.free && r.s > was, row = medalRow(), st = dayStreak();
   sheet(won ? 'Ten nights held' : 'The post fell', me.free ? `Practice. ${won ? 'All ten nights' : `Night ${S[8]}`}, ${fmt(r.s)} points. It does not count.` : `${dayText(me.n, { month: 'long', day: 'numeric' })}: ${won ? 'all ten nights' : `you fell on night ${S[8]}`}.`, [['Daily challenge', () => { title(); dailyPage(); }, !me.free || !today], ['Practice again', () => dayPlay(true), me.free && today], ['Main menu', () => title()]],
-    { cls: `end ${won ? 'won' : 'lost'}`, sky, badges: `<span class="${high ? 'gold' : ''}">${svg(ICO.star)}${high && !first ? `New best, was ${fmt(was)}` : me.free ? 'Practice' : `Best ${fmt(dayTop().s)}`}</span>${!me.free && st > 1 ? `<span>${svg(UPI[13])}${st} days in a row</span>` : ''}`,
+    { cls: `end ${won ? 'won' : 'lost'}`, sky, badges: `<span class="${high ? 'gold' : ''}">${svg(ICO.star)}${high && !first ? `New best, was ${fmt(was)}` : high ? 'First score' : me.free ? 'Practice' : `Best ${fmt(dayTop().s)}`}</span>${!me.free && st > 1 ? `<span>${svg(UPI[13])}${st} days in a row</span>` : ''}`,
       more: `<div class="dayScore"><b>${fmt(r.s)}</b><small>${me.free ? 'practice score' : 'daily score'}</small></div>${facts([['night', plural(r.nights / 1000, 'night'), fmt(r.nights)], ['kill', `${fmt(S[14])} kills`, fmt(r.kills)], ['hq', 'Post health', fmt(r.hp)], r.won ? ['star', 'All ten', fmt(r.won)] : ['time', 'Last night', fmt(r.secs)]])}${killRow()}${earnBar()}${row}` });
 }
 

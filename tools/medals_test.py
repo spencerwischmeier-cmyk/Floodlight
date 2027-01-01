@@ -14,7 +14,9 @@ try:
         E('localStorage.clear()')
         for a,v in k.items(): E("([k,v])=>localStorage.setItem('floodlight-'+k,v)",[a,v if isinstance(v,str) else json.dumps(v)])
         go()
-    def press(i,ms=380): E('i=>{__pad={connected:true,axes:[0,0,0,0],buttons:Array.from({length:18},(_,j)=>({pressed:j===i,value:j===i?1:0}))}}',i);W(ms);E('__pad.buttons.forEach(b=>{b.pressed=false;b.value=0})');W(ms)
+    def frames(k=3): n=E('frames');g.wait_for_function(f'frames>={n+k}',timeout=30000)
+    def press(i,ms=90): # held until the page has drawn with it, however busy the machine is
+        E('i=>{__pad={connected:true,axes:[0,0,0,0],buttons:Array.from({length:18},(_,j)=>({pressed:j===i,value:j===i?1:0}))}}',i);frames(2);W(min(ms,120));E('__pad.buttons.forEach(b=>{b.pressed=false;b.value=0})');frames();W(ms)
     go();ok('24 medals, none for a new player',E('MEDALS.length')==24 and not got() and E('new Set(MEDALS.map(m=>m.id)).size')==24);ok('a new player has one battlefield',E('[0,1,2].filter(mapOpen)')==[0]);ok('medals pay nothing',E('purse.pts')==0)
     # Players from before.
     put(best={'night':6});ok('the oldest best result: River, and halfway',E('[0,1,2].filter(mapOpen)')==[0,1] and {'dawn','half'}<=got() and E('reached(1,0,0).night')==6 and E('reached(1).night')==6,got())
