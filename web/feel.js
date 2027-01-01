@@ -2,7 +2,7 @@
 // ── Camera ──────────────────────────────────────────────────────────────────
 // A jump to somewhere else is a short glide, so that one sees where it went. Any new input takes the camera over at once (cut in game.js).
 function flyTo(x, z, d = cam.d) {
-  const r = Math.hypot(x - 128, z - 128); if (r > 112) { x = 128 + (x - 128) / r * 112; z = 128 + (z - 128) / r * 112; } cam.vx = cam.vz = 0; zoomTo = 0;
+  const r = Math.hypot(x - 128, z - 128); if (r > 112) { x = 128 + (x - 128) / r * 112; z = 128 + (z - 128) / r * 112; } cam.vx = cam.vz = 0; zoomTo = 0; thumb.rest = 9;
   if (still || paused) { cam.x = x; cam.z = z; cam.d = d; return; } fly = { u: 0, x0: cam.x, z0: cam.z, d0: cam.d, x, z, d, len: clamp(.2 + Math.hypot(x - cam.x, z - cam.z) / 300, .22, .5) };
 }
 function camStep(dt) {
@@ -64,11 +64,16 @@ function spotTag(e, g) { const i = KIND[build], r = S[0] < i.sup ? 1 : S[1] < i.
 // One touch, one drag or one hold of the button is a stroke. For five seconds by day the last stroke can be taken back at its full price.
 let stroke = null, lastPut = null;
 function laid() { if (S[9] || S[16]) return; const i = KIND[build]; if (!stroke) stroke = lastPut = { n: 0, sup: 0, scrap: 0, k: build }; stroke.n++; stroke.sup += i.sup; stroke.scrap += i.scrap; stroke.at = performance.now(); lastPut = stroke; lastPut.on = ghost ? snap(build, ...ghost) : null; }
+// A line says what was wrong once, when it is done, and only if something was.
+let lineWhy = 0; function lineEnd() { const r = lineWhy || (stroke ? 0 : 2); lineWhy = 0; if (r) { toast(whyNot(r, build) || 'Not there', true); Sound.play('no'); rumble(0, .45, 90); } }
 const canUndo = () => !!lastPut && !S[9] && !S[16] && performance.now() - lastPut.at < 5000;
-function undoLast() { if (!canUndo()) return false; const u = lastPut; lastPut = stroke = null; drawUndo(); if (cmd(10, u.n)) { Sound.play('no'); return false; } stats(); floatUp('#rSup', `+${fmt(u.sup)}`); rumble(.1, .3, 70); return true; }
+function undoLast() { if (!canUndo()) return false; const u = lastPut; lastPut = stroke = null; drawUndo(); const was = S[0]; if (cmd(10, u.n)) { Sound.play('no'); return false; } stats(); floatUp('#rSup', `+${fmt(S[0] - was)}`); rumble(.1, .3, 70); return true; }
 const undoE = document.createElement('button'); undoE.id = 'undo'; undoE.className = 'steel rim'; undoE.hidden = true; undoE.setAttribute('aria-label', 'Undo the last placement'); undoE.innerHTML = `${hSvg('<path d="M9 6L4 11l5 5M4.500 11H14a5.500 5.500 0 010 11h-3"/>')}<span>Undo</span><em></em><u></u>`; $('#right').append(undoE); undoE.onclick = () => { Sound.play('tap'); undoLast(); };
 let undoFor = null;
-function drawUndo() { const on = canUndo() && !pad && !drag; if (undoE.hidden === on) hudBox = []; hHide(undoE, !on); if (!on) { undoFor = null; return; } hTxt(undoE.children[2], lastPut.n > 1 ? String(lastPut.n) : ''); const key = lastPut.at; if (undoFor !== key) { undoFor = key; const u = undoE.lastElementChild; u.style.animation = 'none'; u.offsetWidth; u.style.animation = ''; } }
+function drawUndo() { const on = canUndo() && !pad && !drag; hHide(undoE, !on); if (!on) { undoFor = null; return; } hTxt(undoE.children[2], lastPut.n > 1 ? String(lastPut.n) : ''); 
+  // On a phone it lies on the name in the building bar, or beside Build: never on the ground, so neither the next wall nor a marker meets it. With more room it stands over the cards.
+  const bar = $('#hud').classList.contains('slim'), at = bar ? 'bar' : tidy() && !dockOpen && $('#info').hidden ? 'low' : ''; if (undoE.dataset.at !== at) { undoE.dataset.at = at; undoE.style.width = bar ? `${$('#info p').offsetWidth}px` : ''; undoE.style.right = at === 'low' ? `${$('#aBuild').offsetWidth + 8}px` : ''; }
+  const key = lastPut.at; if (undoFor !== key) { undoFor = key; const u = undoE.lastElementChild; u.style.animation = 'none'; u.offsetWidth; u.style.animation = ''; } }
 addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && playing && !paused && !topSheet()) { e.preventDefault(); undoLast(); } });
 // Controller: square on what was just placed takes it back; anywhere else it sells, as always.
 const undoHere = o => { if (!canUndo() || !lastPut.on) return false; const [x, z] = lastPut.on, h = KIND[lastPut.k].size + .6; return Math.abs(o[0] - x) < h && Math.abs(o[1] - z) < h; };

@@ -78,8 +78,7 @@ self.claude?.hot?.snapshot?.(() => ({ save: saved }));
 const at = e => R.ground(e.clientX / vw * 2 - 1, 1 - e.clientY / vh * 2);
 const snap = (k, x, z) => { const s = KIND[k].size, f = v => (Math.floor(v / 2 - s / 2 + .5) + s / 2) * 2; return [f(x), f(z)]; };
 const isWall = k => k === 8 || k === 9, isTrap = k => k === 16 || k === 17, isLine = k => isWall(k) || isTrap(k), whyNot = (r, k) => r === 3 && isTrap(k) ? 'Traps reach 96 m from the command post' : WHY[r];
-let lastWhy = 0;
-function put(x, z, quiet) { const r = cmd(0, build, x, z); if (r) { if (!quiet || (r !== 2 && time - lastWhy > 1.2)) { toast(whyNot(r, build) || 'Not there', true); Sound.play('no'); lastWhy = time; rumble(0, .45, 90); } return false; } laid(); return true; }
+function put(x, z, quiet) { const r = cmd(0, build, x, z); if (r) { if (quiet) { if (r !== 2) lineWhy = r; } else { toast(whyNot(r, build) || 'Not there', true); Sound.play('no'); rumble(0, .45, 90); } return false; } laid(); return true; }
 let lastMine = null; function putLine(a, b) { if (build === 16) { if (!lastMine || Math.hypot(b[0]-lastMine[0], b[1]-lastMine[1]) >= 4) { if (put(b[0], b[1], true)) lastMine = b; } return; } const n = Math.max(1, Math.ceil(Math.hypot(b[0]-a[0], b[1]-a[1]) / 1.4)); for (let i = 1; i <= n; i++) put(a[0] + (b[0]-a[0]) * i / n, a[1] + (b[1]-a[1]) * i / n, true); }
 function fire(x, z, dx = 0, dz = 0) { const k = strike, r = cmd(2, k, x, z, dx, dz); if (r) { toast(WHY[r], true); Sound.play('no'); } stats(); strike = -1; aim = null; info(null); $$('#strikes .on').forEach(b => b.classList.remove('on')); }
 const right = () => [Math.cos(cam.yaw), -Math.sin(cam.yaw)];
@@ -88,7 +87,7 @@ const right = () => [Math.cos(cam.yaw), -Math.sin(cam.yaw)];
 const pts = new Map(); let drag = null, pinch = null;
 for (const n of ['pointerdown', 'keydown', 'wheel']) addEventListener(n, e => cut(!e.repeat), { capture: true, passive: true });
 canvas.addEventListener('pointerdown', e => {
-  Sound.start(); if (!playing || paused) return; usePad(false); canvas.setPointerCapture(e.pointerId); pts.set(e.pointerId, e); cam.vx = cam.vz = 0; zoomTo = 0; stroke = null; slideN = 0;
+  Sound.start(); if (!playing || paused) return; usePad(false); canvas.setPointerCapture(e.pointerId); pts.set(e.pointerId, e); cam.vx = cam.vz = 0; zoomTo = 0; stroke = null; lineWhy = 0; slideN = 0;
   if (pts.size === 2) { drag = null; aim = null; ghost = null; pinch = gauge(); return; } if (pts.size > 2) return;
   const g = at(e); if (!g) return; const pan = e.button > 0; drag = { g, x: e.clientX, y: e.clientY, moved: false, pan, t: time, at: e.timeStamp, slop: e.pointerType === 'mouse' ? 9 : 12 };
   if (pan) return; if (strike >= 0) aim = { x: g[0], z: g[1], sx: g[0], sz: g[1] }; else if (isLine(build)) { drag.paint = g; lastMine = null; } else if (build >= 0) ghost = g;
@@ -110,7 +109,7 @@ function release(e) {
   // When one of two fingers leaves, the other goes on panning.
   if (pts.size) { drag = pinch = null; if (pts.size === 2) pinch = gauge(); else if (pts.size === 1) { const p = [...pts.values()][0], g = at(p); slideN = 0; if (g && playing && !paused) drag = { g, x: p.clientX, y: p.clientY, moved: false, pan: true, t: time, at: e.timeStamp, slop: 12 }; } return; } pinch = null; if (!drag || !had) return; const g = at(e), d = drag; drag = null; if (!g || e.type === 'pointercancel') { aim = null; return; } if (d.moved && !d.carry && !d.paint && !aim) fling(e.timeStamp);
   if (strike >= 0 && aim && !d.pan) { const dx = aim.x - aim.sx, dz = aim.z - aim.sz; if (sLine(strike)) { const l = Math.hypot(dx, dz), r = right(); l > 5 ? fire((aim.x+aim.sx)/2, (aim.z+aim.sz)/2, dx, dz) : fire(aim.x, aim.z, ...r); } else fire(aim.x, aim.z); return; }
-  if (d.carry) { tagT = 0; if (ghost) put(...ghost); return; } if (d.moved || d.pan) return; if (build >= 0) { ghost = g; put(...g); } else { pickNear(e, g); twice(e, g); }
+  if (d.carry) { tagT = 0; if (ghost) put(...ghost); return; } if (d.painted) lineEnd(); if (d.moved || d.pan) return; if (build >= 0) { ghost = g; put(...g); } else { pickNear(e, g); twice(e, g); }
 }
 canvas.addEventListener('pointerup', release); canvas.addEventListener('pointercancel', release); canvas.oncontextmenu = e => e.preventDefault();
 canvas.addEventListener('wheel', e => { e.preventDefault(); if (playing && !paused) zoomBy(Math.exp(clamp(e.deltaY * (e.deltaMode ? 16 : 1), -240, 240) * .0012), e); }, { passive: false });
@@ -128,7 +127,7 @@ addEventListener('keyup', e => held.delete(e.key.toLowerCase())); addEventListen
 function jump() { if (S[79] && Math.hypot(cam.x - S[81], cam.z - S[82]) > 9 && bossGo()) return; const m = Object.values(marks)[0]; if (m) flyTo(m.at[0], m.at[1]); }
 
 // ── Controller ──────────────────────────────────────────────────────────────
-let was = [], sel = null, padPaint = null, stickT = 0;
+let was = [], sel = null, padPaint = null, padDrew = false, stickT = 0;
 function usePad(v) { if (pad === v) return; pad = v; document.body.classList.toggle('pad', v); $('#reticle').hidden = !(v && playing); $('#keys').hidden = !v; if (!v && sel) { sel.classList.remove('sel'); sel = null; } if (!v) { ghost = null; } }
 function select(e) { if (sel) sel.classList.remove('sel'); sel = e; if (e && pad) { e.classList.add('sel'); e.scrollIntoView({ block: 'nearest' }); } }
 function focusFirst(q) { setTimeout(() => select($(q + ' button')), 0); }
@@ -146,7 +145,7 @@ function gamepad(dt) {
   for (const [i, d] of [[14, -1], [15, 1]]) if (again2(i, b[i], hit(i), dt)) { Sound.play('select', .5); const l = TABS[tab][1], n = l.indexOf(build); choose(n < 0 ? l[0] : l[(n + d + l.length) % l.length]); $('#items .on')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }
   for (const [i, d] of [[6, -1], [7, 1], [12, -1], [13, 1]]) if (hit(i)) { let n = strike < 0 ? (d > 0 ? -1 : 7) : strike; for (let q = 0; q < 7; q++) { n = (n + d + 7) % 7; if (sOpen(n) && sCool(n) <= 0) { aimAt(n); break; } } if (strike < 0) toast('No strikes ready', true); break; }
   if (build >= 0) ghost = o; if (strike >= 0) { const r = right(); aim = sLine(strike) ? { x: o[0] + r[0] * 34, z: o[1] + r[1] * 34, sx: o[0] - r[0] * 34, sz: o[1] - r[1] * 34 } : { x: o[0], z: o[1], sx: o[0], sz: o[1] }; }
-  if (hit(0)) { if (strike >= 0) fire(o[0], o[1], ...right()); else if (build >= 0) { lastMine = null; stroke = null; if (put(...o)) lastMine = o; padPaint = o; } else if (!raisePad(o)) pick(...o); } else if (b[0] && padPaint && isLine(build)) { if (Math.hypot(o[0]-padPaint[0], o[1]-padPaint[1]) > 1) { putLine(padPaint, o); padPaint = o; if (stroke?.n > 1) lineTag({ clientX: vw / 2, clientY: vh / 2 }); } } if (!b[0]) padPaint = null; armsHeld(b[0], b[2], dt);
+  if (hit(0)) { if (strike >= 0) fire(o[0], o[1], ...right()); else if (build >= 0) { lastMine = null; stroke = null; lineWhy = 0; padDrew = false; if (put(...o)) lastMine = o; padPaint = o; } else if (!raisePad(o)) pick(...o); } else if (b[0] && padPaint && isLine(build)) { if (Math.hypot(o[0]-padPaint[0], o[1]-padPaint[1]) > 1) { putLine(padPaint, o); padPaint = o; padDrew = true; if (stroke?.n > 1) lineTag({ clientX: vw / 2, clientY: vh / 2 }); } } if (!b[0]) { if (padPaint && padDrew && lineWhy) lineEnd(); padPaint = null; } armsHeld(b[0], b[2], dt);
   if (hit(1)) { if (build >= 0 || strike >= 0 || picked || !bossInfo()) done(); } if (hit(2) && build >= 0 && undoHere(o)) undoLast(); else if (hit(2)) { const r = cmd(1, 0, ...(picked && picked.k ? [picked.x, picked.z] : o)); if (r) Sound.play('no'); else { toast('Sold'); soldTrap = picked && picked.trap ? picked : null; picked = null; if (build < 0 && strike < 0) info(null); } } if (hit(3)) S[9] || S[16] ? jump() : cmd(4); if (hit(9)) menu(); if (hit(8) || hit(17)) lab(true); if (hit(10)) setSpeed(speed % 3 + 1); if (hit(11)) mapBig();
   const fight = S[9] || S[16], hit4 = Object.keys(marks).some(k => k[0] === 'a');
   hints(strike >= 0 ? [['x', 'Fire'], ['o', 'Cancel'], ...(sLine(strike) ? [['rs', 'Turn the line']] : []), ['L2 R2', 'Other strike', sLine(strike)]] : build >= 0 ? [['x', isLine(build) ? 'Hold and drag' : 'Place'], ...(undoHere(o) ? [['s', 'Undo']] : []), ['o', 'Done'], ['dpad', 'Item'], ['L1 R1', 'Tab']] : picked ? [...raiseHint(), ...(picked.k ? [['s', 'Sell']] : []), ['o', 'Close'], ['L1 R1', 'Build', 1]] : fight ? [['L2 R2', tidy() ? `Strikes ${readyN()}` : 'Strikes'], ...(S[79] ? [['t', 'Go to boss']] : hit4 ? [['t', 'Go to attack']] : []), ['L1 R1', 'Build'], S[78] ? ['pad', 'Pick an upgrade'] : ['pad', 'Upgrades', 1], ['L3', 'Speed', 1], ['R3', 'Map', 1]] : [['L1 R1', 'Build'], ['t', 'Start night'], ...(S[83] ? [['o', 'The boss']] : []), ['s', 'Sell', 1], S[78] ? ['pad', 'Pick an upgrade'] : ['pad', 'Upgrades', 1], ['L3', 'Speed', 1], ['R3', 'Map', 1]]);

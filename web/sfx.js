@@ -163,7 +163,7 @@ function Sfx(K) {
     else if (t === 52) { dark = false; lay('metal', .9, -.1, .7); dynamo(30, 118, 1.1, .15); lay('heavy', .8, 0, .8, .55); lay('raise', .45, 0, .8, .8); }
     else if (t === 53) flyBy(v, side || .5);
     else if (t === 54) { lay('heavy', near * 1.1, side, .7); lay('wood', near, side, .72, .05); lay('boomfar', .5, side, .7); lay('flare', near * .7, side, 1, .35); }
-    else if (t === 55) { lay('wood', .8, side, .9); lay('metal', .6, side, 1.15, .1); lay('unlock', .75, 0, 1.06, .18); }
+    else if (t === 55) { lay('wood', .8, side, .9); lay('metal', .6, side, 1.15, .1); lay('unlock', .75, 0, 1.06); }
     else if (t === 56) { lay('fallC', near * .8, side, .78); lay('deny', .7, 0, .7, .3); }
     else if (t === 57) { if (vol < .05 || now57 > K.ac.currentTime) return; now57 = K.ac.currentTime + .13; splash(.34 * vol, pan, true); if (vol > .5) play('body', vol * .6, pan, .7); }
     else if (t === 58) { if (vol < .12 || now58 > K.ac.currentTime) return; now58 = K.ac.currentTime + .2; splash(.10 * vol, pan, false); }
