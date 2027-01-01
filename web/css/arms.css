@@ -73,3 +73,4 @@
 #hud.slim #info small.aid{display:block}
 /* With a controller on a phone held sideways two rows would stand under the sight: one row there, which follows the card in hand. */
 @media(orientation:landscape) and (max-height:620px){.pad #items.lots{flex-wrap:nowrap;overflow:auto hidden;touch-action:pan-x}.pad #items.lots button{flex:0 0 54px}}
+@media(orientation:landscape) and (max-height:620px){#items:not(.many) em{gap:4px}#items:not(.many) em i{gap:1px}#items:not(.many) em .ic{width:11px;height:11px}}
