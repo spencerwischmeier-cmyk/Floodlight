@@ -354,6 +354,10 @@ pub struct Sim {
     pub drop_z: f32
     pub drop_t: f32
     pub drop_k: f32
+    /// Seconds until the next sound of a body falling into the river, and of wading; bodies drowned this run (maps.blood).
+    pub gulp_t: f32
+    pub wade_t: f32
+    pub drowned: u64
 }
 
 pub fn Sim.new(cap: u64) -> Sim {
@@ -548,6 +552,9 @@ pub fn Sim.new(cap: u64) -> Sim {
         drop_z: 0.0
         drop_t: 0.0
         drop_k: 0.0
+        gulp_t: 0.0
+        wade_t: 0.0
+        drowned: 0
     }
 }
 

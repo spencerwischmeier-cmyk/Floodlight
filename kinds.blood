@@ -195,6 +195,9 @@ fn run_climber(mut s: Sim, i: u64) {
     if s.zgoal[i] != 0 && !s.balive[(s.zgoal[i] - 1).to_u64()] { s.zgoal[i] = 0 }
     if s.zgoal[i] == 0 && (s.tick.to_u64() + i) % 12 == 0 && std.f32.hypot(s.zx[i] - MID, s.zz[i] - MID) < 95.0 {
         s.zgoal[i] = prey(s, s.zx[i], s.zz[i], 30.0, 1)
+        // Not across water or through a ruin: it stays with the stream until the way is clear.
+        if s.map != CROSSROADS && s.zgoal[i] != 0 { let g = (s.zgoal[i] - 1).to_u64()
+            if !clear_way(s, s.zx[i], s.zz[i], s.bx[g], s.bz[g]) { s.zgoal[i] = 0 } }
     }
 }
 
