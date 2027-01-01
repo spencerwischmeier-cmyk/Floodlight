@@ -102,7 +102,7 @@ fn under(s: Sim, k: u64, x: f32, z: f32) -> f32 {
     if k == STEEL && g != 0 { s.bhp[(g - 1).to_u64()] } else { 0.0 }
 }
 
-/// Takes back the last n placements at the full price, by day and only soon after the last of them. What they replaced comes back as it was. 0 ok, 5 too late.
+/// Takes back the last n placements at the full price, by day and only soon after the last of them. What was raised a level, hit or sold since is left alone. What they replaced comes back as it was. 0 ok, 5 too late.
 pub fn undo(mut s: Sim, n: u64) -> i32 {
     if s.night || s.over != 0 || s.un_n == 0 || s.tick - s.un_at > UNDO_TICKS { s.un_n = 0
         return 5 }
@@ -115,14 +115,14 @@ pub fn undo(mut s: Sim, n: u64) -> i32 {
         let was = s.un[o + 5]
         if is_trap(k) {
             let t = trap_at(s, x, z)
-            if t >= s.mn || s.mk[t].to_u64() != k { continue }
+            if t >= s.mn || s.mk[t].to_u64() != k || (k == WIRE && s.mhp[t] < kind(k).hp - 1.0) { continue }
             if was > 0.0 { s.mhp[t] = was
                 s.mver += 1 } else { drop_trap(mut s, t) }
         } else {
             let g = s.grid[cell_of(x, z)]
             if g == 0 { continue }
             let b = (g - 1).to_u64()
-            if s.bk[b].to_u64() != k || s.blv[b] > 0 { continue }
+            if s.bk[b].to_u64() != k || s.blv[b] > 0 || s.bhp[b] < max_hp(s, k) - 1.0 { continue }
             clear_building(mut s, b)
             if was > 0.0 { let w = raise(mut s, WALL, x, z)
                 if w < MAXB { s.bhp[w] = was } }

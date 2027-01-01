@@ -47,9 +47,17 @@ test "undo gives back the worn wall under new steel, and traps" {
     assert s.sup == sup && s.scrap == scrap
     let b = (s.grid[cell_of(101.0, 97.0)] - 1).to_u64()
     assert s.bk[b].to_u64() == WALL && s.bhp[b] == 50.0
+    // What was raised or hit since stays, and pays nothing.
+    assert build(mut s, GUN, 105.0, 91.0) == 0
+    s.blv[(s.grid[cell_of(105.0, 91.0)] - 1).to_u64()] = 1
+    assert build(mut s, WALL, 111.0, 91.0) == 0
+    s.bhp[(s.grid[cell_of(111.0, 91.0)] - 1).to_u64()] -= 20.0
+    let left = s.sup
+    assert undo(mut s, 2) == 5
+    assert s.sup == left && s.grid[cell_of(105.0, 91.0)] != 0 && s.grid[cell_of(111.0, 91.0)] != 0
     let n = s.mn
     assert build(mut s, MINE, 101.0, 91.0) == 0
     assert build(mut s, WIRE, 103.0, 91.0) == 0
     assert undo(mut s, 2) == 0
-    assert s.mn == n && s.sup == sup
+    assert s.mn == n && s.sup == left
 }
