@@ -1,8 +1,8 @@
 // Things that only decorate: ruins, trees and roadside clutter outside, life and wreckage inside. The simulation knows nothing of them.
-Art.want('scenery', 'art/scenery.webp'); Art.want('more', 'art/more.webp');
+Art.want('scenery', 'art/scenery.webp', 'SRGB8_ALPHA8', false, ['woods', 2048, 3072, 0]); Art.want('more', 'art/more.webp', 'SRGB8_ALPHA8', false, ['woods', 2048, 3072, 2048]);
 // Two bakes become one set of models: the second one's picture hangs below the first in the atlas, so the first one's v shrinks to two thirds.
 function joined(a, b) {
-  const p = new Uint8Array(Art.bytes(a.d)), q = new Uint8Array(Art.bytes(b.d)), all = new Uint8Array(p.length + q.length), i = a.i + b.i, ni = p.length - a.i, m = { ...a.m };
+  const p = new Uint8Array(Art.geo.scenery), q = new Uint8Array(Art.geo.more), all = new Uint8Array(p.length + q.length), i = a.i + b.i, ni = p.length - a.i, m = { ...a.m };
   all.set(p.subarray(0, a.i)); all.set(q.subarray(0, b.i), a.i); all.set(p.subarray(a.i), i); all.set(q.subarray(b.i), i + ni);
   const u = new Uint16Array(all.buffer, 0, a.i >> 1); for (let k = 7; k < u.length; k += 10) u[k] = Math.round(u[k] * 2 / 3);
   for (const k in b.m) { const [v, x, n, r] = b.m[k]; m[k] = [v + a.i, x + ni, n, r]; } return { m, i, data: all.buffer };
@@ -59,8 +59,8 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
   const layout = v => [[0, 3, gl.SHORT, false, 0], [1, 4, gl.BYTE, true, 8], [2, 2, gl.UNSIGNED_SHORT, true, 12], [3, 4, gl.UNSIGNED_BYTE, true, 16]].forEach(([l, c, t, q, o]) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, c, t, q, 20, v + o); });
   for (const k in A.m) { const [v, i, n, r] = A.m[k], vao = gl.createVertexArray(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
     layout(v); attach(I.v, [4, 4]); gl.bindVertexArray(null); M[k] = { vao, i, n, r, leaf: k in LEAF, g: GROUP[k] || 0 }; }
-  const atlas = gl.createTexture(); gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, atlas); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-  if (Art.img.scenery && Art.img.more) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, 2048, 3072, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, Art.img.scenery); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 2048, gl.RGBA, gl.UNSIGNED_BYTE, Art.img.more); } else gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([110, 105, 95, 255]));
+  const wood = Art.tex.woods?.n === 2 && Art.tex.woods.t, atlas = wood || gl.createTexture(); gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, atlas); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  if (!wood) gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([110, 105, 95, 255]));
   gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LOD, 5); gl.activeTexture(gl.TEXTURE0);
   const vMark = C.sprite(I.m, [4, 4]), ribbonVao = b => { const v = gl.createVertexArray(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, b); [[0, 3, 0], [1, 3, 12], [2, 2, 24]].forEach(([l, n, o]) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 32, o); }); return v; }, vWire = ribbonVao(I.w), vCable = ribbonVao(I.c); gl.bindVertexArray(null);
 

@@ -1,8 +1,8 @@
 // The survivors: guards, gunners and engineers going about the base. Only for looks; numbers follow the game's crew count.
 // Meshes and clips come from tools/bake_crew.py and are unpacked by Rig in horde.js.
-Art.want('crew', 'art/crew.webp');
+Art.want('crew', 'art/crew.webp', 'SRGB8_ALPHA8'); Art.then('crew', raw => Rig(CREW, raw));
 function Crew(C) {
-  const { gl, P, prog, buf, attach, sprite, dyn, up, common, view, lite } = C, H = CREW, rig = Rig(C, H, ART_CREW), CL = { ...H.clip, aim: [H.clip.shoot[0] + 3, 3] }, MAX = lite ? 60 : 120, G = 128, { hypot, atan2, sin, cos, min, max, random, floor, PI } = Math;
+  const { gl, P, prog, buf, attach, sprite, dyn, up, common, view, lite } = C, H = CREW, rig = Art.geo.crew, CL = { ...H.clip, aim: [H.clip.shoot[0] + 3, 3] }, MAX = lite ? 60 : 120, G = 128, { hypot, atan2, sin, cos, min, max, random, floor, PI } = Math;
   P.crew = prog(`layout(location=0) in vec4 aV; layout(location=4) in vec4 iA; layout(location=5) in vec4 iB; layout(location=6) in vec4 iC; layout(location=7) in float iV; uniform vec2 uGain; out vec2 vUV; out vec3 vL, vE, vT; out float vV;
 ${rig.GLSL}
 const vec3 TOP[8] = vec3[8](vec3(0.30,0.33,0.20), vec3(0.33,0.23,0.15), vec3(0.20,0.27,0.36), vec3(0.36,0.33,0.27), vec3(0.36,0.14,0.10), vec3(0.20,0.21,0.22), vec3(0.35,0.30,0.19), vec3(0.24,0.33,0.30)), LEG[4] = vec3[4](vec3(0.27,0.22,0.16), vec3(0.17,0.21,0.28), vec3(0.24,0.25,0.18), vec3(0.17,0.17,0.17));
@@ -17,7 +17,7 @@ void main(){ uvec4 A = pose(int(iB.x)), B = pose(int(iB.y)); vec3 p = mix(at(A),
   // Torches of the guards at the wall: a faint cone of light on the ground that starts at their feet.
   P.torch = prog(`layout(location=0) in vec2 aP; layout(location=4) in vec4 iA; out vec2 vP; void main(){ float a = iA.w + sin(uTime * 0.9 + iA.x * 3.0) * 0.12, u = aP.y * 0.5 + 0.5; vec2 d = vec2(sin(a), cos(a)), q = vec2(iA.x, iA.z) + d * (0.15 + u * iA.y) + vec2(d.y, -d.x) * aP.x * (0.10 + 0.75 * u); vP = vec2(aP.x, u); gl_Position = uVP * vec4(q.x, 0.06, q.y, 1.0); }`, `in vec2 vP; out vec4 o; void main(){ float d = 1.0 - vP.x * vP.x, u = 1.0 - vP.y; o = vec4(vec3(0.048,0.036,0.021) * d * d * u * smoothstep(0.0, 0.12, vP.y) * (1.0 - uDay), 0.0); }`);
   const SZ = [4, 4, 4, 1], ST = 13, inst = dyn(), vb = buf(rig.uvs); gl.bindVertexArray(null); const ib = gl.createBuffer(), vao = gl.createVertexArray(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.UNSIGNED_SHORT, true, 8, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, rig.idx, gl.STATIC_DRAW); attach(inst, SZ);
-  const tInst = dyn(), vT = sprite(tInst, [4]), vS = sprite(inst, SZ), anim = rig.table(8), atlas = rig.atlas(9, Art.img.crew); gl.activeTexture(gl.TEXTURE0); gl.bindVertexArray(null);
+  const tInst = dyn(), vT = sprite(tInst, [4]), vS = sprite(inst, SZ), anim = rig.table(8), atlas = rig.atlas(9, Art.tex.crew); gl.activeTexture(gl.TEXTURE0); gl.bindVertexArray(null);
 
   // ── The base as the crew sees it: a 2 m grid of what is built, and which cells can be reached from the command post without leaving the walls.
   const grid = new Int16Array(G * G), reach = new Uint8Array(G * G), wallR = new Float32Array(64), from = new Int16Array(G * G), mark = new Int32Array(G * G), queue = new Int16Array(G * G), path = new Int16Array(400); let stamp = 0, B = null, nB = 0, sig = -1, posts = [], homes = [], fires = [], stores = [], guns = [], hurt = [], rocks = [];

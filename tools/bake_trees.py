@@ -6,7 +6,7 @@ try: import bpy
 except ImportError: bpy=None
 TILE={'pine':(0,1024),'leaf':(512,1024),'bush':(1024,1024),'grass':(1536,1024)};S=512;M=('pine','pineF','grass','broad','broadF','thin')
 if bpy is None:
-    import base64,re
+    import re;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import geo
     from PIL import Image
     from scipy.ndimage import distance_transform_edt as edt
     D,W=sys.argv[1:3];lin=lambda c:np.where(c<.04045,c/12.92,((c+.055)/1.055)**2.4);srgb=lambda c:np.where(c<.0031308,c*12.92,1.055*np.maximum(c,1e-6)**(1/2.4)-.055);im=np.asarray(Image.open(W+'/art/scenery.webp').convert('RGBA')).copy();k=S-8;prev=[]
@@ -15,11 +15,11 @@ if bpy is None:
         q=np.load(f'{D}/{n}.npy').astype(float);f=q.shape[0]//k;q=q[:f*k,:f*k].reshape(k,f,k,f,4).mean((1,3));a=q[...,3];c=q[...,:3]/np.maximum(a,1e-4)[...,None];i=edt(a<.35,return_distances=False,return_indices=True);c=c[i[0],i[1]];old=im[y:y+S,x:x+S]/255.;m=old[...,3]>.6;t=lin(old[...,:3])[m].mean(0)*GAIN[n];c=c/c[a>.6].mean(0)*t
         a=np.clip(a*1.12,0,1);o=np.dstack([srgb(c).clip(0,1),a]);o=np.pad(o,((4,4),(4,4),(0,0)),'edge');o[:3,:,3]=0;o[:,:3,3]=0;o[:,-3:,3]=0;im[y:y+S,x:x+S]=(o*255+.5).astype('uint8');prev.append(im[y:y+S,x:x+S]);print(n,'cover %.2f'%(a>.5).mean(),'mean',t.round(3))
     o=Image.fromarray(im,'RGBA');o.save(W+'/art/scenery.webp',quality=86,method=5,exact=True);p=Image.fromarray(np.hstack(prev),'RGBA');b=Image.new('RGB',p.size,(70,74,86));b.paste(p,(0,0),p);b.save(D+'/tiles.jpg',quality=88)
-    f=W+'/art-scenery.js';s=open(f).read();h=json.loads(re.search(r'm: (\{.*?\}), i:',s).group(1));nv=int(re.search(r', i: (\d+)',s).group(1));d=base64.b64decode(re.search(r'd: "([^"]*)"',s).group(1));V,I=d[:nv],d[nv:];ks=sorted(h,key=lambda k:h[k][0]);ends=[h[k][0] for k in ks[1:]]+[nv];hv={k:V[h[k][0]:e] for k,e in zip(ks,ends)};hi={k:I[h[k][1]:h[k][1]+h[k][2]*2] for k in ks}
+    f=W+'/art-scenery.js';s=open(f).read();h=json.loads(re.search(r'm: (\{.*?\}), i:',s).group(1));nv=int(re.search(r', i: (\d+)',s).group(1));V,I=geo.read(W,'scenery',nv);ks=sorted(h,key=lambda k:h[k][0]);ends=[h[k][0] for k in ks[1:]]+[nv];hv={k:V[h[k][0]:e] for k,e in zip(ks,ends)};hi={k:I[h[k][1]:h[k][1]+h[k][2]*2] for k in ks}
     for n in M: z=np.load(f'{D}/{n}.npz');hv[n]=z['v'].tobytes();hi[n]=z['i'].astype('<u2').tobytes();h[n][3]=float(z['r'])
     V=I=b'';H={}
     for k in h: H[k]=[len(V),len(I),len(hi[k])//2,h[k][3]];V+=hv[k];I+=hi[k]
-    V+=b'\0'*(-len(V)%4);open(f,'w').write(s[:s.index('const')]+'const ART_SCENERY = { m: %s, i: %d, d: "%s" };\n'%(json.dumps(H,separators=(',',':')),len(V),base64.b64encode(V+I).decode()));print({n:H[n] for n in M},os.path.getsize(W+'/art/scenery.webp'));sys.exit()
+    V+=b'\0'*(-len(V)%4);open(f,'w').write(s[:s.index('const')]+'const ART_SCENERY = { m: %s, i: %d };\nArt.need(\'scenery\', ART_SCENERY.i);\n'%(json.dumps(H,separators=(',',':')),len(V)));geo.mesh(W,'scenery',V,I);print({n:H[n] for n in M},os.path.getsize(W+'/art/scenery.webp'));sys.exit()
 OUT=sys.argv[sys.argv.index('--')+1];os.makedirs(OUT,exist_ok=True);rng=np.random.default_rng(3);R=rng.random;RES=1512
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree

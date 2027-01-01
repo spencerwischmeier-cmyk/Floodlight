@@ -46,6 +46,7 @@ heads, V, I = {}, b'', b''
 for k, s in build().items():
     v, i = pack(k, s); r = max(np.abs(np.concatenate(s.P)).max(), 1); heads[k] = [len(V), len(I), len(i)//2, round(float(r), 1)]; V += v; I += i
 d = V+I
-open(WEB+'/art-more.js', 'w').write('// Written by tools/bake_more.py: [vertex byte, index byte, index count, reach] per model, then the data.\nconst ART_MORE = { m: %s, i: %d, d: "%s" };\n' % (json.dumps(heads, separators=(',', ':')), len(V), base64.b64encode(d).decode()))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import geo; geo.mesh(WEB, 'more', V, I)
+open(WEB+'/art-more.js', 'w').write('// Written by tools/bake_more.py: [vertex byte, index byte, index count, reach] per model, then how many vertex bytes there are. The data is in art/more.bin.\nconst ART_MORE = { m: %s, i: %d };\nArt.need(\'more\', ART_MORE.i);\n' % (json.dumps(heads, separators=(',', ':')), len(V)))
 im = Image.fromarray(atlas[2048:, :, :3], 'RGB'); im.save(WEB+'/art/more.webp', quality=84, method=6); im.save('/tmp/more_atlas.png')
 print('geometry', len(d), 'webp', os.path.getsize(WEB+'/art/more.webp'), 'tris', len(I)//6)

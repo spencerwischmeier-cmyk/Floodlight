@@ -511,7 +511,8 @@ def build():
 heads, V, I = [], b'', b''; near = build(); LOD = .3; far = build()
 for k, s in enumerate(near+far[:20]+far[21:]): v, i = bake(k, s); heads.append([len(V), len(I), len(i)//2]); V += v; I += i
 V += b'\0'*(-len(V) % 4); d = V+I
-open(WEB+'/art-world.js', 'w').write('// Written by tools/bake_world.py: [vertex byte, index byte, index count] per model (0-15 buildings, 16-19 props, 20 jet, 21 cryo sprayer, 22 rocket battery, 23 mine, 24 wire, 25-44 far versions of 0-19, 45-48 of 21-24), then the data.\nconst ART_WORLD = { m: %s, i: %d, d: "%s" };\n' % (json.dumps(heads, separators=(',', ':')), len(V), base64.b64encode(d).decode()))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import geo; geo.mesh(WEB, 'world', V, I)
+open(WEB+'/art-world.js', 'w').write('// Written by tools/bake_world.py: [vertex byte, index byte, index count] per model (0-15 buildings, 16-19 props, 20 jet, 21 cryo sprayer, 22 rocket battery, 23 mine, 24 wire, 25-44 far versions of 0-19, 45-48 of 21-24), then how many vertex bytes there are. The data is in art/world.bin.\nconst ART_WORLD = { m: %s, i: %d };\nArt.need(\'world\', ART_WORLD.i);\n' % (json.dumps(heads, separators=(',', ':')), len(V)))
 # Soot in the creases and wear on the edges, once in the shader, now in the picture: each texel against its surroundings.
 lin = (atlas[..., :3]/255.)**2.2; l = lin @ [.3, .59, .11]; f = np.clip(l/(soft(l, 3.6)+.012), .42, 1.6); k = np.full((H, A), .55)
 for n_ in ('b8', 'rf', 'dr'): x, y, z = TILE[n_]; k[y:y+z, x:x+z] = .25

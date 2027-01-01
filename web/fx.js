@@ -1,5 +1,5 @@
 // Ground, light map, particles, beams, rings, stains and the final grade.
-Art.want('fx', 'art/fx.webp'); Art.want('ground', 'art/ground.webp');
+Art.want('fx', 'art/fx.webp', 'RGBA8', true); Art.want('ground', 'art/ground.webp', 'RGBA8', true);
 function Effects(C) {
   const { gl, hdr, lite, LS, P, VERT, prog, buf, mesh, attach, sprite, dyn, up, tex, target, common, noise, light, decal, shT, shF, uSh, view } = C;
   // Ground: five baked materials (dirt, gravel, dead grass, asphalt, trodden mud) blended by height, plus frost, snow, tracks, puddles, stains and the shade at the foot of buildings.
@@ -182,12 +182,16 @@ void main(){ vec2 at = vU; ${lite ? '' : 'for (int i = 0; i < 4; i++) if (uWave[
 
   // Baked art: the gas flipbook on unit 6, ground materials on unit 7 as brightness, slope and height.
   const mips = (t, lod) => { const x = gl.getExtension('EXT_texture_filter_anisotropic'); gl.generateMipmap(t); gl.texParameteri(t, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(t, gl.TEXTURE_MAG_FILTER, gl.LINEAR); if (lod) gl.texParameteri(t, gl.TEXTURE_MAX_LEVEL, lod); else if (x) gl.texParameterf(t, x.TEXTURE_MAX_ANISOTROPY_EXT, 4); };
-  const book = gl.createTexture(); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, book); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
-  if (Art.img.fx) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, Art.img.fx); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); mips(gl.TEXTURE_2D, 3); } else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+  const book = Art.tex.fx?.t || gl.createTexture(); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, book); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+  if (Art.tex.fx) { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); mips(gl.TEXTURE_2D, 3); } else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
   const land = gl.createTexture(); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D_ARRAY, land);
-  (() => { const im = Art.img.ground, N = im ? im.width / 2 : 1; gl.texStorage3D(gl.TEXTURE_2D_ARRAY, Math.floor(Math.log2(N)) + 1, gl.RGBA8, N, N, 5); if (!im) { gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, 0, 1, 1, 5, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(20).fill(128)); return; }
-    const cv = document.createElement('canvas'); cv.width = N * 2; cv.height = N; const x = cv.getContext('2d', { willReadFrequently: true }), out = new Uint8Array(N * N * 4), W = N * 2;
-    for (let k = 0; k < 5; k++) { x.drawImage(im, 0, k * N, W, N, 0, 0, W, N); const d = x.getImageData(0, 0, W, N).data, H = (i, j) => d[((j + N) % N * W + N + (i + N) % N) * 4]; for (let j = 0, o = 0; j < N; j++) for (let i = 0; i < N; i++, o += 4) { out[o] = d[(j * W + i) * 4]; out[o+1] = 128 + Math.max(-127, Math.min(127, H(i + 1, j) - H(i - 1, j))); out[o+2] = 128 + Math.max(-127, Math.min(127, H(i, j + 1) - H(i, j - 1))); out[o+3] = H(i, j); } gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, k, N, N, 1, gl.RGBA, gl.UNSIGNED_BYTE, out); }
+  (() => { const im = Art.tex.ground, N = im ? im.w / 2 : 1; gl.texStorage3D(gl.TEXTURE_2D_ARRAY, Math.floor(Math.log2(N)) + 1, gl.RGBA8, N, N, 5); if (!im) { gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, 0, 1, 1, 5, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(20).fill(128)); return; }
+    // The slopes are worked out on the card from the whole sheet: height is the red of the right half.
+    const src = im.t, fb = gl.createFramebuffer(), m = prog(FULL, `in vec2 vU; out vec4 o; uniform highp sampler2D uT; uniform int uK; const int N = ${N}; float h(ivec2 p){ p = (p + N) % N; return floor(texelFetch(uT, ivec2(N + p.x, uK * N + p.y), 0).r * 255.0 + 0.5); }
+void main(){ ivec2 p = ivec2(gl_FragCoord.xy); o = vec4(floor(texelFetch(uT, ivec2(p.x, uK * N + p.y), 0).r * 255.0 + 0.5), 128.0 + clamp(h(p + ivec2(1, 0)) - h(p - ivec2(1, 0)), -127.0, 127.0), 128.0 + clamp(h(p + ivec2(0, 1)) - h(p - ivec2(0, 1)), -127.0, 127.0), h(p)) / 255.0; }`, true);
+    gl.bindTexture(gl.TEXTURE_2D, src); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, N, N); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.useProgram(m.p); gl.uniform1i(m.u.uT, 7); gl.bindVertexArray(sprite());
+    for (let k = 0; k < 5; k++) { gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, land, 0, k); gl.uniform1i(m.u.uK, k); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb); gl.deleteTexture(src);
     mips(gl.TEXTURE_2D_ARRAY); })();
   gl.activeTexture(gl.TEXTURE0);
   // Phones read the slow ground masks from one picture instead of four noise lookups (six texture reads a pixel in all, against nineteen).

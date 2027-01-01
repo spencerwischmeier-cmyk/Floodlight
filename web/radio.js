@@ -19,7 +19,7 @@ function Radio(K) {
 
   // Three files: calls for the fight first, then chatter, then bosses and the special dead once play has begun.
   const file = i => raw[i] ||= fetch(`audio/${['voice', 'voice2', 'voice3'][i]}.mp3`).then(r => { if (!r.ok) throw new Error('radio ' + r.status); return r.arrayBuffer(); }).catch(e => { raw[i] = null; throw e; });
-  file(0).catch(() => {});
+  Art.load().catch(() => {}).then(() => file(0)).catch(() => {});
   async function clip(id) {
     if (clips.has(id)) return clips.get(id); const [f, a, n] = T[id], b = (await file(f)).slice(a, a + n), d = await new Promise((ok, no) => K.ac.decodeAudioData(b, ok, no));
     clips.set(id, d); if (clips.size > 8) clips.delete(clips.keys().next().value); return d;

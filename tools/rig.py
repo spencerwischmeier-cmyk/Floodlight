@@ -1,5 +1,5 @@
 # Poses, retargeting and packing shared by bake_horde.py and bake_crew.py. Plain numpy: every bone holds its turn away from the rest pose, in world space (z up, facing -y).
-import numpy as np,math,base64,json
+import numpy as np,math,os,json
 from scipy.spatial.transform import Rotation as Ro,Slerp
 S=['Shoulder','Arm','ForeArm','Hand','UpLeg','Leg','Foot','ToeBase'];BN=['Hips','Spine02','Spine01','Spine','neck','Head']+['Left'+s for s in S]+['Right'+s for s in S];IX={b:i for i,b in enumerate(BN)}
 PA=[-1,0,1,2,3,4, 3,6,7,8,0,10,11,12, 3,14,15,16,0,18,19,20]
@@ -99,7 +99,7 @@ def pack(bodies,file,name,meta,note):
         if ex:BQ.append(np.array(ex).astype('<i2'))
     cat=lambda i,t:np.concatenate([v[i] for v in V]).astype(t)
     ix=np.concatenate(ID).astype('<u2');blob=b''.join(a.tobytes() for a in(np.stack(HD).astype('<f4'),cat(0,'<i2'),cat(2,'<u2'),ix,*[a for a in BQ],*[a for a in BP],cat(1,'u1'),cat(3,'u1'),cat(4,'u1'),cat(5,'u1')))
-    meta=dict(v=base,i=len(ix),b=len(bodies),r=len(bodies[0]['poses']),x=nb-22,m=m,**meta);open(file,'w').write(f'// {note}\nconst {name}='+json.dumps(meta,separators=(',',':'))+f';\nconst ART_{name}="'+base64.b64encode(blob).decode()+'";\n');print(name,'verts',base,'index',len(ix),'rows',meta['r'],'bytes',len(blob));return meta
+    meta=dict(v=base,i=len(ix),b=len(bodies),r=len(bodies[0]['poses']),x=nb-22,m=m,**meta);open(file,'w').write(f'// {note}\nconst {name}='+json.dumps(meta,separators=(',',':'))+f';\nArt.need(\'{name.lower()}\');\n');import geo;geo.raw(os.path.dirname(os.path.abspath(file)),name.lower(),blob);print(name,'verts',base,'index',len(ix),'rows',meta['r'],'bytes',len(blob));return meta
 def sheet(rows,file,cell=150,ortho=1.15,yaw=35,labels=None):    # a quick look without a GPU: rows of (points, normals, triangles, colour per vertex)
     from PIL import Image,ImageDraw
     W=max(len(r) for r in rows);im=np.full((cell*len(rows),cell*W,3),70,np.uint8);c,s=math.cos(math.radians(yaw)),math.sin(math.radians(yaw))

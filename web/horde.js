@@ -1,9 +1,9 @@
 // The dead: walkers, runners, brutes, bloaters, spitters, climbers, screamers, armoured ones, corpses and gibs; the bosses are at the end of the file. Meshes, poses and colours come from tools/bake_horde.py.
-Art.want('horde', 'art/horde.webp');
-// Works out the posed points of a baked crowd: art-horde.js and art-crew.js hold bones and weights, the shaders want one row of points per pose.
+Art.want('horde', 'art/horde.webp', 'SRGB8_ALPHA8'); Art.then('horde', raw => Rig(HORDE, raw));
+// Works out the posed points of a baked crowd: art/horde.bin and art/crew.bin hold bones and weights, the shaders want one row of points per pose.
 // Table texture: 2048 wide, one column per vertex; vertices past 2048 go on to the next block of rows.
-function Rig(C, H, b64) {
-  const { gl } = C, raw = Art.bytes(b64), nb = 22 + H.x, up = [-1,0,1,2,3,4, 3,6,7,8,0,10,11,12, 3,14,15,16,0,18,19,20], v = H.v, R = H.r; let o = 0;
+function Rig(H, raw) {
+  const nb = 22 + H.x, up = [-1,0,1,2,3,4, 3,6,7,8,0,10,11,12, 3,14,15,16,0,18,19,20], v = H.v, R = H.r; let o = 0;
   const take = (T, n) => { const a = new T(raw, o, n); o += n * T.BYTES_PER_ELEMENT; return a; };
   const heads = take(Float32Array, H.b * 66), pos = take(Int16Array, v * 3), uv = take(Uint16Array, v * 2), idx = take(Uint16Array, H.i), q = [], hips = [];
   for (let b = 0; b < H.b; b++) q.push([take(Int16Array, R * 88), H.x ? take(Int16Array, R * H.x * 7) : null]); for (let b = 0; b < H.b; b++) hips.push(take(Int16Array, R * 3));
@@ -22,9 +22,9 @@ function Rig(C, H, b64) {
   const uvs = new Uint16Array(v * 4); for (let i = 0; i < v; i++) { uvs[i*4] = uv[i*2]; uvs[i*4+1] = uv[i*2+1]; let b = 0, w = 0; for (let k = 0; k < 3; k++) if (we[i*3+k] > w) { w = we[i*3+k]; b = bo[i*3+k]; } uvs[i*4+2] = sa[i*2] | (b === 5 && N[i*3+2] - .5 * N[i*3+1] < .22 ? 5 : b === 4 || b === 5 ? 1 : b === 8 || b === 9 || b === 16 || b === 17 ? 2 : b === 3 || b === 6 || b === 7 || b === 14 || b === 15 ? 3 : b > 9 && b < 22 && b !== 14 ? 4 : 0) << 8; uvs[i*4+3] = sa[i*2+1] * 257; }
   // Where a lost limb ends: the points nearest to the elbows, the neck and the hips, for the fine and the plain model of each body.
   const stumps = H.m.map((m, b) => [2, 6].map(k => [8, 16, 4, 10, 18].map(j => { let q = 0, d = 9; for (let i = m[k]; i < m[k] + m[k+1]; i++) { const e = Math.hypot(V[i*3] - heads[b*66+j*3], V[i*3+1] - heads[b*66+j*3+1], V[i*3+2] - heads[b*66+j*3+2]); if (e < d) { d = e; q = i; } } return q; })));
-  const near = [gl.NEAREST, gl.CLAMP_TO_EDGE], table = unit => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16UI, W, pages * R, 0, gl.RGBA_INTEGER, gl.UNSIGNED_SHORT, out); out = null;
+  const table = unit => { const gl = Art.gl, near = [gl.NEAREST, gl.CLAMP_TO_EDGE], t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16UI, W, pages * R, 0, gl.RGBA_INTEGER, gl.UNSIGNED_SHORT, out); out = null;
     for (const [k, f] of [[gl.TEXTURE_MIN_FILTER, near[0]], [gl.TEXTURE_MAG_FILTER, near[0]], [gl.TEXTURE_WRAP_S, near[1]], [gl.TEXTURE_WRAP_T, near[1]]]) gl.texParameteri(gl.TEXTURE_2D, k, f); return t; };
-  const atlas = (unit, img) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); if (img) gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, img); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([90, 90, 80, 255]));
+  const atlas = (unit, had) => { const gl = Art.gl, t = had?.t || gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); if (!had) gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([90, 90, 80, 255]));
     gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
   // The high byte of the third number says which part of the body it is: 1 head, 2 forearm and hand, 3 shoulders, 4 legs, 5 hair or helmet.
   // Reads a posed vertex; at() and nrm() unpack it. moon1 is a single shadow lookup.
@@ -38,7 +38,7 @@ float moon1(vec3 p){ vec3 q = (uSh * vec4(p, 1.0)).xyz * 0.5 + 0.5; q.z -= 0.001
 }
 
 function Horde(C) {
-  const { gl, P, prog, buf, attach, sprite, dyn, up, common, view } = C, H = HORDE, rig = Rig(C, H, ART_HORDE), NB = H.b;
+  const { gl, P, prog, buf, attach, sprite, dyn, up, common, view } = C, H = HORDE, rig = Art.geo.horde, NB = H.b;
   // Rows of the pose table: gait A, gait B, clawing, reaching over the top, falling back, falling forward, sinking to the knees, broken.
   const WK = H.walk, AT = H.atk, FL = H.fall, R_ATK = WK * 2, R_FALL = R_ATK + AT * 2, R_DEAD = R_FALL + FL * 3;
   // Bodies: 0 jacket, 1 office, 2 hoodie, 3 brute, 4 bloater, 5 road worker, 6 soldier, 7 woman, 8 firefighter, 9 farmer, 10 doctor, 11 jogger, 12 spitter, 13 climber, 14 screamer, 15 armoured.
@@ -152,14 +152,14 @@ void main(){ int c = gl_VertexID % 6; VID = gl_VertexID > 5 ? uAt.y : uAt.x; vP 
 
   // One vertex buffer and one index buffer hold every mesh. gl_VertexID finds the column in the pose table.
   // Four models of each body: near and middle share one set of points, far and tiny another (middle and tiny index lists come from tools/bake_mid.mjs).
-  const mid = H.mid || H.m.map(m => [m[0], m[1]]), tiny = H.tiny || H.m.map(m => [m[4], m[5]]), extra = H.mid ? new Uint16Array(Art.bytes(ART_HORDE_MID)) : new Uint16Array(0), all = new Uint16Array(rig.idx.length + extra.length); all.set(rig.idx); all.set(extra, rig.idx.length);
+  const mid = H.mid || H.m.map(m => [m[0], m[1]]), tiny = H.tiny || H.m.map(m => [m[4], m[5]]), extra = H.mid ? new Uint16Array(Art.geo['horde-mid']) : new Uint16Array(0), all = new Uint16Array(rig.idx.length + extra.length); all.set(rig.idx); all.set(extra, rig.idx.length);
   const I = { z: dyn(), c: dyn() }, SZ = [3, 3], SC = [3, 3, 4], vb = buf(rig.uvs); gl.bindVertexArray(null); const ib = gl.createBuffer();
   const body = (inst, sz) => { const v = gl.createVertexArray(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.UNSIGNED_SHORT, true, 8, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); attach(inst, sz); return v; };
   const vZ = body(I.z, SZ); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, all, gl.STATIC_DRAW); const vC = body(I.c, SC), vB = sprite(I.z, SZ), vD = sprite(I.c, SC);
   const vG = gl.createVertexArray(), gd = [], cv = i => [0, 1, 2].map(a => (i >> a & 1 ? 1 : -1) * (.62 + .38 * Math.sin(i * 5.3 + a * 2.1)));
   for (const f of ['1375', '0462', '2673', '0154', '4576', '0231']) for (const i of [0, 1, 2, 0, 2, 3]) gd.push(...cv(+f[i]));
   gl.bindVertexArray(vG); buf(new Float32Array(gd)); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); attach(I.c, SC);
-  const anim = rig.table(8), atlas = rig.atlas(5, Art.img.horde); gl.activeTexture(gl.TEXTURE0);
+  const anim = rig.table(8), atlas = rig.atlas(5, Art.tex.horde); gl.activeTexture(gl.TEXTURE0);
 
   // The points next to the eyes: nearest to where the atlas has them.
   const EYES = [[.0581,.0664,.1492],[.3086,.3169,.1410],[.0586,.0664,.3069],[.3091,.3159,.3147],[.0576,.0649,.4773],[.3081,.3164,.4763],[.0586,.0664,.6428],[.3081,.3174,.6414],[.0571,.0654,.8020],[.3071,.3154,.8054],[.0586,.0669,.9719],[.3076,.3169,.9772],[.5547,.5649,.1309],[.8091,.8159,.1348],[.5601,.5652,.3043],[.8090,.8160,.3125]].map(([a, b, y], m) => [a, b].map(x => { let q = 0, d = 9; for (let i = H.m[m][2]; i < H.m[m][2] + H.m[m][3]; i++) { const e = Math.hypot(rig.uvs[i*4] / 65535 - x, rig.uvs[i*4+1] / 65535 - y); if (e < d) { d = e; q = i; } } return q; }));
@@ -244,7 +244,7 @@ void main(){ int c = gl_VertexID % 6; VID = gl_VertexID > 5 ? uAt.y : uAt.x; vP 
 // The bosses. One or two at a time, so each gets the full model at any distance, bones bent every frame (moves blend into each other, feet keep to the ground they cover),
 // light worked out per pixel and a real shadow. Built by tools/bake_horde.py at a third of their size.
 function Titans(C, atlas) {
-  const { gl, prog, buf, target, common, view, lite, sprite } = C, H = { ...TITANS, tall: TITANS.tall.map(v => v * 1.1), stride: TITANS.stride.map(v => v * 1.1) }, raw = Art.bytes(ART_TITANS), R = H.r, up = [-1,0,1,2,3,4, 3,6,7,8,0,10,11,12, 3,14,15,16,0,18,19,20], BIG = 3.3; let o = 0;
+  const { gl, prog, buf, target, common, view, lite, sprite } = C, H = { ...TITANS, tall: TITANS.tall.map(v => v * 1.1), stride: TITANS.stride.map(v => v * 1.1) }, raw = Art.geo.titans, R = H.r, up = [-1,0,1,2,3,4, 3,6,7,8,0,10,11,12, 3,14,15,16,0,18,19,20], BIG = 3.3; let o = 0;
   const take = (T, n) => { const a = new T(raw, o, n); o += n * T.BYTES_PER_ELEMENT; return a; }, heads = take(Float32Array, H.b * 66), pos = take(Int16Array, H.v * 3), uv = take(Uint16Array, H.v * 2), idx = take(Uint16Array, H.i), quat = [], hips = [];
   for (let b = 0; b < H.b; b++) quat.push(take(Int16Array, R * 88)); for (let b = 0; b < H.b; b++) hips.push(take(Int16Array, R * 3));
   // Rows of each move: walk, run, slam, roar, fall back, fall forward, throw.

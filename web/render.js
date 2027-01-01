@@ -18,7 +18,7 @@ const M4 = {
 };
 
 function Renderer(canvas, plain) {
-  const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
+  const gl = canvas.getContext('webgl2', Art.LOOK);
   if (!gl) return null;
   const hdr = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
   gl.getExtension('OES_texture_float_linear');
@@ -55,17 +55,20 @@ vec3 lit(vec3 a, vec3 n, vec3 p, float sh){ vec3 l = lamp(p), v = normalize(uEye
   if (uWx.y > 0.02) a = mix(a, max(a, vec3(0.36,0.39,0.44)), smoothstep(0.50, 0.88, n.y) * uWx.y * 0.85);
   return a * (sky(n) + uSun * max(dot(n, L), 0.0) * sh + l * facing(n, p)) + g; }
 `;
+  const made = [];
   function prog(vs, fs, plain) {
-    const p = gl.createProgram();
+    const p = gl.createProgram(), pair = [];
     for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
       const o = gl.createShader(t); gl.shaderSource(o, (plain ? '#version 300 es\nprecision highp float;\n' : LIT) + s); gl.compileShader(o);
-      if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o) + '\n' + s.slice(0, 200));
-      gl.attachShader(p, o);
+      gl.attachShader(p, o); pair.push([o, s]);
     }
     gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
-    const u = {}; for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) { const k = gl.getActiveUniform(p, i).name; u[k] = gl.getUniformLocation(p, k); }
-    return { p, u };
+    // Asking how it went makes the browser wait for the compiler, so that is left to the first use (or the end of the setup): meanwhile the driver works on all of them side by side.
+    const me = { p, get u() {
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { for (const [o, s] of pair) if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o) + '\n' + s.slice(0, 200)); throw new Error(gl.getProgramInfoLog(p)); }
+      const u = {}; for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) { const k = gl.getActiveUniform(p, i).name; u[k] = gl.getUniformLocation(p, k); }
+      for (const [o] of pair) gl.deleteShader(o); Object.defineProperty(me, 'u', { value: u }); return u; } };
+    made.push(me); return me;
   }
 
   const VERT = `layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec4 aC; layout(location=3) in float aPart;`;
@@ -121,9 +124,9 @@ vec3 lit(vec3 a, vec3 n, vec3 p, float sh){ vec3 l = lamp(p), v = normalize(uEye
 
   const binds = () => [[gl.TEXTURE0, shT], [gl.TEXTURE1, noise], [gl.TEXTURE2, light.t], [gl.TEXTURE3, decal.t]].forEach(([u, t]) => { gl.activeTexture(u); gl.bindTexture(gl.TEXTURE_2D, t); });
   const C = { gl, hdr, lite, LS, P, VERT, prog, buf, mesh, attach, sprite, dyn, up, tex, target, common, noise, light, decal, shT, shF, uSh, view, wx };
-  const keep = typeof ART_WORLD === 'object' && ART_WORLD.d; // World drops its text once it is on the GPU; a restored context needs it again.
-  const world = World(C), horde = Horde(C), scenery = Scenery(C), crew = Crew(C), fx = Effects(C), parts = [world, horde, scenery, crew, fx], tell = (f, ...a) => { for (const p of parts) try { p[f]?.(...a); } catch (e) { console.error(f, e); } }; // Decoration that fails must not end the game.
-  if (keep) ART_WORLD.d = keep;
+  const use = (F, ...n) => { const p = F(C); Art.free(...n); return p; }; // each part lets go of its art before the next one unpacks its own
+  const world = use(World, 'world', 'worldN'), horde = use(Horde, 'horde', 'titans', 'horde-mid'), scenery = use(Scenery, 'scenery', 'more', 'woods'), crew = use(Crew, 'crew'), fx = use(Effects, 'fx', 'ground'), parts = [world, horde, scenery, crew, fx], tell = (f, ...a) => { for (const p of parts) try { p[f]?.(...a); } catch (e) { console.error(f, e); } }; // Decoration that fails must not end the game.
+  for (const m of made) m.u;
 
   let bad = 0; const safe = (p, f, F) => { if (bad < 60) try { p[f](F); } catch (e) { if (!bad++) console.error(f, e); gl.bindVertexArray(null); } };
   function frame(F) {
