@@ -18,7 +18,7 @@ button();
 
 // A new version waits until you are back at the title, so it never interrupts a night.
 function update() { if (fresh && !__game.playing) { fresh.postMessage('go'); fresh = null; } }
-if (!embedded && 'serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', async () => {
+if (!embedded && 'serviceWorker' in navigator && location.protocol !== 'file:') (f => document.readyState === 'complete' ? f() : addEventListener('load', f))(async () => { // the page may have loaded long before this file
   try {
     const had = !!navigator.serviceWorker.controller, reg = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
     const watch = w => { if (!w) return; const on = () => { if (w.state !== 'installed') return; if (navigator.serviceWorker.controller) { fresh = w; if (__game.playing) __game.toast('An update is ready. It loads when you return to the menu.', false, 4); update(); } else { __game.toast('Saved. You can play without a connection now.', false, 4); navigator.storage?.persist?.().catch(() => {}); } }; w.addEventListener('statechange', on); on(); };
