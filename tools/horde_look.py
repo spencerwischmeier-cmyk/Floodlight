@@ -25,7 +25,8 @@ try:
         except Exception as e:er.append(str(e)[:300])
         g.wait_for_timeout(2600 if n!='falls' else 250);f=f'/tmp/zoo_{n}.png';g.screenshot(path=f);im.append(f)
         if n=='falls':
-            for k in(1,2,3):g.wait_for_timeout(200);f=f'/tmp/zoo_{n}{k}.png';g.screenshot(path=f);im.append(f);print(n,er[:3],flush=True);c.close()
+            for k in(1,2,3):g.wait_for_timeout(200);f=f'/tmp/zoo_{n}{k}.png';g.screenshot(path=f);im.append(f)
+        print(n,er[:3],flush=True);c.close()
 finally:s.terminate()
 I=[Image.open(f).convert('RGB') for f in im];S=Image.new('RGB',(I[0].width,sum(i.height for i in I)));y=0
 for i in I:S.paste(i,(0,y));y+=i.height
