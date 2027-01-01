@@ -194,7 +194,8 @@ pub fn drown(mut s: Sim, i: u64) {
     s.zhp[i] = 0.0
     s.kills += 1
     s.drowned += 1
-    s.sup += if s.zt[i] == BRUTE { 1.0 } else if s.zt[i] >= SPITTER { 0.4 } else { 0.07 }
+    s.sup += (if s.zt[i] == BRUTE { 1.0 } else if s.zt[i] >= SPITTER { 0.4 } else { 0.07 }) * kill_pay(s)
+    s.tolls[s.hand.to_u64()] += 1
     if s.gulp_t <= 0.0 {
         s.gulp_t = GULP
         s.event(57.0, s.zx[i], s.zz[i], if s.zt[i] == BRUTE { 1.0 } else { 0.0 })
