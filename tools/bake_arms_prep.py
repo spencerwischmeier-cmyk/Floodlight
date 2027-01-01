@@ -9,6 +9,14 @@ PZ, PY = (-.577, -.309, .309, .577), -.063; eng = lambda C: np.min([np.hypot(C[:
 # triangles, voxel, what is cut away (by the middle of each face, glTF axes): the shredded net of the tower, half of the dump's roof, the nest's drones, the gunship's blades
 JOB = dict(k20=(2000, .0085, lambda C: (C[:, 1] > .575) & (np.hypot(C[:, 0]-.18, C[:, 2]-.33) > .05)), k21=(2100, .009, None), k22=(2000, .009, None), k23=(2100, .009, None), k24=(2100, .010, lambda C: (C[:, 1] > .36) & (C[:, 2] > -.02) & (C[:, 0] > -.62)),
     k25=(1600, .009, lambda C: dr(C, 0) | dr(C, 1) | dr(C, 2)), k26=(2100, .008, None), gunship=(2000, .007, lambda C: (C[:, 0] < -.285) & (C[:, 0] > -.375) & (eng(C) > .062) & (eng(C) < .17)), drone=(520, .0045, lambda C: ~dr(C, 1)))
+def crumbs(w):  # loose bits of the skin under 6 hundredths would eat the triangles of the rest
+    me = w.data; n = len(me.polygons); v = np.empty(len(me.loops), np.int32); me.loops.foreach_get('vertex_index', v); F = v.reshape(n, 4); co = np.empty(len(me.vertices)*3, np.float32); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3); L = np.arange(len(co))
+    while True:
+        m = L[F].min(1); N = L.copy(); np.minimum.at(N, L[F].reshape(-1), np.repeat(m, 4)); N = N[N]; N = N[N]; N = np.minimum(N, N[L])
+        if (N == L).all(): break
+        L = N
+    lo = np.full((len(co), 3), 9.); hi = -lo; np.minimum.at(lo, L, co); np.maximum.at(hi, L, co); small = (hi-lo).max(1) < .06; bad = small[L[F[:, 0]]]; print('crumbs', bad.sum(), 'of', n)
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_mode(type='FACE'); bpy.ops.mesh.select_all(action='DESELECT'); bpy.ops.object.mode_set(mode='OBJECT'); me.polygons.foreach_set('select', bad); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.delete(type='FACE'); bpy.ops.object.mode_set(mode='OBJECT')
 for name in os.environ.get('N', ' '.join(JOB)).split():
     t = time.time(); tris, vox, drop = JOB[name]; bpy.ops.wm.read_factory_settings(use_empty=True); p = bpy.context.preferences.addons['cycles'].preferences; p.compute_device_type = 'OPTIX'; p.get_devices(); [setattr(d, 'use', d.type == 'OPTIX') for d in p.devices]
     s = bpy.context.scene; s.render.engine = 'CYCLES'; s.cycles.device = 'GPU'; s.cycles.samples = 12; s.cycles.use_denoising = False
@@ -17,7 +25,7 @@ for name in os.environ.get('N', ' '.join(JOB)).split():
         n = len(me.polygons); v = np.empty(len(me.loops), np.int32); me.loops.foreach_get('vertex_index', v); co = np.empty(len(me.vertices)*3, np.float32); me.vertices.foreach_get('co', co); C = co.reshape(-1, 3)[v.reshape(n, 3)].mean(1); C = np.stack([C[:, 0], C[:, 2], -C[:, 1]], -1)
         bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_mode(type='FACE'); bpy.ops.mesh.select_all(action='DESELECT'); bpy.ops.object.mode_set(mode='OBJECT'); me.polygons.foreach_set('select', drop(C)); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.delete(type='FACE'); bpy.ops.object.mode_set(mode='OBJECT')
     w = o.copy(); w.data = me.copy(); s.collection.objects.link(w); bpy.ops.object.select_all(action='DESELECT'); w.select_set(True); bpy.context.view_layer.objects.active = w
-    m = w.modifiers.new('r', 'REMESH'); m.mode = 'VOXEL'; m.voxel_size = vox; bpy.ops.object.modifier_apply(modifier='r'); full = len(w.data.polygons)*2; m = w.modifiers.new('d', 'DECIMATE'); m.ratio = min(1, tris/full); m.use_collapse_triangulate = True; bpy.ops.object.modifier_apply(modifier='d')
+    m = w.modifiers.new('r', 'REMESH'); m.mode = 'VOXEL'; m.voxel_size = vox; bpy.ops.object.modifier_apply(modifier='r'); crumbs(w); full = len(w.data.polygons)*2; m = w.modifiers.new('d', 'DECIMATE'); m.ratio = min(1, tris/full); m.use_collapse_triangulate = True; bpy.ops.object.modifier_apply(modifier='d')
     bpy.ops.object.shade_smooth_by_angle(angle=ROOT(50)); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=ROOT(62), island_margin=.006, area_weight=.3); bpy.ops.object.mode_set(mode='OBJECT')
     def mat(ob):
         m = bpy.data.materials.new('m'); m.use_nodes = True; n = m.node_tree; n.nodes.clear(); ob.data.materials.clear(); ob.data.materials.append(m); N = n.nodes.new; out = N('ShaderNodeOutputMaterial'); em = N('ShaderNodeEmission'); n.links.new(em.outputs[0], out.inputs[0]); return n, N, em
