@@ -38,9 +38,9 @@ const canvas = $('#view'); let R, gone = false, goneT;
 const again = () => { let n = 9; try { n = +sessionStorage.getItem('fl-gl') || 0; sessionStorage.setItem('fl-gl', n + 1); } catch {} if (n < 2) location.reload(); else { $('#fail').hidden = false; $('#fail p').textContent = 'The graphics stopped and did not come back. Close other tabs or restart the browser. Your last dawn save is safe.'; } };
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); gone = true; clearTimeout(goneT); goneT = setTimeout(again, 6000); if (window.__game && !swap) { Sound.hush(); toast('Restarting graphics', false, 8); } });
 let build1 = 0; canvas.addEventListener('webglcontextrestored', async () => { clearTimeout(goneT); const my = ++build1; try { await Art.load(); if (my !== build1 || R.gl.isContextLost()) return; R = Renderer(canvas, plain()); icons = R.icons(); bver = pver = -1; prev = performance.now(); gone = false; drawItems(); if (!swap) toast('Graphics are back', false, 1.5); swap = false; } catch (e) { console.error(e); again(); } });
-try { R = Renderer(canvas, plain()); } catch (e) { console.error(e); const g = canvas.getContext('webgl2'); if (g && g.isContextLost()) { setTimeout(again, 800); throw e; } }
+try { R = Art.made?.R || Renderer(canvas, plain()); } catch (e) { console.error(e); const g = canvas.getContext('webgl2'); if (g && g.isContextLost()) { setTimeout(again, 800); throw e; } }
 if (!R) fail('This browser could not start WebGL 2, which the game needs. Try a current Safari or Chrome.');
-let icons = R.icons();
+let icons = Art.made?.icons || R.icons();
 
 let vw = innerWidth, vh = innerHeight; const measure = () => { vw = canvas.clientWidth || innerWidth; vh = canvas.clientHeight || innerHeight; };
 let S = [], playing = false, paused = false, speed = 1, acc = 0, time = 0, day = 0, shake = 0, red = 0, bver = -1, pver = -1, lost = false, ended = false;

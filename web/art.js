@@ -19,7 +19,24 @@ const Art = {
   fetch(j) { if (!j.on) { j.on = j.get().then(v => { j.shelf[j.name] = j.and ? j.and(v) : v; this.got++; }); j.on.catch(() => { j.on = null; }); } return j.on; },
   load() { return Promise.all(this.list.map(j => this.fetch(j))); },
   free(...names) { for (const j of this.list) if (!names.length || names.includes(j.name)) { delete j.shelf[j.name]; j.on = null; } for (const n of names) delete this.tex[n]; },
-  context() { return this.gl ||= document.querySelector('#view').getContext('webgl2', this.LOOK); },
+  // The browser may take the context away at any moment, even while the game starts. lives counts how often it came back.
+  lives: 0, made: null,
+  context() {
+    if (this.gl) return this.gl; const v = document.querySelector('#view'); this.gl = v.getContext('webgl2', this.LOOK);
+    v.addEventListener('webglcontextlost', e => { e.preventDefault(); for (const j of this.list) if (j.shelf === this.tex && j.on) { j.on = null; this.got--; } for (const k in this.tex) delete this.tex[k]; }); // pictures already sent are gone too
+    v.addEventListener('webglcontextrestored', () => this.lives++); return this.gl;
+  },
+  // Builds the renderer and the menu pictures. If the context goes away meanwhile, waits for it to come back and builds again; after a few tries the page reloads, once.
+  async build() {
+    let low; try { low = JSON.parse(localStorage.getItem('floodlight-graphics')); } catch {} const plain = low === 'high' ? false : low === 'low' ? true : undefined, v = document.querySelector('#view');
+    for (let n = 0; n < 6; n++) {
+      const life = this.lives; await this.load(); const gl = this.context(); if (!gl) return; if (life !== this.lives) continue;
+      if (!gl.isContextLost()) try { const R = Renderer(v, plain), icons = R.icons(); if (!gl.isContextLost() && life === this.lives) { this.made = { R, icons, life }; return; } } catch (e) { if (!gl.isContextLost() && life === this.lives) throw e; }
+      for (let t = 0; t < 60 && gl.isContextLost(); t++) await new Promise(r => setTimeout(r, 100));
+      if (gl.isContextLost()) break;
+    }
+    let was = 0; try { was = +sessionStorage.getItem('fl-start') || 0; sessionStorage.setItem('fl-start', was + 1); } catch { was = 1; } if (!was) { location.reload(); return new Promise(() => {}); } throw new Error('the graphics did not come back');
+  },
   // Bitmaps are decoded away from the main thread. Some browsers spoil the colours under see-through spots in them (the atlases keep data there), so one pixel is sent through first; if it comes back changed, plain images are used.
   BITMAP: { premultiplyAlpha: 'none', colorSpaceConversion: 'none' },
   async test() {
@@ -59,6 +76,6 @@ const Art = {
   // The rest of the code is asked for now and run in order once the art is here.
   start(...files) {
     for (const f of files) { const l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = f; document.head.append(l); }
-    this.load().then(() => files.reduce((p, f) => p.then(() => new Promise(r => { const s = document.createElement('script'); s.src = f; s.onload = r; document.body.append(s); })), Promise.resolve()), e => { console.error(e); Boot.stop('Part of the game did not arrive. Check your connection, then try again.'); });
+    this.build().then(() => files.reduce((p, f) => p.then(() => new Promise(r => { const s = document.createElement('script'); s.src = f; s.onload = r; document.body.append(s); })), Promise.resolve()).then(() => { if (this.gl && this.lives !== this.made?.life && !this.gl.isContextLost()) document.querySelector('#view').dispatchEvent(new Event('webglcontextrestored')); try { sessionStorage.removeItem('fl-start'); } catch {} }), e => { console.error(e); Boot.stop('Part of the game did not arrive. Check your connection, then try again.'); });
   }
 };
