@@ -26,7 +26,7 @@ def mat(name, c, c2=None, kind='noise', sc_=1.2, dirt=.6, bw=.5, bh=.17):  # col
     if kind in ('brick', 'worn'):
         bt = N.new('ShaderNodeTexBrick'); m3 = N.new('ShaderNodeMapping'); m3.inputs['Rotation'].default_value = (math.pi/2, 0, 0); L.new(g.outputs['Object'], m3.inputs[0]); L.new(m3.outputs[0], bt.inputs[0]); bt.inputs['Scale'].default_value = 1; bt.inputs['Brick Width'].default_value = bw; bt.inputs['Row Height'].default_value = bh; bt.inputs['Mortar Size'].default_value = .018; bt.inputs['Color1'].default_value = (.27, .115, .07, 1); bt.inputs['Color2'].default_value = (.15, .062, .042, 1); bt.inputs['Mortar'].default_value = (.20, .18, .155, 1)
         k = bt.outputs[0]
-        if kind == 'worn': k = mix(k, ramp(n1.outputs[0], .3, .7, c2, c), ramp(n1.outputs[0], .46, .50, (1, 1, 1), (0, 0, 0)))
+        if kind == 'worn': k = mix(k, ramp(n1.outputs[0], .3, .7, c2, c), ramp(n1.outputs[0], .335, .365, (1, 1, 1), (0, 0, 0)))
         bp = N.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = .6; bp.inputs['Distance'].default_value = .03; L.new(bt.outputs[1], bp.inputs['Height']); bp.invert = True; L.new(bp.outputs[0], b.inputs['Normal'])
     else: k = ramp(n1.outputs[0], .28, .72, c2, c)
     k = mix(k, ramp(n2.outputs[0], .36, .66, (.16, .13, .10), (1, 1, 1)), dirt, 'MULTIPLY'); L.new(k, b.inputs['Base Color']); return m
@@ -107,7 +107,7 @@ T['rubble'] = shot('rubble', 8, 8, 512, 512, True)
 rnd.seed(9); box((4, 4, -.5), (12, 12, .8), 'tile')
 for i in range(-1, 17):
     for j in range(-1, 17):
-        if rnd.random() < .8: box((i*.5+.25, j*.5+.25, -.08), (.485, .485, .05), rnd.choice(['tile', 'tile', 'pale', 'conc']), (r(-.02, .02), r(-.02, .02), 0))
+        if rnd.random() < .8: box((i*.5+.25, j*.5+.25, -.08), (.485, .485, .05), 'tile', (r(-.02, .02), r(-.02, .02), 0))
 scatter(160, lambda: (-.02, (r(.06, .3), r(.06, .2), r(.05, .12)), rnd.choice(['brick', 'pale', 'wood', 'conc']), (r(-.4, .4), r(-.4, .4), r(0, 3))))
 T['floor'] = shot('floor', 8, 8, 512, 512, True)
 rnd.seed(10); box((4, .2, 4), (10, .4, 10), 'pale')

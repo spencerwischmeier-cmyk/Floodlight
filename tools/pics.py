@@ -52,6 +52,8 @@ V={**{k:(L,night(n,sec,AT+';cam.x+=(cam.x-128)*.2;cam.z+=(cam.z-128)*.2',d).repl
 def mapv(m,night_,x,z,d,w='clear',secs=40,yaw='cam.yaw'):return "game.map=%d;"%m+POST+f"play(0,post(4,9000));S=[...pack(7)[1]];"+ARM+"arm();"+(f"cmd(4);for(let i=0;i<{secs*2};i++){{X.fl_step(H,15);S=[...pack(7)[1]];events()}};__game.weather('{w}');" if night_ else '')+f"cam.x={x};cam.z={z};cam.d={d};cam.yaw={yaw}"
 V.update({'R_ford':(L,mapv(1,0,165,77,46),4),'R_bridge':(L,mapv(1,0,113,64,40),4),'R_east':(L,mapv(1,0,188,112,40),4),'R_all':(L,mapv(1,0,132,92,120),4),'R_up':(U,mapv(1,0,140,70,60),4),'R_nford':(L,mapv(1,1,165,77,46),4),'R_nbridge':(L,mapv(1,1,113,66,40),4),'R_storm':(L,mapv(1,1,120,66,44,'storm'),4),'R_snow':(L,mapv(1,1,150,70,50,'snow'),4),'R_far':(L,mapv(1,1,128,90,120),4),'R_close':(L,mapv(1,0,92,67,26),4),
 'C_day':(L,mapv(2,0,175,150,50),4),'C_day2':(L,mapv(2,0,90,70,60),4),'C_all':(L,mapv(2,0,128,110,140),4),'C_up':(U,mapv(2,0,80,140,60),4),'C_night':(L,mapv(2,1,175,150,50),4),'C_fog':(L,mapv(2,1,90,70,60,'fog'),4),'C_far':(L,mapv(2,1,128,110,120),4),'C_close':(L,mapv(2,0,180,110,26),4),'C_horde':(L,mapv(2,1,'128+Math.cos(S[52])*55','128+Math.sin(S[52])*55',52),4)})
+# The three pictures of the new game screen: 960 x 540, made smaller afterwards (web/art/map0.webp ...).
+V.update({f'map{m}':((960,540,0,1),f"game.map={m};"+POST+"play(0,post(1,9000));S=[...pack(7)[1]];"+ARM+f"arm();cam.x=128+{x};cam.z={z};cam.d={d};cam.yaw={y}",5) for m,x,z,d,y in ((0,8,112,112,.35),(1,14,92,112,.25),(2,14,94,112,.35))})
 s=subprocess.Popen(['python3','-m','http.server',port,'-d',W],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);im=[]
 try:
   with sync_playwright() as p:
