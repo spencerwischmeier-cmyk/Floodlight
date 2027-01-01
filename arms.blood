@@ -18,9 +18,13 @@ const SHIELD_LEAK: f32 = 0.6
 pub const THROWN_BODY: f32 = -9.0
 
 // Heights the shots leave from.
-const SNIPE_TOP: f32 = 8.0
-const VULCAN_TOP: f32 = 2.4
-const LASER_TOP: f32 = 4.2
+const SNIPE_TOP: f32 = 5.0
+const VULCAN_TOP: f32 = 2.5
+const LASER_TOP: f32 = 3.5
+// And how far ahead of the middle the muzzles are.
+const SNIPE_OUT: f32 = 4.9
+const VULCAN_OUT: f32 = 3.1
+const LASER_OUT: f32 = 3.0
 
 /// Which ammo dump and which shield pylon reach each building, its slot plus 1. Worked out anew only when something was built or fell.
 pub fn link_supports(mut s: Sim) {
@@ -189,9 +193,9 @@ fn run_sniper(mut s: Sim, b: u64, far: f32, dmg: f32, pace: f32) {
             pin(mut s, q, SNIPE_HIT * 0.7 * dmg, c, n)
         }
     }
-    trace(mut s, 5, x + c * 1.8, SNIPE_TOP, z + n * 1.8, ex, 1.0, ez, 0.35)
-    flash(mut s, x + c * 2.0, z + n * 2.0, 10.0, 1.3, 0.09, 1.0)
-    for p: u64 in 0..2 { puff(mut s, 1, x + c * 2.2, SNIPE_TOP, z + n * 2.2, c * (2.0 + s.rnd() * 2.0), 0.6 + s.rnd(), n * (2.0 + s.rnd() * 2.0), 0.6 + s.rnd() * 0.4, 0.5 + s.rnd() * 0.4) }
+    trace(mut s, 5, x + c * SNIPE_OUT, SNIPE_TOP, z + n * SNIPE_OUT, ex, 1.0, ez, 0.35)
+    flash(mut s, x + c * SNIPE_OUT, z + n * SNIPE_OUT, 10.0, 1.3, 0.09, 1.0)
+    for p: u64 in 0..2 { puff(mut s, 1, x + c * 5.1, SNIPE_TOP, z + n * 5.1, c * (2.0 + s.rnd() * 2.0), 0.6 + s.rnd(), n * (2.0 + s.rnd() * 2.0), 0.6 + s.rnd() * 0.4, 0.5 + s.rnd() * 0.4) }
     s.event(40.0, x, z, 0.0)
 }
 
@@ -238,13 +242,13 @@ fn run_vulcan(mut s: Sim, b: u64, far: f32, dmg: f32, pace: f32) {
             let i = pick_in(mut s, cc)
             if i >= s.zn { return }
             if q == 0 && (s.tick.to_u64() + b) % 2 == 0 {
-                trace(mut s, 7, x + c * 2.6 + s.jit() * 0.15, VULCAN_TOP, z + n * 2.6 + s.jit() * 0.15, s.zx[i] + c * 2.0, 0.6, s.zz[i] + n * 2.0, 0.07)
+                trace(mut s, 7, x + c * VULCAN_OUT + s.jit() * 0.15, VULCAN_TOP, z + n * VULCAN_OUT + s.jit() * 0.15, s.zx[i] + c * 2.0, 0.6, s.zz[i] + n * 2.0, 0.07)
             }
             hurt(mut s, i, VULCAN_HIT * dmg, c * 4.5, n * 4.5, 2.0)
         }
     }
     if s.bcool[b] < -0.1 { s.bcool[b] = 0.0 }
-    if s.rnd() < 0.3 { flash(mut s, x + c * 2.6, z + n * 2.6, 8.0, 1.1, 0.08, 1.0) }
+    if s.rnd() < 0.3 { flash(mut s, x + c * VULCAN_OUT, z + n * VULCAN_OUT, 8.0, 1.1, 0.08, 1.0) }
 }
 
 /// Thumper: waits until somebody is close, then slams. Top level: a second, wider ring follows half a second later.
@@ -354,7 +358,7 @@ fn run_laser(mut s: Sim, b: u64, far: f32, dmg: f32, pace: f32) {
     let c = (tx - x) / d
     let n = (tz - z) / d
     let hit = LASER_HIT * (1.0 + LASER_CLIMB * heat) * dmg * pace * DT
-    trace(mut s, 6, x + c * 1.4, LASER_TOP, z + n * 1.4, tx, 1.0, tz, 0.06)
+    trace(mut s, 6, x + c * LASER_OUT, LASER_TOP, z + n * LASER_OUT, tx, 1.0, tz, 0.06)
     if s.tick % 4 == 0 { flash(mut s, tx, tz, 7.0 + heat * 5.0, 0.8 + heat, 0.16, 0.0) }
     if s.tick % 3 == 0 { puff(mut s, 2, tx, 1.1, tz, s.jit() * 4.0, 2.0 + s.rnd() * 4.0, s.jit() * 4.0, 0.25 + s.rnd() * 0.3, 0.09) }
     // Whoever stands in the beam is cut a little.

@@ -22,6 +22,8 @@ const SHIP_IN: f32 = 2.5
 const SHIP_OUT: f32 = 4.0
 const SHIP_TURN: f32 = 0.5
 
+/// Which way from the nest's middle drone `n` sits: three in a ring, the two of the top level between them.
+fn pad(n: f32) -> f32 { n * 2.0944 + (if n > 2.5 { 1.047 } else { 0.0 }) }
 pub fn drones_of(lv: u8) -> u64 { if lv > 1 { 5 } else { 3 } }
 
 /// The nest itself: picks the crowd and passes on how well it is manned and powered. The drones do the rest in run_air.
@@ -53,10 +55,10 @@ fn muster(mut s: Sim) {
         while s.bsplit[b].to_u64() < drones_of(s.blv[b]) && s.drn < MAXDRONE {
             let a = s.drn * DW
             let n = s.bsplit[b].to_f32()
-            s.dr[a] = s.bx[b] + std.f32.cos(n * 2.0944) * PAD_OUT
+            s.dr[a] = s.bx[b] + std.f32.cos(pad(n)) * PAD_OUT
             s.dr[a + 1] = PAD_HIGH
-            s.dr[a + 2] = s.bz[b] + std.f32.sin(n * 2.0944) * PAD_OUT
-            s.dr[a + 3] = n * 2.0944
+            s.dr[a + 2] = s.bz[b] + std.f32.sin(pad(n)) * PAD_OUT
+            s.dr[a + 3] = pad(n)
             s.dr[a + 4] = b.to_f32()
             s.dr[a + 5] = n
             s.dr[a + 6] = 0.0
@@ -107,8 +109,8 @@ fn fly(mut s: Sim, i: u64, hit: f32) {
     let far = std.f32.hypot(s.dr[a] - s.bx[b], s.dr[a + 2] - s.bz[b])
     if t == 0 || s.bheat[b] < 0.3 || s.over == 1 {
         // Home: high until it is over its pad, then down.
-        let hx = s.bx[b] + std.f32.cos(n * 2.0944) * PAD_OUT
-        let hz = s.bz[b] + std.f32.sin(n * 2.0944) * PAD_OUT
+        let hx = s.bx[b] + std.f32.cos(pad(n)) * PAD_OUT
+        let hz = s.bz[b] + std.f32.sin(pad(n)) * PAD_OUT
         glide(mut s, a, hx, if far > 2.5 { DRONE_HIGH } else { PAD_HIGH }, hz)
         return
     }
