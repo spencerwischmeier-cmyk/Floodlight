@@ -12,7 +12,7 @@ w('activeTexture',a=>{unit=a[0]});w('bindTexture',a=>{on[unit+':'+a[0]]=a[1]});c
 const bpp={0x8058:4,0x8C43:4,0x881A:8,0x8814:16,0x822D:2,0x822E:4,0x822B:2,0x8229:1,0x81A6:4,0x8CAC:4,0x81A5:2,0x8C3A:4,0x1908:4};w('texImage2D',a=>{const s=a.length<=6?[a[5].width,a[5].height]:[a[3],a[4]];put(a,s[0],s[1],bpp[a[2]]||4)});w('texStorage2D',a=>put(a,a[3],a[4],(bpp[a[2]]||4)*(a[1]>1?1.33:1)));w('generateMipmap',a=>{const t=on[unit+':'+a[0]];if(t){const m=size.get(t);if(m)m.mip=Object.values(m)[0]*.33}});
 C.tex=()=>{let n=0;for(const m of size.values())for(const v of Object.values(m))n+=v;return n/1048576};
 const raf=window.requestAnimationFrame.bind(window);window.requestAnimationFrame=f=>raf(t=>{const a=performance.now();f(t);if(f.name==='loop'){C.js.push(performance.now()-a);C.x++}})})()"""
-SC={'siege':"__game.play(1);__game.cam.d=70",'far':"__game.play(1);__game.cam.d=130",'day':"__game.play(0);__game.cam.d=55",'night':"__game.play(0);__game.cmd(4);__game.step(1200);__game.cam.d=60"}
+SC={'strike':"__game.play(1);__game.cam.d=70;const f=()=>{S[0]=9e9;for(let i=-1;i<2;i++)R.event(5,cam.x+(cam.x-128)*.15+i*9,cam.z+(cam.z-128)*.15+i*6,8)};f();setInterval(f,900)",'siege':"__game.play(1);__game.cam.d=70",'far':"__game.play(1);__game.cam.d=130",'day':"__game.play(0);__game.cam.d=55",'night':"__game.play(0);__game.cmd(4);__game.step(1200);__game.cam.d=60"}
 res=[]
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=A)

@@ -10,7 +10,7 @@ const Weather = (() => {
     rain:   { sun: [.24,.37,.60], top: [.058,.090,.144], low: [.030,.041,.060], air: [.0095,.0210,.0370], mist: .27, haze: .0014, wet: 1, rain: .55, cold: [.76,.99,1.18], warm: [1.07,1.0,.88], con: .62, sat: .98, exp: 1.58, el: 35, az: 190 },
     storm:  { sun: [.21,.29,.45], top: [.068,.092,.132], low: [.038,.047,.060], air: [.0110,.0190,.0285], mist: .10, haze: .0014, wet: 1, rain: 1, bolt: 1, cold: [.78,1.0,1.14], warm: [1.07,1.0,.87], con: .60, sat: .98, exp: 1.68, el: 33, az: 172 },
     snow:   { sun: [.24,.32,.46], top: [.060,.078,.114], low: [.044,.053,.070], air: [.0250,.0320,.0440], mist: .12, haze: .0011, snow: 1, cover: 1, cold: [.84,.98,1.14], warm: [1.02,1.0,.98], con: .52, sat: .96, exp: 1.42, el: 33, az: 156 },
-    blood:  { sun: [.82,.112,.066], top: [.030,.042,.074], low: [.020,.026,.042], air: [.0360,.0044,.0060], mist: .34, haze: .0005, ash: 1, cold: [.96,.95,1.10], warm: [1.08,.99,.90], con: .66, sat: 1.02, exp: 1.62, el: 25, az: 190 },
+    blood:  { sun: [.80,.180,.120], top: [.022,.040,.082], low: [.014,.023,.044], air: [.0290,.0060,.0082], mist: .30, haze: .0005, ash: 1, cold: [.84,.95,1.18], warm: [1.05,1.0,.92], con: .68, sat: .95, exp: 1.70, el: 25, az: 190 },
     // The skies of the night conditions: fog so thick that only lamps open it, a wind full of ash.
     dense:  { sun: [.12,.17,.24], top: [.050,.066,.088], low: [.034,.041,.052], air: [.0200,.0330,.0470], mist: .92, haze: .0026, cold: [.86,1.0,1.09], warm: [1.06,1.0,.90], con: .52, sat: .94, exp: 1.66, el: 38, az: 160 },
     ashen:  { sun: [.42,.26,.155], top: [.066,.060,.064], low: [.046,.036,.031], air: [.0360,.0205,.0125], mist: .46, haze: .0019, ash: 3, cold: [.97,.97,1.04], warm: [1.08,1.0,.86], con: .58, sat: .90, exp: 1.60, el: 27, az: 205 },
@@ -77,5 +77,5 @@ const Weather = (() => {
   return { now: w, tick, reset() { cover = wet = -1; bolt = 3; next = 6; late = null; gone = 0; off = false; goneAt = backAt = -99; w.power = 0; },
     visit(i) { poster = i ?? poster + 1; cover = wet = -1; },
     // For pictures: show condition k at strength b whatever the rules say.
-    fake(k, b = 1) { fake = k ? [k, b] : null; const q = SKY[k]; force = q ? [{ 2: 'hazy', 3: 'dust', 4: 'drizzle', 5: 'white', 6: 'dust' }[k], q[1]] : force; cover = wet = -1; }, force(v) { force = v ? (Array.isArray(v) ? v : [v in D ? v : 'clear', v in N ? v : 'clear']) : null; cover = wet = -1; }, night: x => x === num0 && SKY[omen] ? SKY[omen][0] : pair(x)[1], hash };
+    fake(k, b = 1) { fake = k ? [k, b] : null; const q = SKY[k]; force = q ? [{ 2: 'hazy', 3: 'dust', 4: 'drizzle', 5: 'white', 6: 'dust' }[k], q[1]] : force; cover = wet = -1; }, force(v) { force = v ? (Array.isArray(v) ? v : [v in D ? v : 'clear', v in N ? v : 'clear']) : null; cover = wet = -1; }, night: x => x === num0 && SKY[omen] && omen < 6 ? SKY[omen][0] : pair(x)[1], hash };
 })();
