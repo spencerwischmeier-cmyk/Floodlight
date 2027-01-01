@@ -1,7 +1,7 @@
 // Ground, light map, particles, beams, rings, stains and the final grade.
 Art.want('fx', 'art/fx.webp'); Art.want('ground', 'art/ground.webp');
 function Effects(C) {
-  const { gl, hdr, lite, LS, P, VERT, prog, buf, mesh, attach, sprite, dyn, up, tex, target, common, noise, light, decal, shT, shF, uSh, view } = C;
+  const { gl, hdr, lite, LS, P, VERT, prog, buf, mesh, attach, sprite, round, dyn, up, tex, target, common, noise, light, decal, shT, shF, uSh, view } = C;
   // Ground: five baked materials (dirt, gravel, dead grass, asphalt, trodden mud) blended by height, plus frost, snow, tracks, puddles, stains and the shade at the foot of buildings.
   P.ground = prog(`layout(location=0) in vec2 aP; out vec3 vW; void main(){ vW = vec3(aP.x, 0.0, aP.y); gl_Position = uVP * vec4(vW, 1.0); }`,
 `in vec3 vW; out vec4 o; uniform vec4 uGrid; uniform highp sampler2DArray uGr;
@@ -60,8 +60,11 @@ void main(){ vec2 p = vW.xz; vec4 t0 = texture(uGr, vec3(p / 11.0, 0.0), SHARP);
   if (uGrid.w > 0.0) { vec2 q = abs(fract(p * 0.5) - 0.5); float w = fwidth(p.x) * 0.55; float line = smoothstep(0.5 - w, 0.5, max(q.x, q.y)), m = 1.0 - smoothstep(4.0, 17.0, distance(p, uGrid.xy)); c += vec3(0.42,0.52,0.58) * line * m * step(length(p - 128.0), 78.0) * mix(0.075, 0.15, uDay); }
   o = vec4(fog(c, vW), 1.0); }`);
   // Particles. Fire, smoke, dust and gas play frames of the baked gas simulation: heat in red, cover in green, light from above in blue.
-  P.puff = prog(`layout(location=0) in vec2 aP; layout(location=4) in vec3 iA; layout(location=5) in vec3 iB; uniform vec3 uR, uU; out vec2 vQ; out vec3 vF; flat out vec3 vK; out vec4 vL;
-void main(){ float k = iB.z, t = iB.y, s = iB.x, h = fract(s * 91.7), h2 = fract(s * 417.3), a = 0.0, lift = 0.0, fr = 0.0, m = k; vec2 q = aP; vec3 ax = uU;
+  P.puff = prog(`layout(location=0) in vec2 aO; layout(location=4) in vec3 iA; layout(location=5) in vec3 iB; uniform vec3 uR, uU; out vec2 vQ; out vec3 vF; flat out vec3 vK; out vec4 vL;
+void main(){ float k = iB.z, t = iB.y, s = iB.x, h = fract(s * 91.7), h2 = fract(s * 417.3), a = 0.0, lift = 0.0, fr = 0.0, m = k;
+  // The eight corners hug what is round; flames lose only their lower corners, the rest stays a square.
+  vec2 aP = aO; if (k > 11.7 || (k > 2.5 && k < 3.5) || (k > 6.5 && k < 7.5)) aP = sign(aO); else if ((k < 0.5 && s < 0.75) || (k > 7.5 && k < 8.5)) aP = aO.y > 0.0 ? sign(aO) : vec2(abs(aO.x) < 0.5 ? sign(aO.x) * 0.5 : aO.x, aO.y > -0.5 ? -0.58 : -1.0); else if ((k > 8.5 && k < 10.5) || (k > 0.5 && k < 1.5) || (k > 3.5 && k < 5.5)) aP *= 0.95;
+  vec2 q = aP; vec3 ax = uU;
   // 12 a burst of earth, 13 a standing column of smoke, 14 a muzzle flash whose fraction is its heading. They stand on their foot.
   if (k > 11.7) { m = floor(k); if (m > 13.5) { fr = 76.0 + t * 3.0; float g = (k - m) * 6.2832; ax = vec3(cos(g), 0.0, sin(g)); q = vec2(aP.x * (0.5 + 0.2 * h), aP.y + 0.93); } else { ax = normalize(uU + vec3(0.0, 0.7, 0.0)); if (m < 12.5) { fr = 64.0 + pow(t, 0.8) * 11.0; q.y += 0.80; } else { h = fract(iA.x * 3.17 + iA.z * 1.31); fr = 24.0 + fract(h + uTime * 0.42) * 8.0; q = vec2(aP.x * 1.05, aP.y * 2.0 + 1.9); } } }
   else if (k > 10.5) { m = k; lift = 0.25; a = h * 6.28; }
@@ -76,7 +79,9 @@ void main(){ float k = iB.z, t = iB.y, s = iB.x, h = fract(s * 91.7), h2 = fract
   else if (k > 5.5 && k < 6.5) { fr = 1.0 + t * 20.0; s *= 0.35 + t * 1.35; a = h * 6.28 + t; }
   else a = h * 6.28 + t * 9.0;
   vec2 r = vec2(q.x * cos(a) - q.y * sin(a), q.x * sin(a) + q.y * cos(a)); if (k < 1.5 && k > 0.5) { r *= vec2(1.10 + 0.55 * t, 0.92); r.y += r.x * 0.22 * t; } vec3 rt = m > 13.5 ? normalize(cross(ax, uEye - iA)) : uR, w = iA + (rt * r.x + ax * r.y) * s; w.y += s * lift; if (m == 8.0) { float e = aP.y * 0.5 + 0.5; w.xz += vec2(0.52, 0.2) * e * e * s * (0.7 + 0.5 * sin(uTime * 3.1 + h * 30.0)); } if (m > 12.5 && m < 13.5) { float e = aP.y * 0.5 + 0.5; w.xz += vec2(1.5, 0.6) * e * e * s; } vQ = vec2(h2 > 0.5 && m != 8.0 ? -aP.x : aP.x, aP.y); vF = vec3(fr, w.y / (s * 0.45 + 0.05), t); vK = vec3(m, h, h2);
-  vec3 lp = lamp(mix(iA, w, 0.7)); lp /= 1.0 + max(lp.r, lp.g) * 0.45; vL = vec4(lp + mix(uTop + uSun * 0.22, uTop + uSun * 0.22, uDay), clamp(2.6 / iB.x, 0.22, 1.0)); if (k > 5.5 && k < 6.5) w.y += 2.6 * sin(min(t * 1.4, 1.0) * 3.14); gl_Position = uVP * vec4(w, 1.0); }`,
+  vec3 lp = lamp(mix(iA, w, 0.7)); lp /= 1.0 + max(lp.r, lp.g) * 0.45; vL = vec4(lp + mix(uTop + uSun * 0.22, uTop + uSun * 0.22, uDay), clamp(2.6 / iB.x, 0.22, 1.0)); if (k > 5.5 && k < 6.5) w.y += 2.6 * sin(min(t * 1.4, 1.0) * 3.14); gl_Position = uVP * vec4(w, 1.0);
+  // What has faded away altogether costs nothing.
+  if (((k > 0.5 && k < 1.5) || (k > 3.5 && k < 5.5)) && smoothstep(0.0, 0.7, 1.0 - t) * (k < 1.5 ? smoothstep(0.04, 0.34, t) : 1.0) * (k < 1.1 ? vL.w : 1.0) < 0.006) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`,
 `in vec2 vQ; in vec3 vF; flat in vec3 vK; in vec4 vL; out vec4 o; uniform sampler2D uFx;
 vec2 vq; vec3 cell(float f){ vec2 c = vec2(mod(f, 8.0), floor(f / 8.0)); return texture(uFx, (c + clamp(vq * vec2(0.5, -0.5) + 0.5, 0.012, 0.988)) / vec2(8.0, 10.0)).rgb; }
 // Light on gas: the sky reaches it from above, lamps and fires from below and from the side.
@@ -159,7 +164,9 @@ void main(){ int c = gl_VertexID % 6; float i = float(gl_VertexID / 6); vec2 q =
   // Soot is thrown outwards in rays, blood in drops that fly further than the pool.
   if (vK > 0.5) { a = max(a, smoothstep(0.50, 0.72, ray) * smoothstep(1.0, 0.35, r0) * 0.7) * rim; o = vec4(0.0, a * 0.7, 0.0, a * smoothstep(0.95, 0.4, r0)); } else o = vec4(max(a * 0.30, smoothstep(0.60, 0.70, texture(uNoise, gl_FragCoord.xy * 0.11 + 0.4).r) * smoothstep(0.40, 0.60, ray) * rim * 0.26), 0.0, 0.0, 0.0); }`, true);
   const FULL = `layout(location=0) in vec2 aP; out vec2 vU; void main(){ vU = aP * 0.5 + 0.5; gl_Position = vec4(aP, 0.0, 1.0); }`;
-  P.down = prog(FULL, `in vec2 vU; out vec4 o; uniform sampler2D uT; uniform vec2 uPx; uniform float uCut; void main(){ vec3 c = vec3(0); for (int i = 0; i < 4; i++) { vec3 s = min(texture(uT, vU + vec2(i % 2 == 0 ? -1.0 : 1.0, i < 2 ? -1.0 : 1.0) * uPx).rgb, vec3(8.0)); c += s; } c *= 0.25; if (uCut > 0.0) { float l = max(c.r, max(c.g, c.b)); c *= smoothstep(uCut, uCut * 3.0, l); c /= 1.0 + max(l - 1.0, 0.0) * 0.35; } o = vec4(c, 1.0); }`, true);
+  // Glow. The first step goes straight to a quarter of the size: each of its four reads is the mean of four pixels and is cut by itself, so nothing small is lost. Every later step is one read.
+  const GLOW = `vec3 hot(vec3 c, float cut){ float l = max(c.r, max(c.g, c.b)); return c * smoothstep(cut, cut * 3.0, l) / (1.0 + max(l - 1.0, 0.0) * 0.35); }`;
+  P.down = prog(FULL, `in vec2 vU; out vec4 o; uniform sampler2D uT; uniform vec2 uPx; uniform float uCut; ${GLOW} void main(){ if (uCut <= 0.0) { o = vec4(texture(uT, vU).rgb, 1.0); return; } vec3 c = vec3(0); for (int i = 0; i < 4; i++) c += hot(min(texture(uT, vU + vec2(i % 2 == 0 ? -1.0 : 1.0, i < 2 ? -1.0 : 1.0) * uPx).rgb, vec3(8.0)), uCut); o = vec4(c * 0.25, 1.0); }`, true);
   P.up = prog(FULL, `in vec2 vU; out vec4 o; uniform sampler2D uT; uniform vec2 uPx; void main(){ vec3 c = texture(uT, vU).rgb * 2.0; for (int i = 0; i < 4; i++) c += texture(uT, vU + vec2(i % 2 == 0 ? -1.0 : 1.0, i < 2 ? -1.0 : 1.0) * uPx * 1.5).rgb; o = vec4(c / 6.0, 1.0); }`, true);
   P.post = prog(FULL, `in vec2 vU; out vec4 o; uniform sampler2D uT, uB; uniform float uTime, uRed, uDay; uniform vec3 uCold, uWarm; uniform vec4 uTone; uniform vec3 uFine; ${lite ? '' : 'uniform vec4 uWave[4]; uniform float uAsp;'}
 // Sharpens in a compressed range so that lights do not ring, and never past what the neighbours show.
@@ -170,8 +177,9 @@ vec3 cubic(vec2 p){ vec2 s = p / uFine.xy, t = floor(s - 0.5) + 0.5, f = s - t, 
 vec3 crisp(vec2 p){ vec3 c = uFine.z > 0.5 ? cubic(p) : dim(texture(uT, p).rgb), a = dim(texture(uT, p + vec2(uFine.x, 0.0)).rgb), b = dim(texture(uT, p - vec2(uFine.x, 0.0)).rgb), d = dim(texture(uT, p + vec2(0.0, uFine.y)).rgb), e = dim(texture(uT, p - vec2(0.0, uFine.y)).rgb);
   vec3 lo = min(c, min(min(a, b), min(d, e))), hi = max(c, max(max(a, b), max(d, e))); c = clamp(c + (c - (a + b + d + e) * 0.25) * uFine.z, lo, hi); return c / max(1.0 - max(c.r, max(c.g, c.b)), 0.01); }
 vec3 film(vec3 c){ return (c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14); }
+${GLOW}
 void main(){ vec2 at = vU; ${lite ? '' : 'for (int i = 0; i < 4; i++) if (uWave[i].w > 0.0) { vec2 q = (vU - uWave[i].xy) * vec2(uAsp, 1.45); float l = length(q) + 1e-4, k = (l - uWave[i].z) / (uWave[i].z * 0.16 + 0.004); at -= q / l * exp(-k * k) * uWave[i].w * vec2(1.0 / uAsp, 0.7); }'}
-  vec3 c = crisp(at) + texture(uB, at).rgb * mix(0.30, 0.12, uDay); c *= uTone.z; float m = max(c.r, max(c.g, c.b)) + 1e-4; c = mix(film(c), c / m * film(vec3(m)), 0.38); c = clamp(c, 0.0, 1.0); c = pow(c, vec3(1.0 / 2.2));
+  vec3 c = crisp(at); c += (texture(uB, at).rgb + hot(min(c, vec3(8.0)), ${hdr ? '0.95' : '0.70'})) * mix(0.30, 0.12, uDay); c *= uTone.z; float m = max(c.r, max(c.g, c.b)) + 1e-4; c = mix(film(c), c / m * film(vec3(m)), 0.38); c = clamp(c, 0.0, 1.0); c = pow(c, vec3(1.0 / 2.2));
   float l = dot(c, vec3(0.3, 0.59, 0.11)); c *= mix(uCold, uWarm, smoothstep(0.08, 0.55, l)); c = max(mix(vec3(l), c, uTone.y * mix(0.80, 1.10, smoothstep(0.04, 0.38, l))), 0.0); c = min(c, 1.0);
   // Contrast turns about a dark middle, so that shadows sink but never close; the blackest keep a breath of the sky.
   c = mix(c, c * c * (3.0 - 2.0 * c), uTone.x); c += (1.0 - c) * (1.0 - c) * uCold * uCold * mix(0.016, 0.026, uDay);
@@ -195,7 +203,7 @@ void main(){ vec2 at = vU; ${lite ? '' : 'for (int i = 0; i < 4; i++) if (uWave[
     gl.bindFramebuffer(gl.FRAMEBUFFER, map.fb); gl.viewport(0, 0, 1024, 1024); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.useProgram(m.p); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, noise); gl.uniform1i(m.u.uNoise, 1); gl.bindVertexArray(sprite()); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, map.t); mips(gl.TEXTURE_2D); }
   const vNone = gl.createVertexArray();
   const I = { q: dyn(), l: dyn(), d: dyn(), x: dyn(), w: dyn(), z: dyn(), e: dyn() }, wx = Weather.now, hash = Weather.hash;
-  const vPuff = sprite(I.q, [3, 3]), vLight = sprite(I.l, [4, 4]), vDecal = sprite(I.d, [4]), vQuad = sprite(), vMore = sprite(I.x, [3, 3]), vWave = sprite(I.w, [4]), vZone = sprite(I.z, [4, 3]), vEye = sprite(I.e, [4, 3]);
+  const vPuff = round(I.q, [3, 3]), vLight = sprite(I.l, [4, 4]), vDecal = sprite(I.d, [4]), vQuad = sprite(), vMore = round(I.x, [3, 3]), vWave = round(I.w, [4]), vZone = round(I.z, [4, 3]), vEye = round(I.e, [4, 3]);
   const vGround = gl.createVertexArray(); gl.bindVertexArray(vGround); buf(new Float32Array([-260,-260, 520,-260, -260,520, 520,520])); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   const vLine = gl.createVertexArray(), lineB = dyn(), LMAX = lite ? 900 : 5000, line = new Float32Array(LMAX * 6 * 9); let ln = 0;
   gl.bindVertexArray(vLine); gl.bindBuffer(gl.ARRAY_BUFFER, lineB); [[0,3,0],[1,4,12],[2,2,28]].forEach(([l, n, o]) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 36, o); });
@@ -236,10 +244,10 @@ void main(){ vec2 at = vU; ${lite ? '' : 'for (int i = 0; i < 4; i++) if (uWave[
   function over(F, one) {
     let u = common(P.ring, F); gl.bindVertexArray(vQuad); for (const r of F.rings) { gl.uniform4f(u.uAt, r.x, r.z, r.r, r.fill ? 1 : 0); gl.uniform4fv(u.uCol, r.c); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
     for (const g of F.ghosts) one(g.k, g.x, g.y || 0, g.z, g.yaw || 0, g.hp ?? 1, F, g.c);
-    more(F); foes(F); if (ng) { common(P.zone, F); up(I.z, patch, ng * 7); gl.bindVertexArray(vZone); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, ng); }
-    if (nw) { common(P.wave, F); up(I.w, waves, nw * 4); gl.bindVertexArray(vWave); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nw); }
-    if (F.nQ + nx) { u = common(P.puff, F); gl.uniform3fv(u.uR, view.cam.R); gl.uniform3fv(u.uU, view.cam.U); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, book); gl.uniform1i(u.uFx, 6); if (nx) { up(I.x, extra, nx * 6); gl.bindVertexArray(vMore); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nx); } if (F.nQ) { up(I.q, F.puffs, F.nQ * 6); gl.bindVertexArray(vPuff); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, F.nQ); } }
-    if (ne) { u = common(P.eye, F); gl.uniform3fv(u.uR, view.cam.R); gl.uniform3fv(u.uU, view.cam.U); gl.uniform1f(u.uPx, (lite ? 5.2 : 4.6) / 900); up(I.e, eyes, ne * 7); gl.bindVertexArray(vEye); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, ne); }
+    more(F); foes(F); if (ng) { common(P.zone, F); up(I.z, patch, ng * 7); gl.bindVertexArray(vZone); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 8, ng); }
+    if (nw) { common(P.wave, F); up(I.w, waves, nw * 4); gl.bindVertexArray(vWave); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 8, nw); }
+    if (F.nQ + nx) { u = common(P.puff, F); gl.uniform3fv(u.uR, view.cam.R); gl.uniform3fv(u.uU, view.cam.U); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, book); gl.uniform1i(u.uFx, 6); if (nx) { up(I.x, extra, nx * 6); gl.bindVertexArray(vMore); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 8, nx); } if (F.nQ) { up(I.q, F.puffs, F.nQ * 6); gl.bindVertexArray(vPuff); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 8, F.nQ); } }
+    if (ne) { u = common(P.eye, F); gl.uniform3fv(u.uR, view.cam.R); gl.uniform3fv(u.uU, view.cam.U); gl.uniform1f(u.uPx, (lite ? 5.2 : 4.6) / 900); up(I.e, eyes, ne * 7); gl.bindVertexArray(vEye); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 8, ne); }
     if (wx.strike) bolt(...wx.strike);
     if (ln) { common(P.line, F); up(lineB, line, ln * 9); gl.bindVertexArray(vLine); gl.drawArrays(gl.TRIANGLES, 0, ln); ln = 0; }
     if (F.at) { const box = Math.min(170, view.cam.dist * 1.5 + 20); gl.bindVertexArray(vNone);
@@ -351,7 +359,7 @@ void main(){ vec2 at = vU; ${lite ? '' : 'for (int i = 0; i < 4; i++) if (uWave[
   const bend = new Float32Array(16);
   function grade(F, scene, bloom, W, H, OW = W, OH = H) {
     gl.bindVertexArray(vQuad); gl.activeTexture(gl.TEXTURE0); let src = scene.r; gl.useProgram(P.down.p); gl.uniform1i(P.down.u.uT, 0);
-    bloom.forEach((b, i) => { gl.bindFramebuffer(gl.FRAMEBUFFER, b.fb); gl.viewport(0, 0, b.w, b.h); gl.bindTexture(gl.TEXTURE_2D, src.t); gl.uniform2f(P.down.u.uPx, .5 / src.w, .5 / src.h); gl.uniform1f(P.down.u.uCut, i ? 0 : (hdr ? .95 : .7)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); src = b; });
+    bloom.forEach((b, i) => { gl.bindFramebuffer(gl.FRAMEBUFFER, b.fb); gl.viewport(0, 0, b.w, b.h); gl.bindTexture(gl.TEXTURE_2D, src.t); gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.COLOR_ATTACHMENT0]); gl.uniform2f(P.down.u.uPx, 1 / src.w, 1 / src.h); gl.uniform1f(P.down.u.uCut, i ? 0 : (hdr ? .95 : .7)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); src = b; });
     gl.useProgram(P.up.p); gl.uniform1i(P.up.u.uT, 0); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); for (let i = bloom.length - 1; i > 0; i--) { const d = bloom[i-1], s = bloom[i]; gl.bindFramebuffer(gl.FRAMEBUFFER, d.fb); gl.viewport(0, 0, d.w, d.h); gl.bindTexture(gl.TEXTURE_2D, s.t); gl.uniform2f(P.up.u.uPx, 1 / s.w, 1 / s.h); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } gl.disable(gl.BLEND);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, OW, OH); gl.useProgram(P.post.p); gl.uniform3f(P.post.u.uFine, 1 / W, 1 / H, OW > W * 1.02 ? Math.min(1.1, .55 + (OW / W - 1) * .6) : .35); gl.bindTexture(gl.TEXTURE_2D, scene.r.t); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, bloom[0].t); gl.uniform1i(P.post.u.uT, 0); gl.uniform1i(P.post.u.uB, 1); gl.uniform1f(P.post.u.uTime, F.time % 10); gl.uniform1f(P.post.u.uRed, F.red); gl.uniform1f(P.post.u.uDay, F.day); gl.uniform3fv(P.post.u.uCold, wx.cold); gl.uniform3fv(P.post.u.uWarm, wx.warm); gl.uniform4f(P.post.u.uTone, wx.con, wx.sat, wx.exp, 0);
     if (!lite) { let k = 0; bend.fill(0); for (let i = 0; i < 36 && k < 4; i++) { const b = booms[(bi + 35 - i) % 36], a = T - b.t, l = .32 + b.r * .014; if (b.r < 6 || a < 0 || a > l) continue; const u = a / l, m = view.cam.vp, w = m[3]*b.x + m[7] + m[11]*b.z + m[15]; if (w < 1) continue; const R = b.r * (.35 + 2.2 * (1 - (1 - u) ** 2.4)); bend[k*4] = (m[0]*b.x + m[4] + m[8]*b.z + m[12]) / w * .5 + .5; bend[k*4+1] = (m[1]*b.x + m[5] + m[9]*b.z + m[13]) / w * .5 + .5; bend[k*4+2] = R * 1.46 / w; bend[k*4+3] = .006 * (1 - u) * Math.min(1.6, b.r / 10); k++; } for (const q of cries) { const u = (T - q.t) / .9; if (k > 3 || u < 0 || u > 1) continue; const m = view.cam.vp, w = m[3]*q.x + m[7]*1.5 + m[11]*q.z + m[15]; if (w < 1) continue; bend[k*4] = (m[0]*q.x + m[4]*1.5 + m[8]*q.z + m[12]) / w * .5 + .5; bend[k*4+1] = (m[1]*q.x + m[5]*1.5 + m[9]*q.z + m[13]) / w * .5 + .5; bend[k*4+2] = q.r * (1 - (1 - u) ** 1.7) * 1.46 / w; bend[k*4+3] = .006 * (1 - u); k++; } gl.uniform4fv(P.post.u['uWave[0]'], bend); gl.uniform1f(P.post.u.uAsp, W / H); }
