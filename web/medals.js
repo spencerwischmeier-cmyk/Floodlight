@@ -2,7 +2,7 @@
 // What counts is a handful of numbers in the store under 'medals'; a medal is won when its number is high enough, so nothing earned can go again.
 const MD0 = { v: 1, era: 0, held: 0, hard: 0, mare: 0, river: 0, city: 0, posts: 0, clean: 0, full: 0, few: 0, quiet: 0, butcher: 0, colossus: 0, siege: 0, kills: 0, omens: 0, crates: 0, wins: 0, streak: 0 }, MDBITS = ['posts', 'omens'];
 const bitsIn = n => { let c = 0; for (n |= 0; n; n &= n - 1) c++; return c; }, mdNum = v => Number.isFinite(+v) ? clamp(Math.floor(+v), 0, 1e9) : 0;
-function readMedals() { const o = plainObj(store.get('medals')), m = { ...MD0, got: {} }; for (const k in MD0) if (k !== 'v') m[k] = mdNum(o[k]); for (const [k, t] of Object.entries(plainObj(o.got))) if (MEDALS.some(q => q.id === k)) m.got[k] = mdNum(t); return m; }
+function readMedals() { const o = plainObj(store.get('medals')), m = { ...MD0, got: {} }; for (const k in MD0) if (k !== 'v') m[k] = mdNum(o[k]); for (const [k, t] of Object.entries(plainObj(o.got))) if (MEDALS.some(q => q.id === k)) m.got[k] = Number.isFinite(+t) && t > 0 ? +t : 1; return m; }
 SHAPE.medal = ['M27 66L16 95l14-4 8 7 10-24 10 24 8-7 14 4-11-29zM48 4a42 42 0 100 84 42 42 0 000-84z', 'M48 12a34 34 0 100 68 34 34 0 000-68z'];
 // id, name, how it is won, tier 0 to 2, how much is needed, how far along, picture.
 const MEDALS = [
@@ -49,7 +49,7 @@ function drawMedals() {
   $$('#medTabs button').forEach(b => b.classList.toggle('on', +b.dataset.r === mdPage)); const box = $('#medBody'); box.className = mdPage ? 'rec' : 'med'; if (mdPage) { box.innerHTML = recordsHtml(); return; }
   box.innerHTML = `<div id="medInfo"></div><div id="medGrid">${MEDALS.map((m, i) => { const g = MD.got[m.id], f = Math.min(1, m.at(MD) / m.need); return `<button data-i="${i}" class="${g ? 'got' : ''}" aria-label="${m.name}, ${g ? 'won' : 'not won yet'}">${medalPic(m)}<u style="--f:${g ? 1 : f.toFixed(2)}"><i></i></u></button>`; }).join('')}</div>`; showMedal(0);
 }
-function showMedal(i) { const m = MEDALS[i], g = MD.got[m.id], n = Math.min(m.at(MD), m.need), e = $('#medInfo'); if (!e) return; e.className = `t${m.tier} ${g ? 'got' : ''}`; e.innerHTML = `${medalPic(m)}<div><b>${m.name}</b><p>${m.what}</p><em>${g ? `${svg(ICO.tick)}Won ${new Date(g).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}` : m.need > 1 ? `${fmt(n)} of ${fmt(m.need)}` : 'Not won yet'}</em></div>`; $$('#medGrid button').forEach(b => b.classList.toggle('on', +b.dataset.i === i)); }
+function showMedal(i) { const m = MEDALS[i], g = MD.got[m.id], n = Math.min(m.at(MD), m.need), e = $('#medInfo'); if (!e) return; e.className = `t${m.tier} ${g ? 'got' : ''}`; e.innerHTML = `${medalPic(m)}<div><b>${m.name}</b><p>${m.what}</p><em>${g ? `${svg(ICO.tick)}Won ${g < 2 ? '' : new Date(g).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}` : m.need > 1 ? `${fmt(n)} of ${fmt(m.need)}` : 'Not won yet'}</em></div>`; $$('#medGrid button').forEach(b => b.classList.toggle('on', +b.dataset.i === i)); }
 function recordsHtml() {
   const cell = r => r.won ? `<b class="w">${r.night > 10 ? `Night ${r.night}` : 'All ten'}</b>` : r.night ? `<b>Night ${r.night}</b>` : '<b class="n">None</b>', siege = d => { const s = reached(d, 1).secs; return s ? `<b>${clock(s)}</b>` : '<b class="n">None</b>'; };
   const row = (h, f) => `<div class="rr"><span>${h}</span>${[0, 1, 2, 3].map(f).join('')}</div>`, day = dayTop();
