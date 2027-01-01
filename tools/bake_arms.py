@@ -10,7 +10,7 @@ head = head[:i]+"TILE = {n: ((i % 4)*512, i//4*512, 512) for i, n in enumerate(N
 exec(compile(head, 'bake_world.py', 'exec')); LOW = RAW; HI = LOW+'/hi'
 def load(f): n = os.path.basename(f)[:-4]; d = np.load(f'{LOW}/{n}.npz'); return d['P'], d['UV'], Image.open(f'{LOW}/{n}.png').convert('RGB')
 exec(compile(cut('# per model: brightness', '# container sides and armour'), 'bake_world.py', 'exec')); exec(compile(cut('# ---- geometry built here', 'def build():'), 'bake_world.py', 'exec'))
-GRADE.update(k20=(.95, .9), k21=(1.25, 1.0), k22=(1.0, .95), k23=(1.1, 1.15), k24=(.85, .9), k25=(.95, .95), k26=(1.0, 1.0), gunship=(1.1, .9), drone=(1.2, 1.0))
+GRADE.update(k20=(.85, .95), k21=(.9, 1.05), k22=(1.0, .95), k23=(.95, 1.2), k24=(.85, .9), k25=(.95, .95), k26=(1.0, 1.0), gunship=(1.1, .9), drone=(1.2, 1.0))
 LIT.update(k23=lambda c, r, g, b, sat, mx: np.clip((r-np.maximum(g, b)-.22)*5, 0, 1)*(r > .35), k26=lambda c, r, g, b, sat, mx: np.clip((b-r-.10)*6, 0, 1)*(b > .45), k25=lambda c, r, g, b, sat, mx: np.clip((r-np.maximum(g, b)-.3)*5, 0, 1)*(r > .5))
 
 model_ = model
@@ -72,7 +72,8 @@ def build():
     s.box([.05, .1, .45], [2.1, .75, .95], 'olive'); s.box([1.45, .1, .75], [.62, .62, .8], 'crate', ry=.15); s.box([1.45, .72, .72], [.5, .3, .6], 'red', ry=-.1); [s.box([1.45, 1.03, .6+i*.26], [.52, .04, .07], 'yellow', ry=-.1) for i in range(2)]
     s.box([-.9, 2.62, -.80], [1.1, .05, .30], 'red', rz=.0) if 0 else None; lantern(s, 1.75, 1.72, 2.9, -.10); dress(s, None, None, None, None); M.append(s)
     # 25 drone nest: the three drones of the model are cut out, live ones sit in their places. Mast, dish and a ring of landing lights tell it from far
-    P, U = model('k25', 1700); Q = (P-[0, -.932, 0])*[2.02, 2.1, 2.02]; s = Soup(); s.add(Q, U); t = (-.045+.932)*2.1; PV['k25'] = [0, t, 0]
+    P, U = model('k25', 1700); Q = (P-[0, -.932, 0])*[2.02, 2.1, 2.02]; s = Soup(); s.add(Q, U); t = (-.045+.932)*2.1; I = .06+.88*np.array([[0, 0], [1, 0], [1, 1], [0, 1.]]); b = 1.6; V4 = np.array([[-b, t-.05, -b], [b, t-.05, -b], [b, t-.05, b], [-b, t-.05, b]]); s.add([V4[[0, 3, 2]], V4[[0, 2, 1]]], [tuv('pad', I[[0, 3, 2]]), tuv('pad', I[[0, 2, 1]])])  # a floor under the holes the drones leave
+    PV['k25'] = [0, t, 0]
     for i in range(8): a = i*math.pi/4+.39; s.box([1.42*math.cos(a), t-.02, 1.42*math.sin(a)], [.15, .08, .15], 'bulb' if i % 2 else 'cyan', glow=.8)
     for i in range(4): a = i*math.pi/2; s.box([1.76*math.cos(a), t+.02, 1.76*math.sin(a)], [1.0, .06, .24], 'mark', glow=.22, ry=a+math.pi/2, var=1)
     s.pipe([[-1.6, t, 1.6], [-1.6, t+1.7, 1.6]], .05, 'steel', 4, var=1); s.box([-1.6, t+1.7, 1.6], [.16, .18, .16], 'lampred', glow=.9, var=1); s.box([-1.6, t, -1.6], [.5, .5, .5], 'olive', ry=.4, var=1)
