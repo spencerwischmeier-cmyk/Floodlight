@@ -63,7 +63,7 @@ void main(){ vec2 p = vW.xz; mediump vec4 t0 = texture(uGr, vec3(p / 11.0, 0.0),
   P.puff = prog(`layout(location=0) in vec2 aO; layout(location=4) in vec3 iA; layout(location=5) in vec3 iB; uniform vec3 uR, uU; out vec2 vQ; out vec3 vF; flat out vec3 vK; out vec4 vL;
 void main(){ float k = iB.z, t = iB.y, s = iB.x, h = fract(s * 91.7), h2 = fract(s * 417.3), a = 0.0, lift = 0.0, fr = 0.0, m = k;
   // The eight corners hug what is round; flames lose only their lower corners, the rest stays a square.
-  vec2 aP = aO; if (k > 11.7 || (k > 2.5 && k < 3.5) || (k > 6.5 && k < 7.5)) aP = sign(aO); else if ((k < 0.5 && s < 0.75) || (k > 7.5 && k < 8.5)) aP = aO.y > 0.0 ? sign(aO) : vec2(abs(aO.x) < 0.5 ? sign(aO.x) * 0.5 : aO.x, aO.y > -0.5 ? -0.58 : -1.0); else if ((k > 8.5 && k < 10.5) || (k > 0.5 && k < 1.5) || (k > 3.5 && k < 5.5)) aP *= 0.95;
+  vec2 aP = aO; if (k > 11.7 || (k > 2.5 && k < 3.5) || (k > 6.5 && k < 7.5)) aP = sign(aO); else if ((k < 0.5 && s < 0.75) || (k > 7.5 && k < 8.5)) aP = aO.y > 0.0 ? sign(aO) : vec2(abs(aO.x) < 0.5 ? sign(aO.x) * 0.5 : aO.x, aO.y > -0.5 ? -0.58 : -1.0); else if ((k > 8.5 && k < 10.5) || (k > 0.5 && k < 1.5) || (k > 3.5 && k < 5.5)) aP *= 0.92;
   vec2 q = aP; vec3 ax = uU;
   // 12 a burst of earth, 13 a standing column of smoke, 14 a muzzle flash whose fraction is its heading. They stand on their foot.
   if (k > 11.7) { m = floor(k); if (m > 13.5) { fr = 76.0 + t * 3.0; float g = (k - m) * 6.2832; ax = vec3(cos(g), 0.0, sin(g)); q = vec2(aP.x * (0.5 + 0.2 * h), aP.y + 0.93); } else { ax = normalize(uU + vec3(0.0, 0.7, 0.0)); if (m < 12.5) { fr = 64.0 + pow(t, 0.8) * 11.0; q.y += 0.80; } else { h = fract(iA.x * 3.17 + iA.z * 1.31); fr = 24.0 + fract(h + uTime * 0.42) * 8.0; q = vec2(aP.x * 1.05, aP.y * 2.0 + 1.9); } } }
@@ -81,7 +81,7 @@ void main(){ float k = iB.z, t = iB.y, s = iB.x, h = fract(s * 91.7), h2 = fract
   vec2 r = vec2(q.x * cos(a) - q.y * sin(a), q.x * sin(a) + q.y * cos(a)); if (k < 1.5 && k > 0.5) { r *= vec2(1.10 + 0.55 * t, 0.92); r.y += r.x * 0.22 * t; } vec3 rt = m > 13.5 ? normalize(cross(ax, uEye - iA)) : uR, w = iA + (rt * r.x + ax * r.y) * s; w.y += s * lift; if (m == 8.0) { float e = aP.y * 0.5 + 0.5; w.xz += vec2(0.52, 0.2) * e * e * s * (0.7 + 0.5 * sin(uTime * 3.1 + h * 30.0)); } if (m > 12.5 && m < 13.5) { float e = aP.y * 0.5 + 0.5; w.xz += vec2(1.5, 0.6) * e * e * s; } vQ = vec2(h2 > 0.5 && m != 8.0 ? -aP.x : aP.x, aP.y); vF = vec3(fr, w.y / (s * 0.45 + 0.05), t); vK = vec3(m, h, h2);
   vec3 lp = lamp(mix(iA, w, 0.7)); lp /= 1.0 + max(lp.r, lp.g) * 0.45; vL = vec4(lp + mix(uTop + uSun * 0.22, uTop + uSun * 0.22, uDay), clamp(2.6 / iB.x, 0.22, 1.0)); if (k > 5.5 && k < 6.5) w.y += 2.6 * sin(min(t * 1.4, 1.0) * 3.14); gl_Position = uVP * vec4(w, 1.0);
   // What has faded away altogether costs nothing.
-  if (((k > 0.5 && k < 1.5) || (k > 3.5 && k < 5.5)) && smoothstep(0.0, 0.7, 1.0 - t) * (k < 1.5 ? smoothstep(0.04, 0.34, t) : 1.0) * (k < 1.1 ? vL.w : 1.0) < 0.006) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`,
+  if (((k > 0.5 && k < 1.5) || (k > 3.5 && k < 5.5)) && smoothstep(0.0, 0.7, 1.0 - t) * (k < 1.5 ? smoothstep(0.04, 0.34, t) : 1.0) * (k < 1.1 ? vL.w : 1.0) < 0.012) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`,
 `in vec2 vQ; in vec3 vF; flat in vec3 vK; in vec4 vL; out vec4 o; uniform sampler2D uFx;
 vec2 vq; vec3 cell(float f){ vec2 c = vec2(mod(f, 8.0), floor(f / 8.0)); return texture(uFx, (c + clamp(vq * vec2(0.5, -0.5) + 0.5, 0.012, 0.988)) / vec2(8.0, 10.0)).rgb; }
 // Light on gas: the sky reaches it from above, lamps and fires from below and from the side.
@@ -228,13 +228,17 @@ void main(){ highp vec2 at = vU; ${lite ? '' : 'for (int i = 0; i < 4; i++) if (
     gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D, htT); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 256, 256, gl.RED, gl.UNSIGNED_BYTE, tall); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.generateMipmap(gl.TEXTURE_2D);
     gl.bindFramebuffer(gl.FRAMEBUFFER, decal.fb); gl.viewport(0, 0, 1024, 1024); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.colorMask(false, false, true, false); gl.useProgram(P.foot.p); gl.uniform1i(P.foot.u.uHt, 10); gl.bindVertexArray(vQuad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.colorMask(true, true, true, true); gl.activeTexture(gl.TEXTURE0);
   }
+  const near = new Float32Array(1800 * 8);
   // World-space light map: every lamp, fire and blast adds into it.
   function lightmap(F) {
     if (dirty) heights(); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND);
     // Scorch marks cool: the stain map's alpha runs down in small steps while anything still glows.
     if (hotT > 0 && F.dt) { hotT -= F.dt; coolT += F.dt; if (coolT > .12) { coolT = 0; gl.bindFramebuffer(gl.FRAMEBUFFER, decal.fb); gl.viewport(0, 0, 1024, 1024); gl.colorMask(false, false, false, true); gl.blendEquation(gl.FUNC_REVERSE_SUBTRACT); gl.blendFunc(gl.ONE, gl.ONE); gl.useProgram(P.fade.p); gl.bindVertexArray(vQuad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.blendEquation(gl.FUNC_ADD); gl.colorMask(true, true, true, true); } }
     gl.bindFramebuffer(gl.FRAMEBUFFER, light.fb); gl.viewport(0, 0, 384, 384); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.blendFunc(gl.ONE, gl.ONE); gl.useProgram(P.light.p); gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D, htT); gl.uniform1i(P.light.u.uHt, 10); gl.activeTexture(gl.TEXTURE0);
-    if (!hdr) for (let i = 0; i < F.nLights; i++) for (let j = 4; j < 7; j++) F.lights[i*8+j] *= LS; up(I.l, F.lights, F.nLights * 8); gl.bindVertexArray(vLight); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, F.nLights);
+    if (!hdr) for (let i = 0; i < F.nLights; i++) for (let j = 4; j < 7; j++) F.lights[i*8+j] *= LS;
+    // Only lamps whose pool can reach the picture (or its reflections): half of the towers stand behind the camera, and each walks its shadow over the map of heights.
+    let n = 0; for (let i = 0, L = F.lights; i < F.nLights; i++) { const o = i * 8; if (!seen(L[o], L[o+1], L[o+2] + 15)) continue; const q = n++ * 8; for (let j = 0; j < 8; j++) near[q+j] = L[o+j]; }
+    if (n) { up(I.l, near, n * 8); gl.bindVertexArray(vLight); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); }
   }
   function ground(F) {
     const u = common(P.ground, F), g = F.grid; g ? gl.uniform4f(u.uGrid, g[0], g[1], 0, 1) : gl.uniform4f(u.uGrid, 0, 0, 0, 0); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D_ARRAY, land); gl.uniform1i(u.uGr, 7); if (map) { gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, map.t); gl.uniform1i(u.uMap, 6); } gl.bindVertexArray(vGround); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
