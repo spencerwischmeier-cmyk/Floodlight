@@ -227,13 +227,7 @@ fn place_drop(mut s: Sim) -> bool {
         let r = 50.0 + fate(s, s.day, 13 + n * 4) * 20.0
         let x = MID + std.f32.cos(a) * r
         let z = MID + std.f32.sin(a) * r
-        let c = cell_of(x, z)
-        let free = s.dist[c] != 0xffff_ffff
-        for j: u64 in 0..3 { for i: u64 in 0..3 {
-            let q = c + j * G + i - G - 1
-            if s.rock[q] != 0 || s.grid[q] != 0 || s.soil[q] != OPEN_SOIL { free = false }
-        } }
-        if !free { continue }
+        if !plain(s, x, z, 3.0) || s.dist[cell_of(x, z)] == 0xffff_ffff { continue }
         s.drop_ax = x
         s.drop_az = z
         return true
