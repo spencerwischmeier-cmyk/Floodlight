@@ -19,8 +19,8 @@ try:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=A)
     for w,h in SIZES:
         if only and only!=f'{w}x{h}':continue
-        ph=w<1000;c=b.new_context(viewport={'width':w,'height':h},device_scale_factor=1.5 if ph else 1,has_touch=ph,is_mobile=ph,service_workers='block');g=c.new_page();er=[];g.on('pageerror',lambda e:er.append(str(e)[:200]));im=[]
-        g.goto(f'http://localhost:{port}/'+('?lite' if ph else ''),wait_until='commit');g.wait_for_function('window.__game',timeout=60000);g.wait_for_timeout(1700)
+        ph=w<1000;c=b.new_context(viewport={'width':w,'height':h},device_scale_factor=1.5 if ph else 1,has_touch=ph,is_mobile=ph,service_workers='block',**({'user_agent':'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'} if os.environ.get('IOS') and ph else {}));g=c.new_page();er=[];g.on('pageerror',lambda e:er.append(str(e)[:200]));im=[]
+        g.add_init_script("localStorage.setItem('floodlight-news8','1')");g.goto(f'http://localhost:{port}/'+('?lite' if ph else ''),wait_until='commit');g.wait_for_function('window.__game',timeout=60000);g.wait_for_timeout(1700)
         if os.environ.get('BIG'):g.evaluate("opts.big=true;keepOpts()")
         for n,js in V.items():
             if want and n not in want:continue

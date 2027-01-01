@@ -58,3 +58,5 @@ function recordsHtml() {
 $('#medTabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; mdPage = +b.dataset.r; Sound.play('tap'); drawMedals(); hold(b); };
 $('#medBody').addEventListener('focusin', e => { const b = e.target.closest('[data-i]'); if (b) showMedal(+b.dataset.i); });
 $('#medBody').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { showMedal(+b.dataset.i); hold(b); Sound.play('tap'); } };
+// Said once, at the first title after the update, to those who have played before.
+addEventListener('floodlight:title', () => { if (store.get('news8') || purse.news) return; if (!saved && !farNight()) return store.set('news8', 1); setTimeout(() => { if (playing || topSheet()?.id !== 'title' || store.get('news8')) return; store.set('news8', 1); toast(`New: ${mapOpen(2) ? 'two more battlefields' : mapOpen(1) ? 'the River battlefield' : 'more battlefields'} under Change, a daily challenge, and medals.`, false, 7); }, 1400); });
