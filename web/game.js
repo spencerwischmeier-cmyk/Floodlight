@@ -156,7 +156,7 @@ function gamepad(dt) {
 function events() {
   const [n, d] = pack(8), [rx, rz] = right(), kSize = clamp(70 / cam.d, .4, 1);
   for (let i = 0; i < n; i++) {
-    const o = i * 4, t = d[o], x = d[o+1], z = d[o+2], v = d[o+3], dx = x - cam.x, dz = z - cam.z, far = Math.hypot(dx, dz), vol = playing ? clamp(1.25 - far / (cam.d * 1.6 + 30), .04, 1) * kSize : 0, pan = (dx * rx + dz * rz) / (cam.d * .55 + 12); if (t === 16) stats(); Sound.on(t, v, { vol, pan, S, playing }); R.event(t, x, z, v);
+    const o = i * 4, t = d[o], x = d[o+1], z = d[o+2], v = d[o+3], dx = x - cam.x, dz = z - cam.z, far = Math.hypot(dx, dz), vol = playing ? clamp(1.25 - far / (cam.d * 1.6 + 30), .04, 1) * kSize : 0, pan = (dx * rx + dz * rz) / (cam.d * .55 + 12); if (t === 16) stats(); Sound.on(t, v, { vol, pan, S, playing, fast: speed }); R.event(t, x, z, v);
     if (playing) { story(t, v, x, z); tell('event', t, x, z, v); }
     if (t === 5) { if (playing && opts.shake) shock(v, dx, dz, far); }
     else if (!playing) { if (t === 9) setTimeout(() => !playing && begin(1), 4000); }
