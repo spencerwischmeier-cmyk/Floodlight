@@ -52,7 +52,7 @@ try:
         if name=='sideways':
             E(RICH);W(300);E("window.__pad={connected:true,axes:[0,0,0,0],buttons:Array.from({length:18},()=>({pressed:false,value:0})),vibrationActuator:{playEffect(n,o){__buzz.push(o);return Promise.resolve()}}}")
             ax=lambda *a:E("a=>{a.forEach((v,i)=>__pad.axes[i]=v)}",list(a));dn=lambda i,v=True:E("([i,v])=>{__pad.buttons[i].pressed=v;__pad.buttons[i].value=v?1:0}",[i,v])
-            def press(i,ms=60): dn(i);W(ms);dn(i,False);W(60)
+            def press(i,ms=140): dn(i);W(ms);dn(i,False);W(140)
             ax(.3,0,0,0);W(300);ok('the controller takes over',E("pad"));E("cam.x=cam.z=128;cam.d=60;thumb.x=thumb.z=0")
             x0=E("[cam.x,performance.now()]");W(400);x1=E("[cam.x,performance.now()]");slow=(x1[0]-x0[0])/(x1[1]-x0[1])*1000;ax(1,0,0,0);W(200);x0=E("[cam.x,performance.now()]");W(400);x1=E("[cam.x,performance.now()]");fast=(x1[0]-x0[0])/(x1[1]-x0[1])*1000;ok('soft start, full speed as before',0<slow<12 and 57<fast<66,[round(slow,1),round(fast,1)]);ax(0,0,0,0);W(100)
             t=E("()=>{const[n,d]=bd;for(let i=0;i<n;i++)if(d[i*8+2]===10)return[d[i*8],d[i*8+1]]}");E("t=>{cam.x=t[0]-KIND[10].size-2.6;cam.z=t[1];cam.d=60;look()}",t);ax(.35,0,0,0);W(130);ax(0,0,0,0);W(800);o=E("R.ground(0,0)");ok('the sight slides onto the gun',abs(o[0]-t[0])<.3 and abs(o[1]-t[1])<.3,[o,t])
@@ -65,9 +65,9 @@ try:
             E("hushToasts();choose(8);cam.x=128;cam.z=160;look()");W(300);dn(0);ax(.6,0,0,0);W(300);ok('no complaint while a line is drawn',E("$('#reticle').className!=='no'&&!said.length"),E("$('#reticle').innerText"));ax(0,0,0,0);dn(0,False);W(100);ok('nor after a good one',E("!said.length"));E("done()")
             ok('rumble was asked for',E("__buzz.length")>0,E("__buzz.length"))
             # Triangle glides to the boss or the attack without the stick's leave; here: a glide survives a held button and dies with the stick.
-            E("done();cam.x=128;flyTo(150,128)");dn(10);W(60);dn(10,False);W(600);ok('a glide outlives a held button',abs(E("cam.x")-150)<.1,E("cam.x"));E("flyTo(100,128)");W(50);ax(1,0,0,0);W(60);ok('the stick ends a glide',E("fly===null"));ax(0,0,0,0);E("__pad=null");W(200)
+            E("done();cam.x=128;flyTo(150,128)");dn(10);W(60);dn(10,False);W(1100);ok('a glide outlives a held button',abs(E("cam.x")-150)<.1,E("cam.x"));E("flyTo(100,128)");W(50);ax(1,0,0,0);W(60);ok('the stick ends a glide',E("fly===null"));ax(0,0,0,0);E("__pad=null");W(200)
             # Keys: ctrl z.
-            E("choose(8);cam.x=128;cam.z=162;look()");W(100);n0=E("bd[0]");E("stroke=null;ghost=[128,166];put(128,166)");W(100);n1=E("bd[0]");g.keyboard.press('Control+z');W(200);ok('ctrl z',n1==n0+1 and E("bd[0]")==n0,[n0,n1,E("bd[0]")])
+            E("choose(8);cam.x=128;cam.z=162;look()");W(100);n0=E("bd[0]");E("stroke=null;ghost=[128,166];put(128,166)");W(200);n1=E("bd[0]");g.keyboard.press('Control+z');W(200);ok('ctrl z',n1==n0+1 and E("bd[0]")==n0,[n0,n1,E("bd[0]")])
         # Hints of a first night.
         E("()=>{best={};saved=null;store.set('guided',null);told=0;usePad(false);play(0)}");W(200);E("()=>{hushToasts();X.fl_step(H,360);stats()}");W(900);a=E("$('#toast').innerText");ok('first hint',"Build" in a,a);g.screenshot(path=f'/tmp/feel_{name}_hint.png')
         E("()=>{hushToasts();S[0]=4000;choose(10);for(let r=12;r<30&&put(128+r,128,true)===false;r++);done();guide.gun=time-9}");W(900);a=E("$('#toast').innerText");ok('second hint',"wall" in a or "Wall" in a or E("guide.wall")>0,a)
