@@ -42,7 +42,7 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
 `in vec2 vQ; in vec3 vW; flat in vec4 vB; out vec4 o; void main(){ float n = texture(uNoise, vW.xz * 0.13 + vB.z).r, m = texture(uNoise, vW.xz * 0.55 + vB.z).r, r = length(vQ), a; vec3 c = vec3(0.010,0.009,0.009);
   if (vB.x < 0.5) a = smoothstep(1.0, 0.25, r + (n - 0.5) * 1.1) * (0.85 + 0.3 * m);
   else if (vB.x < 1.5) { float e = abs(abs(vQ.y) - 0.62); a = smoothstep(0.30, 0.10, e) * smoothstep(1.0, 0.75, abs(vQ.x)) * smoothstep(0.25, 0.6, m * 0.6 + n * 0.5) * (0.6 + 0.4 * step(0.5, fract(vQ.x * 40.0))); c = vec3(0.028,0.022,0.016) * (sky(vec3(0,1,0)) * 3.0 + lamp(vW)); }
-  else if (vB.x < 2.5) { vec2 q = max(abs(vQ) - 0.55, 0.0) / 0.45; a = smoothstep(1.0, 0.0, length(q) + (n - 0.5) * 0.8) * (0.55 + 0.45 * m); c = vec3(0.018,0.014,0.010) * (sky(vec3(0,1,0)) * 3.0 + lamp(vW)); }
+  else if (vB.x < 2.5) { vec2 q = max(abs(vQ) - 0.55, 0.0) / 0.45; a = smoothstep(1.0, 0.0, length(q) + (n - 0.5) * 1.7 + (m - 0.5) * 0.7) * (0.35 + 0.65 * m) * mix(1.0, 0.65, uDay); c = vec3(0.018,0.014,0.010) * (sky(vec3(0,1,0)) * 3.0 + lamp(vW)); }
   else { float w = abs(vQ.y); a = max(smoothstep(0.16, 0.05, w) * smoothstep(1.0, 0.8, abs(vQ.x)), smoothstep(1.0, 0.85, w) * smoothstep(0.20, 0.06, abs(vQ.x + w * 0.45 - 0.05))) ; }
   a *= vB.y; o = vec4(c * a, a); }`);
   // Wires overhead and cables on the ground: ribbons at least a pixel wide.
@@ -151,7 +151,7 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
       // Broken stone, offcuts and torn sheet lie along the foot of the wall, on both sides of it.
       if (k === 8 || k === 9) { const h2 = hash(z + 3, x), a = h2 * 6.28, q = 1.75 + h * 1.1, sx = Math.sign(x - MID) || 1, sz = Math.sign(z - MID) || 1, out = h2 > .6 ? 1 : -1, X = x + (Math.abs(x - MID) > Math.abs(z - MID) ? sx * q * out : h - .5), Z = z + (Math.abs(x - MID) > Math.abs(z - MID) ? h - .5 : sz * q * out); if (h > .52 && !occ[cell(X, Z)]) put(L, h > .9 ? 'torn' : h > .8 ? 'stones' : 'bits', X, Z, a, h > .9 ? .42 : h > .8 ? .5 : .75 + h2 * .5, h > .9 ? .3 : h > .8 ? .45 : .8, h2, 0, .35); }
       if (k > 7 && k !== 10 && k < 12) continue;
-      const w = size(k) * 1.0; K.push(x, z, 0, 2, w * 1.75, w * 1.75, .75, h);
+      const w = size(k) * 1.0; K.push(x, z, h * 6.28, 2, w * 1.75, w * (1.4 + h * .5), .62, h);
       // Trodden paths, or wheel ruts for the works, down to the nearer road.
       if (k > 0 && k < 8) { const a = roadX(z) - x, b = roadZ(x) - z, r = Math.min(Math.abs(a), Math.abs(b)); if (r > 6 && r < 22) { const ax = Math.abs(a) < Math.abs(b), s = Math.sign(ax ? a : b), m = (r + 2) / 2, rut = k > 3 && k !== 5; K.push(x + (ax ? s * m : (h - .5)), z + (ax ? (h - .5) : s * m), (ax ? 0 : 1.5708) + (h - .5) * .12, rut ? 1 : 2, m - 1, rut ? 1.35 : .75, rut ? .75 : .6, h); } }
       if (k === 10) { put(L, 'nest', x, z, h * 6.28); continue; } if (!KIT[k]) continue;
