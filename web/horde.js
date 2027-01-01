@@ -37,6 +37,16 @@ float moon1(vec3 p){ vec3 q = (uSh * vec4(p, 1.0)).xyz * 0.5 + 0.5; q.z -= 0.001
   return { uvs, idx, table, atlas, GLSL, stumps };
 }
 
+// Puts the triangles from..from + n of an index list in an order in which neighbours follow each other: the card then works out each vertex about once instead of twice (Sander, Nehab, Barczak: Tipsify).
+function woven(ix, from, n) {
+  const src = ix.slice(from, from + n); let lo = 65535, hi = 0; for (let i = 0; i < n; i++) { if (src[i] < lo) lo = src[i]; if (src[i] > hi) hi = src[i]; } const m = hi - lo + 1, K = 16;
+  const first = new Int32Array(m + 1), live = new Int32Array(m), seen = new Int32Array(m), tri = new Int32Array(n), done = new Uint8Array(n / 3), dead = []; for (let i = 0; i < n; i++) live[src[i] - lo]++; for (let v = 0; v < m; v++) first[v+1] = first[v] + live[v];
+  const at = first.slice(); for (let i = 0; i < n; i++) tri[at[src[i] - lo]++] = i / 3 | 0; let o = from, now = K + 1, scan = 0, f = src[0] - lo;
+  while (f >= 0) { const ring = []; for (let j = first[f]; j < first[f+1]; j++) { const t = tri[j]; if (done[t]) continue; done[t] = 1; for (let k = 0; k < 3; k++) { const v = src[t*3+k] - lo; ix[o++] = v + lo; ring.push(v); dead.push(v); live[v]--; if (now - seen[v] > K) seen[v] = now++; } }
+    let top = -1; f = -1; for (const v of ring) if (live[v]) { const q = now - seen[v] + 2 * live[v] <= K ? now - seen[v] : 0; if (q > top) { top = q; f = v; } }
+    while (f < 0 && dead.length) { const v = dead.pop(); if (live[v]) f = v; } while (f < 0 && scan < m) { if (live[scan]) f = scan; else scan++; } }
+}
+
 function Horde(C) {
   const { gl, P, prog, buf, attach, sprite, dyn, up, common, view } = C, H = HORDE, rig = Art.geo.horde, NB = H.b;
   // Rows of the pose table: gait A, gait B, clawing, reaching over the top, falling back, falling forward, sinking to the knees, broken.
@@ -152,7 +162,7 @@ void main(){ int c = gl_VertexID % 6; VID = gl_VertexID > 5 ? uAt.y : uAt.x; vP 
 
   // One vertex buffer and one index buffer hold every mesh. gl_VertexID finds the column in the pose table.
   // Four models of each body: near and middle share one set of points, far and tiny another (middle and tiny index lists come from tools/bake_mid.mjs).
-  const mid = H.mid || H.m.map(m => [m[0], m[1]]), tiny = H.tiny || H.m.map(m => [m[4], m[5]]), extra = H.mid ? new Uint16Array(Art.geo['horde-mid']) : new Uint16Array(0), all = new Uint16Array(rig.idx.length + extra.length); all.set(rig.idx); all.set(extra, rig.idx.length);
+  const mid = H.mid || H.m.map(m => [m[0], m[1]]), tiny = H.tiny || H.m.map(m => [m[4], m[5]]), extra = H.mid ? new Uint16Array(Art.geo['horde-mid']) : new Uint16Array(0), all = new Uint16Array(rig.idx.length + extra.length); all.set(rig.idx); all.set(extra, rig.idx.length); for (const m of H.m) { woven(all, m[0], m[1]); woven(all, m[4], m[5]); } if (H.mid) for (const g of H.mid.concat(H.tiny)) woven(all, g[0], g[1]);
   const I = { z: dyn(), c: dyn() }, SZ = [3, 3], SC = [3, 3, 4], vb = buf(rig.uvs); gl.bindVertexArray(null); const ib = gl.createBuffer();
   const body = (inst, sz) => { const v = gl.createVertexArray(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.UNSIGNED_SHORT, true, 8, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); attach(inst, sz); return v; };
   const vZ = body(I.z, SZ); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, all, gl.STATIC_DRAW); const vC = body(I.c, SC), vB = sprite(I.z, SZ), vD = sprite(I.c, SC);
@@ -168,11 +178,12 @@ void main(){ int c = gl_VertexID % 6; VID = gl_VertexID > 5 ? uAt.y : uAt.x; vP 
     for (let m = 0; m < NB; m++) { const b = m * 4, n = cnt[b] + cnt[b+1] + cnt[b+2]; if (!n) continue; point(at[b], 6); gl.uniform4f(u.uKind, m, H.rate[m][0], H.rate[m][1], H.tall[m]); gl.uniform4f(u.uGait, SHARE[m], 1, m === 1 || m === 10 ? 1 : 0, m > 11 ? 1 : 0); gl.uniform2i(u.uAt, EYES[m][0], EYES[m][1]); gl.drawArraysInstanced(gl.TRIANGLES, 0, 12, n); }
     gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); }
 
-  const NK = NB * 4 + 2, SKIP = NK - 1, GIB = NK - 2, CS = 10; // groups: near, middle, far and tiny of each body, then gibs, then the bosses, which Titans draws. Floats per corpse.
+  const NK = NB * 4 + 3, HIDE = NK - 1, SKIP = NK - 2, GIB = NK - 3, CS = 10; // groups: near, middle, far and tiny of each body, then gibs, then the bosses, which Titans draws, last those outside the picture, which never leave for the card. Floats per corpse.
   let cap = 0, zs, cs, key, nPrev = 0, clock = 0; const cnt = new Int32Array(NK), at = new Int32Array(NK), stats = { near: 0, mid: 0, far: 0, tris: 0 };
   // Which model a body gets goes by its height on the screen in pixels; crowd tightens that when very many are close. Small bodies in fine models only cost time and flicker.
-  const FINE = C.lite ? [[52, 19, 12], [66, 25, 17], [90, 36, 23]] : [[30, 12, 7], [44, 17, 10], [60, 22, 14]], N2 = new Float32Array(NB), M2 = new Float32Array(NB), T2 = new Float32Array(NB); let crowd = 1;
+  const FINE = C.lite ? [[56, 30, 19], [68, 36, 22], [90, 42, 25]] : [[30, 12, 7], [44, 17, 10], [60, 22, 14]], N2 = new Float32Array(NB), M2 = new Float32Array(NB), T2 = new Float32Array(NB); let crowd = 1;
   function reach() { const vp = view.cam.vp, k = view.h * .5 * Math.hypot(vp[1], vp[5], vp[9]), [a, b, c] = FINE[view.detail]; for (let m = 0; m < NB; m++) { const q = k * H.tall[m]; N2[m] = (q / a) ** 2 * crowd; M2[m] = (q / b) ** 2 * Math.min(1, crowd * 1.6); T2[m] = (q / c) ** 2; } }
+  const unseen = (x, y, z, r) => { const p = view.cam.pl; for (let c = 0; c < 16; c += 4) if (p[c] * x + p[c+1] * y + p[c+2] * z + p[c+3] < -r) return true; return false; }; let hidZ = 0, hidC = 0; // 3.5 m round the feet hold a body, its shadow and its fall
   const room = n => { if (n <= cap) return; cap = Math.max(n, 4096, cap * 2); zs = new Float32Array(cap * 6); cs = new Float32Array(Math.min(cap, 6000) * CS); key = new Uint8Array(cap); next = new Int32Array(cap); nPrev = 0; };
   // Counting sort: groups instances by key so that each group is one draw.
   const starts = () => { let s = 0; for (let b = 0; b < NK; b++) { at[b] = s; s += cnt[b]; } }, back = () => { for (let b = 0; b < NK; b++) at[b] -= cnt[b]; };
@@ -221,23 +232,23 @@ void main(){ int c = gl_VertexID % 6; VID = gl_VertexID > 5 ? uAt.y : uAt.x; vP 
   function draw(F) {
     const nZ = F.nZ, nC = Math.min(F.nC, 6000), e = view.cam.e, y2 = e[1] * e[1]; clock += F.dt || 0; stats.tris = 0; titans.draw(F, stats); if (!nZ && !nC) { nPrev = 0; return; } room(Math.max(nZ, nC)); reach(); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, atlas); gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, anim);
     if (nC) { const d = F.corpses, soft = Math.min(1, (F.dt || 0) * 5); cnt.fill(0); heap.fill(0); gridded = false; // Before the horde: it still needs last frame's bodies.
-      for (let i = 0, o = 0; i < nC; i++, o += 6) { const k = d[o+5]; if (k > 14.5) { key[i] = GIB; cnt[GIB]++; continue; } const huge = k > 7.5; if (huge) titans.fallen(d[o], d[o+2], k, F); let m = find(d[o+3]); if (m < 0) { m = -1 - m; meet(m, d, o); } if (huge) { key[i] = SKIP; cnt[SKIP]++; slot[i] = m; continue; } if (d[o+1] > .62 && !mThrow[m]) mThrow[m] = clock; slot[i] = m; const x = d[o] - e[0], z = d[o+2] - e[2], w = bodyOf(k, mSeed[m]), r = (x * x + z * z + y2) * 5, b = w * 4 + (r < N2[w] ? 0 : r < M2[w] ? 1 : r < T2[w] ? 2 : 3); key[i] = b; cnt[b]++; }
-      starts(); for (let i = 0, o = 0; i < nC; i++, o += 6) { let q = at[key[i]]++ * CS; const g = key[i] === GIB, m = slot[i]; for (let j = 0; j < 6; j++) cs[q+j] = d[o+j]; if (g) { cs[q+6] = cs[q+7] = cs[q+8] = 0; cs[q+9] = 1; continue; }
+      for (let i = 0, o = 0; i < nC; i++, o += 6) { const k = d[o+5]; if (k > 14.5) { const g = unseen(d[o], d[o+1], d[o+2], .8) ? HIDE : GIB; key[i] = g; cnt[g]++; slot[i] = -1; continue; } const huge = k > 7.5; if (huge) titans.fallen(d[o], d[o+2], k, F); let m = find(d[o+3]); if (m < 0) { m = -1 - m; meet(m, d, o); } if (huge) { key[i] = SKIP; cnt[SKIP]++; slot[i] = m; continue; } if (d[o+1] > .62 && !mThrow[m]) mThrow[m] = clock; slot[i] = m; const x = d[o] - e[0], z = d[o+2] - e[2], w = bodyOf(k, mSeed[m]), r = (x * x + z * z + y2) * 5, b = unseen(d[o], d[o+1] + .8, d[o+2], k > 1 ? 5 : 3.5) ? HIDE : w * 4 + (r < N2[w] ? 0 : r < M2[w] ? 1 : r < T2[w] ? 2 : 3); key[i] = b; cnt[b]++; }
+      hidC = cnt[HIDE]; starts(); for (let i = 0, o = 0; i < nC; i++, o += 6) { let q = at[key[i]]++ * CS; const m = slot[i], g = m < 0; for (let j = 0; j < 6; j++) cs[q+j] = d[o+j]; if (g) { cs[q+6] = cs[q+7] = cs[q+8] = 0; cs[q+9] = 1; continue; }
         const t = Math.min(1, (clock - mBorn[m]) / ((d[o+5] === 2 ? 1.7 : mFw[m] === 2 ? 1.5 : mFw[m] ? 1.2 : 1.1) * (.8 + .5 * fr(mSeed[m] * 37.7)))); cs[q+6] = mSeed[m]; cs[q+7] = mFace[m]; cs[q+8] = t + mFw[m] * 2; cs[q+9] = mThrow[m] ? Math.min(1, (clock - mThrow[m]) * 7) : 0;
         // Bodies lie on those that fell there before: each square of ground counts them, and a newcomer settles on top.
         if (d[o+5] < 7.5) { const c = (d[o+2] * .8 & 127) * 128 + (d[o] * .8 & 127), n = heap[c]; if (n < 6) heap[c]++; const want = n * .15 * t; mHeap[m] = mBorn[m] < -50 && mHeap[m] < 0 ? want : Math.max(0, mHeap[m]) + (want - Math.max(0, mHeap[m])) * soft; cs[q+1] += mHeap[m]; } }
-      back(); up(I.c, cs, nC * CS); let u = common(P.corpse, F); gl.bindVertexArray(vC); bodies(u, I.c, CS);
+      back(); up(I.c, cs, (nC - hidC) * CS); let u = common(P.corpse, F); gl.bindVertexArray(vC); bodies(u, I.c, CS);
       if (cnt[GIB]) { u = common(P.gib, F); gl.uniform1i(u.uAtlas, 5); gl.uniform1f(u.uBias, -.5); gl.bindVertexArray(vG); gl.bindBuffer(gl.ARRAY_BUFFER, I.c); point(at[GIB], CS); gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, cnt[GIB]); } }
     if (nZ) { const d = F.horde; cnt.fill(0); let near = 0, half = 0;
-      for (let i = 0, o = 0; i < nZ; i++, o += 6) { const k = d[o+5] & 15; if (k > 7) { key[i] = SKIP; cnt[SKIP]++; continue; } if (k > 3) trick(d, o, k, F.dt || 0); const x = d[o] - e[0], z = d[o+1] - e[2], r = x * x + z * z + y2; let s = d[o+4] * 57.3; s -= Math.floor(s); const w = k > 1 ? WEAR[k] : k ? RUNNERS[s * 5 | 0] : WALKERS[s * 13 | 0], q = r < N2[w] ? 0 : r < M2[w] ? 1 : r < T2[w] ? 2 : 3, b = w * 4 + q; if (q < 1) near++; else if (q < 2) half++; key[i] = b; cnt[b]++; }
-      group(d, nZ, zs); up(I.z, zs, nZ * 6); stats.near = near; stats.mid = half; stats.far = nZ - near - half;
+      for (let i = 0, o = 0; i < nZ; i++, o += 6) { const k = d[o+5] & 15; if (k > 7) { key[i] = SKIP; cnt[SKIP]++; continue; } if (k > 3) trick(d, o, k, F.dt || 0); const x = d[o] - e[0], z = d[o+1] - e[2], r = x * x + z * z + y2; let s = d[o+4] * 57.3; s -= Math.floor(s); const w = k > 1 ? WEAR[k] : k ? RUNNERS[s * 5 | 0] : WALKERS[s * 13 | 0], out = unseen(d[o], 1.2, d[o+1], k > 1 ? 5 : 3.5), q = out ? 9 : r < N2[w] ? 0 : r < M2[w] ? 1 : r < T2[w] ? 2 : 3, b = out ? HIDE : w * 4 + q; if (q < 1) near++; else if (q < 2) half++; key[i] = b; cnt[b]++; }
+      hidZ = cnt[HIDE]; group(d, nZ, zs); up(I.z, zs, (nZ - hidZ) * 6); stats.near = near; stats.mid = half; stats.far = nZ - near - half - hidZ;
       // A budget in thousands of triangles for the close ones, by detail.
       const load = near * .6 + half * .23, most = (C.lite ? [620, 420, 260] : [1000, 640, 420])[view.detail]; if (load > most) crowd = Math.max(.08, crowd * Math.max(.7, most / load)); else if (load < most * .8 && crowd < 1) crowd = Math.min(1, crowd * 1.03);
       const u = common(P.horde, F); gl.bindVertexArray(vZ); bodies(u, I.z, 6); eyes(F); }
     nPrev = nZ; lastTime = F.time; gl.activeTexture(gl.TEXTURE0);
   }
   // Ground shadows. Call after the ground is drawn, before the see-through effects.
-  function shade(F) { if (!F.nZ && !F.nC) return; const u = common(P.blob, F); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE); [[F.nZ, vB], [F.nC, vD]].forEach(([n, v], i) => { if (n) { gl.uniform1f(u.uDead, i); gl.bindVertexArray(v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); } }); gl.depthMask(true); gl.disable(gl.BLEND); }
+  function shade(F) { if (!F.nZ && !F.nC) return; const u = common(P.blob, F); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE); [[F.nZ && F.nZ - hidZ, vB], [Math.min(F.nC, 6000) && Math.min(F.nC, 6000) - hidC, vD]].forEach(([n, v], i) => { if (n) { gl.uniform1f(u.uDead, i); gl.bindVertexArray(v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); } }); gl.depthMask(true); gl.disable(gl.BLEND); }
   return { draw, shade: F => { shade(F); titans.shade(F); }, stats, before: titans.before, event(t, x, z, v) { if (t === 22 || t === 23) { calls[nCall] = x; calls[nCall+1] = z; calls[nCall+2] = t === 22 ? 6 : 4; calls[nCall+3] = clock; nCall = nCall + 4 & 31; } titans.event(t, x, z, v); }, reset() { mSeen.fill(-99); tSeen.fill(-99); tAct.fill(-99); calls.fill(-99); clock = 0; nPrev = 0; titans.reset(); } };
 }
 
@@ -281,7 +292,7 @@ ${`  { vec2 a = dFdx(vUV), b = dFdy(vUV); float l = dot(t.rgb, vec3(0.4)), hx = 
   const EYE = [[.6157,.6304,.6005],[.6174,.6338,.9448]].map(([a, b, y], m) => [a, b].map(x => { let q = 0, d = 9; for (let i = H.m[m][2]; i < H.m[m][2] + H.m[m][3]; i++) { const e = Math.hypot(uv[i*2] / 65535 - x, uv[i*2+1] / 65535 - y); if (e < d) { d = e; q = i; } } return [pos[q*3] / 8192, pos[q*3+1] / 8192, pos[q*3+2] / 8192 + .012]; }));
   const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
   [[pos, 3, gl.SHORT, false], [take(Uint8Array, H.v * 2), 2, gl.UNSIGNED_BYTE, true], [uv, 2, gl.UNSIGNED_SHORT, true], [take(Uint8Array, H.v * 2), 2, gl.UNSIGNED_BYTE, true], [take(Uint8Array, H.v * 3), 3, gl.UNSIGNED_BYTE, false], [take(Uint8Array, H.v * 3), 3, gl.UNSIGNED_BYTE, true]].forEach(([d, n, t, u], i) => { buf(d); gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, t, u, 0, 0); });
-  buf(idx, gl.STATIC_DRAW, gl.ELEMENT_ARRAY_BUFFER); gl.bindVertexArray(null); const quad = sprite(), PIC = lite ? 160 : 256, T = new Float32Array(91), M = new Float32Array(264), P = new Float32Array(66), found = [];
+  for (const m of H.m) woven(idx, m[0], m[1]); buf(idx, gl.STATIC_DRAW, gl.ELEMENT_ARRAY_BUFFER); gl.bindVertexArray(null); const quad = sprite(), PIC = lite ? 160 : 256, T = new Float32Array(91), M = new Float32Array(264), P = new Float32Array(66), found = [];
   const all = [0, 1, 2].map(() => ({ on: false, kind: 8, x: 0, z: 0, yaw: 0, tx: 0, tz: 0, v: 0, step: 0, clip: 0, was: 0, t: 0, fade: 0, act: 0, at: 0, seen: -9, dead: 0, fell: false, look: 0, share: 1, low: [0, 0], q: new Float32Array(91), old: new Float32Array(91), bone: new Float32Array(264), box: new Float32Array(4), pic: null }));
   const puffs = Array.from({ length: 8 }, () => ({ x: 0, z: 0, r: 0, a: 0, t: -9, s: 1 })); let np = 0, now = 0, ready = -1;
   const puff = (x, z, r, a, s) => { const p = puffs[np++ & 7]; p.x = x; p.z = z; p.r = r; p.a = a; p.s = s; p.t = now; }, ease = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
