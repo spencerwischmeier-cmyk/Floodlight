@@ -23,6 +23,7 @@ It opens full screen and plays without a connection. Updates load the next time 
 | Strikes | Buttons, then tap the target | L2 R2, then Cross | J K L ; I O P |
 | Upgrade a gun | Tap it, then Upgrade (hold for all of that kind in view) | Cross on it, then Cross (hold for all) | R, Shift R |
 | Sell | Tap a building | Square | Click a building |
+| Undo, for 5 seconds by day | The Undo key | Square on the same spot | Ctrl Z |
 | Start night, or go to an attack | Buttons and markers | Triangle | N, Y |
 | Pick an upgrade | Arrow button | Touchpad or Create | U |
 | Pause | Top right | Options | Space, Esc |
@@ -31,6 +32,11 @@ It opens full screen and plays without a connection. Updates load the next time 
 
 - **Ten nights**, then as many more as you can hold, on four difficulty levels. Or a siege that never stops.
 - **Zombies that break a plan:** spitters hit guns from behind the horde, climbers go over walls, screamers drive the crowd mad, armoured dead shrug off bullets.
+- **Three battlefields:** the Crossroads, the River (opens once you reach night 4) and the Dead city (night 7). Rivers and ruins decide where the horde can come from.
+- **Nights that change the plan:** blackout, thick fog, blood moon, cloudburst, hard frost and ash wind each take something and give something. The game says at dawn what the coming night brings.
+- **Supply drops:** some nights a plane leaves a crate outside the wall. Keep the dead away from it and it is yours.
+- **A daily challenge:** the same battle for everybody on a calendar day, with two special rules and every gun open. One scored run a day, practice without limit, and a streak to keep.
+- **24 medals and a page of records** for every battlefield and difficulty. Medals are told at dawn and at the end of a run.
 - **Bosses** on night 5, night 10 and every fifth night after.
 - **One upgrade of three** at each dawn, most with a catch. Guns also go up two levels, and mines and razor wire lie outside the wall.
 - **Every run earns points**, lost or won, toward thirty unlocks: new guns, strikes, upgrades and starting posts.
@@ -47,6 +53,7 @@ The whole simulation is written in [Blood](https://github.com/anomalyco/blood) a
 | `kinds.blood`, `boss.blood` | What each kind of zombie does; the bosses |
 | `guns.blood`, `traps.blood` | Turrets and strikes; gun levels, mines, wire, burning and frozen ground |
 | `perks.blood`, `nights.blood`, `arsenal.blood` | Upgrades to choose from; difficulty and nights; unlocks and starting posts |
+| `maps.blood`, `omens.blood` | Rivers and ruins; night conditions, supply drops and the rules of a challenge |
 | `econ.blood` | Supplies, crew, power, research, waves |
 | `fx.blood` | Corpses, particles, blasts |
 | `main.blood` | What the page can call |
@@ -54,7 +61,7 @@ The whole simulation is written in [Blood](https://github.com/anomalyco/blood) a
 | `web/world.js`, `web/scenery.js` | Buildings, walls and damage; ruins, trees, camp clutter and wreckage |
 | `web/horde.js`, `web/crew.js` | The animated dead; the survivors at their posts |
 | `web/hud.js`, `web/menus.js`, `web/css/` | The panels in the fight; title, settings, upgrades, debriefs and help |
-| `web/perks.js`, `web/unlocks.js`, `web/arms.js`, `web/boss.js`, `web/foes.js` | The page side of upgrades, unlocks, gun levels and traps, bosses and new zombies |
+| `web/perks.js`, `web/unlocks.js`, `web/medals.js`, `web/daily.js`, `web/arms.js`, `web/boss.js`, `web/foes.js` | The page side of upgrades, unlocks and battlefields, medals and records, the daily challenge, gun levels and traps, bosses and new zombies |
 | `web/fx.js`, `web/weather.js` | Ground, fire, light and the final grade; the weather and light of each day and night |
 | `web/art/`, `web/art-*.js` | Baked models and textures. Made with Higgsfield, packed by `tools/bake_*.py` (the second set of ruins and wrecks by `bake_more.py`, the lighter horde models by `bake_mid.mjs`, which runs after `bake_horde.py`) |
 | `web/sound.js`, `web/sfx.js`, `web/music.js`, `web/radio.js` | Sound engine; battle and ambience; the score that follows the fight; the radio cast |
