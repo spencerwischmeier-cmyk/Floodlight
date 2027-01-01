@@ -20,7 +20,7 @@ with sync_playwright() as p:
         srv=subprocess.Popen(['python3','-m','http.server',str(port),'-d',wd],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         try:
             for n in want:
-                c=b.new_context(viewport={'width':844,'height':390},device_scale_factor=3,has_touch=True,is_mobile=True,service_workers='block');g=c.new_page();g.add_init_script(HOOK);s=c.new_cdp_session(g);s.send('Emulation.setCPUThrottlingRate',{'rate':SLOW})
+                c=b.new_context(viewport={'width':844,'height':390},device_scale_factor=3,has_touch=True,is_mobile=True,service_workers='block');g=c.new_page();g.add_init_script(HOOK);g.add_init_script('(()=>{let a='+os.environ.get('SEED','7')+';Math.random=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}})()');s=c.new_cdp_session(g);s.send('Emulation.setCPUThrottlingRate',{'rate':SLOW})
                 g.goto(f'http://localhost:{port}/'+Q,wait_until='commit');g.wait_for_function('window.__game',timeout=90000,polling=100);load=g.evaluate('performance.now()');g.evaluate('()=>{'+SC[n]+'}');g.wait_for_timeout(3500)
                 r=g.evaluate("""async()=>{const C=window.__C;window.gc&&gc();C.c=C.t=C.b=C.x=0;C.js=[];let garbage=0,last=performance.memory.usedJSHeapSize;const t0=performance.now();await new Promise(r=>{const f=()=>{const h=performance.memory.usedJSHeapSize;if(h>last)garbage+=h-last;last=h;performance.now()-t0>4000?r():requestAnimationFrame(f)};f()});const j=C.js.slice().sort((a,b)=>a-b),n=C.x||1;return {js:j[j.length>>1],p95:j[Math.floor(j.length*.95)],calls:C.c/n,tris:C.t/n/1000,kb:C.b/n/1024,heap:garbage/n/1024,fps:n/4,tex:C.tex()}}""")
                 s.send('Emulation.setCPUThrottlingRate',{'rate':1})
