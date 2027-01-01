@@ -2,7 +2,7 @@
 // ── Camera ──────────────────────────────────────────────────────────────────
 // A jump to somewhere else is a short glide, so that one sees where it went. Any new input takes the camera over at once (cut in game.js).
 function flyTo(x, z, d = cam.d) {
-  const r = Math.hypot(x - 128, z - 128); if (r > 112) { x = 128 + (x - 128) / r * 112; z = 128 + (z - 128) / r * 112; } cam.vx = cam.vz = 0; zoomTo = 0;
+  const r = Math.hypot(x - 128, z - 128); if (r > 112) { x = 128 + (x - 128) / r * 112; z = 128 + (z - 128) / r * 112; } cam.vx = cam.vz = 0; zoomTo = 0; thumb.rest = 9;
   if (still || paused) { cam.x = x; cam.z = z; cam.d = d; return; } fly = { u: 0, x0: cam.x, z0: cam.z, d0: cam.d, x, z, d, len: clamp(.2 + Math.hypot(x - cam.x, z - cam.z) / 300, .22, .5) };
 }
 function camStep(dt) {
