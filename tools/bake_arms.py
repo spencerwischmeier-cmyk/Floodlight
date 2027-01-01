@@ -10,7 +10,7 @@ head = head[:i]+"TILE = {n: ((i % 4)*512, i//4*512, 512) for i, n in enumerate(N
 exec(compile(head, 'bake_world.py', 'exec')); from PIL import ImageFilter; LOW = RAW; HI = LOW+'/hi'
 def load(f): n = os.path.basename(f)[:-4]; d = np.load(f'{LOW}/{n}.npz'); im = Image.open(f'{LOW}/{n}.png').convert('RGB'); return d['P'], d['UV'], Image.blend(im, im.filter(ImageFilter.GaussianBlur(9)), .75) if n == 'gunship' else im  # the aircraft is one dark shape: its panel lines nearly go
 exec(compile(cut('# per model: brightness', '# container sides and armour'), 'bake_world.py', 'exec')); exec(compile(cut('# ---- geometry built here', 'def build():'), 'bake_world.py', 'exec'))
-WEAR = .12; GRADE.update(k20=(1.0, 1.0), k21=(1.05, 1.1), k22=(1.0, 1.05), k23=(1.05, 1.2), k24=(.9, 1.0), k25=(1.0, 1.0), k26=(1.1, 1.05), gunship=(.62, 1.0), drone=(1.3, 1.0))
+WEAR = .12; GRADE.update(k20=(1.0, 1.0), k21=(1.05, 1.1), k22=(1.0, 1.05), k23=(1.05, 1.2), k24=(.9, 1.0), k25=(1.0, 1.0), k26=(1.1, 1.05), gunship=(.5, 1.0), drone=(1.3, 1.0))
 LIT.update(k23=lambda c, r, g, b, sat, mx: np.clip((r-np.maximum(g, b)-.22)*5, 0, 1)*(r > .35), k26=lambda c, r, g, b, sat, mx: np.clip((b-r-.10)*6, 0, 1)*(b > .45), k25=lambda c, r, g, b, sat, mx: np.clip((r-np.maximum(g, b)-.3)*5, 0, 1)*(r > .5))
 
 model_ = model
@@ -68,7 +68,7 @@ def build():
     # 24 ammo dump: half of its tin roof is gone, so that the shells show from above; more of them stand on the open side
     s = Soup(); s.pad(3.9); P, U, Q = fitted('k24', 2000, '+x', (0, 0), [2.0, 2.0, 2.25], -.680); s.add(Q, U); PV['k24'] = [0, float(Q[..., 1].max()), 0]
     for i in range(5):
-        for j in range(3 if LOD == 1 else 2): shell(s, -.75+i*.40, .85 if j < 2 else .1, .25+j*.42+.02*(i % 2), 1.35, .145)
+        for j in range(3 if LOD == 1 else 1): shell(s, -.75+i*.40, .85 if j < 2 else .1, .25+j*.42+.02*(i % 2), 1.35, .145)
     s.box([.05, .1, .45], [2.1, .75, .95], 'olive'); s.box([1.45, .1, .75], [.62, .62, .8], 'crate', ry=.15); s.box([1.45, .72, .72], [.5, .3, .6], 'red', ry=-.1); [s.box([1.45, 1.03, .6+i*.26], [.52, .04, .07], 'yellow', ry=-.1) for i in range(2)]
     s.box([-.9, 2.62, -.80], [1.1, .05, .30], 'red', rz=.0) if 0 else None; lantern(s, 1.75, 1.72, 2.9, -.10); dress(s, None, None, None, None); M.append(s)
     # 25 drone nest: the three drones of the model are cut out, live ones sit in their places. Mast, dish and a ring of landing lights tell it from far
