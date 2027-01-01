@@ -60,7 +60,7 @@ function begin(mode, data) {
   R.splats(null, 0, -1); R.reset(); bver = pver = -1; stats(); day = S[9] || S[16] ? 0 : 1; cine = null; trails.length = 0; acc = 0; ended = false; jet = null; red = 0; choose(-1); aimAt(-1); info(null); layHud();
 }
 function title(msg) {
-  playing = false; paused = false; Sound.hush(); Sound.dim(false); Sound.scene('title'); $('#hud').hidden = true; $('#title').hidden = false; $('#pause').hidden = $('#lab').hidden = true; $('#marks').replaceChildren(); begin(1); cam.d = 74; cam.x = cam.z = 128;
+  playing = false; paused = false; Sound.hush(); Sound.dim(false); Sound.scene('title'); $('#hud').hidden = true; $('#title').hidden = false; $('#pause').hidden = $('#lab').hidden = true; $('#marks').replaceChildren(); Weather.visit(); begin(1); cam.d = 74; cam.x = cam.z = 128;
   drawTitle(msg);
   window.dispatchEvent(new Event('floodlight:title')); focusFirst('#menu'); if (msg) toast(msg, true);
 }
@@ -237,7 +237,7 @@ function overlays(F) {
 }
 // The title is a battle with its own director: now and then a real strike falls on the crowd that the camera looks at.
 let showT = 4, showN = 0;
-function showTime() { if (time < showT) return; showT = time + 7; const x = cam.x - 128, z = cam.z - 128, l = Math.hypot(x, z) || 1, r = 84 + 8 * Math.random(), a = Math.atan2(z, x) + (Math.random() - .5) * .3, k = [2, 0, 1, 2, 3][showN++ % 5]; cmd(2, k, 128 + Math.cos(a) * r, 128 + Math.sin(a) * r, -z / l, x / l); }
+function showTime() { if (time < showT) return; showT = time + 7; const x = cam.x - 128, z = cam.z - 128, l = Math.hypot(x, z) || 1, r = 84 + 8 * Math.random(), a = Math.atan2(z, x) + (Math.random() - .5) * .3, k = [2, 0, 1, 2, 3][showN++ % 5]; const px = 128 + Math.cos(a) * r, pz = 128 + Math.sin(a) * r; if (!cmd(2, k, px, pz, -z / l, x / l) && k === 2) jet = { x: px, z: pz, t: 0, dx: -z / l, dz: x / l }; }
 let prev = performance.now(), screenT = 16.7, askedT = prev, restT = 0, things = new Float32Array(SIZE[5]), ranks = new Float32Array(SIZE[15]);
 // Behind an open sheet little of the field shows: it is drawn 15 times a second while the game stands still and 30 times otherwise, so that the phone cools.
 const idle = () => playing && !paused && !ended ? 0 : document.querySelector('.sheet:not([hidden])') ? paused ? .064 : .031 : 0;

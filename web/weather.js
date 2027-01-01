@@ -31,6 +31,7 @@ const Weather = (() => {
   const hash = n => { const x = Math.sin(n * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x); }, mix = (a, b, k) => a + (b - a) * k, step = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
   const pair = d => PLAN[d - 1] || MORE[(d * 5 + Math.floor(hash(d) * 3)) % MORE.length];
   // What each condition (S[137]) makes of the sky. A blackout keeps the night it falls on. UI names the weather by the left word.
+  const POSTER = ['poster','blood','rime','poster','ashen']; let poster = Math.random() * 5 | 0;
   const SKY = { 2: ['fog','dense'], 3: ['blood','blood'], 4: ['storm','storm'], 5: ['snow','rime'], 6: ['dust','ashen'] }; let omen = 0, fake = null, late = null, gone = 0, backAt = -99, goneAt = -99, clock = 0, off = false, num0 = 0, soon = false;
   const V3 = ['sun','top','low','air','cold','warm'], V1 = ['mist','haze','wet','rain','snow','cover','bolt','ash','con','sat','exp'];
   const blank = () => { const o = {}; for (const k of V3) o[k] = [0,0,0]; for (const k of V1) o[k] = 0; return o; };
@@ -52,7 +53,7 @@ const Weather = (() => {
     sense(F);
     const S = F.S || [], day = F.day, num = Math.max(1, S[8] || 1), dt = F.dt || 0; let a, b, moon, sunny;
     if (force) { moon = N[force[1]]; sunny = D[force[0]]; blend(n, moon, moon, 0); w.name = force[1]; if (fake && omen === 4) { n.rain = 1.45; n.mist = .20; } }
-    else if (!F.playing) { moon = N.poster; sunny = D.golden; blend(n, moon, moon, 0); w.name = 'storm'; }
+    else if (!F.playing) { moon = N[POSTER[poster % 5]]; sunny = D.golden; blend(n, moon, moon, 0); w.name = 'storm'; } // Another night behind the menu at each visit.
     else if (S[16]) { const t = (S[17] || 0) / 80, i = Math.floor(t); a = N[SIEGE[i % 7]]; b = N[SIEGE[(i + 1) % 7]]; const k = step(.7, 1, t - i); blend(n, a, b, k); moon = k > .5 ? b : a; sunny = D.clear; w.name = SIEGE[(i + (k > .5)) % 7]; }
     else { const p = pair(num), q = SKY[omen]; let key = q ? q[1] : p[1]; w.name = q ? q[0] : p[1];
       // The dark that ends at dawn keeps its own colour until the sun is up, whatever the coming night brings.
@@ -74,6 +75,7 @@ const Weather = (() => {
     return w;
   }
   return { now: w, tick, reset() { cover = wet = -1; bolt = 3; next = 6; late = null; gone = 0; off = false; goneAt = backAt = -99; w.power = 0; },
+    visit(i) { poster = i ?? poster + 1; cover = wet = -1; },
     // For pictures: show condition k at strength b whatever the rules say.
     fake(k, b = 1) { fake = k ? [k, b] : null; const q = SKY[k]; force = q ? [{ 2: 'hazy', 3: 'dust', 4: 'drizzle', 5: 'white', 6: 'dust' }[k], q[1]] : force; cover = wet = -1; }, force(v) { force = v ? (Array.isArray(v) ? v : [v in D ? v : 'clear', v in N ? v : 'clear']) : null; cover = wet = -1; }, night: x => x === num0 && SKY[omen] ? SKY[omen][0] : pair(x)[1], hash };
 })();
