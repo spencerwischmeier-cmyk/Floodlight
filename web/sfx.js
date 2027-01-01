@@ -2,7 +2,7 @@
 // Path: one-shot or bed > mix (+ shared outdoor echo) > gentle compressor > soft ceiling > bus.effects. Files: sfx first, then sfx2, then the wide beds when they are needed.
 function Sfx(K) {
   const { bus, buf, off } = K, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), ease = (x, a, b) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); }, rnd = (a, b) => a + Math.random() * (b - a);
-  let beds, low, thick = 0, tired = {}, live = [], last = {}, bag = {}, loops = {}, want = {}, busy = {}, mix, wet, soft, quiet = false, seen = 0, fire = 0, lit = -9, burn = 0, chill = 0, heat = 0, ripple = 0, blaze = 0, close = .5, clicks = 0, over = '';
+  let beds, low, thick = 0, eased = 0, tired = {}, live = [], last = {}, bag = {}, loops = {}, want = {}, busy = {}, mix, wet, soft, quiet = false, seen = 0, fire = 0, lit = -9, burn = 0, chill = 0, heat = 0, ripple = 0, blaze = 0, close = .5, clicks = 0, over = '';
   function chain() {
     if (mix) return; const ac = K.ac, comp = ac.createDynamicsCompressor(), trim = ac.createGain(), top = ac.createWaveShaper(), rev = ac.createConvolver(), n = ac.sampleRate * 1.3 | 0, ir = ac.createBuffer(2, n, ac.sampleRate), c = new Float32Array(1025);
     mix = ac.createGain(); wet = ac.createGain(); soft = ac.createGain(); wet.gain.value = .8;
@@ -173,7 +173,7 @@ function Sfx(K) {
     if (!K.ac) return; quiet = false; close = clamp((100 - m.zoom) / 55); const n = clamp(Math.sqrt((m.near || 0) / 2600)), far = 1 - close, st = clamp(m.steel || 0), kills = m.S?.[14] || 0;
     // Three crowds, handed over by size. Close in you hear throats and shuffling, far out one roar.
     bed('few', ease(n, .01, .12) * (1 - ease(n, .3, .6)) * .5); bed('crowd', ease(n, .12, .42) * (1 - .45 * ease(n, .6, 1)) * (.24 + .2 * close)); bed('swarm', ease(n, .4, .95) * (.26 + .14 * far));
-    { const t = K.ac.currentTime, busy = clamp(heat / 7 + live.length / 30) * n; thick += (busy - thick) * .25; if (low) { low.gain.setTargetAtTime(-7 * thick, t, .4); beds.mid.gain.setTargetAtTime(-5 * thick, t, .4); } }
+    { const t = K.ac.currentTime, busy = clamp(heat / 7 + live.length / 30) * n; thick += (busy - thick) * .25; if (low && Math.abs(thick - eased) > .03) { eased = thick; low.gain.setTargetAtTime(-7 * thick, t, .4); beds.mid.gain.setTargetAtTime(-5 * thick, t, .4); } }
     const sky = m.S?.[137] || 0; dark = !!m.night && sky === 1 && m.S[138] > .5; const grip = m.night ? m.S?.[138] || 0 : 0; // ash wind and frost blow harder, a fog swallows the wind
     bed('wind', m.night ? (.4 - n * .2) * (sky === 6 ? 1 + .9 * grip : sky === 5 ? 1.35 : sky === 2 ? .55 : 1) : .18); bed('day', m.night ? 0 : .42); bed('base', dark ? 0 : close * (m.night ? .3 * (1 - n) : .5));
     bed('hitC', m.wall * (1 - st) * .36); bed('hitS', m.wall * st * .32); bed('flame', Math.min(.32, fire * .32)); bed('fire', Math.min(.22, burn * .25) * (.4 + .6 * close)); bed('guns', ease(heat, 1.8, 7) * .2);
