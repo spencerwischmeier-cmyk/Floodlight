@@ -109,7 +109,7 @@ vec3 lit(vec3 a, vec3 n, vec3 p, float sh){ vec3 l = lamp(p), v = normalize(uEye
   // The world is drawn at w x h and sharpened up to the canvas, ow x oh, which stays as fine as the screen allows.
   // On a screen of three dots a point the last pass fills every dot, from a world drawn a little smaller: crisper, and fewer of the dear pixels.
   function size(w, h, ow = w, oh = h) {
-    if (lite && w === ow && pix === SLIM && devicePixelRatio > 2.5 && w > innerWidth * 1.9) { const k = Math.min(devicePixelRatio, 3) / 2; ow = Math.round(ow * k); oh = Math.round(oh * k); w = Math.round(w * FINER); h = Math.round(h * FINER); }
+    if (lite && w === ow && pix === SLIM && devicePixelRatio > 2.5 && w > innerWidth * 1.9) { const k = Math.min(devicePixelRatio, 2.5) / 2; ow = Math.round(ow * k); oh = Math.round(oh * k); w = Math.round(w * FINER); h = Math.round(h * FINER); }
     if (canvas.width !== ow || canvas.height !== oh) { canvas.width = ow; canvas.height = oh; }
     if (w === W && h === H) return; W = view.w = w; H = view.h = h;
     if (scene) { gl.deleteFramebuffer(scene.ms); gl.deleteRenderbuffer(scene.rc); gl.deleteRenderbuffer(scene.rd); gl.deleteTexture(scene.r.t); gl.deleteFramebuffer(scene.r.fb); bloom.forEach(b => { gl.deleteTexture(b.t); gl.deleteFramebuffer(b.fb); }); }
