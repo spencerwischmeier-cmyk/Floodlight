@@ -173,7 +173,7 @@ void main(){ int c = gl_VertexID % 6; float i = float(gl_VertexID / 6); vec2 q =
 vec3 dim(vec3 c){ return c / (1.0 + max(c.r, max(c.g, c.b))); }
 // Drawn smaller than the screen, every dot is smoothed along the edge it lies on and sharpened across it: no stairs, no fringes, six reads.
 vec3 crisp(highp vec2 p){ highp vec2 x = vec2(uFine.x, 0.0), y = vec2(0.0, uFine.y); vec3 a = dim(texture(uT, p + x).rgb), b = dim(texture(uT, p - x).rgb), d = dim(texture(uT, p + y).rgb), e = dim(texture(uT, p - y).rgb), c; float k = uFine.z;
-  if (k > 0.5) { const vec3 Y = vec3(0.3, 0.6, 0.1); vec2 g = vec2(dot(a - b, Y), dot(d - e, Y)); float m = length(g); g = vec2(-g.y, g.x) / (m + 1e-3) * smoothstep(0.02, 0.12, m) * 0.9; highp vec2 q = g * uFine.xy; c = (dim(texture(uT, p + q).rgb) + dim(texture(uT, p - q).rgb)) * 0.5; k *= 0.58; } else c = dim(texture(uT, p).rgb);
+  if (k > 0.5) { const vec3 Y = vec3(0.3, 0.6, 0.1); vec2 g = vec2(dot(a - b, Y), dot(d - e, Y)); float m = length(g); g = vec2(-g.y, g.x) / (m + 1e-3) * smoothstep(0.02, 0.12, m) * 0.9; highp vec2 q = g * uFine.xy; c = (dim(texture(uT, p + q).rgb) + dim(texture(uT, p - q).rgb)) * 0.5; k *= 0.68; } else c = dim(texture(uT, p).rgb);
   vec3 lo = min(c, min(min(a, b), min(d, e))), hi = max(c, max(max(a, b), max(d, e))); c = clamp(c + (c - (a + b + d + e) * 0.25) * k, lo, hi); return c / max(1.0 - max(c.r, max(c.g, c.b)), 0.01); }
 vec3 film(vec3 c){ return (c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14); }
 ${GLOW}
