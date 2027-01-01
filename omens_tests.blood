@@ -256,6 +256,8 @@ test "every condition and rule together under a full horde does not trap" {
 
 test "a blood moon brings a tenth more and drives a boss too, and a save keeps the size of the night" {
     let s = dusk(0, 10)
+    s.omen = 0
+    size_night(mut s)
     let plain = s.wave
     s.omen = BLOODMOON
     size_night(mut s)
