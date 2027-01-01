@@ -1,11 +1,11 @@
 // A plain-minded player: economy, homes, then guns on the threatened side, steel over containers, strikes on crowds.
-// NEW=1 spends about four tenths of its gun money on the second batch of unlocks that OPEN allows (kinds 20 to 26) and calls the gunship; NEW=21,22 only on those.
+// NEW=1 spends about four tenths of its gun money on the second batch of unlocks that OPEN allows (kinds 20 to 26) and calls the gunship; NEW=21,22 only on those (NEW=13 or 15 is the same with an old gun, to compare).
 // Options by name: DIFF=0-3 POST=0-3 OPEN=unlock bits TILL=last night to play GOOD=1 spends like a decent player (outer guns, gun levels, all strikes).
 import {open} from './sim.mjs';
 // PICK=old|new|none chooses which kind of perk it takes, GIVE=6,11 starts it with perks, OPEN=65280 unlocks the earned ones, TRAPS=1 lays wire and mines.
 const PICK=process.env.PICK||'',GIVE=(process.env.GIVE||'').split(',').filter(Boolean).map(Number),OPEN=+(process.env.OPEN||0),TRAPS=!!process.env.TRAPS;
 const E=process.env,DIFF=+(E.DIFF??1),POST=+(E.POST||0),TILL=+(E.TILL||10),GOOD=+(E.GOOD||0),cost=(S,k)=>k>5?S[129]:k<4?S[29+k]:S[69+k],wait=(S,k)=>k>5?S[128]:k<4?S[21+k]:S[65+k];
-const NEW=E.NEW?(E.NEW==='1'?[20,21,22,23,24,25,26]:E.NEW.split(',').map(Number)).filter(k=>OPEN>>(k+1)&1):[],BAND={20:[10,20],21:[19,24],22:[20,24],23:[18,24],24:[14,20],25:[10,19],26:[19,24]};
+const NEW=E.NEW?(E.NEW==='1'?[20,21,22,23,24,25,26]:E.NEW.split(',').map(Number)).filter(k=>k<20||OPEN>>(k+1)&1):[],BAND={10:[19,24],12:[22,25],13:[10,20],14:[19,24],15:[19,24],20:[10,20],21:[19,24],22:[20,24],23:[18,24],24:[14,20],25:[10,19],26:[19,24]};
 const SLOW=+(process.argv[4]||2),NOSTR=process.argv[5]==="x";const seeds=(process.argv[2]||'1,2,3').split(',').map(Number),skill=+(process.argv[3]||1);
 for(const seed of seeds){const g=open(26000),got=[];g.e.fl_setup(g.h,DIFF,POST,OPEN);g.e.fl_new(g.h,0,seed);if(GIVE.length){const [n,d]=g.pack(10);for(const p of GIVE)d[24+p]++;const b=g.e.blood_alloc(n*4,16)>>>0;new Float32Array(g.e.memory.buffer,b,n).set(d.subarray(0,n));g.e.fl_load(g.h,b,n)}let rng=seed*7919;const rnd=()=>(rng=(rng*16807)%2147483647)/2147483647;let pk=0,log=[],prevDay=1,minHq=1,rep={},nightT=0,worst=0;
 const cnt=k=>{const [n,d]=g.pack(5);let c=0;for(let i=0;i<n;i++)if(d[i*8+2]===k)c++;return c};
