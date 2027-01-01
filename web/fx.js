@@ -70,6 +70,7 @@ void main(){ float k = iB.z, t = iB.y, s = iB.x, h = fract(s * 91.7), h2 = fract
   else if (k < 0.5) { fr = pow(t, 0.85) * 23.0; s *= 1.22 + t * 0.62; a = (h - 0.5) * 0.7; lift = 0.4; }
   else if (k < 1.5) { fr = 48.0 + t * 15.0; s *= (0.7 + t * 1.3) * min(1.0, 2.0 / s + 0.35); a = h * 6.28 + t * 0.5; lift = 0.5; }
   else if (k < 2.5) { q *= vec2(0.55, 2.2 - t); }
+  else if (k < 3.5) { s *= 1.9 + t * 1.3; a = h * 6.28; }
   else if (k > 8.5) { m = 9.0; fr = 48.0 + h * 12.0; s = iB.x; q.y *= 0.42; lift = 0.30; a = (h - 0.5) * 0.3; }
   else if (k > 3.5 && k < 5.5) { fr = 48.0 + t * 15.0; s *= 0.75 + t * 1.5; a = h * 6.28 + t * 0.6; lift = 0.4; }
   else if (k > 5.5 && k < 6.5) { fr = 1.0 + t * 20.0; s *= 0.35 + t * 1.35; a = h * 6.28 + t; }
@@ -102,7 +103,7 @@ void main(){ float k = vK.x, t = vF.z, f = 1.0 - t, soft = smoothstep(0.0, 1.0, 
     else { cov *= 0.36; o = vec4(vec3(0.050,0.058,0.022) * lum * (vL.rgb * 0.7 + 0.20) * cov, cov * 0.85); } return; }
   float r = length(vQ);
   if (k < 2.5) { float e = max(1.0 - r, 0.0); o = vec4((vec3(2.6,0.75,0.12) * e + vec3(2.4,1.7,0.8) * e * e * e) * f * f * 1.6, 0.0); }
-  else if (k < 3.5) { float a = smoothstep(1.0, 0.6, r + vK.y * 0.2); o = vec4(vec3(0.060,0.012,0.007) * (vL.rgb + 0.06) * (1.3 - r * 0.6) * a, a); }
+  else if (k < 3.5) { float n = texture(uNoise, vQ * 0.20 + vK.yz * 5.0).r, a = smoothstep(0.02, 0.16, (1.0 - r) * (0.55 + 0.5 * f) + (n - 0.5) * 1.5 - 0.22 - 0.25 * t) * smoothstep(0.0, 0.25, f); o = vec4(vec3(0.085,0.012,0.007) * (vL.rgb + 0.06) * (1.35 - r * 0.7 + 0.5 * n) * a, a); }
   else { if (max(abs(vQ.x), abs(vQ.y) * (1.0 + vK.y)) > 0.7) discard; o = vec4(mix(vec3(0.075,0.055,0.042), vec3(0.09,0.09,0.095), vK.y) * (vL.rgb + 0.03) * (0.7 + 0.5 * vQ.y), 1.0); } }`);
   // Beams. Style 0 hot core with falloff, 1 soft light shaft, 2 flat, 3 flame jet (alpha runs 0 to 1 along it).
   P.line = prog(`layout(location=0) in vec3 aP; layout(location=1) in vec4 aC; layout(location=2) in vec2 aU; out vec4 vC; out vec2 vU; out vec3 vW; void main(){ vC = aC; vU = aU; vW = aP; gl_Position = uVP * vec4(aP, 1.0); }`,
@@ -111,7 +112,6 @@ float wire(float u, float L, float s){ return (zig(u * L * 0.30 + s) * 1.1 + zig
 vec3 burnc(float h){ return vec3(1.0,0.20,0.028) * h * h * 2.0 + vec3(1.0,0.43,0.085) * smoothstep(0.30, 0.85, h) * 1.25 + vec3(0.70,0.72,0.50) * smoothstep(0.74, 1.0, h) * 1.15; }
 void main(){
   // Style 4, lightning: a jagged white-hot wire in a wide ribbon, a thinner one that strays from it, and the glow of both.
-  if (vU.y > 4.5) { float n = texture(uNoise, vW.xy * 0.17 + vW.z * 0.11).r; o = vC * smoothstep(0.02, 0.35, 1.0 - abs(vU.x) - (n - 0.30) * 0.9); return; }
   if (vU.y > 3.5) { float u = vC.a, d = abs(vU.x - wire(u, vC.b, vC.r)), d2 = abs(vU.x - wire(u, vC.b, vC.r + 37.0)), k = vC.g, near = 0.9 / (vC.b + 0.9), side = smoothstep(1.0, 0.6, abs(vU.x)) * smoothstep(0.0, near, u) * smoothstep(0.0, near, 1.0 - u); o = vec4((vec3(2.2,3.6,5.4) * (smoothstep(0.075, 0.015, d) + 0.35 * smoothstep(0.040, 0.0, d2)) + vec3(0.11,0.62,1.6) * (exp(-d * 9.0) * 0.75 + exp(-d * 2.8) * 0.16 + exp(-d2 * 12.0) * 0.2) * side) * k, 0.0); return; }
   if (vU.y > 2.5) { float u = vC.a, sd = vC.r, n = texture(uNoise, vec2(u * 0.50 - uTime * 1.7 + sd, vU.x * 0.13 + sd * 3.1)).r, n2 = texture(uNoise, vec2(u * 1.3 - uTime * 2.9, vU.x * 0.30 + sd)).r;
     float n3 = texture(uNoise, vec2(u * 2.6 - uTime * 3.6 + sd, vU.x * 0.55 - sd)).r, d = 1.0 - abs(vU.x + (n2 - 0.5) * 0.9 * u + (n3 - 0.5) * 0.35 * u) - (n - 0.38) * (0.35 + 1.5 * u), body = smoothstep(0.0, 0.45, d), end = smoothstep(1.0, 0.50, u + (n2 - 0.5) * 0.45) * smoothstep(1.0, 0.60, u + vU.x * vU.x * 0.22) * smoothstep(1.0, 0.55, abs(vU.x)) * vC.g, h; if (vC.b > 0.5) { float m = body * end * (0.35 + 0.9 * n3 + 0.5 * n2) * (1.0 - 0.6 * u); o = vec4((vec3(0.10,0.22,0.36) + vec3(0.50,0.70,0.85) * smoothstep(0.45, 1.0, m)) * m * 0.9, m * 0.34); return; } h = clamp(body * (1.06 - u * 0.62) * (0.30 + 0.62 * n2 + 0.70 * (n3 - 0.35) + 0.42 * smoothstep(0.25, 0.9, d)), 0.0, 1.0); o = vec4(burnc(h * (0.94 - 0.12 * u)) * body * end * 0.95, body * end * 0.66); return; }
@@ -253,10 +253,10 @@ void main(){ vec2 at = vU; ${lite ? '' : 'for (int i = 0; i < 4; i++) if (uWave[
     if (t === 22) { const q = cries[ci]; ci = (ci + 1) % 8; q.x = x; q.z = z; q.r = v; q.t = T; } else if (t === 24) { const q = drops[di]; di = (di + 1) % 16; q.x = x; q.z = z; q.t = T; }
     if (t === 5 && v > 3) feed(x, z, 5 + Math.min(v, 12) * .35);
     if (t === 5) { const b = booms[bi]; bi = (bi + 1) % 36; b.x = x; b.z = z; b.r = v; b.t = T; b.s = hash(x * 3.1 + z * 7.7 + T) * 900; b.fire = T - run < 5 ? 1 : v > 20 ? 2 : 0; }
-    else if (t === 7) { if (shots.length > 11) shots.shift(); shots.push([x, z, T, hash(x + T) * 90]); } else if (t === 11 && v === 2) run = T; else if (t === 4 && v !== 8 && v !== 9) { const b = booms[bi]; bi = (bi + 1) % 36; b.x = x; b.z = z; b.r = v ? 5 : 11; b.t = T; b.s = x + z; b.fire = 1; }
+    else if (t === 7) { if (shots.length > 11) shots.shift(); shots.push([x, z, T, hash(x + T) * 90]); } else if (t === 4 && (v === 8 || v === 9)) { if (falls.length > 15) falls.shift(); falls.push([x, z, T, hash(x * 1.3 + z)]); } else if (t === 11 && v === 2) run = T; else if (t === 4 && v !== 8 && v !== 9) { const b = booms[bi]; bi = (bi + 1) % 36; b.x = x; b.z = z; b.r = v ? 5 : 11; b.t = T; b.s = x + z; b.fire = 1; }
   }
   const seen = (x, z, r) => { const p = view.cam.pl; for (let c = 0; c < 16; c += 4) if (p[c]*x + p[c+1]*3 + p[c+2]*z + p[c+3] < -r) return false; return true; };
-  const SOIL = [0,0,0,0], NIL = [0,0,0,0], HOT = [0,0,0,0], DIM = [0,0,0,0], pa = [0,0,0], pb = [0,0,0];
+  const falls = [], hazeA = new Float32Array(400), HOT = [0,0,0,0], DIM = [0,0,0,0], pa = [0,0,0], pb = [0,0,0];
   function more(F) {
     nx = nw = 0; T += F.dt || 0; if (!F.at) return; const zoom = Math.max(.6, Math.min(2.4, view.cam.dist / 60)), few = lite ? .5 : 1;
     for (const b of booms) { const a = T - b.t, r = b.r; if (a < 0 || a > 11 || !r || !seen(b.x, b.z, r * 2.4)) continue; const big = r > 20, sz = Math.sqrt(r / 8);
@@ -285,7 +285,11 @@ void main(){ vec2 at = vU; ${lite ? '' : 'for (int i = 0; i < 4; i++) if (uWave[
     }
     // A mortar's launch: a tongue of fire straight up, then a ring of smoke.
     for (const [x, z, t, sd] of shots) { const a = T - t; if (a < 0 || a > 2.2 || !seen(x, z, 5)) continue; if (a < .10) { const f = 1 - a / .10; pa[0] = x; pa[1] = 1.4; pa[2] = z; pb[0] = x + .4; pb[1] = 5.4; pb[2] = z; HOT[0] = 5.5 * f; HOT[1] = 3 * f; HOT[2] = 1.0 * f; ribbon(pa, pb, .60 * zoom, .05, HOT, DIM, 0); put(x + .1, 2.4, z, .76, .16 + a, 0); } for (let i = 0; i < 5; i++) { const g = i * 1.257 + sd, q = .5 + 2.2 * (1 - Math.exp(-a * 2.4)); put(x + Math.cos(g) * q + a * .7, 1.8 + a * 1.1, z + Math.sin(g) * q, .8 + a * .5, .14 + a * .38, 1); } }
-    veils(F); banks(F); for (let i = 0; i < nf; i++) { const o = i * 5; put(late[o], late[o+1], late[o+2], late[o+3], .05, late[o+4]); } nf = 0;
+    // A stretch of wall that falls: earth and rust fly up, then a bank of dust rolls out both ways and settles.
+    for (const [x, z, t, sd] of falls) { const a = T - t; if (a < 0 || a > 4 || !seen(x, z, 7)) continue; if (a < 1.6) { put(x, .05, z, 4.2, a / 1.6, 12); put(x + 1.2 * Math.cos(sd * 9), .05, z + 1.2 * Math.sin(sd * 9), 3.1, a / 1.5, 12); } for (let i = 0, n = lite ? 6 : 10; i < n; i++) { const g = i * 2.399 + sd * 20, q = (1.6 + 2.6 * hash(i + sd)) * (1 - Math.exp(-a * 2.2)); put(x + Math.cos(g) * q + a * .4, .5 + a * .45 * hash(i * 3 + sd), z + Math.sin(g) * q + a * .15, 1.3 + .8 * hash(i * 5 + sd) + a * .3, .04 + a / 4.2, 4); } }
+    // Guns that keep firing stand in their own smoke, which thins out after the last round.
+    { const [d, m] = things, n = Math.min(m, 400); for (let i = 0; i < n; i++) { const o = i * 8, h = hazeA[i] = Math.max(0, Math.min(1, hazeA[i] + (d[o+2] === 10 && d[o+5] > 0 ? 2.2 : -.7) * (F.dt || 0))); if (h < .05 || d[o+2] !== 10 || !seen(d[o], d[o+1], 4)) continue; const c = Math.cos(d[o+3]), s = Math.sin(d[o+3]); for (let j = 0; j < (lite ? 2 : 4); j++) { const q = (T * .7 + j / (lite ? 2 : 4) + d[o+7] * .37) % 1; put(d[o] + c * (2.1 + q * 1.6) + q * q * 1.6, 2.2 + q * 1.3, d[o+1] + s * (2.1 + q * 1.6) + q * q * .6, (.45 + q * 1.0), 1 - h * (1 - (.22 + q * .7)), 1); } } }
+    veils(F); banks(F); for (let i = 0; i < nf; i++) { const o = i * 5; put(late[o], late[o+1], late[o+2], late[o+3], late[o+4] > 13 ? .5 * Math.random() : .05, late[o+4]); } nf = 0;
     // Buildings that are nearly lost burn: flames on the roof and a dark column leaning with the wind.
     const [d, m] = things; let left = lite ? 10 : 26; for (let i = 0; i < m && left; i++) { const o = i * 8, k = d[o+2], hp = d[o+4]; if (hp > .5 || (k > 7 && k < 10 && hp > .3) || !seen(d[o], d[o+1], 9)) continue; left--; const x = d[o], z = d[o+1], y = TALL[k] * .72, h = HALF[k], sd = d[o+7] * 1.37, bad = 1 - hp * 1.6;
       for (let j = 0; j < 1 + bad * 3; j++) put(x + (hash(sd + j) - .5) * h * 1.3, y, z + (hash(sd + j + 7) - .5) * h * 1.3, (.55 + .6 * hash(sd + j * 3)) * (.6 + bad), .3 + hash(sd + j) * .3, 8);
