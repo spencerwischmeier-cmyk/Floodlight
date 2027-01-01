@@ -69,7 +69,7 @@ for i,(n,HT) in enumerate(FOLK):
     for l in(0,1):
         W=np.concatenate([d[f'w{l}'].astype(float),np.zeros((len(d[f'p{l}']),3))],1);uv=d[f'uv{l}'].astype(float);uv=np.stack([uv[:,0]*CW/AW,(i*CH+uv[:,1]*CH)/AH],1);b=dict(p=d[f'p{l}'].astype(float),n=d[f'n{l}'].astype(float),w=W,uv=uv,s=np.clip(W[:,5]+W[:,4]+W[:,9]+W[:,17],0,1),a=d[f'a{l}'].astype(float),t=d[f't{l}'].astype(int))
         Ms.append(join(b,worn(g[:1] if l else g),boxes(rfar if l else rifle,22,25),boxes(ham[1:] if l else ham,23,25),boxes(crate,24,25)))
-    near=Ms[0];M=dict(p=d['p0'].astype(float),n=d['n0'].astype(float),w=d['w0'].astype(float));P=[];X3=[];wr=lambda q,g:q.pos()[IX[g+'Hand']]
+    M=dict(p=d['p0'].astype(float),n=d['n0'].astype(float),w=d['w0'].astype(float));P=[];X3=[];wr=lambda q,g:q.pos()[IX[g+'Hand']]
     def hold(q,grip,dr,roll=0):                        # both hands on the rifle: grip point and barrel direction
         dr=np.array(dr,float);dr/=np.linalg.norm(dr);R=between((0,-1,0),dr)@Y(roll);G=np.array(grip)*k;q.reach('Right',G+R@(np.array((-.02,.05,-.05))*k),(-.7,.3,-1));q.hand('Right',R@np.array((.25,-1,-.1)));q.reach('Left',G+dr*.30*k+R@(np.array((.03,.02,-.01))*k),(.5,.1,-1));q.hand('Left',R@np.array((-.5,-1,.1)));return(R,G)
     def add(q,r=None,m=None,c=None):P.append(ground(q,M));X3.append((r,m,c))
