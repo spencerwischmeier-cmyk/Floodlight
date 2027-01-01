@@ -36,8 +36,8 @@ void main(){ vec2 p = vW.xz; vec4 t0 = texture(uGr, vec3(p / 11.0, 0.0), SHARP);
   // Stains in layers. Burnt: an ashen rim, soot, a black heart. Blood: a thin rusty film, then pools that fill the hollows and shine.
   float hole = 1.0 - ht, bl = min(d.r, 0.9) * (n2 * 0.95 + n3 * 0.15 + hole * 0.60), film = smoothstep(0.20, 0.55, bl), gore = smoothstep(0.48, 0.74, bl), bg = d.g * (0.55 + n2 * 0.5 + ht * 0.35), burn = smoothstep(0.12, 0.95, bg);
   a = mix(a, vec3(0.105,0.100,0.096) * (0.4 + t0.r), smoothstep(0.03, 0.12, bg) * (1.0 - burn) * 0.55); a = mix(a, vec3(0.011,0.010,0.010) * (0.5 + 1.4 * t0.r * t0.r), burn * 0.93);
-  a = mix(a, a * vec3(0.38,0.15,0.075) * (0.6 + 0.8 * ht) + vec3(0.006,0.0010,0.0006), film * 0.85); a = mix(a, vec3(0.017,0.0024,0.0016), gore * 0.92);
-  float soak = uWx.x * (1.0 - lie), pud = smoothstep(0.60 - 0.14 * soak, 0.68 - 0.03 * soak, ${lite ? 'M.a' : 'texture(uNoise, p * 0.027 + 0.17).r'} * 0.75 + (1.0 - ht) * 0.28) * max(max(max(road, mud), town * 0.7), soak * 0.85) * (1.0 - burn) * (1.0 - lie) * mix(0.55, 1.0, soak) * mix(1.0, smoothstep(0.60, 0.36, ht), max(mud, town * 0.6)), wet = max(max(pud, gore * 0.40), soak * 0.30); a *= (1.0 - pud * 0.80) * (1.0 - soak * 0.34);
+  a = mix(a, a * vec3(0.38,0.18,0.075) * (0.6 + 0.8 * ht) + vec3(0.006,0.0010,0.0006), film * 0.85); a = mix(a, vec3(0.018,0.0044,0.0014), gore * 0.92);
+  float soak = uWx.x * (1.0 - lie), pud = smoothstep(0.60 - 0.14 * soak, 0.68 - 0.03 * soak, ${lite ? 'M.a' : 'texture(uNoise, p * 0.027 + 0.17).r'} * 0.75 + (1.0 - ht) * 0.28) * max(max(max(road, mud), town * 0.7), soak * 0.85) * (1.0 - burn) * (1.0 - lie) * mix(0.55, 1.0, soak) * mix(1.0, smoothstep(0.60, 0.36, ht), max(mud, town * 0.6)) * (1.0 - 0.75 * mud), wet = max(max(pud, gore * 0.40), soak * 0.30); a *= (1.0 - pud * 0.80) * (1.0 - soak * 0.34);
   vec3 n = normalize(vec3(nn.x * (1.0 - max(pud, gore * 0.45)), 1.0, nn.y * (1.0 - max(pud, gore * 0.45)))); float ao = 1.0 - d.b * mix(1.0, 0.72, uDay);
   // The light map's slope says where the light comes from, so lamps rake across the bumps.
   vec3 raw = textureLod(uLight, p / 256.0, 0.0).rgb * ${(1 / LS).toFixed(1)}, lp = raw / (1.0 + max(raw.r, max(raw.g, raw.b)) * 0.34); float s0 = dot(raw, vec3(1)); lampAt = lp;
@@ -53,6 +53,8 @@ void main(){ vec2 p = vW.xz; vec4 t0 = texture(uGr, vec3(p / 11.0, 0.0), SHARP);
   if (soak + wet > 0.15) { vec3 m = textureLod(uLight, (p + rf.xz / max(rf.y, 0.3) * 5.0) / 256.0, 0.0).rgb * ${(1 / LS).toFixed(1)}; m /= 1.0 + max(m.r, max(m.g, m.b)) * 0.30; c += wet * min(m, vec3(1.3)) * (0.012 + fr * 0.34) * (0.4 + pud * 1.1); }
   // Fresh scorches still glow in their cracks.
   if (d.a > 0.01) { float e = smoothstep(0.45, 1.0, d.a) * smoothstep(0.62, 1.05, (1.0 - ht) * 0.55 + n2 * 0.45 + d.a * 0.12); c += (vec3(0.62,0.10,0.012) + vec3(0.9,0.45,0.10) * e) * e; }
+  // Blue moonlight would turn old blood purple: it keeps its rust.
+  c = mix(c, vec3(dot(c, vec3(0.3, 0.55, 0.15))) * vec3(1.75, 0.72, 0.42), film * 0.6 * (1.0 - 0.7 * uDay));
   // Low mist drifts in from the tree line; only the ground takes it, so things stand up out of it.
   float mi = smoothstep(46.0, 112.0, far) * smoothstep(0.34, 0.80, ${lite ? 'n4 * 0.6 + n1 * 0.5' : 'texture(uNoise, p * 0.0075 + uTime * vec2(0.0035, 0.0016)).r * 0.75 + texture(uNoise, p * 0.021 - uTime * vec2(0.004, 0.002)).r * 0.4'}) * mix(0.22, 0.04, uDay); c = mix(c, (sky(vec3(0,1,0)) * 0.62 + moonc() * 0.10) * mix(0.42, 1.0, uDay) + lp * 0.10, mi);
   if (uGrid.w > 0.0) { vec2 q = abs(fract(p * 0.5) - 0.5); float w = fwidth(p.x) * 0.55; float line = smoothstep(0.5 - w, 0.5, max(q.x, q.y)), m = 1.0 - smoothstep(4.0, 17.0, distance(p, uGrid.xy)); c += vec3(0.42,0.52,0.58) * line * m * step(length(p - 128.0), 78.0) * mix(0.075, 0.15, uDay); }
