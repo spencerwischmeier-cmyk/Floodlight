@@ -9,6 +9,7 @@ pub fn tally(mut s: Sim) {
     let draw: f32 = 0.0
     let depots: f32 = 0.0
     let yards: f32 = 0.0
+    let near: f32 = 0.0
     for b in 0..s.bn {
         if !s.balive[b] { continue }
         let k = s.bk[b].to_u64()
@@ -16,6 +17,7 @@ pub fn tally(mut s: Sim) {
         let p = power_of(s, k)
         if c > 0.0 { crew += c } else { used -= c }
         if p > 0.0 { power += p } else { draw -= p }
+        if (k == GENERATOR || k == FUEL) && std.f32.hypot(s.bx[b] - MID, s.bz[b] - MID) < RESERVE_R { near += p }
         if k == DEPOT { depots += 1.0 }
         if k == SCRAPYARD { yards += 1.0 }
     }
@@ -24,6 +26,7 @@ pub fn tally(mut s: Sim) {
     s.crew = crew
     s.crew_used = used
     s.power = power * post_power(s)
+    s.reserve = near * post_power(s)
     s.power_used = draw + wire_power(s)
     s.sup_rate = (3.0 + std.f32.pow(depots, 0.8) * 2.0 * hands * (1.0 - has(s, P_SAVINGS) * 0.1)) * boost
     s.scrap_rate = (0.12 + std.f32.pow(yards, 0.85) * 0.42 * hands) * boost * post_scrap(s)
@@ -40,7 +43,7 @@ pub fn run_econ(mut s: Sim) {
         let top = max_hp(s, s.bk[b].to_u64())
         if s.bhp[b] < top && !s.night { s.bhp[b] = std.f32.min(top, s.bhp[b] + top * 0.03) }
     }
-    if s.power_used > s.power { return }
+    if s.power_used > live_power(s) { return }
     let mend = 0.011 * mend_rate(s) * post_mend(s)
     let walls = mend * (1.0 - has(s, P_STAND) * 0.3)
     for r in 0..s.bn {
@@ -112,6 +115,7 @@ pub fn begin_night(mut s: Sim) {
     s.spawn_rate = spawn_now(s)
     s.spawn_acc = 0.0
     s.event(15.0, MID, MID, s.day.to_f32())
+    omen_night(mut s)
 }
 
 pub fn spawn_side(mut s: Sim, a: f32, wide: f32) {
@@ -120,7 +124,8 @@ pub fn spawn_side(mut s: Sim, a: f32, wide: f32) {
     let w = s.jit() * wide
     let r = 116.0 + s.rnd() * 9.0
     let t = night_kind(mut s)
-    spawn(mut s, t, MID + c * r - n * w, MID + n * r + c * w)
+    let (x, z) = way_in(s, MID + c * r - n * w, MID + n * r + c * w)
+    spawn(mut s, t, x, z)
 }
 
 pub fn run_waves(mut s: Sim) {
@@ -171,10 +176,11 @@ pub fn run_waves(mut s: Sim) {
         if s.zn > 0 { return }
         s.night = false
         s.clock = 0.0
+        omen_dawn(mut s)
         perk_dawn(mut s)
         let bonus = (100.0 + s.day.to_f32() * 45.0) * diff_income(s) * post_income(s) + savings(s)
         s.sup += bonus
-        s.scrap += 6.0 + s.day.to_f32() * 5.0
+        s.scrap += (6.0 + s.day.to_f32() * 5.0) * rule_income(s)
         s.event(16.0, MID, MID, bonus)
         if s.day == 10 { s.over = 2
             s.event(17.0, MID, MID, 0.0) }
@@ -254,6 +260,14 @@ pub fn new_game(mut s: Sim, mode: u32, seed: u32) {
     s.drop_x = 0.0
     s.drop_t = 0.0
     s.drop_k = 0.0
+    s.drop_step = 0
+    s.seed = (seed ^ (seed >> 15)) & 0x7fff
+    s.cuts = 0
+    s.hand = BY_OTHER
+    for i: u64 in 0..16 { s.tolls[i] = 0 }
+    s.gulp_t = 0.0
+    s.wade_t = 0.0
+    s.drowned = 0
     s.boss = 0
     s.boss_hp = 0.0
     s.boss_next = 0
@@ -340,6 +354,8 @@ pub fn tick(mut s: Sim) {
         rebuild_flow(mut s)
         s.flow_wait = 1.2
     }
+    if s.gulp_t > 0.0 { s.gulp_t -= DT }
+    if s.wade_t > 0.0 { s.wade_t -= DT }
     let v = s.bver
     move_horde(mut s)
     burn_horde(mut s)

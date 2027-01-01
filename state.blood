@@ -354,6 +354,25 @@ pub struct Sim {
     pub drop_z: f32
     pub drop_t: f32
     pub drop_k: f32
+    /// A plane on its way: step 0 nothing, 1 waiting for it, 2 the crate falls, 3 it lies there; seconds left of steps 1 and 2, and where it will land.
+    pub drop_step: u32
+    pub drop_wait: f32
+    pub drop_ax: f32
+    pub drop_az: f32
+    /// Settles conditions and drops for the whole run, 15 bits. Power cuts still to come tonight, and what the generators close to the post give.
+    pub seed: u32
+    pub cuts: u32
+    pub reserve: f32
+    /// Whether a flood tower stands close to each building.
+    pub blamp: Vec<bool>
+    /// What does the killing now (see killer() in omens.blood), the same for each waiting shell, and tonight's kills by it.
+    pub hand: u8
+    pub sv: Vec<u8>
+    pub tolls: Vec<u32>
+    /// Seconds until the next sound of a body falling into the river, and of wading; bodies drowned this run (maps.blood).
+    pub gulp_t: f32
+    pub wade_t: f32
+    pub drowned: u64
 }
 
 pub fn Sim.new(cap: u64) -> Sim {
@@ -548,6 +567,20 @@ pub fn Sim.new(cap: u64) -> Sim {
         drop_z: 0.0
         drop_t: 0.0
         drop_k: 0.0
+        drop_step: 0
+        drop_wait: 0.0
+        drop_ax: 0.0
+        drop_az: 0.0
+        seed: 0
+        cuts: 0
+        reserve: 0.0
+        blamp: Vec.filled(MAXB, false)
+        hand: 15
+        sv: Vec.filled(MAXSHELL, 15)
+        tolls: Vec.filled(16, 0)
+        gulp_t: 0.0
+        wade_t: 0.0
+        drowned: 0
     }
 }
 
