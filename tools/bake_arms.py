@@ -5,7 +5,7 @@
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); SRC = open(HERE+'/bake_world.py').read(); cut = lambda a, b: SRC[SRC.index(a):SRC.index(b)]; sys.path.insert(0, HERE)
 NAMES = ['k20', 'k21', 'k22', 'k23', 'k24', 'k25', 'k26', 'gunship']
-head = cut('# Bakes', '# per model: brightness').replace('H = 2560', 'H = 1280').replace('os.path.abspath(__file__)', repr(HERE+'/x')); i = head.index("BIG = ["); j = head.index('\n', i)
+head = cut('# Bakes', '# per model: brightness').replace('H = 2560', 'H = 1280').replace('os.path.abspath(__file__)', repr(HERE+'/x')); i = head.index("BIG = ["); j = head.index('\n', head.index('TILE = {', i))
 head = head[:i]+"TILE = {n: ((i % 4)*512, i//4*512, 512) for i, n in enumerate(NAMES)}; TILE.update(sw=(0, 1024, 256), pad=(256, 1024, 256))"+head[j:]
 exec(compile(head, 'bake_world.py', 'exec')); LOW = RAW; HI = LOW+'/hi'
 def load(f): n = os.path.basename(f)[:-4]; d = np.load(f'{LOW}/{n}.npz'); return d['P'], d['UV'], Image.open(f'{LOW}/{n}.png').convert('RGB')
