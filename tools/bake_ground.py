@@ -11,7 +11,7 @@ if bpy is None:
     D=sys.argv[1];out=sys.argv[2];T=int(sys.argv[3]) if len(sys.argv)>3 else 768;rows=[];box=lambda a:a.reshape(T,a.shape[0]//T,T,a.shape[1]//T).mean((1,3))
     for k,n in enumerate(NAMES):
         c=box(np.load(f'{D}/{n}_c.npy'));h=box(np.load(f'{D}/{n}_h.npy'));c=c/c.mean();low=G(c,T/9,mode='wrap');c=c/(low/low.mean())**.7  # slow drift out, so that repeats do not show from far away
-        v=.5*(c/c.mean())**(1/1.45);v=v+(v-G(v,1.1,mode='wrap'))*.5;h=h-G(h,T/7,mode='wrap')*.75;lo,hi=np.quantile(h,[.004,.996]);h=(h-lo)/(hi-lo);print(n,'mean %.3f std %.3f height %.3f'%(v.mean(),v.std(),h.mean()));rows.append(np.hstack([v+.5-v.mean(),h]).clip(0,1))
+        v=.5*(c/c.mean())**(1/1.45);v=v+(v-G(v,1.1,mode='wrap'))*.5;h=h-G(h,T/24,mode='wrap')*.8;lo,hi=np.quantile(h,[.004,.996]);h=(h-lo)/(hi-lo);print(n,'mean %.3f std %.3f height %.3f'%(v.mean(),v.std(),h.mean()));rows.append(np.hstack([v+.5-v.mean(),h]).clip(0,1))
     im=Image.fromarray((np.vstack(rows)*255+.5).astype('uint8'));im.save(out,quality=int(sys.argv[4]) if len(sys.argv)>4 else 74,method=6);print(im.size,os.path.getsize(out))
     v=Image.new('L',(T*5,T*2))
     for i in range(5): v.paste(im.crop((0,T*i,T,T*i+T)),(T*i,0));v.paste(im.crop((T,T*i,T*2,T*i+T)),(T*i,T))
@@ -21,7 +21,7 @@ sc=bpy.context.scene;[bpy.data.objects.remove(o) for o in list(bpy.data.objects)
 w=bpy.data.worlds.new('w');sc.world=w;w.use_nodes=True;w.node_tree.nodes['Background'].inputs[0].default_value=(1,1,1,1);w.node_tree.nodes['Background'].inputs[1].default_value=1
 # A share of light from where the moon and the sun of the game stand (render.js), so baked shade and lit slopes agree.
 from mathutils import Vector
-su=bpy.data.objects.new('s',bpy.data.lights.new('s','SUN'));su.data.energy=1.3;su.data.angle=.35;su.rotation_euler=Vector((-.5,-.5,.75)).to_track_quat('Z','Y').to_euler();sc.collection.objects.link(su)
+su=bpy.data.objects.new('s',bpy.data.lights.new('s','SUN'));su.data.energy=2.1;su.data.angle=.35;su.rotation_euler=Vector((-.5,-.5,.75)).to_track_quat('Z','Y').to_euler();sc.collection.objects.link(su)
 cm=bpy.data.objects.new('c',bpy.data.cameras.new('c'));cm.data.type='ORTHO';cm.data.ortho_scale=1;cm.location=(.5,-.5,3);cm.data.clip_end=9;sc.collection.objects.link(cm);sc.camera=cm
 def mat(n,f): m=bpy.data.materials.new(n);m.use_nodes=True;t=m.node_tree;t.nodes.clear();f(t,t.nodes.new('ShaderNodeOutputMaterial'));return m
 def f1(t,o): a=t.nodes.new('ShaderNodeAttribute');a.attribute_name='val';d=t.nodes.new('ShaderNodeBsdfDiffuse');t.links.new(a.outputs['Fac'],d.inputs[0]);t.links.new(d.outputs[0],o.inputs[0])
@@ -76,8 +76,8 @@ def field(H,C):  # the ground itself, one point per texel, closed across the sea
 STONE=rocks(14,3,9,.05);PEB=rocks(10,2,5,.06);CLOD=rocks(12,3,3,.13);BIG=rocks(10,4,11,.05)
 def dirt():
     w=[fbm(4,40,1.5)*.16,fbm(4,40,1.5)*.16];dry=ss(-.2,.9,fbm(2,7));a,b,c,ox,oy=cells(15,w);rs=R(225)[c];e=b-a;H=fbm(3,24,1.5)*.0035+fbm(20,160,1.1)*.0011;H+=dry*(ss(.0,.16,e)*.0055+ss(.55,.05,e)*ss(0,.08,e)*.0022+(rs-.5)*.0035);C=.36+fbm(4,40,1.1)*.03+dry*(rs-.5)*.07-dry*ss(.10,.0,e)*.12;field(H,C)
-    d=ss(-.6,1.2,fbm(2,9));n=2600;x,y=spots(n,d);s=.0022+.0085*R(n)**3.2;scatter(CLOD,x,y,at(H,x,y),s,.33+.13*R(n),.75,.35)
-    n=5200;x,y=spots(n,d*.9+.1);scatter(PEB,x,y,at(H,x,y),.0013+.0024*R(n)**2,.28+.38*R(n),.7,.3);n=230;x,y=spots(n,1-d*.7);scatter(STONE,x,y,at(H,x,y),.005+.009*R(n)**2,.38+.30*R(n),.62,.3,.3);n=26;x,y=spots(n);scatter(BIG,x,y,at(H,x,y),.016+.014*R(n),.42+.22*R(n),.55,.36,.2)
+    d=ss(-.6,1.2,fbm(2,9));n=3400;x,y=spots(n,d);s=.0026+.0125*R(n)**3.;scatter(CLOD,x,y,at(H,x,y),s,.31+.15*R(n),.8,.33)
+    n=5200;x,y=spots(n,d*.9+.1);scatter(PEB,x,y,at(H,x,y),.0013+.0024*R(n)**2,.28+.38*R(n),.7,.3);n=480;x,y=spots(n,1-d*.7);scatter(STONE,x,y,at(H,x,y),.006+.010*R(n)**2,.34+.34*R(n),.66,.28,.4);n=46;x,y=spots(n);scatter(BIG,x,y,at(H,x,y),.014+.014*R(n),.38+.22*R(n),.6,.33,.3)
     m=ss(.5,1.6,fbm(2,8));leaves(900,H,.0035,.0065,.22,.62,m*.9+.06);twigs(110,H,.03,.10,.0006,.0015,.16,.5);tufts(H,60,(14,30),.022,m*.7+.3,.3,.62)
 def tufts(H,n,per,ln,mask,v0,v1,lean=0.,wd=.0009,hgt=.5):
     x,y=spots(n,mask);k=rng.integers(per[0],per[1],n);q=np.repeat(np.arange(n),k);m=len(q);sz=(.5+.8*R(n))[q];an=R(m)*6.283;r=R(m)*.006*sz;X=x[q]+np.cos(an)*r;Y=y[q]+np.sin(an)*r;vx=np.cos(an)+lean*(1+.5*np.sin(y[q]*6.283));vy=np.sin(an)+lean*.55*np.cos(x[q]*6.283);an=np.arctan2(vy,vx)+(R(m)-.5)*.5;L=ln*sz*(.45+.75*R(m))*(.65+.35*np.hypot(vx,vy).clip(0,2));t=(R(n)*.55)[q]*(v1-v0);v=v0+t+(v1-v0)*.45*R(m);ribbons(X,Y,at(H,X,Y),an,L,wd*(.7+.7*R(m)),L*hgt*(.35+.9*R(m)),L*hgt*.8*R(m),(R(m)-.5)*1.3,v*.62,v*1.12)
@@ -87,12 +87,12 @@ def gravel():
     twigs(60,H+.006,.03,.09,.0007,.0016,.16,.5);leaves(300,H+.006,.0035,.006,.2,.55);tufts(H,26,(14,34),.03,None,.3,.6)
 def grass():
     H=fbm(3,24,1.4)*.005+fbm(20,200,1.)*.0012;field(H,.20+fbm(8,200,.8)*.025);d=ss(-1.3,.5,fbm(3,10));n=22000;x,y=spots(n);ribbons(x,y,at(H,x,y)+.001,R(n)*6.283,.012+.025*R(n),.0006+.0006*R(n),.002+.004*R(n),.003*R(n),(R(n)-.5)*2,.2+.2*R(n),.26+.26*R(n))
-    tufts(H,1900,(50,110),.042,d,.20,.62,.75,.0008,.55);tufts(H,260,(60,120),.062,d,.24,.72,.5,.0009,.75);leaves(500,H+.003,.004,.0065,.18,.5);n=40;x,y=spots(n,1-d*.9);scatter(STONE,x,y,at(H,x,y),.007+.012*R(n),.36+.25*R(n),.6,.3,.3)
+    tufts(H,1900,(50,110),.044,d,.16,.66,1.1,.0009,.5);tufts(H,260,(60,120),.062,d,.24,.72,.5,.0009,.75);leaves(500,H+.003,.004,.0065,.18,.5);n=40;x,y=spots(n,1-d*.9);scatter(STONE,x,y,at(H,x,y),.007+.012*R(n),.36+.25*R(n),.6,.3,.3)
 def asphalt():
-    w=[fbm(3,12,1.5)*.10+fbm(12,160,1.4)*.035,fbm(3,12,1.5)*.10+fbm(12,160,1.4)*.035];bad=ss(.3,1.1,fbm(2,6,1.2));m1=ss(-1.0,-.2,fbm(2,6));H=fbm(2,10,1.5)*.0018+fbm(150,600,.3)*.00045;C=.40+fbm(4,40,1.3)*.022+fbm(150,600,.3)*.035;K=H*0
-    for n,wid,am,msk in((4,.030,.0035,m1),(11,.060,.0045,ss(.0,.6,fbm(2,7))),(26,.13,.0060,bad)):
+    w=[fbm(3,12,1.5)*.10+fbm(12,50,1.6)*.022,fbm(3,12,1.5)*.10+fbm(12,50,1.6)*.022];bad=ss(.55,1.25,fbm(2,6,1.2));m1=ss(-1.0,-.2,fbm(2,6));H=fbm(2,10,1.5)*.0018+fbm(150,600,.3)*.00045;C=.40+fbm(4,40,1.3)*.022+fbm(150,600,.3)*.035;K=H*0
+    for n,wid,am,msk in((4,.034,.0045,m1),(11,.062,.0055,ss(.25,.8,fbm(2,7))),(24,.12,.0070,bad)):
         a,b,c,ox,oy=cells(n,[w[0]*n/5,w[1]*n/5]);q=R((n*n,4));e=b-a;k=ss(wid,wid*.35,e)*msk;H+=msk*((q[c,0]-.5)*am+((q[c,1]-.5)*ox+(q[c,2]-.5)*oy)*am*2.6+ss(wid*5,wid,e)*.0010*q[c,3]);C=C+msk*(q[c,3]-.5)*.055+ss(wid*3,wid,e)*msk*.03;K=np.maximum(K,k)
-    hole=ss(1.15,1.28,fbm(3,18,1.6)+bad*.55);H=H-np.maximum(K*.011,hole*.014);C=np.where(hole>.5,.27,C*(1-K*.55));field(H,C);e=np.maximum(hole,K*.55*bad)
+    hole=ss(1.62,1.74,fbm(3,18,1.6)+bad*.6);H=H-np.maximum(K*.011,hole*.014);C=np.where(hole>.5,.27,C*(1-K*.55));field(H,C);e=np.maximum(hole,K*.55*bad)
     n=7000;x,y=spots(n,hole+bad*.10+K*.12);scatter(PEB,x,y,at(H,x,y),.0012+.0030*R(n)**1.6,.24+.34*R(n),.75,.3);n=420;x,y=spots(n,hole+.01);scatter(STONE,x,y,at(H,x,y),.004+.006*R(n),.28+.32*R(n),.7,.3);twigs(40,H,.02,.07,.0006,.0013,.14,.4);leaves(260,H,.003,.0055,.2,.52,K*.5+.1);tufts(H,46,(12,34),.018,K*(.3+bad),.34,.62)
 def mud():
     sw=fbm(2,4)*.008;H=fbm(3,24,1.4)*.0035+fbm(20,200,1.2)*.0013;C=.36+fbm(4,60,1.1)*.03;cov=H*0
@@ -102,7 +102,7 @@ def mud():
         x0,y0,a=R(),R(),R()*6.283
         for st in range(rng.integers(5,11)):
             sd=1 if st%2 else -1;X=x0+math.cos(a)*st*.055+math.sin(a)*.010*sd;Y=y0+math.sin(a)*st*.055-math.cos(a)*.010*sd;a+=(R()-.5)*.12;q=34;j=np.arange(-q,q);J,I=np.meshgrid(j,j,indexing='ij');cx,cy=int(X*N),int(Y*N);u=(I*math.cos(a)+J*math.sin(a))/N;v=(-I*math.sin(a)+J*math.cos(a))/N;d=np.minimum(((u-.0045)/.0092)**2+(v/.0050)**2,((u+.0092)/.0048)**2+(v/.0043)**2);f=1-ss(.7,1.1,d);r=ss(.9,1.25,d)*ss(2.3,1.3,d);ij=np.ix_((cy+j)%N,(cx+j)%N);H[ij]+=-f*(.0048+.0016*np.sin(u*2200))+r*.0016;C[ij]-=f*.05
-    field(H,C);n=5200;x,y=spots(n,cov*.9+.12);scatter(CLOD,x,y,at(H,x,y),.0016+.0070*R(n)**2.6,.30+.13*R(n),.8,.3);n=900;x,y=spots(n);scatter(PEB,x,y,at(H,x,y),.0016+.003*R(n)**2,.32+.3*R(n),.7,.3);n=60;x,y=spots(n,1-cov);scatter(STONE,x,y,at(H,x,y),.006+.008*R(n),.36+.26*R(n),.6,.35,.3);twigs(90,H,.02,.08,.0006,.0015,.15,.55);leaves(420,H,.0035,.006,.2,.56);tufts(H,40,(12,30),.022,None,.3,.6)
+    field(H,C);n=6000;x,y=spots(n,cov*.85+.17);scatter(CLOD,x,y,at(H,x,y),.0020+.0100*R(n)**2.6,.29+.16*R(n),.85,.3);n=900;x,y=spots(n);scatter(PEB,x,y,at(H,x,y),.0016+.003*R(n)**2,.32+.3*R(n),.7,.3);n=150;x,y=spots(n,1-cov);scatter(STONE,x,y,at(H,x,y),.005+.009*R(n),.36+.26*R(n),.6,.35,.3);twigs(90,H,.02,.08,.0006,.0015,.15,.55);leaves(420,H,.0035,.006,.2,.56);tufts(H,40,(12,30),.022,None,.3,.6)
 def shoot(f):
     sc.render.filepath=f+'.exr';bpy.ops.render.render(write_still=True);im=bpy.data.images.load(f+'.exr');im.colorspace_settings.name='Non-Color';a=np.empty(RES*RES*4,'f4');im.pixels.foreach_get(a);np.save(f+'.npy',a.reshape(RES,RES,4)[::-1,:,0]);bpy.data.images.remove(im);os.remove(f+'.exr')
 for k in WHICH:
