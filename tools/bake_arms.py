@@ -18,13 +18,16 @@ def fitted(name, target, face, mid, sc, y0, drop=None):  # thinned model round i
 MARK = [1/255*i for i in range(6)]; PV = {}
 DR = ((-.28, -.43, .36), (-.36, .40, .35), (.50, .08, .33)); dr = lambda C, i: (np.hypot(C[:, 0]-DR[i][0], C[:, 2]-DR[i][1]) < DR[i][2]) & (C[:, 1] > -.040) & (C[:, 1] < .13)
 PZ, PY = (-.577, -.309, .309, .577), -.063
+def reach(name, q):  # where a barrel ends, its height and its line, measured on the near model
+    if LOD == 1: PV[name] = [float(q[..., 0].max()), float((q[..., 1].min()+q[..., 1].max())/2), float((q[..., 2].min()+q[..., 2].max())/2)]
+    e, y, z = PV[name]; return y, e, z
 def shell(s, x, y, z, h, r, **o): s.pipe([[x, y, z], [x, y+h*.62, z]], r, 'copper', 6, cap=False, **o); s.pipe([[x, y+h*.62, z], [x, y+h*.72, z]], r, 'red', 6, cap=False, **o); s.pipe([[x, y+h*.72, z], [x, y+h, z]], r, 'olive', 6, r2=.02, cap=False, **o)
 
 def build():
     M = []
     # 20 marksman tower: the cabin turns on its trestle. The long barrel, a little shorter and thicker than the raw one, slides back at a shot and is the sign of this gun from above
     s = Soup(); s.pad(3.7); P, U, Q = fitted('k20', 2500, '-x', (.5, 0), [4.9, 4.25, 4.9], -.952); C = P.mean(1); h = C[:, 1] > -.20; b = h & (P[..., 0].min(1) < .10) & (C[:, 1] > .1) & (C[:, 1] < .4)
-    x = Q[..., 0]; Q[..., 0] = np.where(b[:, None] & (x > 1.9), 1.9+(x-1.9)*.66, x); s.add(Q[~h], U[~h]); s.add(Q[h & ~b], U[h & ~b], part=1); q = Q[b]; y, e = (q[..., 1].min()+q[..., 1].max())/2, float(q[..., 0].max()); zc = q[..., 2].mean(); q[..., 1:] = (q[..., 1:]-[y, zc])*1.35+[y, zc]; s.add(q, U[b], part=1, tint=MARK[2]); PV['k20'] = [e, y, zc]
+    x = Q[..., 0]; Q[..., 0] = np.where(b[:, None] & (x > 1.9), 1.9+(x-1.9)*.66, x); s.add(Q[~h], U[~h]); s.add(Q[h & ~b], U[h & ~b], part=1); q = Q[b]; y, e, zc = reach('k20', q); q[..., 1:] = (q[..., 1:]-[y, zc])*1.35+[y, zc]; s.add(q, U[b], part=1, tint=MARK[2])
     dress(s, 'bags', 'crates', 'bags', 'drums'); chevrons(s, 1.95)
     for z in (-1.9, 1.9): s.box([.1, 3.45, z], [2.9, 1.0, .10], 'plate', part=1, var=1)
     s.box([-1.9, 3.45, 0], [.1, 1.0, 2.9], 'plate', part=1, var=1); [s.pipe([[1.0, y-.5, zc+z], [2.7, y-.1, zc+z*.3]], .07, 'steel', 5, part=1, var=1) for z in (-.5, .5)]
@@ -32,7 +35,7 @@ def build():
     for z in (-1.9, 1.9): s.box([.1, 4.46, z], [2.5, .05, .16], 'mark', glow=.2, part=1, var=2)
     M.append(s)
     # 21 vulcan: everything above the ring turns, the six barrels spin about their own line
-    s = Soup(); s.pad(3.9); P, U, Q = fitted('k21', 2600, '-x', (.24, 0), [2.72, 2.72, 2.72], -.684); C = P.mean(1); h = C[:, 1] > -.315; b = (P[..., 0].max(1) < -.11) & (np.abs(C[:, 2]) < .2) & (C[:, 1] > .1); q = Q[b]; y, e = float((q[..., 1].min()+q[..., 1].max())/2), float(q[..., 0].max()); PV['k21'] = [e, y, 0]
+    s = Soup(); s.pad(3.9); P, U, Q = fitted('k21', 2600, '-x', (.24, 0), [2.72, 2.72, 2.72], -.684); C = P.mean(1); h = C[:, 1] > -.315; b = (P[..., 0].max(1) < -.11) & (np.abs(C[:, 2]) < .2) & (C[:, 1] > .1); q = Q[b]; y, e, zc = reach('k21', q)
     q[..., 1:] = (q[..., 1:]-[y, 0])*1.2+[y, 0]; s.add(Q[~h], U[~h]); s.add(Q[h & ~b], U[h & ~b], part=1); s.add(q, U[b], part=1, tint=MARK[1])
     chevrons(s, 2.02, .16); [shield(s, 1.15, y-1.0, .62, 1.5, z=z) for z in (-1.2, 1.2)]; [s.box([-.9, 3.45, z], [.9, .42, .5], 'olive', part=1, var=1) for z in (-.95, .95)]
     for z in (-.78, .78):  # level 3: a pod of three more barrels on either side
@@ -47,7 +50,7 @@ def build():
     for a in range(4): an = a*math.pi/2+math.pi/4; s.box([cx+1.12*math.cos(an), tp-.75, cz+1.12*math.sin(an)], [.5, .8, .5], 'yellow', ry=an, tint=MARK[3], var=1)
     s.torus(.62, 1.62, .17, 'dark', 16, 5, var=2); s.torus(.68, 1.62, .10, 'sodium', 16, 4, glow=.55, var=2); s.box([cx, tp+.02, cz], [1.45, .36, 1.45], 'plate', tint=MARK[3], var=2); s.box([cx, tp+.38, cz], [.9, .05, .9], 'mark', glow=.25, tint=MARK[3], var=2); M.append(s)
     # 23 laser lance: the ring stays, yoke and lance turn
-    s = Soup(); s.pad(3.9); P, U, Q = fitted('k23', 2500, '+z', (-.02, -.11), [3.0, 2.95, 3.0], -.741); C = P.mean(1); h = C[:, 1] > -.43; s.add(Q[~h], U[~h]); s.add(Q[h], U[h], part=1); q = Q[h & (C[:, 2] > .8)]; y, e, zc = float((q[..., 1].min()+q[..., 1].max())/2), float(q[..., 0].max()), float((q[..., 2].min()+q[..., 2].max())/2); PV['k23'] = [e, y, zc]
+    s = Soup(); s.pad(3.9); P, U, Q = fitted('k23', 2500, '+z', (-.02, -.11), [3.0, 2.95, 3.0], -.741); C = P.mean(1); h = C[:, 1] > -.43; s.add(Q[~h], U[~h]); s.add(Q[h], U[h], part=1); q = Q[h & (C[:, 2] > .8)]; y, e, zc = reach('k23', q)
     chevrons(s, 2.0)
     for i in range(3): s.pipe([[1.35+i*.5, y, zc], [1.47+i*.5, y, zc]], .50, 'lampred', 10, glow=.30, part=1, var=1)
     for z in (-.62, .62): s.pipe([[-1.5, y+.42, zc+z], [.6, y+.42, zc+z]], .20, 'dark', 7, part=1, var=1); s.pipe([[.55, y+.42, zc+z], [.7, y+.42, zc+z]], .22, 'copper', 7, part=1, var=1)
