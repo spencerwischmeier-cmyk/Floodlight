@@ -6,7 +6,7 @@ let prompt = null, fresh = null, swapped = false;
 
 function button() {
   menu.querySelector('.slim')?.remove(); if (embedded || home || !(prompt || ios)) return;
-  const b = document.createElement('button'); b.className = 'slim util'; b.innerHTML = `${svg(ICO.down)}Install`; b.setAttribute('aria-label', 'Install the app'); menu.append(b);
+  const b = document.createElement('button'); b.className = 'slim util'; b.innerHTML = `${svg(ICO.down)}Install`; b.setAttribute('aria-label', 'Install the app'); (menu.querySelector('.utils') || menu).append(b);
   b.onclick = async e => { e.stopPropagation(); Sound.play('tap');
     if (prompt) { const p = prompt; prompt = null; p.prompt(); const r = await p.userChoice.catch(() => null); if (r?.outcome !== 'accepted') prompt = p; button(); return; }
     __game.sheet('Install Floodlight', 'In Safari, tap the Share button (look under the ••• menu if you do not see it), then Add to Home Screen. It opens full screen and plays without a connection. Saves made in Safari stay in Safari.', [['Got it', () => __game.closeSheet(), 1]]); };

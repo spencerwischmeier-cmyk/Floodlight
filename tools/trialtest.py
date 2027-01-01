@@ -15,7 +15,7 @@ const f=()=>{if(T.gl&&!T.gl.isContextLost()){const e=T.gl.getError();if(e&&T.err
 JS="""window.raf=()=>new Promise(r=>requestAnimationFrame(r));
 window.sum=a=>{let h=7;for(let i=0;i<a.length;i++)h=(Math.imul(h,31)+(a[i]*1000|0))|0;return h};
 window.soilSum=()=>sum(pack(19)[1].slice(0,16384));window.mapSum=()=>{drawMap();const c=document.querySelector('#map');return sum(c.getContext('2d').getImageData(0,0,c.width,c.height).data)};
-window.campaign=async(map,nights,day=3,data)=>{const log=[];if(!data){game.map=map;game.open=0x7fffffff;play(0);const[n,q]=pack(10),d=[...q.slice(0,n)];d[1]=day;d[2]=150000;d[3]=20000;d[87]=0;play(0,d)}stats();
+window.campaign=async(map,nights,day=3,data)=>{const log=[];if(!data){game.map=map;game.open=0x7fffffff;play(0);const[n,q]=pack(10),d=[...q.slice(0,n)];d[1]=day;d[2]=150000;d[3]=20000;if(day>6)for(let i=0;i<d[13];i++){const o=64+d[12]*6+i*5;if(d[o]===0)d[o+3]=5e6}play(0,d)}stats();
  for(let w=0;w<nights;w++){const from=S[8],bad={};let t=0;await raf();
   if(S[78]){lab(true);await raf();const b=document.querySelector('#ups button');if(b){b.click();await raf();await raf()}const v=S[78];stats();for(let i=0;i<9&&S[78];i++){cmd(8,i%3);stats()}lab(false);log.push('pick '+v)}
   for(const a0 of [...S.slice(52,52+S[51])])for(let r=0;r<14;r++){const a=a0+(r-7)*.14;[9,9].forEach((k,j)=>{for(let q=0;q<5;q++)cmd(0,9,128+Math.cos(a+q*.03)*30,128+Math.sin(a+q*.03)*30)});cmd(0,[10,15,13,10,19,14,20,21][r%8],128+Math.cos(a)*24,128+Math.sin(a)*24)}
@@ -83,5 +83,28 @@ with sync_playwright() as p:
         g.evaluate('title()');g.click('#menu [data-m=new]');g.wait_for_timeout(600);shot(g,'new');say('maps open',g.evaluate("[...document.querySelectorAll('#newBody button')].map(b=>(b.disabled?'x ':'')+b.innerText.replace(/\\n/g,' ').slice(0,24)).join(' | ')"))
         for bad in ('{}','[7302]','[7302,"a",null]','"x"',json.dumps([7302]+[9e9]*700),json.dumps([7301]+[0]*13)):
             g.evaluate("s=>{for(const k of ['save','unlocks','unlocks2','best','daily','medals','tally','setup'])localStorage.setItem('floodlight-'+k,s)}",bad);er.clear();go(g,'?lite');r=g.evaluate("()=>{const b=document.querySelector('#menu [data-g=load]');if(b)b.click();return [!!b,playing]}");g.wait_for_timeout(600);say('broken store',bad[:20],r);errs(g,'broken')
+    if part=='ui':
+        # By touch through the menus: pick River, lose, retry, New game, Dead city, pause, leave, Continue; an open map locked for a new player.
+        c,g=page(844,390,1,2);go(g,'?lite');st=lambda:g.evaluate("()=>({map:S[135],land:Land.id,day:S[8],playing,sheet:(document.querySelector('.sheet:not([hidden])')||{}).id||''})");tap=lambda q:(g.tap(q),g.wait_for_timeout(800))
+        tap('#menu [data-m=new]');tap('#newMap [data-t="1"]');say('new player: map chosen',g.evaluate('game.map'));tap('#new [data-x]')
+        g.evaluate("()=>{best.far=8;best.night=8;store.set('best',best)}");go(g,'?lite');tap('#menu [data-m=new]');tap('#newMap [data-t="1"]');shot(g,'pick');tap('#new [data-n="0"]');say('river',st());errs(g,'start river')
+        g.evaluate("async()=>{cmd(4);let n=0;while(S[15]!==1&&S[8]<2&&n++<900){X.fl_step(H,30);await raf()}for(let i=0;i<60;i++)await raf()}");say('after night 1',st(),g.evaluate("store.get('save')?.[1]"))
+        g.evaluate("async()=>{const[n,d]=pack(5),q=d.slice(0,n*8);for(let i=0;i<n;i++)cmd(1,0,q[i*8],q[i*8+1]);let k=0;while(S[15]!==1&&k++<4000){if(!S[9])cmd(4);X.fl_step(H,60);await raf()}for(let i=0;i<60;i++)await raf()}");g.wait_for_timeout(1500);say('lost',st(),g.evaluate("document.querySelector('#pRow').innerText"));shot(g,'lost');tap('#pRow button:nth-child(1)');say('retry',st());errs(g,'retry')
+        g.evaluate('menu()');g.wait_for_timeout(500);g.evaluate("title()");g.wait_for_timeout(600);tap('#menu [data-m=new]');tap('#newMap [data-t="2"]');g.evaluate("document.querySelector('#new [data-n=\"0\"]').click()");g.wait_for_timeout(700);now=st();say('asks',g.evaluate("document.querySelector('#askRow').innerText"))
+        if now['sheet']=='ask':tap('#askRow .warn')
+        g.wait_for_timeout(900);say('city',now['sheet'],st());shot(g,'city');errs(g,'city')
+        # rotate the phone in play, and back
+        for z in ((390,844),(844,390)): g.set_viewport_size({'width':z[0],'height':z[1]});g.wait_for_timeout(900)
+        shot(g,'turned');errs(g,'turned');g.evaluate("title()");g.wait_for_timeout(500);tap('#menu button');say('after title',st());errs(g,'end')
+    if part=='late':
+        # Nights 9 to 13 on the two new maps, over the win at night 10, and every condition forced once.
+        c,g=page(844,390,1,2);go(g,'?lite')
+        for m in (1,2):
+            say('late',m,json.dumps(g.evaluate(f'()=>campaign({m},2,9)')));g.wait_for_timeout(1500);say('sheet',g.evaluate("(document.querySelector('#pause:not([hidden]) #pRow')||{}).innerText||''"));shot(g,f'won{m}');g.evaluate("()=>{const b=document.querySelector('#pause:not([hidden]) #pRow button');if(b)b.click()}");g.wait_for_timeout(700)
+            say('on',json.dumps(g.evaluate('()=>S[15]===1?0:campaign(0,2,3,1)')));shot(g,f'late{m}');errs(g,f'late {m}')
+        for m in (1,2):
+            for o in range(1,7):
+                r=g.evaluate("""async a=>{const[m,o]=a;title();game.map=m;game.open=0x7fffffff;play(0);const[n,q]=pack(10),d=[...q.slice(0,n)];d[1]=6;d[2]=90000;d[3]=9000;d[63]=o;play(0,d);stats();for(let k=10;k<27;k++)for(let i=0;i<40;i++){const a=i*2.4+k,r=12+i*.5;if(!cmd(0,k,128+Math.cos(a)*r,128+Math.sin(a)*r))break}cmd(4);let hi=0,ev=0;for(let i=0;i<110&&S[15]!==1;i++){X.fl_step(H,12);await raf();hi=Math.max(hi,S[138])}cam.x=m===1?150:170;cam.z=m===1?75:140;cam.d=70;for(let i=0;i<20;i++)await raf();return {map:S[135],cond:S[137],top:hi,over:S[15]}}""",[m,o]);say('condition',r);shot(g,f'c{m}{o}')
+        errs(g,'conditions')
     b.close()
 say('DONE',part)
