@@ -90,7 +90,7 @@ void shine(vec3 n, vec3 w, float sh, float wet, vec3 l){ // Wet blood catches th
   float tall = 0.87 + 0.25 * h3; p *= tall; p.xz *= 0.92 + 0.24 * h2; p.x += sin(t * 2.1 + seed * 50.0) * 0.04 * p.y * (1.0 - bite);
   // Each holds itself in its own way: bent, crooked, rolling from side to side; runners lean into it. Now and then one trips and catches itself.
   float trip = max(sin(uTime * (0.55 + 0.5 * h2) + seed * 91.0), 0.0); trip *= trip; trip *= trip; trip *= trip; trip *= trip; trip *= (1.0 - bite) * (1.0 - crawl) * (1.0 - over) * step(0.3, h4) * (1.0 - step(0.5, act)) * (1.0 - stun); float bow = (1.0 - bite) * (1.0 - crawl) * (1.0 - step(0.5, act)) * up1 * up1 * uKind.w * 0.57;
-  p.z += bow * (mix(0.34 * (h5 - 0.35), 0.22 + 0.16 * h5, run) + 0.62 * trip); p.x += bow * (0.36 * (h4 - 0.5) + (0.05 + 0.10 * h3) * sin(6.2832 * ph) * (1.0 - run) + 0.25 * trip * (h - 0.5)); p.y *= 1.0 - 0.20 * trip;
+  p.z += bow * (mix(0.30 * (h5 - 0.40), 0.10 + 0.14 * h5, run) + 0.42 * trip); p.x += bow * (0.36 * (h4 - 0.5) + (0.05 + 0.10 * h3) * sin(6.2832 * ph) * (1.0 - run) + 0.25 * trip * (h - 0.5)); p.y *= 1.0 - 0.20 * trip;
   float puffy = (up1 - 0.56) * 6.5; p.xz *= 1.0 + bloat * exp(-puffy * puffy) * (0.05 + 0.05 * sin(uTime * 2.3 + seed * 30.0));
   // At the wall: lean in, and a few scramble up over the others.
   float climb = bite * step(0.84, h5) * (1.0 - brute) * (1.0 - bloat) * smoothstep(-0.2, 0.7, sin(uTime * 0.55 + seed * 70.0)); p.z += bite * (0.10 + 0.22 * up1 + 0.35 * climb) * (1.0 - 0.5 * brute); p.y += climb * (0.55 + 0.35 * h2 + 0.08 * sin(uTime * 7.0 + seed * 50.0));
@@ -105,7 +105,7 @@ void main(){ maim(iB.y, 0.0); ${MOVE}
   vec3 lm = lamp(w); float sh = moon1(vec3(iA.x, 0.9, iA.y)), rim = 1.0 - max(dot(n, normalize(uEye - w)), 0.0); rim *= rim;
   // Lamps and moon model it: head and shoulders bright, legs lost in the dark, a rim of moonlight on the side that faces it.
   float night = 1.0 - uDay, dim = night / (1.0 + 7.0 * lm.g), crown = smoothstep(0.42, 0.92, up1), up2 = smoothstep(-0.1, 0.8, n.y); vec3 dye, base, moon = uSun * 0.60 + uTop * 1.70; float part; dress(uKind.x, h, h2, h3, dye, base, part); if (torn > 0.5) { dye = vec3(1.3, 0.16, 0.12); base = vec3(0.05, 0.006, 0.005); }
-  float small = smoothstep(48.0, 105.0, distance(uEye, w)) * (1.0 - uGait.w), bare = step(0.5, part) * step(part, 2.5), pale = 1.0 - bare * (0.50 * small + 0.42 * dim * (1.0 - uGait.w)); dye *= pale; base *= pale; // far off and in the dark bare heads and hands would look like salt: a far crowd is a dark mass with soft tops
+  float small = smoothstep(48.0, 105.0, distance(uEye, w)) * (1.0 - uGait.w), bare = step(0.5, part) * step(part, 2.5), pale = 1.0 - bare * (0.20 * (1.0 - uGait.w) + 0.36 * small + 0.42 * dim * (1.0 - uGait.w)); dye *= pale; base *= pale; // far off and in the dark bare heads and hands would look like salt: a far crowd is a dark mass with soft tops
   vec3 c = shone(n, w, sh, lm) * (mix(1.55, 1.10, uDay) + mix(1.5, 0.5, uDay) * rim) * mix(mix(0.38, 0.70, uDay), mix(1.45, 1.20, uDay), crown);
   c *= 1.0 / (1.0 + 0.35 * lm.g); c *= (1.0 + dim * (1.15 - 0.75 * small + 0.9 * uGait.w)) * (1.0 - 0.18 * small) * mix(0.30, 1.0, aV.w) * mix(1.0, 0.06, fire); // out in the dark the special ones still have to be told apart
   float fl = 0.5 + 0.5 * sin(uTime * 17.0 + seed * 60.0 - p.y * 9.0 + p.x * 15.0) * sin(uTime * 9.0 + p.z * 17.0 - p.y * 5.0 + seed * 20.0);

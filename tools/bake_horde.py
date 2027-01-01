@@ -12,14 +12,14 @@ SRC={n:Src(f'{npz}/{n}.npz') for n in('z0','z1','z5','z6','z7','z8','z9','z10','
 def cut(n,lo,hi):c=cycle(SRC[n],lo,hi);return n,c[1],c[2]
 G=dict(casual=('z0',41,33),sprint=('z1',0,13.6),unsteady=cut('z5',22,27),injured=cut('z6',33,38),monster=cut('z7',30,36),orc=cut('z8',62,70),crawl=cut('z11',18,42),march=cut('n4',28,36));print(G)
 # Arms and trunk laid over a gait: s and c swing once a loop.
-def reach_out(q,s,c):q.spine(20,7*s,9*c);q.arms((.28,1,.10+.16*s),(.10,1,-.28-.18*s));q.head(Y(18+6*s)@X(-16+5*c))
+def reach_out(q,s,c):q.spine(16,7*s,9*c);q.arms((.28,1,.10+.16*s),(.10,1,-.28-.18*s));q.head(Y(18+6*s)@X(-16+5*c))
 def limp_arm(q,s,c):q.spine(17,-14+8*s,8*c);q.arms((.2,1,.02+.08*c),(.45,.5,-1),.9);q.head(Y(-24)@X(8))
-def sprint(q,s,c):q.spine(22,0,9*s);q.arms((.35,1,-.05+.45*s),(.35,1,-.05-.45*s),.7);q.head(X(-32))
-def sprint2(q,s,c):q.spine(28,7*s,6*c);q.arms((.5,.95,.2+.25*c),(.55,.45,-.8-.4*c),.8);q.head(Y(11)@X(-36))
+def sprint(q,s,c):q.spine(17,0,9*s);q.arms((.35,1,-.05+.45*s),(.35,1,-.05-.45*s),.7);q.head(X(-32))
+def sprint2(q,s,c):q.spine(20,7*s,6*c);q.arms((.5,.95,.2+.25*c),(.55,.45,-.8-.4*c),.8);q.head(Y(11)@X(-36))
 def heavy(q,s,c):q.spine(21,9*s,11*c);q.arms((.75,.8,-.75+.2*s),(.75,.8,-.75-.2*s),.8,.5);q.head(X(-10))
 def stagger(q,s,c):q.spine(14,13*c,12*s);q.arms((.9,.5,-.8+.25*c),(.8,.3,-.9-.2*c),.7,.35);q.head(Y(-10*c)@X(4))
 def waddle(q,s,c):q.spine(-4,11*s,7*c);q.arms((.95,.45,-.75+.1*s),(.95,.45,-.75-.1*s),.8);q.head(Y(10*s))
-def droop(q,s,c):q.spine(30,9*s,6*c);q.arms((.3,.55,-1+.06*c),(.3,.7,-1-.06*c),.75,.1);q.head(X(18)@Y(12))
+def droop(q,s,c):q.spine(23,9*s,6*c);q.arms((.3,.55,-1+.06*c),(.3,.7,-1-.06*c),.75,.1);q.head(X(18)@Y(12))
 def grab(q,s,c):q.spine(15,-9*s,10*c);q.arms((.35,1,.1+.12*c),(.3,1,.18-.12*s),.9,.15);q.head(X(-12)@Y(-9*s))
 def tilt(q,s,c):q.spine(11,15+5*s,-8*c);q.head(Y(26)@X(6*c))
 def plain(q,s,c):q.spine(9,7*s,7*c);q.head(X(-14)@Y(8*s))
@@ -68,13 +68,13 @@ rng=np.random.default_rng(7)
 def relief(d,sd,k=1.):
     if 'occ' not in d:return np.ones(d['cells'].shape[1:3]),np.zeros(d['cells'].shape[1:3])
     o=d['occ'][sd].astype(np.float32)/255;n=d['nrm'][sd].astype(np.float32)/127.5-1;m=d['cells'][sd][...,3]>0;wide,cav,inn=o[...,0],o[...,1],o[...,2];up_=n[...,2]*.5+.5;edge=np.clip((1-inn)*1.5-.15,0,1)*np.clip(cav*2-1,0,1)
-    fine=GF(up_,1.)-GF(up_,7.);q=(.16+.84*wide**1.25)*(.25+.75*np.clip(cav*1.5-.45,0,1))*(.62+.60*up_)*(1+1.1*fine);q=q/np.maximum(q[m].mean(),1e-3);return 1+(np.clip(q,.10,1.9)-1)*k,edge
+    fine=GF(up_,1.)-GF(up_,7.);q=(.16+.84*wide**1.25)*(.25+.75*np.clip(cav*1.5-.45,0,1))*(.62+.60*up_)*(1+.7*fine);q=q/np.maximum(q[m].mean(),1e-3);return 1+(np.clip(q,.10,1.9)-1)*k,edge
 # An open wound: soaked cloth, a dark torn rim, wet flesh, and over the chest the ribs.
-def wound(rgb,xx,yy,p,r,ribs,f,fine):
-    q=np.hypot(xx-p[0],(yy-p[1])*.85)/r+(f-.5)*1.5;soak=np.clip((1.75-q-.25*(yy>p[1]))*1.5,0,1);rim=np.clip(1-abs(q-1.02)*5,0,1);core=np.clip((1-q)*6,0,1)
-    rgb+=(np.array((.120,.020,.018))*(.6+.7*fine[...,None])-rgb)*(soak*.80)[...,None];rgb+=(np.array((.46,.085,.060))*(.45+1.0*fine[...,None])-rgb)*core[...,None]
-    if ribs:b=np.clip(np.sin(((yy-p[1])+.22*abs(xx-p[0]))*2*math.pi/(r*.50))*2.6-.9,0,1)*np.clip((.82-q)*6,0,1);rgb+=(np.array((.70,.62,.47))*(.75+.4*fine[...,None])-rgb)*(b*.92)[...,None]
-    rgb*=(1-.72*rim)[...,None];return np.clip(np.maximum(core,soak*.6),0,1)
+def wound(rgb,xx,yy,p,r,ribs,f,fine,turn=0.,long=1.):
+    u,v=xx-p[0],yy-p[1];c_,s_=math.cos(turn),math.sin(turn);q=np.hypot((u*c_+v*s_)/long,(v*c_-u*s_)*1.1)/r+(f-.5)*2.6;soak=np.clip((1.9-q-.30*(v>0))*1.2,0,1);rim=np.clip(1-abs(q-1.02)*4,0,1);core=np.clip((1-q)*6,0,1)
+    rgb+=(np.array((.095,.018,.016))*(.6+.7*fine[...,None])-rgb)*(soak*.78)[...,None];rgb+=(np.array((.33,.062,.046))*(.30+1.3*fine[...,None])-rgb)*core[...,None]
+    if ribs:b=np.clip(np.sin((v+.22*abs(u))*2*math.pi/(r*.42))*2.6-1.1,0,1)*np.clip((.80-q)*6,0,1);rgb+=(np.array((.58,.50,.37))*(.65+.5*fine[...,None])-rgb)*(b*.9)[...,None]
+    rgb*=(1-.75*rim)[...,None];return np.clip(np.maximum(core,soak*.6),0,1)
 def noise(h,w,f,r):                                    # smooth random field, 0..1
     g=r.random((int(f*h/w)+2,f+2));yy,xx=np.linspace(0,g.shape[0]-1.01,h),np.linspace(0,f+.99,w);y0,x0=yy.astype(int),xx.astype(int);fy,fx=(yy-y0)[:,None],(xx-x0)[None];fy=fy*fy*(3-2*fy);fx=fx*fx*(3-2*fx);return (g[y0][:,x0]*(1-fx)+g[y0][:,x0+1]*fx)*(1-fy)+(g[y0+1][:,x0]*(1-fx)+g[y0+1][:,x0+1]*fx)*fy
 LUM=np.array((.3,.59,.11));atlas=np.zeros((AH,AW,4),np.float32);atlas[...,3]=1
@@ -110,10 +110,11 @@ def grade(i,d,kind,eyes):
         rgb+=(np.array((.125,.026,.022))*(.55+.8*n3)[...,None]-rgb)*(b*.92)[...,None]
         t1=noise(H,W,16,r);t2=noise(H,W,90,r);cloth=1-np.maximum(np.maximum(far(hl,15),far(hr,15)),far((hd[0],hd[1]+10),17));tear=np.clip((t1*.72+t2*.28-.685)*14,0,1)*cloth*(hgt>.10);edge=np.clip((t1*.72+t2*.28-.64)*14,0,1)*cloth*(hgt>.10);rgb*=(1-.3*edge)[...,None];rgb+=(rgb*np.array((.30,.24,.21))+np.array((.020,.012,.010))*(.6+t2[...,None])-rgb)*(tear*.85)[...,None]
         J=lambda i,k=0,t=0.:at(d['heads'][i]*(1-t)+d['heads'][k]*t);f2=n2*.5+n3*.5;z=W/256;places=[(J(3,2,.3),19,1),(J(IX['LeftArm']),11,0),(J(IX['RightUpLeg'],IX['RightLeg'],.45),12,0),(J(1),16,0),(J(IX['RightArm'],IX['RightForeArm'],.4),9,0),(J(IX['LeftLeg']),9,0)]
-        for j in r.choice(6,3,replace=False,p=(.34,.14,.14,.14,.12,.12)) if kind!='brute' else (0,2,4):p,rad,ribs=places[j];p=(p[0]+r.uniform(-9,9),p[1]+r.uniform(-7,7));b=np.maximum(b,wound(rgb,xx,yy,p,rad*(1. if sd==0 else .9),ribs and sd==0,f2,n4*.5+n3*.5)*(m[...,3]>0))
+        for j in r.choice(6,2,replace=False,p=(.30,.16,.14,.16,.12,.12)) if kind!='brute' else (1,4,2):p,rad,ribs=places[j];p=(p[0]+r.uniform(-9,9),p[1]+r.uniform(-7,7));b=np.maximum(b,wound(rgb,xx,yy,p,rad*r.uniform(.75,1.25),ribs and sd==0,f2,n4*.5+n3*.5,r.uniform(-1.2,1.2)*(not ribs),1. if ribs else r.uniform(1.,2.1))*(m[...,3]>0))
         sh,edge=relief(d,sd);rgb=rgb*sh[...,None]+edge[...,None]*np.array((.16,.15,.13))*(1-.7*b[...,None])
+        rgb*=(1-.34*np.maximum(face,hands*.6)*np.clip(1-b,0,1))[...,None]
         if sd==0:                                      # sunken eyes and an open mouth
-            for x,y in eyes:rgb*=(1-.80*np.exp(-((xx-x-.5)**2+((yy-(H-y)-.5)*1.1)**2)/22))[...,None]
+            for x,y in eyes:rgb*=(1-.88*np.exp(-((xx-x-.5)**2+((yy-(H-y)-.5)*1.15)**2)/34))[...,None]
             g=np.exp(-((xx-ex)/5.5)**4-((yy-mouth[1]+1)/4.2)**4);rgb+=(np.array((.045,.008,.008))-rgb)*(g*.92)[...,None]
         a=1-.55*np.clip(b*1.3,0,1)*np.clip(n2*2,0,1)       # alpha: 1 dry, down to .45 wet, below .2 an eye
         if sd==0:
