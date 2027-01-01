@@ -39,8 +39,8 @@ try:
         m=E("()=>{const[n,d]=bd;for(let i=0;i<n;i++){const q=i*8;if(d[q+2]!==10)continue;const s=KIND[10].size,[px,py]=R.project(d[q]+s+1,0,d[q+1]),x=(px*.5+.5)*vw,y=(.5-py*.5)*vh;const g=at({clientX:x,clientY:y}),e=document.elementFromPoint(x,y);if(e!==canvas||pullTo(g,.1)!==null)continue;let hit=0;for(let j=0;j<n;j++){const h=KIND[d[j*8+2]].size+.1;if(Math.abs(d[j*8]-g[0])<h&&Math.abs(d[j*8+1]-g[1])<h)hit=1}if(!hit)return[x,y]}}")
         if m: T('Start',tuple(m));W(30);T('End');W(60);ok('a touch beside a gun takes it',E("picked&&picked.k")==10 or E("picked&&picked.k") is not None,E("picked&&NAMES[picked.k]"));W(400);E("done()")
         # A drag of walls with its tag, then undo at the full price.
-        E("cam.x=128;cam.z=128+30;cam.d=60;cam.yaw=0;look();choose(8)");W(500);T('Start',(CX-110,CY));s0=E("[...pack(7)[1]].slice(0,2)");n0=E("bd[0]")
-        for i in range(1,14): T('Move',(CX-110+i*16,CY));W(16)
+        E("cam.x=128;cam.z=128+30;cam.d=60;cam.yaw=0;look();choose(8)");W(500);DY=70 if name=='sideways' else 0;T('Start',(CX-110,CY+DY));s0=E("[...pack(7)[1]].slice(0,2)");n0=E("bd[0]")
+        for i in range(1,14): T('Move',(CX-110+i*16,CY+DY));W(16)
         W(80);ok('the tag counts',E("!tagE.hidden&&+tagE.querySelector('b').textContent===stroke.n&&stroke.n>4"),E("tagE.innerText"));g.screenshot(path=f'/tmp/feel_{name}_wall.png');T('End');W(250);n1=E("bd[0]");ok('undo is offered',E("!undoE.hidden"),E("undoE.innerText"));g.screenshot(path=f'/tmp/feel_{name}_undo.png')
         bx=E("(()=>{const r=undoE.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2,r.width,r.height,document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('button')?.id]})()");ok('its key is 44 px or more and free',bx[3]>=44 and bx[2]>=44 and bx[4]=='undo',bx)
         T('Start',(bx[0],bx[1]));W(40);T('End');W(250);s1=E("[...pack(7)[1]].slice(0,2)");ok('all walls gone and paid back',E("bd[0]")==n0 and n1>n0 and -.5<s1[0]-s0[0]<40,[n0,n1,E("bd[0]"),s0,s1]);ok('and it is offered no more',E("undoE.hidden"))

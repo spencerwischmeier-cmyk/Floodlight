@@ -1,6 +1,6 @@
 /* The tag at the finger and the undo key (feel.js). Both are there only while they are of use. */
 #right{position:relative}
-#undo{position:absolute;right:0;bottom:calc(100% + 8px);z-index:3;pointer-events:auto;display:grid;grid-auto-flow:column;align-items:center;gap:0 7px;min-height:48px;padding:0 16px 3px 12px;font-size:17px;font-weight:800;color:var(--ink);overflow:hidden;animation:undoIn .14s ease-out}
+#hud #undo{position:absolute;right:0;width:max-content;bottom:calc(100% + 8px);z-index:3;pointer-events:auto;display:grid;grid-auto-flow:column;align-items:center;gap:0 7px;min-height:48px;padding:0 16px 3px 12px;font-size:17px;font-weight:800;color:var(--ink);overflow:hidden;animation:undoIn .14s ease-out}
 #undo .ic{width:22px;height:22px;stroke-width:2.2;color:var(--sodium)}
 #undo em{font-style:normal;color:var(--sodium)}
 #undo em:empty{display:none}
