@@ -2,7 +2,7 @@
 // Path: one-shot or bed > mix (+ shared outdoor echo) > gentle compressor > soft ceiling > bus.effects. Files: sfx first, then sfx2, then the wide beds when they are needed.
 function Sfx(K) {
   const { bus, buf, off } = K, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), ease = (x, a, b) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); }, rnd = (a, b) => a + Math.random() * (b - a);
-  let live = [], last = {}, bag = {}, loops = {}, want = {}, busy = {}, mix, wet, soft, quiet = false, seen = 0, fire = 0, lit = -9, burn = 0, chill = 0, heat = 0, ripple = 0, blaze = 0, close = .5, clicks = 0, over = '';
+  let beds, low, thick = 0, tired = {}, live = [], last = {}, bag = {}, loops = {}, want = {}, busy = {}, mix, wet, soft, quiet = false, seen = 0, fire = 0, lit = -9, burn = 0, chill = 0, heat = 0, ripple = 0, blaze = 0, close = .5, clicks = 0, over = '';
   function chain() {
     if (mix) return; const ac = K.ac, comp = ac.createDynamicsCompressor(), trim = ac.createGain(), top = ac.createWaveShaper(), rev = ac.createConvolver(), n = ac.sampleRate * 1.3 | 0, ir = ac.createBuffer(2, n, ac.sampleRate), c = new Float32Array(1025);
     mix = ac.createGain(); wet = ac.createGain(); soft = ac.createGain(); wet.gain.value = .8;
@@ -10,6 +10,8 @@ function Sfx(K) {
     for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let y = 0; for (let i = 0; i < n; i++) { const t = i / ac.sampleRate; y += (Math.random() * 2 - 1 - y) * (.5 * Math.exp(-t * 2.2) + .05); d[i] = t < .018 ? 0 : y * Math.exp(-t * 4.6); } for (const [t, g] of [[.031, .5], [.057, .38], [.093, .3], [.141, .22]]) d[(t + ch * .006) * ac.sampleRate | 0] += g; }
     rev.buffer = ir; comp.threshold.value = -9; comp.knee.value = 6; comp.ratio.value = 4; comp.attack.value = .003; comp.release.value = .16; trim.gain.value = .8;
     for (let i = 0; i < 1025; i++) { const x = i / 512 - 1, a = Math.abs(x); c[i] = Math.sign(x) * (a < .45 ? a : .45 + .23 * Math.tanh((a - .45) / .23)); } top.curve = c;
+    // The beds (crowd, wind, fire) have a bus of their own. In a big fight it gives up its rumble and a little of its middle, so that guns, blasts and calls stand out from the roar.
+    beds = ac.createGain(); low = ac.createBiquadFilter(); low.type = 'lowshelf'; low.frequency.value = 190; const mid = beds.mid = ac.createBiquadFilter(); mid.type = 'peaking'; mid.frequency.value = 1900; mid.Q.value = .7; beds.connect(low); low.connect(mid); mid.connect(soft);
     soft.connect(mix); wet.connect(rev); rev.connect(mix); mix.connect(comp); comp.connect(trim); trim.connect(top); top.connect(bus.effects);
   }
   // ── Synthesised stand-ins, for anything that is missing or still loading ──
@@ -44,6 +46,8 @@ function Sfx(K) {
   function pick(n, many) { let b = bag[n]; for (let i = 0; i <= many; i++) { if (!b?.left.length) { const old = b?.now, l = Array.from({ length: many }, (_, k) => k + 1); for (let q = many - 1; q > 0; q--) { const r = Math.random() * (q + 1) | 0; [l[q], l[r]] = [l[r], l[q]]; } if (many > 1 && l[many - 1] === old) l.unshift(l.pop()); b = bag[n] = { left: l, now: old }; } const k = b.left.pop(), at = spot(n + k); if (at) { b.now = k; return at; } } }
   function drop(q) { try { q.g.gain.setTargetAtTime(0, K.ac.currentTime, .012); q.s.stop(K.ac.currentTime + .06); } catch {} live.splice(live.indexOf(q), 1); }
   function out(node, pan) { if (pan && K.ac.createStereoPanner) { const p = K.ac.createStereoPanner(); p.pan.value = clamp(pan, -.85, .85); node.connect(p); node = p; } return node; }
+  // A sound that comes back again and again is soon known: each repeat within a few seconds takes a little off it, down to about half, and a pause brings it back. What is rare or important stays loud.
+  function weary(n, rank, t) { if (rank > 7) return 1; const q = tired[n] ||= { k: 0, t }; q.k *= Math.exp((q.t - t) / 2.5); q.t = t; const g = 1 / (1 + .13 * q.k); q.k = Math.min(8, q.k + 1); return g; }
   function play(n, v = 1, pan = 0, speed = 1) {
     if (n === 'tap' || n === 'no') clicks++; n = ALIAS[n] || n; if (n === 'tap' && /items|strikes/.test(over)) n = 'select';
     if (!K.ac || K.muted || !(v >= .02)) return; chain(); if (WIDE[n]) return wide(n, v, pan);
@@ -52,7 +56,7 @@ function Sfx(K) {
     live = live.filter(q => q.end > t); const same = live.filter(q => q.n === n); if (same.length >= f[3]) { if (f[5] < 6) return; drop(same[0]); }
     if (live.length >= 18) { const low = live.reduce((a, b) => b.rank < a.rank ? b : a); if (low.rank >= f[5]) return; drop(low); }
     const at = pick(n, f[0]); last[n] = t; if (!at) { small[n]?.(t, v); return; }
-    const s = K.ac.createBufferSource(), g = K.ac.createGain(), r = speed * (1 + rnd(-1, 1) * f[4]), len = at[2], [b, from] = take(at); s.buffer = b; s.playbackRate.value = r; g.gain.value = f[1] * v * rnd(.88, 1.06) / (1 + same.length * .22); s.connect(g);
+    const s = K.ac.createBufferSource(), g = K.ac.createGain(), r = speed * (1 + rnd(-1, 1) * f[4]), len = at[2], [b, from] = take(at); s.buffer = b; s.playbackRate.value = r; g.gain.value = f[1] * v * rnd(.88, 1.06) / (1 + same.length * .22) * weary(n, f[5], t); s.connect(g);
     // Distance takes the top end off and adds echo; everything sits left or right where it happened.
     let end = g; if (v < .8 && f[5] < 8) { const lp = K.ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900 + v * v * 17000; end.connect(lp); end = lp; } end = out(end, pan); end.connect(f[5] < 5 ? soft : mix);
     if (f[6]) { const e = K.ac.createGain(); e.gain.value = f[6] * (1.5 - clamp(v)); end.connect(e); e.connect(wet); }
@@ -90,7 +94,7 @@ function Sfx(K) {
       if (v < .01 || busy[n] > t) return; let b, a, len;
       if (LAND[n]) { len = AUDIO.beds?.[n]; if (!len) return; b = buf['sfx-' + n]; a = .1; if (!b) { busy[n] = t + 12; K.decode('sfx-' + n).then(() => { busy[n] = 0; bed(n, want[n]); }).catch(() => {}); return; } }
       else { const at = spot(n); if (!at) return; [b, a] = take(at); a += .02; len = at[2]; }
-      const s = K.ac.createBufferSource(), g = K.ac.createGain(); s.buffer = b; s.loop = true; s.loopStart = a; s.loopEnd = a + len; g.gain.value = 0; s.connect(g); g.connect(soft); s.start(0, a + Math.random() * len * .8); l = loops[n] = { s, g, on: t };
+      const s = K.ac.createBufferSource(), g = K.ac.createGain(); s.buffer = b; s.loop = true; s.loopStart = a; s.loopEnd = a + len; g.gain.value = 0; s.connect(g); g.connect(beds); s.start(0, a + Math.random() * len * .8); l = loops[n] = { s, g, on: t };
     }
     if (v >= .01) l.on = t; else if (LAND[n] && t - l.on > 25) { l.s.stop(); l.g.disconnect(); delete loops[n]; K.forget('sfx-' + n); return; }
     l.g.gain.setTargetAtTime(v, t, n === 'flame' || n === 'cryo' ? .09 : n === 'guns' ? .25 : LAND[n] ? .7 : .3);
@@ -136,14 +140,42 @@ function Sfx(K) {
     // The second batch. Marksman: a dry crack with a long tail. Thumper: a low blow with iron in it. Gunship cannon: a deep thud from above. The ones that run on go to their voices.
     else if (t === 40) { play('gun', Math.min(1.3, vol * 1.5), pan, .58); play('rail', vol * .42, pan, 1.7); } else if (t === 41) run('vulcan', vol, clamp(v)); else if (t === 42) { play('heavy', vol, pan, .62); play('stomp', Math.min(1.4, vol * 1.8), pan, .7); }
     else if (t === 43) run('laser', vol, clamp(v)); else if (t === 44) { run('drones', vol); play('gunfar', vol * .55, pan, 1.55); } else if (t === 46) play('mortar', Math.max(.45, vol), pan * .6, .68); else if (t === 47) play('ignite', vol * .8, pan, 1.7);
+    else if (t > 49 && t < 59) odd(t, v, vol, pan);
     else if (t === 48) { play('huge', Math.max(.45, vol * .8), pan, 1.28); play('cluster', Math.max(.5, vol), pan, .9); if (mix) duck(.3, .8); }
+  }
+  // ── The odd nights, the plane and its crate, and water. Made from the takes there are, slowed, filtered and laid over each other, with a little noise and a few tones ──
+  let dark = false, plane = null, now57 = 0, now58 = 0;
+  const splash = (v, pan, big) => { const ac = K.ac, t = ac.currentTime, s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(), len = big ? rnd(.42, .6) : rnd(.16, .26), f = big ? rnd(1100, 1500) : rnd(1500, 2300); s.buffer = K.noise; b.type = 'bandpass'; b.Q.value = .7; b.frequency.setValueAtTime(f * 1.5, t); b.frequency.exponentialRampToValueAtTime(f * .32, t + len); g.gain.setValueAtTime(.0008, t); g.gain.linearRampToValueAtTime(v, t + (big ? .025 : .04)); g.gain.exponentialRampToValueAtTime(.0008, t + len); s.connect(b); b.connect(g); const end = out(g, pan); end.connect(soft); if (big) { const e = ac.createGain(); e.gain.value = .25; end.connect(e); e.connect(wet); } s.start(t, Math.random() * .3, len + .05); };
+  // A big dynamo running down, or up again.
+  const dynamo = (f0, f1, len, v) => { const ac = K.ac, t = ac.currentTime, g = ac.createGain(), lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(f0 * 7, t); lp.frequency.exponentialRampToValueAtTime(f1 * 7, t + len); g.gain.setValueAtTime(.0008, t); g.gain.linearRampToValueAtTime(v, t + .05); g.gain.setValueAtTime(v, t + len * .6); g.gain.exponentialRampToValueAtTime(.0008, t + len); lp.connect(g); g.connect(mix); for (const [type, k] of [['sawtooth', 1], ['sawtooth', 1.013], ['sine', .5]]) { const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0 * k, t); o.frequency.exponentialRampToValueAtTime(f1 * k, t + len); o.connect(lp); o.start(t); o.stop(t + len); } };
+  // Four engines far off, over the base, and away again with the note falling. It is loudest about when the crate leaves it.
+  function flyBy(secs, pan) {
+    if (plane) return; const ac = K.ac, t = ac.currentTime, top = Math.max(1.2, secs * .55), end = top + 7, g = ac.createGain(), lp = ac.createBiquadFilter(), p = ac.createStereoPanner?.(), e = ac.createGain(), tones = []; g.gain.setValueAtTime(.0008, t); g.gain.exponentialRampToValueAtTime(.30, t + top); g.gain.setTargetAtTime(0, t + top + .4, 1.7); lp.type = 'lowpass'; lp.frequency.setValueAtTime(220, t); lp.frequency.exponentialRampToValueAtTime(900, t + top); lp.frequency.setTargetAtTime(240, t + top + .2, 1.2);
+    for (const [type, f, k] of [['sawtooth', 82, .34], ['sawtooth', 84.1, .34], ['sawtooth', 41.3, .3], ['sine', 55, .5]]) { const o = ac.createOscillator(), q = ac.createGain(); o.type = type; q.gain.value = k; o.frequency.setValueAtTime(f * 1.05, t); o.frequency.setValueAtTime(f * 1.05, t + top - .5); o.frequency.exponentialRampToValueAtTime(f * .88, t + top + 1.4); o.connect(q); q.connect(lp); o.start(t); o.stop(t + end); tones.push(o); }
+    lp.connect(g); let to = g; if (p) { p.pan.setValueAtTime(clamp(pan, -.7, .7), t); p.pan.linearRampToValueAtTime(-clamp(pan, -.7, .7), t + end); g.connect(p); to = p; } to.connect(mix); e.gain.value = .3; to.connect(e); e.connect(wet); plane = { g, tones }; tones[0].onended = () => { plane = null; };
+  }
+  const lay = (n, k, pan, speed, wait) => wait ? setTimeout(() => !K.muted && !quiet && play(n, k, pan, speed), wait * 1000) : play(n, k, pan, speed);
+  function odd(t, v, vol, pan) {
+    if (!K.ac || K.muted) return; chain(); const near = Math.max(.5, vol), side = pan * .7;
+    // The night's own sign, after the siren has had its say.
+    if (t === 50) { if (v === 3) { lay('roarB', .5, -.5, .62, 2.6); lay('moan', .8, .5, .6, 3.3); } else if (v === 4) { lay('huge', .36, .4, .6, 2.2); lay('boomfar', .8, -.5, .55, 2.9); } else if (v === 2) { lay('moan', .7, -.6, .55, 2.4); lay('moan', .5, .6, .5, 4); } else if (v === 5) { lay('ignite', .8, .2, .5, 2.4); lay('wire', .7, -.3, .5, 2.8); } else if (v === 6) { lay('napalm', .42, -.4, .55, 2.2); lay('ignite', .5, .5, .45, 2.9); } }
+    else if (t === 51) { dark = true; lay('heavy', 1, 0, .6); lay('metal', .8, .15, .55, .09); dynamo(118, 24, 1.9, .18); bed('base', 0); duck(.4, 1.1); }
+    else if (t === 52) { dark = false; lay('metal', .9, -.1, .7); dynamo(30, 118, 1.1, .15); lay('heavy', .8, 0, .8, .55); lay('raise', .45, 0, .8, .8); }
+    else if (t === 53) flyBy(v, side || .5);
+    else if (t === 54) { lay('heavy', near * 1.1, side, .7); lay('wood', near, side, .72, .05); lay('boomfar', .5, side, .7); lay('flare', near * .7, side, 1, .35); }
+    else if (t === 55) { lay('wood', .8, side, .9); lay('metal', .6, side, 1.15, .1); lay('unlock', .75, 0, 1.06, .18); }
+    else if (t === 56) { lay('fallC', near * .8, side, .78); lay('deny', .7, 0, .7, .3); }
+    else if (t === 57) { if (vol < .05 || now57 > K.ac.currentTime) return; now57 = K.ac.currentTime + .13; splash(.34 * vol, pan, true); if (vol > .5) play('body', vol * .6, pan, .7); }
+    else if (t === 58) { if (vol < .12 || now58 > K.ac.currentTime) return; now58 = K.ac.currentTime + .2; splash(.10 * vol, pan, false); }
   }
   // About six times a second while playing. near: how many are out there; wall 0..1 being hit near the camera, steel 0..1 how much of that is steel; zoom: camera distance.
   function mood(m) {
     if (!K.ac) return; quiet = false; close = clamp((100 - m.zoom) / 55); const n = clamp(Math.sqrt((m.near || 0) / 2600)), far = 1 - close, st = clamp(m.steel || 0), kills = m.S?.[14] || 0;
     // Three crowds, handed over by size. Close in you hear throats and shuffling, far out one roar.
     bed('few', ease(n, .01, .12) * (1 - ease(n, .3, .6)) * .5); bed('crowd', ease(n, .12, .42) * (1 - .45 * ease(n, .6, 1)) * (.24 + .2 * close)); bed('swarm', ease(n, .4, .95) * (.26 + .14 * far));
-    bed('wind', m.night ? .4 - n * .2 : .18); bed('day', m.night ? 0 : .42); bed('base', close * (m.night ? .3 * (1 - n) : .5));
+    { const t = K.ac.currentTime, busy = clamp(heat / 7 + live.length / 30) * n; thick += (busy - thick) * .25; if (low) { low.gain.setTargetAtTime(-7 * thick, t, .4); beds.mid.gain.setTargetAtTime(-5 * thick, t, .4); } }
+    const sky = m.S?.[137] || 0; dark = !!m.night && sky === 1 && m.S[138] > .5; const grip = m.night ? m.S?.[138] || 0 : 0; // ash wind and frost blow harder, a fog swallows the wind
+    bed('wind', m.night ? (.4 - n * .2) * (sky === 6 ? 1 + .9 * grip : sky === 5 ? 1.35 : sky === 2 ? .55 : 1) : .18); bed('day', m.night ? 0 : .42); bed('base', dark ? 0 : close * (m.night ? .3 * (1 - n) : .5));
     bed('hitC', m.wall * (1 - st) * .36); bed('hitS', m.wall * st * .32); bed('flame', Math.min(.32, fire * .32)); bed('fire', Math.min(.22, burn * .25) * (.4 + .6 * close)); bed('guns', ease(heat, 1.8, 7) * .2);
     { const t = K.ac.currentTime, up = m.S?.[131] || 0; for (const n of ['vulcan', 'laser', 'drones']) { const r = runs[n]; if (r && hums[n]) { if (t - r.t > .5) hum(n, 0, n === 'vulcan' ? Math.max(0, r.x -= .18) : r.x); } } if (up > 0 || hums.ship) hum('ship', up > 0 ? Math.min(1, up / 2) * (.5 + .5 * close) : 0); }
     bed('cryo', Math.min(.34, chill * .34)); fire *= .72; chill *= .7; burn *= .965; heat *= .9;
@@ -151,10 +183,10 @@ function Sfx(K) {
     if (m.brutes && n > .05) { if (Math.random() < .02) play('roar', .45 + .5 * close, rnd(-.7, .7)); if (close > .25 && Math.random() < .1) play('stomp', close * rnd(.4, .9), rnd(-.7, .7)); }
     if (kills > seen && close > .3 && Math.random() < .2 + (kills - seen) * .05) play('body', close * rnd(.4, .9), rnd(-.6, .6)); seen = kills;
   }
-  function hush() { if (!K.ac || quiet) return; quiet = true; for (const n in hums) hum(n, 0); fire = burn = heat = chill = 0; for (const n in loops) if (n !== 'wind' && n !== 'day') bed(n, 0); for (const n in want) if (n !== 'wind' && n !== 'day') want[n] = 0; }
+  function hush() { if (!K.ac || quiet) return; quiet = true; if (plane) { plane.g.gain.cancelScheduledValues(0); plane.g.gain.setTargetAtTime(0, K.ac.currentTime, .3); } for (const n in hums) hum(n, 0); fire = burn = heat = chill = 0; for (const n in loops) if (n !== 'wind' && n !== 'day') bed(n, 0); for (const n in want) if (n !== 'wind' && n !== 'day') want[n] = 0; }
   function scene(n) { if (n === 'title') { bed('day', 0); bed('wind', .28); } else if (K.ac) K.decode('sfx-jet').catch(() => {}); }
   function ready() { pack('sfx'); chain(); bed('wind', .28); const more = f => K.decode(f).then(b => { K.mark(f, b); pack(f); }).catch(() => {}); more('sfx2').then(() => more('sfx3')); }
   // Buttons the game has no sound for (menus, the upgrade sheet) open with a soft latch.
   document.addEventListener('click', e => { const b = e.target.closest?.('button'); over = b?.closest('#items, #strikes')?.id || ''; if (!b || b.closest('#ups')) return; const was = clicks; setTimeout(() => { if (clicks === was) play('open', .8); }, 0); }, true);
-  return { play, on, guns, mood, scene, hush, ready, get state() { return { packed: Object.keys(pcm), cuts: cuts.size, live: live.length, hums: Object.fromEntries(Object.entries(hums).map(([k, l]) => [k, +l.g.gain.value.toFixed(3)])), heat: +heat.toFixed(2), loops: Object.fromEntries(Object.entries(loops).map(([k, l]) => [k, +l.g.gain.value.toFixed(2)])) }; } };
+  return { play, on, guns, mood, scene, hush, ready, get state() { return { packed: Object.keys(pcm), cuts: cuts.size, live: live.length, thick: +thick.toFixed(2), dark, plane: !!plane, hums: Object.fromEntries(Object.entries(hums).map(([k, l]) => [k, +l.g.gain.value.toFixed(3)])), heat: +heat.toFixed(2), loops: Object.fromEntries(Object.entries(loops).map(([k, l]) => [k, +l.g.gain.value.toFixed(2)])) }; } };
 }
