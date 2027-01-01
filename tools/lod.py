@@ -13,7 +13,7 @@ try:
     for d in os.environ.get('D','70,130').split(','):
         g.evaluate("()=>{play(1);for(let i=0;i<40;i++){X.fl_step(H,15);S=[...pack(7)[1]];events()};cam.d=%s}"%d);g.wait_for_timeout(3500);g.evaluate("()=>{paused=true}");g.wait_for_timeout(400)
         for k in sys.argv[2:]:
-            g.evaluate("()=>{if((%s).length)for(let i=0;i<3;i++)__F[i]=%s;else __q=%s}"%(k,k,k));g.wait_for_timeout(400);g.screenshot(path='/tmp/lod.png');q=Image.open('/tmp/lod.png').convert('RGB').crop(tuple(map(int,os.environ.get('CROP','900,0,1900,420').split(','))));ImageDraw.Draw(q).text((8,6),d+' '+k,fill=(255,255,120));im.append(q)
+            g.evaluate("()=>{if((%s).length)for(let i=0;i<3;i++)__F[i]=%s;else __q=%s}"%(k,k,k));g.wait_for_timeout(400);g.screenshot(path='/tmp/lod.png');q=Image.open('/tmp/lod.png').convert('RGB').crop(tuple(map(int,os.environ.get('CROP','900,0,1900,420').split(',')))).resize((1000,420),Image.LANCZOS);ImageDraw.Draw(q).text((8,6),d+' '+k,fill=(255,255,120));im.append(q)
         g.evaluate("()=>{paused=false}")
     b.close()
 finally:s.terminate()
