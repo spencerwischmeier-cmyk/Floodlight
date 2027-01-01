@@ -111,7 +111,7 @@ def texture(name, im, UV, P):
         putn(name, sx-gx, sy-gy, .24+.6*wear+.9*np.clip(hp*3, 0, .3)+.3*(1-sat)*(name not in ('b1', 'b2', 'b3', 'b4', 'b0')))
     c = fill(c, np.asarray(m) > 0); put(name, np.dstack([c, 1-e*.5]))
 # plain painted swatches for the parts built here
-SW = dict(steel=0x59636b, dark=0x2a2e32, rust=0x5e4030, bag=0x8a7c5c, bag2=0x776a4c, wood=0x6f5638, crate=0x86683e, olive=0x4c5540, red=0x7c2e22, yellow=0xa58330, copper=0xb8713c, cyan=0x8fdcff, warm=0xd6a262, lampred=0xff3a20, jet=0x59616a, jetdark=0x3c444c, wire=0x6f777c, conc=0x57564f, tarp=0x40503f, flame=0xffa040, tyre=0x1b1c1e, white=0xe8f0ff, sodium=0xffb33a, frost=0xbfe4ff, mine=0x4a4f3c, blade=0x767f86, mark=0x8d6a30, bulb=0xffc070)
+SW = dict(steel=0x59636b, dark=0x2a2e32, rust=0x5e4030, bag=0x8a7c5c, bag2=0x776a4c, wood=0x6f5638, crate=0x86683e, olive=0x4c5540, red=0x7c2e22, yellow=0xa58330, copper=0xb8713c, cyan=0x8fdcff, warm=0xd6a262, lampred=0xff3a20, jet=0x59616a, jetdark=0x3c444c, wire=0x4c5256, conc=0x57564f, tarp=0x40503f, flame=0xffa040, tyre=0x1b1c1e, white=0xe8f0ff, sodium=0xffb33a, frost=0xbfe4ff, mine=0x4a4f3c, blade=0x767f86, mark=0x8d6a30, bulb=0xffc070)
 KEYS = list(SW); sw = np.ones((256, 256, 4)); nz = noise(256, 16)
 for i, k in enumerate(KEYS): y, x = i//8*32, i % 8*32; sw[y:y+32, x:x+32, :3] = np.array([SW[k]>>16&255, SW[k]>>8&255, SW[k]&255])/255*(.72+.5*nz[y:y+32, x:x+32, None])
 yy, xx = np.mgrid[0:128, 0:128]; gr = np.array([.17, .19, .2])*np.where((xx % 8 < 3) | (yy % 32 < 4), 1.25, .22)[..., None]*(.6+.7*nz[:128, :128, None]); gr[(yy < 7) | (yy > 120)] = [.2, .15, .11]; sw[128:, :128, :3] = gr
@@ -230,7 +230,7 @@ class Soup:
         s.add([[T[0], T[3], T[2]], [T[0], T[2], T[1]]], [tuv('pad', I[[0, 3, 2]]), tuv('pad', I[[0, 2, 1]])])
         for i in range(4): j = (i+1) % 4; s.add([[L[j], L[i], T[i]], [L[j], T[i], T[j]]], [tuv('pad', np.array([E[j], E[i], I[i]])), tuv('pad', np.array([E[j], I[i], I[j]]))])
     def coil(s, y, L=1.9, r=.3, turns=5, z=0, **o):  # loose razor wire along x
-        q = 6 if LOD == 1 else 3; t = np.linspace(0, 1, turns*q+1); s.pipe(np.stack([(t-.5)*L, y+r+r*np.sin(t*turns*6.28318), z+r*np.cos(t*turns*6.28318)], -1), .035, 'wire', n=2, cap=False, **o)
+        q = 6 if LOD == 1 else 3; t = np.linspace(0, 1, turns*q+1); s.pipe(np.stack([(t-.5)*L, y+r+r*np.sin(t*turns*6.28318), z+r*np.cos(t*turns*6.28318)], -1), .026, 'wire', n=2, cap=False, **o)
 
 def bake(k, s):  # joins the pieces, smooths normals, adds soft shade, packs
     P = np.concatenate(s.P); U = np.concatenate(s.U); X = np.repeat(np.concatenate(s.A)[:, None], 3, 1)
