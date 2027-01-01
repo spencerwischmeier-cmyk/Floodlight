@@ -158,9 +158,9 @@ function Sfx(K) {
   function odd(t, v, vol, pan) {
     if (!K.ac || K.muted) return; chain(); const near = Math.max(.5, vol), side = pan * .7;
     // The night's own sign, after the siren has had its say.
-    if (t === 50) { if (v === 3) { lay('roarB', .5, -.5, .62, 2.6); lay('moan', .8, .5, .6, 3.3); } else if (v === 4) { lay('huge', .5, .4, .6, 2.2); lay('boomfar', .8, -.5, .55, 2.9); } else if (v === 2) { lay('moan', .7, -.6, .55, 2.4); lay('moan', .5, .6, .5, 4); } else if (v === 5) { lay('ignite', .8, .2, .5, 2.4); lay('wire', .7, -.3, .5, 2.8); } else if (v === 6) { lay('napalm', .42, -.4, .55, 2.2); lay('ignite', .5, .5, .45, 2.9); } }
-    else if (t === 51) { dark = true; lay('heavy', 1, 0, .6); lay('metal', .8, .15, .55, .09); dynamo(118, 24, 1.9, .24); bed('base', 0); duck(.4, 1.1); }
-    else if (t === 52) { dark = false; lay('metal', .9, -.1, .7); dynamo(30, 118, 1.1, .2); lay('heavy', .8, 0, .8, .55); lay('raise', .45, 0, .8, .8); }
+    if (t === 50) { if (v === 3) { lay('roarB', .5, -.5, .62, 2.6); lay('moan', .8, .5, .6, 3.3); } else if (v === 4) { lay('huge', .36, .4, .6, 2.2); lay('boomfar', .8, -.5, .55, 2.9); } else if (v === 2) { lay('moan', .7, -.6, .55, 2.4); lay('moan', .5, .6, .5, 4); } else if (v === 5) { lay('ignite', .8, .2, .5, 2.4); lay('wire', .7, -.3, .5, 2.8); } else if (v === 6) { lay('napalm', .42, -.4, .55, 2.2); lay('ignite', .5, .5, .45, 2.9); } }
+    else if (t === 51) { dark = true; lay('heavy', 1, 0, .6); lay('metal', .8, .15, .55, .09); dynamo(118, 24, 1.9, .18); bed('base', 0); duck(.4, 1.1); }
+    else if (t === 52) { dark = false; lay('metal', .9, -.1, .7); dynamo(30, 118, 1.1, .15); lay('heavy', .8, 0, .8, .55); lay('raise', .45, 0, .8, .8); }
     else if (t === 53) flyBy(v, side || .5);
     else if (t === 54) { lay('heavy', near * 1.1, side, .7); lay('wood', near, side, .72, .05); lay('boomfar', .5, side, .7); lay('flare', near * .7, side, 1, .35); }
     else if (t === 55) { lay('wood', .8, side, .9); lay('metal', .6, side, 1.15, .1); lay('unlock', .75, 0, 1.06, .18); }
