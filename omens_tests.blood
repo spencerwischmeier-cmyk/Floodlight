@@ -184,7 +184,7 @@ test "the rules of a challenge" {
     assert s.wave == plain * 16 / 10 && std.f32.abs(body_hp(s, WALKER) / hp - 0.65) < 0.001
     s.rules = GIANTS
     plan_night(mut s)
-    assert s.wave <= plain * 7 / 10 && s.wave + 2 > plain * 7 / 10 && rule_heavy(s) == 3.0
+    assert s.wave <= plain * 7 / 10 && s.wave + 2 > plain * 7 / 10 && rule_heavy(s) == 2.0
     s.rules = TIGHT
     assert diff_income(s) == 0.75 && kill_pay(s) == 2.0
     s.rules = GLASS

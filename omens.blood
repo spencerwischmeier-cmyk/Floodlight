@@ -134,8 +134,8 @@ pub fn kill_pay(s: Sim) -> f32 { (if omen_is(s, BLOODMOON) { 1.5 } else { 1.0 })
 
 pub fn rule_count(s: Sim) -> f32 { (if s.rules & SWARM != 0 { 1.6 } else { 1.0 }) * (if s.rules & GIANTS != 0 { 0.7 } else { 1.0 }) }
 pub fn rule_hp(s: Sim, t: u8) -> f32 { if s.rules & SWARM != 0 && !is_boss(t) { 0.65 } else { 1.0 } }
-/// Brutes and armoured are three times as common.
-pub fn rule_heavy(s: Sim) -> f32 { if s.rules & GIANTS != 0 { 3.0 } else { 1.0 } }
+/// Brutes and armoured are twice as common.
+pub fn rule_heavy(s: Sim) -> f32 { if s.rules & GIANTS != 0 { 2.0 } else { 1.0 } }
 pub fn rule_income(s: Sim) -> f32 { if s.rules & TIGHT != 0 { 0.75 } else { 1.0 } }
 pub fn rule_walls(s: Sim) -> f32 { if s.rules & GLASS != 0 { 0.6 } else { 1.0 } }
 pub fn rule_dmg(s: Sim) -> f32 { (if s.rules & GLASS != 0 { 1.3 } else { 1.0 }) * (if s.rules & NO_STRIKES != 0 { 1.15 } else { 1.0 }) }
