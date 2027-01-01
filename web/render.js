@@ -48,7 +48,7 @@ float thick(float d, float far){ return max(1.0 - exp(-max(d - 30.0, 0.0) * uWx.
 vec3 airc(vec3 p){ vec2 q = p.xz - uEye.xz; float s = 0.5 + 0.5 * dot(q, L.xz) / (length(q) * length(L.xz) + 1e-3); return uAir + uSun * (s * s * s * mix(0.050, 0.045, uDay)); }
 // Haze with distance, dark (or pale) beyond the map's edge, and a low layer of fog that drifts, thins out in town and takes the colour of the lamps.
 vec3 fog(vec3 c, vec3 p){ float d = distance(p, uEye), far = length(p.xz - 128.0);
-  if (uWx.z > ${lite ? '0.2' : '0.03'}) { float k = uWx.z * exp(-max(p.y - 0.2, 0.0) * 0.85) * smoothstep(14.0, 84.0, far) * mix(0.42, 1.0, smoothstep(22.0, 90.0, d)) * (0.18 + 1.25 * smoothstep(0.26, 0.76, textureLod(uNoise, p.xz * 0.0085 + uTime * vec2(0.0042, 0.0017), 0.0).r)); c = mix(c, uAir * 1.7 + uTop * 0.35 + uSun * 0.05 + ${lite ? 'lampAt' : 'lamp(p)'} * 0.055, min(k, 0.80)); }
+  if (uWx.z > ${lite ? '0.2' : '0.03'}) { float k = uWx.z * exp(-max(p.y - 0.2, 0.0) * 0.85) * smoothstep(14.0, 84.0, far) * mix(0.42, 1.0, smoothstep(22.0, 90.0, d)) * (0.18 + 1.25 * smoothstep(0.26, 0.76, textureLod(uNoise, p.xz * 0.0085 + uTime * vec2(0.0042, 0.0017), 0.0).r)); vec3 lf = ${lite ? 'lampAt' : 'lamp(p)'}; float dn = smoothstep(0.72, 0.9, uWx.z); k *= 1.0 - 0.62 * dn * smoothstep(0.03, 0.55, lf.g); c = mix(c, uAir * 1.7 + uTop * 0.35 + uSun * 0.05 + lf * (0.055 + 0.10 * dn), min(k, 0.80 + 0.12 * dn)); } // In thick fog the lamps burn clear cones.
   return mix(c, airc(p), thick(d, far)); }
 // Rain darkens things and puts a sheen on what faces up; snow settles there.
 // Moon and sun also catch the edges of what stands between them and the eye.
