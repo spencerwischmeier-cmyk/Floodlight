@@ -5,7 +5,7 @@ namespace floodlight
 // What they hit with. gun_stat shows the same numbers.
 pub const SNIPE_HIT: f32 = 420.0
 pub const SNIPE_WAIT: f32 = 1.9
-pub const VULCAN_HIT: f32 = 16.0
+pub const VULCAN_HIT: f32 = 19.0
 pub const VULCAN_WAIT: f32 = 0.0333
 pub const THUMP_HIT: f32 = 14.0
 pub const THUMP_WAIT: f32 = 4.0
