@@ -251,7 +251,7 @@ fn pack_buildings(s: Sim, mut out: [f32]) -> u64 {
         out[o + 2] = k.to_f32()
         out[o + 3] = s.byaw[b]
         out[o + 4] = s.bhp[b] / max_hp(s, k)
-        out[o + 5] = s.bfire[b]
+        out[o + 5] = std.f32.max(0.0, s.bfire[b])
         out[o + 6] = s.bhurt[b]
         out[o + 7] = b.to_f32()
         n += 1
@@ -332,10 +332,16 @@ fn pack_stats(s: Sim, mut out: [f32]) -> u64 {
     out[127] = (s.open >> 16).to_f32()
     out[128] = s.cool[6]
     out[129] = strike_cost(s, 6)
+    // 130: what prices are multiplied by now (quick builders; round the product). 131 to 134: seconds the gunship stays, its full wait, where it circles.
+    out[130] = price(s)
+    out[131] = if s.ship_on { std.f32.max(0.0, std.f32.min(SHIP_SECS, SHIP_SECS - s.ship_t)) } else { 0.0 }
+    out[132] = strike_wait(s, 6)
+    out[133] = s.ship_x
+    out[134] = s.ship_z
     out[89] = if s.mode == 1 { 0.0 } else { night_plan(s.day).to_f32() }
     out[88] = s.owed.to_f32()
     for i in 0..PERKS { out[90 + i] = s.perk[i].to_f32() }
-    122
+    135
 }
 
 fn pack_kinds(mut out: [f32]) -> u64 {

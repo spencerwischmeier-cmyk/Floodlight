@@ -259,6 +259,7 @@ pub fn boss_falls(mut s: Sim, x: f32, z: f32) {
         if s.sh[a + 5] == FISTS || (s.sh[a + 5] == THROWN && s.sh[a + 4] > FLIGHT) {
             for j: u64 in 0..7 { s.sh[a + j] = s.sh[(s.sn - 1) * 7 + j] }
             s.sn -= 1
+            s.sg[i] = s.sg[s.sn]
         } else { i += 1 }
     }
     // When the drawn body reaches the ground.

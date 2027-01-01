@@ -2,7 +2,7 @@
 namespace floodlight
 
 /// Some body in a 4 m coarse cell, or `cap` when it is empty.
-fn pick_in(mut s: Sim, cc: u64) -> u64 {
+pub fn pick_in(mut s: Sim, cc: u64) -> u64 {
     let x0 = (cc % C) * 4
     let z0 = (cc / C) * 4
     let first = (s.rnd() * 4.0).to_u64()
@@ -19,7 +19,7 @@ fn pick_in(mut s: Sim, cc: u64) -> u64 {
 }
 
 /// Best coarse cell in range. `thick` prefers dense crowds over near ones.
-fn seek(mut s: Sim, x: f32, z: f32, near: f32, far: f32, thick: bool) -> u32 {
+pub fn seek(mut s: Sim, x: f32, z: f32, near: f32, far: f32, thick: bool) -> u32 {
     let x0 = idx(x - far, 0.25, 63.0)
     let x1 = idx(x + far, 0.25, 63.0)
     let z0 = idx(z - far, 0.25, 63.0)
@@ -50,16 +50,28 @@ pub fn run_guns(mut s: Sim) {
     let base = 1.0 + s.up[0].to_f32() * 0.2
     let rate = 1.0 + s.up[1].to_f32() * 0.12
     let reach = 1.0 + s.up[2].to_f32() * 0.1
+    link_supports(mut s)
+    s.by_gun = true
     for b in 0..s.bn {
         if !s.balive[b] { continue }
         if s.bhurt[b] > 0.0 { s.bhurt[b] -= DT }
         if s.bfire[b] > 0.0 { s.bfire[b] -= DT }
         let k = s.bk[b].to_u64()
+        if k == AMMO || k == SHIELD {
+            run_arm(mut s, b, k, 0.0, 0.0, 1.0, 1.0)
+            continue
+        }
         if !is_gun(k) && k != LAMP { continue }
+        // The crates are open while a gun beside them fires.
+        if s.bammo[b] != 0 && s.bfire[b] > 0.05 { s.bheat[(s.bammo[b] - 1).to_u64()] = 0.2 }
         let x = s.bx[b]
         let z = s.bz[b]
-        let far = kind(k).range * reach * level_reach(k, s.blv[b]) * perk_reach(s, k)
-        let dmg = base * level_dmg(k, s.blv[b])
+        let far = kind(k).range * reach * level_reach(k, s.blv[b]) * perk_reach(s, k) * post_reach(s)
+        let dmg = base * level_dmg(k, s.blv[b]) * perk_dmg(s, b)
+        if k >= SNIPER {
+            run_arm(mut s, b, k, far, dmg, crew_eff * (if kind(k).power < 0.0 { pow_eff } else { 1.0 }), rate * level_rate(k, s.blv[b]))
+            continue
+        }
         // Look for work a few times a second, staggered across the base.
         if (s.tick.to_u64() + b) % 7 == 0 {
             s.btgt[b] = seek(mut s, x, z, if k == MORTAR { 13.0 } else if k == ROCKET { 18.0 } else { 0.0 }, far, k == MORTAR || k == ROCKET)
@@ -88,6 +100,7 @@ pub fn run_guns(mut s: Sim) {
             _ => fire_rockets(mut s, b, cc, tx, tz, dmg),
         }
     }
+    s.by_gun = false
 }
 
 pub fn wrap_angle(a: f32) -> f32 { std.f32.rem_euclid(a + std.f32.PI, std.f32.TAU) - std.f32.PI }
@@ -293,9 +306,9 @@ fn fire_rockets(mut s: Sim, b: u64, cc: u64, tx: f32, tz: f32, dmg: f32) {
 /// Scrap one salvo burns.
 const ROCKET_SCRAP: f32 = 2.0
 
-pub fn strike_cost(s: Sim, k: u64) -> f32 { (match k { 0 => 40.0, 1 => 110.0, 2 => 200.0, 3 => 450.0, 4 => 160.0, _ => 240.0 }) * post_strike(s) }
+pub fn strike_cost(s: Sim, k: u64) -> f32 { (match k { 0 => 40.0, 1 => 110.0, 2 => 200.0, 3 => 450.0, 4 => 160.0, 5 => 240.0, _ => 320.0 }) * post_strike(s) }
 pub fn strike_wait(s: Sim, k: u64) -> f32 {
-    let base: f32 = match k { 0 => 16.0, 1 => 38.0, 2 => 62.0, 3 => 140.0, 4 => 45.0, _ => 70.0 }
+    let base: f32 = match k { 0 => 16.0, 1 => 38.0, 2 => 62.0, 3 => 140.0, 4 => 45.0, 5 => 70.0, _ => 110.0 }
     base * (1.0 - s.up[5].to_f32() * 0.15) * post_strike(s) * perk_wait(s)
 }
 
@@ -327,7 +340,8 @@ pub fn strike(mut s: Sim, k: u64, x: f32, z: f32, dx: f32, dz: f32) -> i32 {
         },
         3 => shell(mut s, x, z, 25.0, 1400.0 * p, 2.0, 3.0),
         4 => napalm(mut s, x, z, dx, dz, p),
-        _ => shell(mut s, x, z, 3.0, 300.0 * p, 0.9, 9.0),
+        5 => shell(mut s, x, z, 3.0, 300.0 * p, 0.9, 9.0),
+        _ => call_ship(mut s, x, z, p),
     }
     burn_strike(mut s, k, x, z, dx, dz)
     s.event(11.0, x, z, k.to_f32())
