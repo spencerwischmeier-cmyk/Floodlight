@@ -10,14 +10,14 @@ head = head[:i]+"TILE = {n: ((i % 4)*512, i//4*512, 512) for i, n in enumerate(N
 exec(compile(head, 'bake_world.py', 'exec')); from PIL import ImageFilter; LOW = RAW; HI = LOW+'/hi'
 def load(f): n = os.path.basename(f)[:-4]; d = np.load(f'{LOW}/{n}.npz'); im = Image.open(f'{LOW}/{n}.png').convert('RGB'); return d['P'], d['UV'], Image.blend(im, im.filter(ImageFilter.GaussianBlur(9)), .75) if n == 'gunship' else im  # the aircraft is one dark shape: its panel lines nearly go
 exec(compile(cut('# per model: brightness', '# container sides and armour'), 'bake_world.py', 'exec')); exec(compile(cut('# ---- geometry built here', 'def build():'), 'bake_world.py', 'exec'))
-WEAR = .12; GRADE.update(k20=(.88, 1.1), k21=(.84, 1.25), k22=(.95, 1.15), k23=(.9, 1.3), k24=(.78, 1.1), k25=(.76, 1.2), k26=(.86, 1.2), gunship=(.5, 1.0), drone=(.95, 1.1))
+WEAR = .12; BUMP = .42; GRADE.update(k20=(.88, 1.1), k21=(.84, 1.25), k22=(.95, 1.15), k23=(.9, 1.3), k24=(.78, 1.1), k25=(.76, 1.2), k26=(.86, 1.2), gunship=(.40, 1.1), drone=(.95, 1.1))
 LIT.update(k23=lambda c, r, g, b, sat, mx: np.clip((r-np.maximum(g, b)-.22)*5, 0, 1)*(r > .35), k26=lambda c, r, g, b, sat, mx: np.clip((b-r-.10)*6, 0, 1)*(b > .45), k25=lambda c, r, g, b, sat, mx: np.clip((r-np.maximum(g, b)-.3)*5, 0, 1)*(r > .5))
 
 model_ = model
 def model(name, target):  # near: the skin as it was prepared; far: thinned, and first rid of its small loose pieces, which cannot be thinned
     P, U, im = load(f'{RAW}/{name}.glb')
     if LOD == 1: texture(name, im, U, P); return P, tuv(name, U)
-    big = np.concatenate([c for c in comps(P) if np.ptp(P[c].reshape(-1, 3), axis=0).max() > .12]); P, U = thin(P[big], U[big], target); return P, tuv(name, U)
+    big = np.concatenate([c for c in comps(P) if np.ptp(P[c].reshape(-1, 3), axis=0).max() > .22]); P, U = thin(P[big], U[big], target); return P, tuv(name, U)
 Soup.sharp = .55
 def fitted(name, target, face, mid, sc, y0):  # thinned model round its turning point `mid` (x, z), scaled, its front at +x. Gives the places on the raw model too, to cut it by
     P, U = model(name, target); Q = R(P-[mid[0], y0, mid[1]], face)*sc; Q[..., 1] += .09; return P, U, Q
@@ -74,11 +74,11 @@ def build():
     # 25 drone nest: the three drones of the model are cut out, live ones sit in their places. Mast, dish and a ring of landing lights tell it from far
     P, U = model('k25', 1700); Q = (P-[0, -.932, 0])*[2.02, 2.1, 2.02]; s = Soup(); s.add(Q, U); t = (-.045+.932)*2.1; I = .06+.88*np.array([[0, 0], [1, 0], [1, 1], [0, 1.]]); b = 1.6; V4 = np.array([[-b, t-.05, -b], [b, t-.05, -b], [b, t-.05, b], [-b, t-.05, b]]); s.add([V4[[0, 3, 2]], V4[[0, 2, 1]]], [tuv('pad', I[[0, 3, 2]]), tuv('pad', I[[0, 2, 1]])])  # a floor under the holes the drones leave
     PV['k25'] = [0, t, 0]
-    for i in range(8): a = i*math.pi/4+.39; s.box([1.42*math.cos(a), t-.02, 1.42*math.sin(a)], [.15, .08, .15], 'bulb' if i % 2 else 'cyan', glow=.8)
+    for i in range(8): a = i*math.pi/4+.39; s.box([1.42*math.cos(a), t-.02, 1.42*math.sin(a)], [.15, .08, .15], 'bulb' if i % 2 else 'cyan', glow=.45)
     for i in range(4): a = i*math.pi/2; s.box([1.76*math.cos(a), t+.02, 1.76*math.sin(a)], [1.0, .06, .24], 'mark', glow=.22, ry=a+math.pi/2, var=1)
     s.pipe([[-1.6, t, 1.6], [-1.6, t+1.7, 1.6]], .05, 'steel', 4, var=1); s.box([-1.6, t+1.7, 1.6], [.16, .18, .16], 'lampred', glow=.9, var=1); s.box([-1.6, t, -1.6], [.5, .5, .5], 'olive', ry=.4, var=1)
     for a in (1, 3, 5, 7)[:4]: an = a*math.pi/4; s.box([1.95*math.cos(an), t+.02, 1.95*math.sin(an)], [.5, .36, .9], 'plate', ry=-an, var=2)
-    s.torus(t+.05, 1.58, .06, 'cyan', 20, 4, glow=.6, var=2); M.append(s)
+    s.torus(t+.05, 1.58, .06, 'cyan', 20, 4, glow=.28, var=2); M.append(s)
     # 26 shield pylon
     s = Soup(); s.pad(3.9); P, U, Q = fitted('k26', 2000, '+x', (0, 0), [3.6, 3.25, 3.6], -.952); s.add(Q, U); C = P.mean(1); q = Q[(C[:, 1] > .55) & (np.hypot(C[:, 0], C[:, 2]) < .17)]; PV['k26'] = [0, float((q[..., 1].max()+q[..., 1].min())/2), 0]; dress(s, 'cable', 'crates', 'cable', 'bags'); M.append(s)
     # the gunship: nose at +x, its middle at 0. The blades are cut off and built new, so that they can turn

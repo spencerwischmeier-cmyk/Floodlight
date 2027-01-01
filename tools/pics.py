@@ -19,7 +19,8 @@ def row(n,lv,kinds,d,x='',R=44,gap=6):  # guns in a line on open ground, put str
 SIX="cmd(4);for(let i=0;i<64;i++){X.fl_step(H,15);S=[...pack(7)[1]];events()};"
 ROW="[18,20,21,22,23,24,25,26,19]"
 WD=(1600,560,0,1.25);WP=(1600,560,1,1.25)
-V={'A_row':(WP,row(3,0,ROW,40),3),'A_row3':(WP,row(3,2,ROW,40),3),'A_rown':(WP,row(6,2,ROW,40,SIX),4),'A_rown2':(WP,row(6,0,ROW,40,SIX),6),'A_rowp':(L,row(6,2,ROW,52,SIX),5),'A_rowd':(WD,row(3,2,ROW,40),3),
+HURT=";const B0=R.buildings;R.buildings=(d,n,l)=>{for(let i=0;i<n;i++)if(d[i*8+2]>17)d[i*8+4]=.3;B0(d,n,l)};"
+V={'A_hurt':(WP,row(3,2,ROW,40,HURT),3),'A_row':(WP,row(3,0,ROW,40),3),'A_row3':(WP,row(3,2,ROW,40),3),'A_rown':(WP,row(6,2,ROW,40,SIX),4),'A_rown2':(WP,row(6,0,ROW,40,SIX),6),'A_rowp':(L,row(6,2,ROW,52,SIX),5),'A_rowd':(WD,row(3,2,ROW,40),3),
 **{f'A_c{k}':((900,560,1,1.5),row(3,0,'[%d]'%k,17),3) for k in range(20,27)},**{f'A_n{k}':((900,560,1,1.5),row(2,2,'[%d]'%k,26,SIX),5) for k in range(20,27)},'A_day':((1280,720,1,1.25),arms(3,'',34,0),3),'A_day3':((1280,720,1,1.25),arms(3,'',34,2),3),'A_up':(U,arms(3,'',60,2),3),'A_night':(L,arms(5,FIGHT,46),4),'A_night2':(L,arms(5,FIGHT,46),7),'A_far':(L,arms(5,FIGHT,80),5),
 'A_ship':(L,arms(5,FIGHT+"cam.d=70;setTimeout(()=>{S[0]=9e9;cmd(2,6,cam.x+Math.cos(a0)*14,cam.z+Math.sin(a0)*14,0,0)},200)",46),6.5),'A_ship2':(L,arms(5,FIGHT+"cam.d=110;setTimeout(()=>{S[0]=9e9;cmd(2,6,cam.x+Math.cos(a0)*14,cam.z+Math.sin(a0)*14,0,0)},200)",46),8),
 'A_icons':((1260,720,1,1),"title();const w=document.createElement('div');w.style.cssText='position:fixed;inset:0;z-index:999;background:#2a3034;display:flex;flex-wrap:wrap';[10,18,19,15,20,21,22,23,24,25,26].forEach(k=>{const c=Art.made.icons[k];c.style.width='250px';c.style.height='230px';w.append(c)});document.body.append(w)",1),
