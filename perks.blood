@@ -181,7 +181,8 @@ pub fn power_of(s: Sim, k: u64) -> f32 {
 pub fn wire_power(s: Sim) -> f32 { if has(s, P_LIVEWIRE) > 0.0 { std.f32.ceil(laid(s, WIRE).to_f32() / 5.0) } else { 0.0 } }
 /// Income by the hour: a day shift earns it all in daylight.
 pub fn shift_pay(s: Sim) -> f32 { if has(s, P_DAYSHIFT) == 0.0 { 1.0 } else if s.night { 0.0 } else { 3.0 } }
-pub fn perk_hp(s: Sim, k: u64) -> f32 {
+pub fn perk_hp(s: Sim, k: u64) -> f32 { rule_walls(s) * own_hp(s, k) }
+fn own_hp(s: Sim, k: u64) -> f32 {
     if is_wall(k) { 1.0 - has(s, P_SPIKES) * 0.1 }
     else if k == HQ { 1.0 - has(s, P_BACKS) * 0.15 }
     else if is_gun(k) { 1.0 - has(s, P_HOTGUNS) * 0.25 }
@@ -203,14 +204,14 @@ pub fn gun_pace(s: Sim, b: u64, k: u64) -> f32 {
     if has(s, P_HOTGUNS) > 0.0 { v *= 1.0 + 0.8 * std.f32.clamp(1.0 - s.bhp[b] / max_hp(s, k), 0.0, 1.0) }
     if has(s, P_BACKS) > 0.0 && s.bhp[s.hq] < max_hp(s, HQ) * 0.7 { v *= 1.6 }
     if has(s, P_SPARE) > 0.0 {
-        if s.power_used <= s.power { v *= 1.0 + std.f32.min(0.3, (s.power - s.power_used) * 0.01) } else if kind(k).power < 0.0 { v = 0.0 }
+        if s.power_used <= live_power(s) { v *= 1.0 + std.f32.min(0.3, (live_power(s) - s.power_used) * 0.01) } else if kind(k).power < 0.0 { v = 0.0 }
     }
     v
 }
 
 /// Force of one gun: chain reaction takes a little from all, the inner ring moves it toward the command post.
 pub fn perk_dmg(s: Sim, b: u64) -> f32 {
-    let v: f32 = if s.perk[P_CHAIN] != 0 { 0.92 } else { 1.0 }
+    let v: f32 = (if s.perk[P_CHAIN] != 0 { 0.92 } else { 1.0 }) * omen_dmg(s, s.bk[b].to_u64())
     if s.perk[P_RING] != 0 {
         let d = std.f32.hypot(s.bx[b] - s.bx[s.hq], s.bz[b] - s.bz[s.hq])
         v *= if d <= 24.0 { 1.35 } else if d > 40.0 { 0.85 } else { 1.0 }
@@ -394,7 +395,7 @@ pub fn mend_rate(s: Sim) -> f32 { if has(s, P_MASONS) > 0.0 { 0.6 } else { 1.0 }
 /// Once a tick: the perks that do something by themselves.
 pub fn run_perks(mut s: Sim) {
     let t = s.tick.to_u64()
-    let on = s.power_used <= s.power
+    let on = s.power_used <= live_power(s)
     // Every 200 kills give a second back to each strike.
     if has(s, P_CLOCK) == 0.0 || !s.night || s.kills < s.pkill { s.pkill = s.kills }
     while s.kills >= s.pkill + 200 {
@@ -449,9 +450,11 @@ fn post_gun(mut s: Sim) {
     trace(mut s, 0, x + c * 1.6, 7.6, z + n * 1.6, s.zx[i], 0.7, s.zz[i], 0.08)
     if s.rnd() < 0.3 { flash(mut s, x + c * 2.0, z + n * 2.0, 8.0, 0.9, 0.08, 1.0) }
     if s.rnd() < 0.1 { s.event(1.0, x, z, 0.0) }
-    let dmg = 26.0 * has(s, P_POSTGUN) * (1.0 + s.up[0].to_f32() * 0.2)
+    s.hand = killer(GUN)
+    let dmg = 26.0 * rule_dmg(s) * has(s, P_POSTGUN) * (1.0 + s.up[0].to_f32() * 0.2)
     hurt(mut s, i, dmg, c * 4.0, n * 4.0, 2.0)
     pierce(mut s, s.zx[i], s.zz[i], c, n, 1.0)
+    s.hand = BY_OTHER
 }
 
 /// Fire that jumps from one burning body to the next, weaker each time.

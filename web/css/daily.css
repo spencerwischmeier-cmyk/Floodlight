@@ -73,3 +73,8 @@
  #medGrid{grid-template-columns:repeat(8,1fr);gap:6px 2px}#medGrid .emb{width:48px;height:48px}#medGrid button{padding:6px 1px;min-height:66px}
  .rr{min-height:35px}.dayScore{margin-top:7px}.dayScore b{font-size:calc(42px*var(--k))}.mdWon{margin-top:6px}.mdWon .emb{width:26px;height:26px}
 }
+
+/* What did the killing: three bars against the best of them. */
+.killers{display:grid;grid-template-columns:auto repeat(3,1fr);align-items:center;gap:6px;margin-top:8px}.killers small{font-size:calc(14px*var(--k));font-weight:600;color:#b4b9a4}
+.killers span{position:relative;display:flex;justify-content:space-between;gap:6px;padding:3px 8px 6px;border-radius:3px;background:#0a0f0a;box-shadow:inset 0 0 0 1px #000,0 1px #ffffff1f;font-size:calc(15px*var(--k));white-space:nowrap;overflow:hidden}.killers span::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:calc(var(--f)*100%);background:var(--sodium)}.killers b{overflow:hidden;text-overflow:ellipsis}.killers em{font-style:normal;color:#ffd884;font-weight:700}
+@media(max-width:639px){.killers{grid-template-columns:repeat(3,1fr);gap:4px}.killers small{grid-column:1/4}.killers span{display:grid;padding:3px 6px 6px}}

@@ -31,6 +31,13 @@ MORE.event.push((t, x, z, v) => {
   else if (t === 16) { const held = S[8] - 1, up = (k, n) => { MD[k] = Math.max(MD[k], n); }; mdCount(); up('held', held); if (S[67] > 1) up('hard', held); if (S[67] > 2) up('mare', held); if (S[135] === 1) up('river', held); if (S[135] === 2) up('city', held); if (held >= 5) { MD.posts |= 1 << S[68]; if (!Object.keys(run.tonight).length) MD.clean++; if (count(isGun) <= 10) MD.few++; if (!mdCalls) MD.quiet++; } if (held === 10 && S[20] > .995) MD.full++; if (run.omen) MD.omens |= 1 << run.omen; run.omen = 0; keepMedals(); }
 });
 addEventListener('visibilitychange', () => { if (document.hidden && playing && !ended) { mdCount(); keepMedals(); } });
+// ── What did the killing ────────────────────────────────────────────────────
+// The rules count one night (S[144] on); summed here at every dawn and kept beside the save, so a run that goes on after a reload has its whole story.
+const KILLERS = [[10, 'Gun nests'], [12, 'Flamethrowers'], [13, 'Mortars'], [14, 'Tesla coils'], [15, 'Rail cannons'], [18, 'Cryo'], [19, 'Rockets'], [20, 'Marksmen'], [21, 'Vulcans'], [22, 'Thumpers'], [23, 'Lasers'], [25, 'Drones'], [16, 'Traps'], [-1, 'Strikes'], [-1, 'Fire'], [-1, 'The rest']];
+let killSum = new Array(16).fill(0), killDay = 0; const killNow = () => killSum.map((n, i) => n + (killDay === S[8] || S[16] ? S[144 + i] || 0 : 0));
+MORE.begin.push((mode, resumed) => { const t = resumed ? plainObj(store.get('tally')) : {}; killSum = Array.from({ length: 16 }, (_, i) => t.id === tour?.id && Array.isArray(t.by) ? mdNum(t.by[i]) : 0); killDay = 0; });
+MORE.event.push(t => { if (t === 15) killDay = S[8]; else if (t === 16) { killSum = killSum.map((n, i) => n + (S[144 + i] || 0)); killDay = 0; store.set('tally', { id: tour.id, by: killSum }); } });
+const killRow = () => { const l = killNow(), all = l.reduce((a, b) => a + b, 0), top = l.map((n, i) => [n, i]).slice(0, 15).filter(q => q[0] > 0).sort((a, b) => b[0] - a[0]).slice(0, 3); return all > 20 && top.length ? `<div class="killers"><small>Most kills</small>${top.map(([n, i]) => `<span style="--f:${(n / top[0][0]).toFixed(2)}"><b>${KILLERS[i][1]}</b><em>${Math.round(n / all * 100)}%</em></span>`).join('')}</div>` : ''; };
 // Told on the dawn card and on the sheet that ends a run.
 const mdTell = () => { const l = mdFresh; mdFresh = []; return l; }, medalPic = m => badge(m.art, 'medal').replace('emb f-medal', `emb tier t${m.tier}`);
 const medalRow = () => { mdCount(); keepMedals(); const l = mdTell(); return l.length ? `<div class="mdWon"><small>${l.length > 1 ? 'Medals' : 'Medal'}</small>${l.map(m => `<span>${medalPic(m)}<b>${m.name}</b></span>`).join('')}</div>` : ''; };

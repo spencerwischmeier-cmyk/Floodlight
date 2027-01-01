@@ -187,7 +187,7 @@ function advice() {
 function finish(won) {
   if (ended && !$('#pause').hidden) return; ended = true; paused = !!won; Sound.hush(); Sound.scene(won ? 'won' : 'lost'); guard = performance.now() + 700; for (const i of ['lab', 'set', 'how', 'ask', 'day', 'med']) $('#' + i).hidden = true; $('#pause').hidden = true; $('#card').hidden = true;
   S = [...pack(7)[1]]; const k = fmt(S[14]), t = lasted(), walls = count(b => b === 8 || b === 9), rest = Math.max(0, count(b => b && b !== 8 && b !== 9)), worst = run.broke.indexOf(Math.max(...run.broke)), where = run.broke[worst] > 2 ? `The ${sideName(worst)} wall gave way and the command post went down` : 'The command post went down', stood = ['bldg', 'Left standing', `${fmt(rest)} <small>and ${plural(walls, 'wall')}</small>`], tip = s => `<p class="tip"><b>Next time</b>${s}</p>`;
-  keepBest(won); payRun(true); const d = S[67], sky = skyline(won), won2 = dayRun ? '' : medalRow(), more = (l, tail = '') => earnBar() + facts(l) + won2 + keptRow() + tail;
+  keepBest(won); payRun(true); const d = S[67], sky = skyline(won), won2 = dayRun ? '' : medalRow(), more = (l, tail = '') => earnBar() + facts(l) + killRow() + won2 + keptRow() + tail;
   if (dayRun) { dayEnd(won, sky); return fillBar($('#pMore .earn')); }
   if (S[16]) { const was = bestWas.secs || 0, b = S[17] > was;
     sheet('The fortress fell', `${where} after ${clock(S[17])}.`, [['Siege again', () => play(1), 1], ['Main menu', () => title()]], { cls: 'end lost', sky, badges: medals(d, b ? was ? `New best, was ${clock(was)}` : 'First run' : `Best ${clock(was)}`, b), more: more([['time', 'Held for', clock(S[17])], ['kill', 'Killed', k], stood], tip(advice())) }); }

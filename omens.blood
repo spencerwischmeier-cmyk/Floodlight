@@ -1,8 +1,297 @@
 /// Night conditions, supply drops, and the special rules of a daily challenge.
+/// Everything a condition or a rule changes goes through a small function here. Conditions act at night only, and on easy their bad sides are half as bad.
 namespace floodlight
 
-/// What is odd about the coming night: 0 nothing, 1 blackout, 2 thick fog, 3 blood moon, 4 cloudburst, 5 hard frost, 6 ash wind.
-pub fn plan_omen(mut s: Sim) { s.omen = 0 }
+pub const BLACKOUT: u32 = 1
+pub const FOG: u32 = 2
+pub const BLOODMOON: u32 = 3
+pub const CLOUDBURST: u32 = 4
+pub const FROST: u32 = 5
+pub const ASHWIND: u32 = 6
+
+// Rules of a challenge, bits of s.rules.
+pub const SWARM: u32 = 1
+pub const GIANTS: u32 = 2
+pub const TIGHT: u32 = 4
+pub const GLASS: u32 = 8
+pub const LONG_DARK: u32 = 16
+pub const NO_STRIKES: u32 = 32
+
+/// Share of the walkers that run under a blood moon.
+pub const MOON_RUN: f32 = 0.25
+/// Generators this close to the command post hold out in a blackout, at half power. Guns this close to a flood tower see through the fog.
+pub const RESERVE_R: f32 = 16.0
+pub const FOG_LAMP: f32 = 12.0
+
+/// What the sky brings on a night, as web/weather.js draws it: 0 clear or harvest moon, 1 fog, 2 rain or storm, 3 snow, 4 blood moon.
+pub fn sky(day: u32) -> u32 {
+    match day {
+        0 => 0, 1 => 0, 2 => 1, 3 => 2, 4 => 0, 5 => 2, 6 => 3, 7 => 0, 8 => 1, 9 => 2, 10 => 4,
+        _ => {
+            // Nights 11 to 73, three bits each; after that the table starts again and the page follows the condition.
+            let i = (day - 11) % 63
+            let w: u64 = match i / 21 { 0 => 0x10804908044ca422, 1 => 0x109009048204c002, _ => 0x12991120c44804d2 }
+            ((w >> ((i % 21) * 3).to_u64()) & 7).to_u32()
+        },
+    }
+}
+
+/// A number from 0 to 1 that hangs on the run's seed and the night alone, so that a night keeps its luck however it is played.
+@overflow(wrap)
+fn fate(s: Sim, day: u32, n: u32) -> f32 {
+    let r: u32 = (s.seed + 1) * 0x9e3779b1 + day * 0x85ebca77 + n * 0xc2b2ae3d
+    r ^= r >> 15
+    r *= 0x2c1b3c6d
+    r ^= r >> 12
+    r *= 0x297a2d39
+    r ^= r >> 15
+    (r >> 8).to_f32() * 0.000000059604645
+}
+
+fn rolled(s: Sim, day: u32) -> u32 {
+    if day < 2 { return 0 }
+    let h = fate(s, day, 1)
+    match sky(day) {
+        0 => if h < 0.2 { BLACKOUT } else if h < 0.4 { ASHWIND } else if h < 0.55 && day > 3 { BLOODMOON } else { 0 },
+        1 => if h < 0.75 { FOG } else { 0 },
+        2 => if h < 0.7 { CLOUDBURST } else { 0 },
+        3 => if h < 0.8 { FROST } else { 0 },
+        _ => BLOODMOON,
+    }
+}
+
+/// The condition of a night, 0 for none. Never the same twice running.
+pub fn omen_for(s: Sim, day: u32) -> u32 {
+    if s.mode == 1 { return 0 }
+    if s.rules & LONG_DARK != 0 { return if (day + s.seed) % 2 == 0 { FOG } else { BLACKOUT } }
+    let o = rolled(s, day)
+    if o != 0 && day > 2 && rolled(s, day - 1) == o { 0 } else { o }
+}
+
+/// Picks the coming night's condition. Called by plan_night.
+pub fn plan_omen(mut s: Sim) { s.omen = omen_for(s, s.day) }
+
+/// In a challenge every night starts from the same dice for everybody.
+@overflow(wrap)
+pub fn same_dice(mut s: Sim) {
+    if s.rules == 0 { return }
+    s.rng = ((s.seed + 7) * 0x9e3779b1 + s.day * 0x85ebca77) | 1
+    for i: u64 in 0..8 { s.rnd() }
+}
+
+/// How much of a bad side counts.
+pub fn mild(s: Sim) -> f32 { if s.diff == 0 { 0.5 } else { 1.0 } }
+
+@inline
+pub fn omen_is(s: Sim, o: u32) -> bool { s.omen == o && s.night }
+
+/// The power is out right now.
+pub fn dark(s: Sim) -> bool { s.omen == BLACKOUT && s.night && s.omen_k > 0.0 }
+/// Power there is at this moment.
+pub fn live_power(s: Sim) -> f32 { if dark(s) { s.reserve * 0.5 } else { s.power } }
+
+/// Speed of the dead: slow in the cold, lost in the dark, wild under a blood moon. Bosses do not care.
+pub fn omen_pace(s: Sim) -> f32 {
+    if !s.night { return 1.0 }
+    match s.omen { 1 => if s.omen_k > 0.0 { 0.7 } else { 1.0 }, 3 => 1.0 + 0.12 * mild(s), 5 => 0.85, _ => 1.0 }
+}
+/// Share of a hit that gets through frozen clothes.
+pub fn frost_hide(s: Sim, i: u64) -> f32 { if is_boss(s.zt[i]) { 1.0 } else { 1.0 - 0.2 * mild(s) } }
+/// In fog the dead come in thinner: the night takes longer to send them.
+pub fn omen_len(s: Sim) -> f32 { if s.omen == FOG { 1.3 } else { 1.0 } }
+
+/// Range of one gun: a fifth shorter in fog, unless a flood tower with power stands close.
+pub fn omen_reach(s: Sim, b: u64) -> f32 {
+    if !omen_is(s, FOG) || (s.blamp[b] && s.power_used <= s.power) { 1.0 } else { 1.0 - 0.2 * mild(s) }
+}
+/// Whether a flood tower stands within FOG_LAMP of a gun. Asked by link_supports, only when something was built or fell.
+pub fn lamp_near(s: Sim, b: u64) -> bool {
+    if s.omen != FOG || !s.balive[b] || !is_gun(s.bk[b].to_u64()) { return false }
+    for o in 0..s.bn { if s.bk[o].to_u64() == LAMP && s.balive[o] && std.f32.hypot(s.bx[o] - s.bx[b], s.bz[o] - s.bz[b]) <= FOG_LAMP { return true } }
+    false
+}
+
+/// Force of a gun kind: water and ash for the flamethrowers, wet ground for the coils.
+pub fn omen_dmg(s: Sim, k: u64) -> f32 {
+    let v = rule_dmg(s)
+    if !s.night { return v }
+    if s.omen == CLOUDBURST { if k == FLAMER { v *= 1.0 - 0.5 * mild(s) } else if k == TESLA { v *= 1.4 } }
+    if s.omen == ASHWIND && k == FLAMER { v *= 1.3 }
+    v
+}
+/// How long bodies and ground burn.
+pub fn fire_time(s: Sim) -> f32 { if omen_is(s, CLOUDBURST) { 1.0 - 0.5 * mild(s) } else { 1.0 } }
+/// How long the cryo sprayer's cold lasts.
+pub fn omen_cold(s: Sim) -> f32 { if omen_is(s, FROST) { 1.5 } else { 1.0 } }
+/// Waiting time of strikes called in ash.
+pub fn omen_wait(s: Sim) -> f32 { if omen_is(s, ASHWIND) { 1.0 + 0.4 * mild(s) } else { 1.0 } }
+/// What a kill pays.
+pub fn kill_pay(s: Sim) -> f32 { (if omen_is(s, BLOODMOON) { 1.5 } else { 1.0 }) * (if s.rules & TIGHT != 0 { 2.0 } else { 1.0 }) }
+
+pub fn rule_count(s: Sim) -> f32 { (if s.rules & SWARM != 0 { 1.6 } else { 1.0 }) * (if s.rules & GIANTS != 0 { 0.7 } else { 1.0 }) }
+pub fn rule_hp(s: Sim, t: u8) -> f32 { if s.rules & SWARM != 0 && !is_boss(t) { 0.65 } else { 1.0 } }
+/// Brutes and armoured are three times as common.
+pub fn rule_heavy(s: Sim) -> f32 { if s.rules & GIANTS != 0 { 3.0 } else { 1.0 } }
+pub fn rule_income(s: Sim) -> f32 { if s.rules & TIGHT != 0 { 0.75 } else { 1.0 } }
+pub fn rule_walls(s: Sim) -> f32 { if s.rules & GLASS != 0 { 0.6 } else { 1.0 } }
+pub fn rule_dmg(s: Sim) -> f32 { (if s.rules & GLASS != 0 { 1.3 } else { 1.0 }) * (if s.rules & NO_STRIKES != 0 { 1.15 } else { 1.0 }) }
+
+// Who gets a kill, for the count in S[144] to S[159]: 0 gun nest, 1 flamethrower, 2 mortar, 3 tesla, 4 cannon, 5 cryo, 6 rockets, 7 marksman,
+// 8 vulcan, 9 thumper, 10 laser, 11 drones, then these. Fire is whatever burned to death, flamethrowers' victims too.
+pub const BY_TRAP: u8 = 12
+pub const BY_STRIKE: u8 = 13
+pub const BY_FIRE: u8 = 14
+pub const BY_OTHER: u8 = 15
+pub fn killer(k: u64) -> u8 { match k { 10 => 0, 12 => 1, 13 => 2, 14 => 3, 15 => 4, 18 => 5, 19 => 6, 20 => 7, 21 => 8, 22 => 9, 23 => 10, 25 => 11, _ => BY_OTHER } }
+
+pub fn drop_due(s: Sim) -> bool { s.mode == 0 && s.day > 1 && (s.day + s.seed) % 2 == 0 }
+/// Supplies and scrap in a crate: a fifth of what the night pays in supplies, bounties counted in.
+pub fn drop_sup(s: Sim) -> f32 { std.f32.floor((100.0 + s.day.to_f32() * 45.0 + s.wave.to_f32() * 0.09) * 0.2 * diff_income(s) * post_income(s) + 0.5) }
+pub fn drop_scrap(s: Sim) -> f32 { 4.0 + s.day.to_f32() * 2.0 }
+
+/// The night begins.
+pub fn omen_night(mut s: Sim) {
+    for i: u64 in 0..16 { s.tolls[i] = 0 }
+    s.omen_k = 0.0
+    s.omen_t = 0.0
+    s.cuts = 0
+    // The guns look for their flood towers anew.
+    s.sver = s.bver + 1
+    if s.omen != 0 { s.event(50.0, MID, MID, s.omen.to_f32()) }
+    if s.omen == BLACKOUT {
+        s.cuts = if s.diff == 0 || s.day < 6 { 1 } else { 2 }
+        s.omen_t = 16.0 + fate(s, s.day, 2) * 8.0
+    }
+    s.drop_x = 0.0
+    s.drop_k = 0.0
+    s.drop_t = 0.0
+    s.drop_step = if drop_due(s) { 1 } else { 0 }
+    s.drop_wait = 6.0 + fate(s, s.day, 3) * 6.0
+}
+
+/// Dawn: the power is back, and a crate nobody fought over is carried in.
+pub fn omen_dawn(mut s: Sim) {
+    if s.omen_k > 0.0 && s.omen == BLACKOUT { s.event(52.0, MID, MID, 0.0) }
+    if s.drop_step == 2 { s.drop_x = s.drop_ax
+        s.drop_z = s.drop_az }
+    if s.drop_step > 1 { win_drop(mut s) }
+    s.drop_step = 0
+    s.omen_k = 0.0
+    s.omen_t = 0.0
+    relight(mut s)
+}
 
 /// Once a tick.
-pub fn run_omen(mut s: Sim) { }
+pub fn run_omen(mut s: Sim) {
+    if !s.night || s.mode == 1 || s.over == 1 { return }
+    if s.omen == BLACKOUT { run_cuts(mut s) } else if s.omen != 0 { s.omen_k = std.f32.min(1.0, s.omen_k + DT * 0.25) }
+    if s.drop_step != 0 { run_drop(mut s) }
+}
+
+/// S[139] is the seconds of darkness left while S[138] is 1, and the seconds until the next cut while it is 0.
+fn run_cuts(mut s: Sim) {
+    if s.cuts == 0 { return }
+    s.omen_t -= DT
+    if s.omen_t > 0.0 { return }
+    if s.omen_k > 0.0 {
+        s.omen_k = 0.0
+        s.cuts -= 1
+        s.omen_t = if s.cuts > 0 { 20.0 + fate(s, s.day, 5) * 8.0 } else { 0.0 }
+        s.event(52.0, MID, MID, 0.0)
+    } else if s.left == 0 && s.zn < 40 {
+        // Nothing left to fear out there.
+        s.cuts = 0
+        s.omen_t = 0.0
+        return
+    } else {
+        s.omen_k = 1.0
+        s.omen_t = if s.diff == 0 { 10.0 } else { 15.0 + fate(s, s.day, 4 + s.cuts) * 5.0 }
+        s.event(51.0, MID, MID, s.omen_t)
+    }
+    relight(mut s)
+}
+
+const DROP_FALL: f32 = 7.0
+pub const DROP_SECS: f32 = 45.0
+pub const DROP_HOLD: f32 = 12.0
+pub const DROP_R: f32 = 9.0
+/// This many dead near the crate do not matter.
+pub const DROP_FEW: u32 = 4
+
+/// Open ground 50 to 70 m out, beside one of tonight's streams.
+fn place_drop(mut s: Sim) -> bool {
+    for n: u32 in 0..60 {
+        let side = (fate(s, s.day, 10 + n * 4) * s.sides[0]).to_u64()
+        let off = 0.12 + fate(s, s.day, 11 + n * 4) * 0.33 + n.to_f32() * 0.01
+        let a = s.sides[side + 1] + (if fate(s, s.day, 12 + n * 4) < 0.5 { off } else { -off })
+        let r = 50.0 + fate(s, s.day, 13 + n * 4) * 20.0
+        let x = MID + std.f32.cos(a) * r
+        let z = MID + std.f32.sin(a) * r
+        if !plain(s, x, z, 3.0) || s.dist[cell_of(x, z)] == 0xffff_ffff { continue }
+        s.drop_ax = x
+        s.drop_az = z
+        return true
+    }
+    false
+}
+
+/// The dead within DROP_R of a point, counted up to DROP_FEW + 1.
+fn crowd_at(s: Sim, x: f32, z: f32) -> u32 {
+    let n: u32 = 0
+    let x0 = idx(x - DROP_R, 1.0, 255.0)
+    let x1 = idx(x + DROP_R, 1.0, 255.0)
+    for cz in idx(z - DROP_R, 1.0, 255.0)..=idx(z + DROP_R, 1.0, 255.0) {
+        for o in s.start[cz * F + x0].to_u64()..s.start[cz * F + x1 + 1].to_u64() {
+            let i = s.order[o].to_u64()
+            let dx = s.zx[i] - x
+            let dz = s.zz[i] - z
+            if s.zhp[i] <= 0.0 || dx * dx + dz * dz > DROP_R * DROP_R { continue }
+            n += 1
+            if n > DROP_FEW { return n }
+        }
+    }
+    n
+}
+
+fn win_drop(mut s: Sim) {
+    let pay = drop_sup(s)
+    s.sup += pay
+    s.scrap += drop_scrap(s)
+    s.event(55.0, s.drop_x, s.drop_z, pay)
+    s.drop_step = 0
+    s.drop_x = 0.0
+    s.drop_t = 0.0
+    s.drop_k = 0.0
+}
+
+fn run_drop(mut s: Sim) {
+    if s.drop_step < 3 {
+        s.drop_wait -= DT
+        if s.drop_wait > 0.0 { return }
+        if s.drop_step == 1 {
+            if !place_drop(mut s) { s.drop_step = 0
+                return }
+            s.drop_step = 2
+            s.drop_wait = DROP_FALL
+            s.event(53.0, s.drop_ax, s.drop_az, DROP_FALL)
+            return
+        }
+        s.drop_step = 3
+        s.drop_x = s.drop_ax
+        s.drop_z = s.drop_az
+        s.drop_t = DROP_SECS
+        s.drop_k = 0.0
+        s.event(54.0, s.drop_x, s.drop_z, DROP_SECS)
+        return
+    }
+    s.drop_t -= DT
+    if s.tick % 5 == 0 && crowd_at(s, s.drop_x, s.drop_z) <= DROP_FEW { s.drop_k += DT * 5.0 / DROP_HOLD }
+    if s.drop_k >= 1.0 { return win_drop(mut s) }
+    if s.drop_t <= 0.0 {
+        s.event(56.0, s.drop_x, s.drop_z, 0.0)
+        s.drop_step = 0
+        s.drop_x = 0.0
+        s.drop_t = 0.0
+        s.drop_k = 0.0
+    }
+}

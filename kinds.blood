@@ -288,12 +288,12 @@ pub fn roll_kind(mut s: Sim) -> u8 {
     let r = s.rnd()
     let d: f32 = if s.mode == 1 { 7.0 } else { s.day.to_f32() }
     let m = s.mix
-    let brute: f32 = if m & 4 == 0 { 0.0 } else { std.f32.min(0.022, 0.0035 * (d - 3.0)) }
+    let brute: f32 = if m & 4 == 0 { 0.0 } else { std.f32.min(0.022, 0.0035 * (d - 3.0)) * rule_heavy(s) }
     let bloat: f32 = if m & 8 == 0 { 0.0 } else { 0.022 }
     let spit = part(s, 4, 4.0, 22.0, 0.005)
     let climber = part(s, 5, 5.0, 55.0, 0.012)
     let scream = part(s, 6, 6.0, 8.0, 0.0015)
-    let armor = part(s, 7, 7.0, 90.0, 0.012)
+    let armor = part(s, 7, 7.0, 90.0, 0.012) * rule_heavy(s)
     let run: f32 = if m & 2 == 0 { 0.0 } else { std.f32.min(0.24, 0.06 * (d - 1.0)) }
     let a = brute
     if r < a { return BRUTE }

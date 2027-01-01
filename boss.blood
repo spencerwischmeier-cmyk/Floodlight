@@ -261,6 +261,7 @@ pub fn boss_falls(mut s: Sim, x: f32, z: f32) {
             for j: u64 in 0..7 { s.sh[a + j] = s.sh[(s.sn - 1) * 7 + j] }
             s.sn -= 1
             s.sg[i] = s.sg[s.sn]
+            s.sv[i] = s.sv[s.sn]
         } else { i += 1 }
     }
     // When the drawn body reaches the ground.
