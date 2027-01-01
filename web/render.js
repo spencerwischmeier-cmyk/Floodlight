@@ -20,9 +20,11 @@ const M4 = {
 function Renderer(canvas, plain) {
   const gl = canvas.getContext('webgl2', Art.LOOK);
   if (!gl) return null;
-  const hdr = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
+  const wide = gl.getExtension('EXT_color_buffer_float'), hdr = !!(wide || gl.getExtension('EXT_color_buffer_half_float'));
   gl.getExtension('OES_texture_float_linear');
   const HD = hdr ? [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT] : [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE];
+  // The picture itself needs no alpha: the packed float format is half as heavy to draw, blend, resolve and read. Portraits (icons) still ask for alpha.
+  const SLIM = wide && gl.getInternalformatParameter(gl.RENDERBUFFER, gl.R11F_G11F_B10F, gl.SAMPLES)?.[0] >= 4 ? [gl.R11F_G11F_B10F, gl.RGB, gl.UNSIGNED_INT_10F_11F_11F_REV] : HD; let pix = SLIM;
   const LS = hdr ? 1 : 0.25, lite = plain ?? (matchMedia('(pointer:coarse)').matches || /[?&]lite\b/.test(location.search)); // Phones get shaders with fewer texture reads.
 
   const LIT = `#version 300 es
@@ -83,6 +85,9 @@ vec3 lit(vec3 a, vec3 n, vec3 p, float sh){ vec3 l = lamp(p), v = normalize(uEye
   }
   function attach(inst, sizes, off = 0) { gl.bindBuffer(gl.ARRAY_BUFFER, inst); const st = sizes.reduce((a, b) => a + b, 0) * 4; let o = off; sizes.forEach((n, i) => { gl.enableVertexAttribArray(4 + i); gl.vertexAttribPointer(4 + i, n, gl.FLOAT, false, st, o); gl.vertexAttribDivisor(4 + i, 1); o += n * 4; }); }
   function sprite(inst, sizes) { const vao = gl.createVertexArray(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, quadB); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); if (inst) attach(inst, sizes); return vao; }
+  // The same with the corners cut off (an eight-sided strip): a round puff covers a sixth less of the screen.
+  const octB = buf(new Float32Array([-.41422,-1, .41422,-1, -1,-.41422, 1,-.41422, -1,.41422, 1,.41422, -.41422,1, .41422,1]));
+  function round(inst, sizes) { const vao = sprite(inst, sizes); gl.bindBuffer(gl.ARRAY_BUFFER, octB); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); return vao; }
   const dyn = () => gl.createBuffer();
   const up = (b, d, n) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d.subarray(0, n), gl.STREAM_DRAW); };
 
@@ -100,16 +105,18 @@ vec3 lit(vec3 a, vec3 n, vec3 p, float sh){ vec3 l = lamp(p), v = normalize(uEye
   const uSh = new Float32Array(16), wx = Weather.now, sunAt = [0, 0, 0]; let sunT = -9; // The matrix array stays the same object: every part keeps a reference to it.
   const turn = () => { const d = wx.dir; for (let i = 0; i < 3; i++) sunAt[i] = d[i]; uSh.set(M4.mul(M4.ortho(270, 270, 10, 420), M4.look([128 + d[0] * 200, d[1] * 200, 128 + d[2] * 200], [128, 0, 128]))); }; turn();
   const view = { cam: {}, w: 1, h: 1, detail: lite ? 1 : 0 }; // detail: 0 fine horde, 1 plain, 2 plainest
-  let scene, W = 0, H = 0, bloom = [];
+  const FINER = .9; let scene, W = 0, H = 0, bloom = [];
   // The world is drawn at w x h and sharpened up to the canvas, ow x oh, which stays as fine as the screen allows.
+  // On a screen of three dots a point the last pass fills every dot, from a world drawn a little smaller: crisper, and fewer of the dear pixels.
   function size(w, h, ow = w, oh = h) {
+    if (lite && w === ow && pix === SLIM && devicePixelRatio > 2.5 && w > innerWidth * 1.9) { const k = Math.min(devicePixelRatio, 2.5) / 2; ow = Math.round(ow * k); oh = Math.round(oh * k); w = Math.round(w * FINER); h = Math.round(h * FINER); }
     if (canvas.width !== ow || canvas.height !== oh) { canvas.width = ow; canvas.height = oh; }
     if (w === W && h === H) return; W = view.w = w; H = view.h = h;
     if (scene) { gl.deleteFramebuffer(scene.ms); gl.deleteRenderbuffer(scene.rc); gl.deleteRenderbuffer(scene.rd); gl.deleteTexture(scene.r.t); gl.deleteFramebuffer(scene.r.fb); bloom.forEach(b => { gl.deleteTexture(b.t); gl.deleteFramebuffer(b.fb); }); }
-    const n = Math.min(4, gl.getInternalformatParameter(gl.RENDERBUFFER, HD[0], gl.SAMPLES)[0] || 0), ms = gl.createFramebuffer(), rc = gl.createRenderbuffer(), rd = gl.createRenderbuffer();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, ms); gl.bindRenderbuffer(gl.RENDERBUFFER, rc); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, HD[0], w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, rc);
+    const n = Math.min(4, gl.getInternalformatParameter(gl.RENDERBUFFER, pix[0], gl.SAMPLES)[0] || 0), ms = gl.createFramebuffer(), rc = gl.createRenderbuffer(), rd = gl.createRenderbuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, ms); gl.bindRenderbuffer(gl.RENDERBUFFER, rc); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, pix[0], w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, rc);
     gl.bindRenderbuffer(gl.RENDERBUFFER, rd); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, gl.DEPTH_COMPONENT24, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rd);
-    scene = { ms, rc, rd, r: target(w, h, HD) }; bloom = []; let bw = w, bh = h; for (let i = 0; i < 5; i++) { bw = Math.max(2, bw >> 1); bh = Math.max(2, bh >> 1); bloom.push(target(bw, bh, HD)); }
+    scene = { ms, rc, rd, r: target(w, h, pix) }; bloom = []; let bw = w >> 1, bh = h >> 1; for (let i = 0; i < 4; i++) { bw = Math.max(2, bw >> 1); bh = Math.max(2, bh >> 1); bloom.push(target(bw, bh, pix)); }
   }
 
   function camera(tx, tz, dist, yaw, pitch, asp, shx = 0, shy = 0) {
@@ -123,26 +130,27 @@ vec3 lit(vec3 a, vec3 n, vec3 p, float sh){ vec3 l = lamp(p), v = normalize(uEye
   function common(p, F) { gl.useProgram(p.p); const u = p.u; u.uVP && gl.uniformMatrix4fv(u.uVP, false, view.cam.vp); u.uSh && gl.uniformMatrix4fv(u.uSh, false, uSh); u.uEye && gl.uniform3fv(u.uEye, view.cam.e); u.uTime && gl.uniform1f(u.uTime, F.time); u.uL && gl.uniform3fv(u.uL, sunAt); u.uSun && gl.uniform3fv(u.uSun, wx.sun); u.uTop && gl.uniform3fv(u.uTop, wx.top); u.uLow && gl.uniform3fv(u.uLow, wx.low); u.uAir && gl.uniform3fv(u.uAir, wx.air); u.uWx && gl.uniform4f(u.uWx, wx.soaked || 0, wx.lying || 0, wx.mist, wx.haze); u.uDay && gl.uniform1f(u.uDay, F.day); u.uShadow && gl.uniform1i(u.uShadow, 0); u.uNoise && gl.uniform1i(u.uNoise, 1); u.uLight && gl.uniform1i(u.uLight, 2); u.uDecal && gl.uniform1i(u.uDecal, 3); return u; }
 
   const binds = () => [[gl.TEXTURE0, shT], [gl.TEXTURE1, noise], [gl.TEXTURE2, light.t], [gl.TEXTURE3, decal.t]].forEach(([u, t]) => { gl.activeTexture(u); gl.bindTexture(gl.TEXTURE_2D, t); });
-  const C = { gl, hdr, lite, LS, P, VERT, prog, buf, mesh, attach, sprite, dyn, up, tex, target, common, noise, light, decal, shT, shF, uSh, view, wx };
+  const C = { gl, hdr, lite, LS, P, VERT, prog, buf, mesh, attach, sprite, round, dyn, up, tex, target, common, noise, light, decal, shT, shF, uSh, view, wx };
   const use = (F, ...n) => { const p = F(C); Art.free(...n); return p; }; // each part lets go of its art before the next one unpacks its own
   const world = use(World, 'world', 'worldN'), horde = use(Horde, 'horde', 'titans', 'horde-mid'), scenery = use(Scenery, 'scenery', 'more', 'woods'), crew = use(Crew, 'crew'), fx = use(Effects, 'fx', 'ground'), parts = [world, horde, scenery, crew, fx], tell = (f, ...a) => { for (const p of parts) try { p[f]?.(...a); } catch (e) { console.error(f, e); } }; // Decoration that fails must not end the game.
   for (const m of made) m.u;
 
+  let stale = true, shadeT = -9; // The shadow map costs as much as a frame: when walls fall one after another it is redrawn three times a second at most.
   let bad = 0; const safe = (p, f, F) => { if (bad < 60) try { p[f](F); } catch (e) { if (!bad++) console.error(f, e); gl.bindVertexArray(null); } };
   function frame(F) {
-    Weather.tick(F); const d = wx.dir, dot = d[0] * sunAt[0] + d[1] * sunAt[1] + d[2] * sunAt[2]; if (dot < .99996 && (F.time - sunT > (lite ? .6 : .3) || F.time < sunT || dot < .98)) { sunT = F.time; turn(); tell('shadows'); } // A moving sun means a new shadow map, a few times a second at most.
+    Weather.tick(F); const d = wx.dir, dot = d[0] * sunAt[0] + d[1] * sunAt[1] + d[2] * sunAt[2]; if (dot < .99996 && (F.time - sunT > (lite ? .6 : .3) || F.time < sunT || dot < .98)) { sunT = F.time; turn(); stale = true; shadeT = -9; } if (stale && (F.time - shadeT > .35 || F.time < shadeT)) { stale = false; shadeT = F.time; tell('shadows'); } // A moving sun means a new shadow map, a few times a second at most.
     fx.lightmap(F); binds(); safe(horde, 'before', F);
     gl.bindFramebuffer(gl.FRAMEBUFFER, scene.ms); gl.viewport(0, 0, W, H); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.enable(gl.CULL_FACE); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     world.draw(F); safe(scenery, 'draw', F); horde.draw(F); safe(crew, 'draw', F);
     gl.disable(gl.CULL_FACE); fx.ground(F); horde.shade(F); safe(crew, 'shade', F);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); safe(scenery, 'over', F); fx.over(F, world.one);
-    gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
-    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, scene.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, scene.r.fb); gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+    gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH_ATTACHMENT]); // Nobody reads the depth or the four samples again: a phone must not write them out to memory.
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, scene.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, scene.r.fb); gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0]);
     fx.grade(F, scene, bloom, W, H, canvas.width, canvas.height);
   }
   // Portraits of each building for the build menu: the same models under a studio light, cut out of their background.
   function icons() {
-    const S = 288, list = [], old = { sun: wx.sun, top: wx.top, low: wx.low, soaked: wx.soaked, lying: wx.lying, mist: wx.mist, haze: wx.haze }, at = [...sunAt]; size(S, S); wx.sun = [2.9,2.5,2.0]; wx.top = [.46,.56,.78]; wx.low = [.26,.22,.19]; wx.soaked = wx.lying = wx.mist = wx.haze = 0; sunAt[0] = .30; sunAt[1] = .72; sunAt[2] = .62;
+    const S = 288, list = [], old = { sun: wx.sun, top: wx.top, low: wx.low, soaked: wx.soaked, lying: wx.lying, mist: wx.mist, haze: wx.haze }, at = [...sunAt]; pix = HD; W = 0; size(S, S); wx.sun = [2.9,2.5,2.0]; wx.top = [.46,.56,.78]; wx.low = [.26,.22,.19]; wx.soaked = wx.lying = wx.mist = wx.haze = 0; sunAt[0] = .30; sunAt[1] = .72; sunAt[2] = .62;
     const pic = target(S, S, [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE]), px = new Uint8Array(S * S * 4), cut = P.cut || (P.cut = prog(`layout(location=0) in vec2 aP; out vec2 vU; void main(){ vU = aP * vec2(0.5, -0.5) + 0.5; gl_Position = vec4(aP, 0.0, 1.0); }`, `in vec2 vU; out vec4 o; uniform sampler2D uT; void main(){ vec4 t = texture(uT, vU); vec3 c = t.rgb / max(t.a, 0.02) * 0.95; c = (c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14); c = pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2)); float l = dot(c, vec3(0.3, 0.59, 0.11)); c = mix(vec3(l), c, 1.12); o = vec4(mix(c, c * c * (3.0 - 2.0 * c), 0.35), t.a); }`, true));
     fx.lightmap({ lights: new Float32Array(8), nLights: 0 }); gl.disable(gl.BLEND);
     for (let k = 1; k < 20; k++) { const [r, ty] = { 16: [2.6, .2], 17: [4.9, .55], 18: [8.2, 1.7], 19: [9.0, 1.9], 1: [7.9, .9], 8: [6.9, 1.2], 9: [7.8, 1.5], 10: [7.4, .9], 11: [17.5, 3.6], 12: [7.3, 1.1], 13: [7.1, .7], 14: [9.4, 2.2], 15: [8.4, 1.6] }[k] || [8.8, 1.5], y = .72, h = .52, c = Math.cos(h), e = [128 + Math.sin(y) * c * r, ty + Math.sin(h) * r, 128 + Math.cos(y) * c * r]; camera(0, 0, r, .7, .5, 1);
@@ -151,7 +159,7 @@ vec3 lit(vec3 a, vec3 n, vec3 p, float sh){ vec3 l = lamp(p), v = normalize(uEye
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, scene.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, scene.r.fb); gl.blitFramebuffer(0, 0, S, S, 0, 0, S, S, gl.COLOR_BUFFER_BIT, gl.NEAREST);
       gl.bindFramebuffer(gl.FRAMEBUFFER, pic.fb); gl.useProgram(cut.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, scene.r.t); gl.uniform1i(cut.u.uT, 0); gl.bindVertexArray(fx.quad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.readPixels(0, 0, S, S, gl.RGBA, gl.UNSIGNED_BYTE, px);
       const v = document.createElement('canvas'); v.width = v.height = S; v.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(px), S, S), 0, 0); list[k] = v; }
-    gl.clearColor(0, 0, 0, 1); gl.deleteTexture(pic.t); gl.deleteFramebuffer(pic.fb); Object.assign(wx, old); for (let i = 0; i < 3; i++) sunAt[i] = at[i]; W = 0; return list;
+    gl.clearColor(0, 0, 0, 1); gl.deleteTexture(pic.t); gl.deleteFramebuffer(pic.fb); Object.assign(wx, old); for (let i = 0; i < 3; i++) sunAt[i] = at[i]; pix = SLIM; W = 0; return list;
   }
-  return { gl, size, buildings: (d, n, lv) => tell('buildings', d, n, lv), props: (d, n) => tell('props', d, n), shadows: () => tell('shadows'), event: (t, x, z, v) => tell('event', t, x, z, v), reset: () => { Weather.reset(); sunT = -9; tell('reset'); }, glow: fx.glow, lite, splats: fx.splats, camera, ground, project, ribbon: fx.ribbon, burst: fx.burst, frame, icons, get cam() { return view.cam; }, get detail() { return view.detail; }, set detail(v) { view.detail = v; } };
+  return { gl, size, buildings: (d, n, lv) => tell('buildings', d, n, lv), props: (d, n) => tell('props', d, n), shadows: () => { stale = true; }, event: (t, x, z, v) => tell('event', t, x, z, v), reset: () => { Weather.reset(); sunT = -9; tell('reset'); }, glow: fx.glow, lite, splats: fx.splats, camera, ground, project, ribbon: fx.ribbon, burst: fx.burst, frame, icons, get cam() { return view.cam; }, get detail() { return view.detail; }, set detail(v) { view.detail = v; } };
 }

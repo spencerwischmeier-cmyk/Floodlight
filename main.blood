@@ -123,14 +123,27 @@ fn seen(v: [f32], x: f32, y: f32, z: f32, r: f32) -> bool {
     true
 }
 
+/// The four planes as plain numbers: read once for a whole list instead of sixteen times for every body in it.
+@derive(Copy)
+struct Planes { a: f32, b: f32, c: f32, d: f32, e: f32, f: f32, g: f32, h: f32, i: f32, j: f32, k: f32, l: f32, m: f32, n: f32, o: f32, p: f32 }
+
+fn planes(v: [f32]) -> Planes { Planes { a: v[0], b: v[1], c: v[2], d: v[3], e: v[4], f: v[5], g: v[6], h: v[7], i: v[8], j: v[9], k: v[10], l: v[11], m: v[12], n: v[13], o: v[14], p: v[15] } }
+
+@inline(always)
+fn shows(v: Planes, x: f32, y: f32, z: f32, r: f32) -> bool {
+    !(v.a * x + v.b * y + v.c * z + v.d < -r || v.e * x + v.f * y + v.g * z + v.h < -r || v.i * x + v.j * y + v.k * z + v.l < -r || v.m * x + v.n * y + v.o * z + v.p < -r)
+}
+
+@overflow(wrap)
 fn pack_horde(s: Sim, v: [f32], mut out: [f32]) -> u64 {
     let lead = v[16] * DT
+    let eye = planes(v)
     let n: u64 = 0
     let room = out.len() / 6
     for i in 0..s.zn {
         let x = s.zx[i] + s.zvx[i] * lead
         let z = s.zz[i] + s.zvz[i] * lead
-        if !seen(v, x, 1.0, z, if is_boss(s.zt[i]) { 14.0 } else { 1.6 }) || n >= room { continue }
+        if !shows(eye, x, 1.0, z, if is_boss(s.zt[i]) { 14.0 } else { 1.6 }) || n >= room { continue }
         let c = cell_of(x, z)
         let dx = s.zvx[i]
         let dz = s.zvz[i]
@@ -153,8 +166,10 @@ fn pack_horde(s: Sim, v: [f32], mut out: [f32]) -> u64 {
     n
 }
 
+@overflow(wrap)
 fn pack_corpses(s: Sim, v: [f32], mut out: [f32]) -> u64 {
     let lead = v[16] * DT
+    let eye = planes(v)
     let n: u64 = 0
     let room = out.len() / 6
     for i in 0..MAXCORPSE {
@@ -163,7 +178,7 @@ fn pack_corpses(s: Sim, v: [f32], mut out: [f32]) -> u64 {
         let t: f32 = if fly { lead } else { 0.0 }
         let x = s.cpx[i] + s.cvx[i] * t
         let z = s.cpz[i] + s.cvz[i] * t
-        if !seen(v, x, 1.0, z, 2.0) { continue }
+        if !shows(eye, x, 1.0, z, 2.0) { continue }
         let o = n * 6
         out[o] = x
         out[o + 1] = if fly { std.f32.max(0.0, s.cpy[i] + s.cvy[i] * t) } else { s.cpy[i] }
@@ -176,8 +191,10 @@ fn pack_corpses(s: Sim, v: [f32], mut out: [f32]) -> u64 {
     n
 }
 
+@overflow(wrap)
 fn pack_particles(s: Sim, v: [f32], mut out: [f32]) -> u64 {
     let lead = v[16] * DT
+    let eye = planes(v)
     let n: u64 = 0
     let room = out.len() / 6
     for i in 0..MAXPART {
@@ -186,7 +203,7 @@ fn pack_particles(s: Sim, v: [f32], mut out: [f32]) -> u64 {
         let x = s.qx[i] + s.qvx[i] * lead
         let y = s.qy[i] + s.qvy[i] * lead
         let z = s.qz[i] + s.qvz[i] * lead
-        if !seen(v, x, y, z, 3.0) { continue }
+        if !shows(eye, x, y, z, 3.0) { continue }
         let o = n * 6
         out[o] = x
         out[o + 1] = y
