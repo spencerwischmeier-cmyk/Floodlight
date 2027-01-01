@@ -2,7 +2,7 @@
 // Meshes and clips come from tools/bake_crew.py and are unpacked by Rig in horde.js.
 Art.want('crew', 'art/crew.webp');
 function Crew(C) {
-  const { gl, P, prog, buf, attach, sprite, dyn, up, common, view, lite } = C, H = CREW, rig = Rig(C, H, ART_CREW), CL = { ...H.clip, aim: [H.clip.shoot[0] + 3, 3] }, MAX = lite ? 60 : 120, G = 128, { hypot, atan2, sin, cos, min, max, random, floor, PI } = Math;
+  const { gl, P, prog, buf, attach, sprite, dyn, up, common, view, lite } = C, H = CREW, rig = Rig(C, H, Art.geo.crew), CL = { ...H.clip, aim: [H.clip.shoot[0] + 3, 3] }, MAX = lite ? 60 : 120, G = 128, { hypot, atan2, sin, cos, min, max, random, floor, PI } = Math;
   P.crew = prog(`layout(location=0) in vec4 aV; layout(location=4) in vec4 iA; layout(location=5) in vec4 iB; layout(location=6) in vec4 iC; layout(location=7) in float iV; uniform vec2 uGain; out vec2 vUV; out vec3 vL, vE, vT; out float vV;
 ${rig.GLSL}
 const vec3 TOP[8] = vec3[8](vec3(0.30,0.33,0.20), vec3(0.33,0.23,0.15), vec3(0.20,0.27,0.36), vec3(0.36,0.33,0.27), vec3(0.36,0.14,0.10), vec3(0.20,0.21,0.22), vec3(0.35,0.30,0.19), vec3(0.24,0.33,0.30)), LEG[4] = vec3[4](vec3(0.27,0.22,0.16), vec3(0.17,0.21,0.28), vec3(0.24,0.25,0.18), vec3(0.17,0.17,0.17));

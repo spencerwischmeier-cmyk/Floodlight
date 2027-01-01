@@ -2,7 +2,7 @@
 Art.want('scenery', 'art/scenery.webp'); Art.want('more', 'art/more.webp');
 // Two bakes become one set of models: the second one's picture hangs below the first in the atlas, so the first one's v shrinks to two thirds.
 function joined(a, b) {
-  const p = new Uint8Array(Art.bytes(a.d)), q = new Uint8Array(Art.bytes(b.d)), all = new Uint8Array(p.length + q.length), i = a.i + b.i, ni = p.length - a.i, m = { ...a.m };
+  const p = new Uint8Array(Art.geo.scenery), q = new Uint8Array(Art.geo.more), all = new Uint8Array(p.length + q.length), i = a.i + b.i, ni = p.length - a.i, m = { ...a.m };
   all.set(p.subarray(0, a.i)); all.set(q.subarray(0, b.i), a.i); all.set(p.subarray(a.i), i); all.set(q.subarray(b.i), i + ni);
   const u = new Uint16Array(all.buffer, 0, a.i >> 1); for (let k = 7; k < u.length; k += 10) u[k] = Math.round(u[k] * 2 / 3);
   for (const k in b.m) { const [v, x, n, r] = b.m[k]; m[k] = [v + a.i, x + ni, n, r]; } return { m, i, data: all.buffer };

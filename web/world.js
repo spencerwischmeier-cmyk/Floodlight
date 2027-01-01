@@ -88,8 +88,8 @@ void main(){ vec3 n = normalize(vN);
   P.shadow = prog(`${PLACE}
 uniform mat4 uSh; void main(){ vec3 p, n; float h; place(p, n, h); gl_Position = uSh * vec4(p, 1.0); }`, `void main(){}`, true);
   // One vertex and one index buffer hold every model.
-  const data = Art.bytes(ART_WORLD.d), vb = gl.createBuffer(), ib = gl.createBuffer(); gl.bindVertexArray(null);
-  gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(data, 0, ART_WORLD.i), gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint8Array(data, ART_WORLD.i), gl.STATIC_DRAW); ART_WORLD.d = '';
+  const data = Art.geo.world, vb = gl.createBuffer(), ib = gl.createBuffer(); gl.bindVertexArray(null);
+  gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(data, 0, ART_WORLD.i), gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint8Array(data, ART_WORLD.i), gl.STATIC_DRAW);
   function mesh(k, inst) {
     const [v, i, n] = ART_WORLD.m[k], vao = gl.createVertexArray(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
     [[0, 3, gl.SHORT, false, 0], [1, 4, gl.BYTE, true, 8], [2, 2, gl.UNSIGNED_SHORT, true, 12], [3, 4, gl.UNSIGNED_BYTE, true, 16]].forEach(([l, c, t, q, o]) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, c, t, q, 20, v + o); });

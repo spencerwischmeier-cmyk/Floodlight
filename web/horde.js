@@ -1,9 +1,9 @@
 // The dead: walkers, runners, brutes, bloaters, spitters, climbers, screamers, armoured ones, corpses and gibs; the bosses are at the end of the file. Meshes, poses and colours come from tools/bake_horde.py.
 Art.want('horde', 'art/horde.webp');
-// Works out the posed points of a baked crowd: art-horde.js and art-crew.js hold bones and weights, the shaders want one row of points per pose.
+// Works out the posed points of a baked crowd: art/horde.bin and art/crew.bin hold bones and weights, the shaders want one row of points per pose.
 // Table texture: 2048 wide, one column per vertex; vertices past 2048 go on to the next block of rows.
-function Rig(C, H, b64) {
-  const { gl } = C, raw = Art.bytes(b64), nb = 22 + H.x, up = [-1,0,1,2,3,4, 3,6,7,8,0,10,11,12, 3,14,15,16,0,18,19,20], v = H.v, R = H.r; let o = 0;
+function Rig(C, H, raw) {
+  const { gl } = C, nb = 22 + H.x, up = [-1,0,1,2,3,4, 3,6,7,8,0,10,11,12, 3,14,15,16,0,18,19,20], v = H.v, R = H.r; let o = 0;
   const take = (T, n) => { const a = new T(raw, o, n); o += n * T.BYTES_PER_ELEMENT; return a; };
   const heads = take(Float32Array, H.b * 66), pos = take(Int16Array, v * 3), uv = take(Uint16Array, v * 2), idx = take(Uint16Array, H.i), q = [], hips = [];
   for (let b = 0; b < H.b; b++) q.push([take(Int16Array, R * 88), H.x ? take(Int16Array, R * H.x * 7) : null]); for (let b = 0; b < H.b; b++) hips.push(take(Int16Array, R * 3));
@@ -38,7 +38,7 @@ float moon1(vec3 p){ vec3 q = (uSh * vec4(p, 1.0)).xyz * 0.5 + 0.5; q.z -= 0.001
 }
 
 function Horde(C) {
-  const { gl, P, prog, buf, attach, sprite, dyn, up, common, view } = C, H = HORDE, rig = Rig(C, H, ART_HORDE), NB = H.b;
+  const { gl, P, prog, buf, attach, sprite, dyn, up, common, view } = C, H = HORDE, rig = Rig(C, H, Art.geo.horde), NB = H.b;
   // Rows of the pose table: gait A, gait B, clawing, reaching over the top, falling back, falling forward, sinking to the knees, broken.
   const WK = H.walk, AT = H.atk, FL = H.fall, R_ATK = WK * 2, R_FALL = R_ATK + AT * 2, R_DEAD = R_FALL + FL * 3;
   // Bodies: 0 jacket, 1 office, 2 hoodie, 3 brute, 4 bloater, 5 road worker, 6 soldier, 7 woman, 8 firefighter, 9 farmer, 10 doctor, 11 jogger, 12 spitter, 13 climber, 14 screamer, 15 armoured.
@@ -152,7 +152,7 @@ void main(){ int c = gl_VertexID % 6; VID = gl_VertexID > 5 ? uAt.y : uAt.x; vP 
 
   // One vertex buffer and one index buffer hold every mesh. gl_VertexID finds the column in the pose table.
   // Four models of each body: near and middle share one set of points, far and tiny another (middle and tiny index lists come from tools/bake_mid.mjs).
-  const mid = H.mid || H.m.map(m => [m[0], m[1]]), tiny = H.tiny || H.m.map(m => [m[4], m[5]]), extra = H.mid ? new Uint16Array(Art.bytes(ART_HORDE_MID)) : new Uint16Array(0), all = new Uint16Array(rig.idx.length + extra.length); all.set(rig.idx); all.set(extra, rig.idx.length);
+  const mid = H.mid || H.m.map(m => [m[0], m[1]]), tiny = H.tiny || H.m.map(m => [m[4], m[5]]), extra = H.mid ? new Uint16Array(Art.geo['horde-mid']) : new Uint16Array(0), all = new Uint16Array(rig.idx.length + extra.length); all.set(rig.idx); all.set(extra, rig.idx.length);
   const I = { z: dyn(), c: dyn() }, SZ = [3, 3], SC = [3, 3, 4], vb = buf(rig.uvs); gl.bindVertexArray(null); const ib = gl.createBuffer();
   const body = (inst, sz) => { const v = gl.createVertexArray(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.UNSIGNED_SHORT, true, 8, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); attach(inst, sz); return v; };
   const vZ = body(I.z, SZ); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, all, gl.STATIC_DRAW); const vC = body(I.c, SC), vB = sprite(I.z, SZ), vD = sprite(I.c, SC);
@@ -244,7 +244,7 @@ void main(){ int c = gl_VertexID % 6; VID = gl_VertexID > 5 ? uAt.y : uAt.x; vP 
 // The bosses. One or two at a time, so each gets the full model at any distance, bones bent every frame (moves blend into each other, feet keep to the ground they cover),
 // light worked out per pixel and a real shadow. Built by tools/bake_horde.py at a third of their size.
 function Titans(C, atlas) {
-  const { gl, prog, buf, target, common, view, lite, sprite } = C, H = { ...TITANS, tall: TITANS.tall.map(v => v * 1.1), stride: TITANS.stride.map(v => v * 1.1) }, raw = Art.bytes(ART_TITANS), R = H.r, up = [-1,0,1,2,3,4, 3,6,7,8,0,10,11,12, 3,14,15,16,0,18,19,20], BIG = 3.3; let o = 0;
+  const { gl, prog, buf, target, common, view, lite, sprite } = C, H = { ...TITANS, tall: TITANS.tall.map(v => v * 1.1), stride: TITANS.stride.map(v => v * 1.1) }, raw = Art.geo.titans, R = H.r, up = [-1,0,1,2,3,4, 3,6,7,8,0,10,11,12, 3,14,15,16,0,18,19,20], BIG = 3.3; let o = 0;
   const take = (T, n) => { const a = new T(raw, o, n); o += n * T.BYTES_PER_ELEMENT; return a; }, heads = take(Float32Array, H.b * 66), pos = take(Int16Array, H.v * 3), uv = take(Uint16Array, H.v * 2), idx = take(Uint16Array, H.i), quat = [], hips = [];
   for (let b = 0; b < H.b; b++) quat.push(take(Int16Array, R * 88)); for (let b = 0; b < H.b; b++) hips.push(take(Int16Array, R * 3));
   // Rows of each move: walk, run, slam, roar, fall back, fall forward, throw.

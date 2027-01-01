@@ -10,7 +10,7 @@ const Sound = (() => {
   const forget = n => { delete buf[n]; };
   // The first click in a sprite marks its true start, whatever padding this browser's decoder added.
   const mark = (n, b) => { const d = b.getChannelData(0), m = Math.min(d.length, b.sampleRate * .3 | 0); let k = 0; for (let i = 0; i < m; i++) if (Math.abs(d[i]) > Math.abs(d[k])) k = i; off[n] = k / b.sampleRate; };
-  ['sfx', 'title'].forEach(n => grab(n).catch(() => {}));
+  Art.load().catch(() => {}).then(() => ['sfx', 'title'].forEach(n => grab(n).catch(() => {}))); // the art goes first
 
   const K = { bus, buf, off, vol, decode, forget, mark, ac: null, noise: null, muted: false }, sfx = Sfx(K), music = Music(K), radio = Radio(K);
 
