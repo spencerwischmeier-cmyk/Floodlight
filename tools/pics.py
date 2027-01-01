@@ -19,6 +19,7 @@ V={'P_day':(L,day(2,55),4),'P_dayclose':(L,day(3,26),4),'P_dayup':(U,day(1,60),4
 'P_guns':(L,night(6,35,AT,30)+";setTimeout(()=>{const [n,d]=bd;let b=9e9,x,z;for(let i=0;i<n;i++){const o=i*8;if(d[o+2]!==10)continue;const q=Math.hypot(d[o]-cam.x,d[o+1]-cam.z);if(q<b){b=q;x=d[o];z=d[o+1]}}cam.x=x+(x-128)*.1;cam.z=z+(z-128)*.1;cam.d=22;MORE.over.push(()=>{const [n,d]=bd;for(let i=0;i<n;i++){const o=i*8;if(d[o+2]!==10)continue;const c=Math.cos(d[o+3]),s=Math.sin(d[o+3]);R.burst(d[o]+c*2.1,2.3,d[o+1]+s*2.1,1.15,14+((d[o+3]/6.2832%1+1)%1)*.999)}})},1500)",4),
 'P_fall':(L,night(6,20,AT,32)+";setTimeout(()=>R.event(4,cam.x+4,cam.z,8),2700);setTimeout(()=>R.event(4,cam.x-6,cam.z+2,8),1800)",3.1),
 'P_burn':(L,night(4,20,'',44)+";const B0=R.buildings;R.buildings=(d,n)=>{const q=d.slice(0,n*8);for(let i=0;i<n;i++)if(q[i*8+2]<8)q[i*8+4]=.12+.06*(i%5);B0(q,n)}",4),
+'P_wrecks':(L,night(4,20,"cam.x=128+80;cam.z=128",70),4),'P_daywreck':(L,day(3,70,"cam.x=128;cam.z=128+70"),4),'P_lost':(L,night(6,20,'',46)+";setTimeout(()=>R.event(4,cam.x+14,cam.z+6,2),1200);setTimeout(()=>R.event(4,cam.x-14,cam.z+4,3),3200)",5),
 'P_title':(L,'title()',3),
 'D_day':(K,day(3,45),4),'D_night':(K,night(4,34,AT,48),4),'D_siege':(K,SI+"cam.d=70",4)}
 s=subprocess.Popen(['python3','-m','http.server',port,'-d',W],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);im=[]

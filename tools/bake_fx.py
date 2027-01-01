@@ -73,7 +73,7 @@ for k in N:
     try: F+=globals()[k]() if k in kinds else blank(N[k])
     except FileNotFoundError as e: print('missing',k,e);F+=blank(N[k])
     a=torch.stack(F[-N[k]:]);print(k,[round(float(a[:,c].max()),2) for c in range(3)],[round(float(x[1].mean()),3) for x in a])
-A=torch.cat([torch.cat(F[r*8:r*8+8],2) for r in range(10)],1).clamp(0,1);im=Image.fromarray((A.permute(1,2,0).cpu().numpy()*255+.5).astype('uint8'));im.save(out,quality=86,method=6);im.save(out+'.png')
+A=torch.cat([torch.cat(F[r*8:r*8+8],2) for r in range(10)],1).clamp(0,1);im=Image.fromarray((A.permute(1,2,0).cpu().numpy()*255+.5).astype('uint8'));im.save(out,quality=90,method=6);im.save(out+'.png')
 # Preview in colour on grey, lit from above with a fire below.
 a=np.asarray(im).astype(float)/255;h,c,l=a[...,0:1],a[...,1:2],a[...,2:3];n=FS;fm=np.ones_like(h);fm[3*n:4*n]=0;fm[6*n:9*n]=0;fm[9*n:,:4*n]=0
 hh=h*fm;bl=h*(1-fm);fire=np.array([1,.2,.028])*hh*hh*2+np.array([1,.43,.085])*np.clip((hh-.3)/.55,0,1)*1.25+np.array([.7,.72,.5])*np.clip((hh-.74)/.26,0,1)*1.15
