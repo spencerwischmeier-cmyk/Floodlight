@@ -43,7 +43,7 @@ void main(){ vec3 n = normalize(vN);
   if (uGhost.a > 0.0) { float f = (0.45 + 0.35 * n.y) * (0.6 + 1.6 * dot(texture(uAtlas, vU).rgb, vec3(0.4))); o = vec4(uGhost.rgb * f * uGhost.a, uGhost.a * 0.75); return; }
   vec4 t = texture(uAtlas, vU); float g = texture(uNoise, vec2(dot(vW.xz, vec2(0.11, 0.083)), dot(vW, vec3(-0.083, 0.13, 0.11)))).r, l = dot(t.rgb, vec3(0.3, 0.59, 0.11)), k = vT.a, rust = smoothstep(0.16, 0.42, (t.r - t.g) / (t.r + 0.004)); vec3 c0 = vec3(0.0); float rim = 0.0;
   // The relief picture: slopes along u and v, turned into the world by how the uv runs over the face. b: how much it shines.
-  vec3 rl = texture(uRelief, vU).rgb; { vec3 dx = dFdx(vW), dy = dFdy(vW), q1 = cross(dy, n), q2 = cross(n, dx); vec2 ux = dFdx(vU), uy = dFdy(vU); vec3 tu = q1 * ux.x + q2 * uy.x, tv = q1 * ux.y + q2 * uy.y; vec2 sl = (rl.rg - 0.502) * 3.0; n = normalize(n + tu * (sl.x / (length(tu) + 1e-9)) + tv * (sl.y / (length(tv) + 1e-9))); }
+  float near; vec3 rl = texture(uRelief, vU).rgb; { vec3 dx = dFdx(vW), dy = dFdy(vW), q1 = cross(dy, n), q2 = cross(n, dx); vec2 ux = dFdx(vU), uy = dFdy(vU); near = 1.0 - 0.70 * smoothstep(1.2, 5.0, 1024.0 * max(length(ux), length(uy))); vec3 tu = q1 * ux.x + q2 * uy.x, tv = q1 * ux.y + q2 * uy.y; vec2 sl = (rl.rg - 0.502) * 3.0 * near; n = normalize(n + tu * (sl.x / (length(tu) + 1e-9)) + tv * (sl.y / (length(tv) + 1e-9))); }
   ${holes ? 'float gone = pow(clamp((0.52 - vH) * 1.95, 0.0, 1.0), 0.65), hn = texture(uNoise, vec2(vL, vW.y) * 0.17).r * 0.72 + g * 0.28, edge = hn - mix(0.0, 0.40, gone) * smoothstep(0.25, 1.0, vW.y) - (uKind == 8 && vT.a > 0.5 ? gone * 0.34 * smoothstep(1.1, 2.3, vP.y) : 0.0); if (edge < 0.0) discard; rim = smoothstep(0.13, 0.0, edge); bool back = !gl_FrontFacing; if (back) n = -n;' : ''}
   if (uKind == 8) k *= 1.0 - rust; else k *= smoothstep(0.18, 0.55, (t.r - t.g) / (t.r + 0.004)) * 0.94;
   vec3 a = mix(t.rgb, vT.rgb * (uKind == 8 ? l * 3.0 : l * 6.0 + 0.25), k) * vM * (0.66 + 0.6 * g);
@@ -72,15 +72,15 @@ void main(){ vec3 n = normalize(vN);
       a = mix(a, vec3(0.37, 0.40, 0.455) * (0.86 + 0.28 * g), sn * min(uWx.y * 1.15, 1.0)); wet *= 1.0 - uWx.y; } }
   vec3 c = lit(a, nw, vW + n * 0.12, sh);
   if (town) c += a * uTop * ((0.42 * uDay * (1.0 - sh) + (uKind == 8 || uKind == 9 ? 0.55 : 0.18) * (1.0 - uDay)) * (0.4 + 0.6 * vO)); // the shade stays readable, walls at night too
-  float sp = pow(max(dot(n, normalize(v + L)), 0.0), 22.0) * sh * (uKind == 16 || uKind == 17 ? 0.04 : metal ? mix(0.34, 0.16, upw) : 0.05) * (0.25 + g) * (0.3 + 2.0 * rl.b);
+  float sp = pow(max(dot(n, normalize(v + L)), 0.0), 22.0) * sh * (uKind == 16 || uKind == 17 ? 0.04 : metal ? mix(0.34, 0.16, upw) : 0.05) * (0.25 + g) * (0.3 + 2.0 * rl.b) * near;
   c += moonc() * 0.7 * sp * vO * (1.0 + 1.6 * uWx.x) + vec3(0.030, 0.042, 0.075) * pow(1.0 - nv, 3.0) * vO * (1.0 + uDay);
-  if (vH > 0.0) c += (uGlow * (1.0 - t.a) * 2.0 * (0.35 + 0.8 * g + min(l * 2.0, 0.5)) + t.rgb * vG * 7.0) * (1.0 - uDay * 0.985);
+  if (vH > 0.0) c += (uGlow * (1.0 - t.a) * 2.0 * (0.35 + 0.8 * g + min(l * 2.0, 0.5)) + t.rgb * vG * (uKind < 8 ? vec3(9.0, 5.9, 3.0) : vec3(7.0))) * (1.0 - uDay * 0.985);
   c += vec3(0.9, 0.12, 0.05) * max(vI, 0.0) * 0.16 + c0;
   c += vec3(0.36, 0.085, 0.014) * vF * (0.35 + l * 1.5) * (1.0 - 0.6 * uDay) + wet * vO * uTop * 0.10;
   // The light map's slope says where a lamp stands: faces turned to it brighten, the others fall dark, and metal glints.
   if (town) { vec3 lm = lamp(vW); float s0 = dot(lm, vec3(0.33)); if (s0 > 0.03) { vec2 g2 = vec2(dot(lamp(vW + vec3(2.5, 0, 0)), vec3(0.33)), dot(lamp(vW + vec3(0, 0, 2.5)), vec3(0.33))) - s0; g2 /= length(g2) + 0.05 * s0 + 0.004; vec3 ld = normalize(vec3(g2.x, 0.55, g2.y));
     c += a * lm * (max(dot(n, ld), 0.0) * 1.5 - facing(n, vW)) * 0.75 * dot(g2, g2);
-    if (metal) c += lm * pow(max(dot(n, normalize(v + ld)), 0.0), 24.0) * (uKind == 8 || uKind == 9 ? 0.15 * (1.0 - rust * 0.8) + 0.5 * wet : uKind == 24 ? 0.5 : 0.17) * (0.3 + 1.4 * g) * vO * (0.4 + 2.2 * rl.b); } }
+    if (metal) c += lm * pow(max(dot(n, normalize(v + ld)), 0.0), 24.0) * (uKind == 8 || uKind == 9 ? 0.15 * (1.0 - rust * 0.8) + 0.5 * wet : uKind == 24 ? 0.5 : 0.17) * (0.3 + 1.4 * g) * vO * (0.4 + 2.2 * rl.b) * near; } }
   // At night a rock is a dark mass: only the top that faces the moon is lit.
   if (uKind == 16) c *= mix(0.28 + 0.9 * smoothstep(0.45, 0.95, vN.y) * max(dot(n, L), 0.0) * sh, 1.0, uDay);
   o = vec4(fog(c, vW), 1.0); }`;
@@ -102,7 +102,7 @@ uniform mat4 uSh; void main(){ vec3 p, n; float h; place(p, n, h); gl_Position =
   const relief = gl.createTexture(); gl.activeTexture(gl.TEXTURE12); gl.bindTexture(gl.TEXTURE_2D, relief);
   if (Art.img.worldN) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB8, gl.RGB, gl.UNSIGNED_BYTE, Art.img.worldN); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([128, 128, 80, 255]));
   gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LOD, 4); gl.activeTexture(gl.TEXTURE0);
-  const GLOW = { 1: [3.4, 1.5, .4], 11: [7, 7.4, 8.4], 15: [.5, 2.4, 3.6], 21: [1.2, 2.4, 3.4], 23: [5, .8, .4] }, WARM = [2.7, 1.45, .5];
+  const GLOW = { 0: [3.5, 1.9, .62], 1: [3.4, 1.5, .4], 11: [7, 7.4, 8.4], 15: [.5, 2.4, 3.6], 21: [1.2, 2.4, 3.4], 23: [5, .8, .4] }, WARM = [2.7, 1.45, .5];
   const I = { b: dyn(), p: dyn(), v: dyn(), one: dyn() }, all = ART_WORLD.m.map((m, k) => mesh(k, I.v)), far = all.slice(25, 45); far.push(all[20], ...all.slice(45));
   const bInst = new Float32Array(1400 * 8), pInst = new Float32Array(700 * 8), tInst = new Float32Array(400 * 8), vis = new Float32Array(2500 * 8), REACH = [9, 4, 5, 5, 5, 4, 4, 6, 3, 4, 4, 8, 4, 4, 7, 6, 4, 8, 3, 4, 9, 5, 5, 3, 3]; let bRuns = [], pRuns = [];
   // Walls turn so their long side follows the run and their outer face looks away from the middle of the map. Worked out again only when a wall comes or goes.
