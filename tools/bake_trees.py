@@ -10,7 +10,7 @@ if bpy is None:
     from PIL import Image
     from scipy.ndimage import distance_transform_edt as edt
     D,W=sys.argv[1:3];lin=lambda c:np.where(c<.04045,c/12.92,((c+.055)/1.055)**2.4);srgb=lambda c:np.where(c<.0031308,c*12.92,1.055*np.maximum(c,1e-6)**(1/2.4)-.055);im=np.asarray(Image.open(W+'/art/scenery.webp').convert('RGBA')).copy();k=S-8;prev=[]
-    GAIN={'pine':(.92,.95,.95),'leaf':(1,1,1),'bush':(.80,.88,.95),'grass':(.86,.92,1.0)}
+    GAIN={'pine':(.92,.95,.95),'leaf':(.98,1,1),'bush':(.80,.88,.95),'grass':(.86,.92,1.0)}
     for n,(x,y) in TILE.items():
         q=np.load(f'{D}/{n}.npy').astype(float);f=q.shape[0]//k;q=q[:f*k,:f*k].reshape(k,f,k,f,4).mean((1,3));a=q[...,3];c=q[...,:3]/np.maximum(a,1e-4)[...,None];i=edt(a<.35,return_distances=False,return_indices=True);c=c[i[0],i[1]];old=im[y:y+S,x:x+S]/255.;m=old[...,3]>.6;t=lin(old[...,:3])[m].mean(0)*GAIN[n];c=c/c[a>.6].mean(0)*t
         a=np.clip(a*1.12,0,1);o=np.dstack([srgb(c).clip(0,1),a]);o=np.pad(o,((4,4),(4,4),(0,0)),'edge');o[:3,:,3]=0;o[:,:3,3]=0;o[:,-3:,3]=0;im[y:y+S,x:x+S]=(o*255+.5).astype('uint8');prev.append(im[y:y+S,x:x+S]);print(n,'cover %.2f'%(a>.5).mean(),'mean',t.round(3))
@@ -46,8 +46,9 @@ for i in range(26):
     s=-.44+.86*(i/25);L=(.47*min(1,(s+.56)/.16)*(1-(s+.5)/1.0)**.8+.06)*(.62+.5*R());sd=1 if i%2 else -1;an=sd*(1.02-.28*R());e=np.array([s+math.cos(an)*L,math.sin(an)*L,-.05*L-.02*R()]);r=np.array([s,0,.01]);A.append(r);B.append(e);U.append((s+.5)*.6)
     for j in range(int(L*13)): u=.22+.72*R();q=r+(e-r)*u;a2=an+(.62 if j%2 else -.62);l2=L*(1-u)*.45+.03;A.append(q);B.append(q+np.array([math.cos(a2)*l2,math.sin(a2)*l2,(R()-.5)*.05]));U.append(.35+.5*u)
 A,B,U=map(np.array,(A,B,U));strip(A,B,np.full(len(A),.0045),J(BR,len(A)));brush(A,B,640,.032,U);brush(np.array([[-.45,0,0]]),np.array([[.47,0,0]]),900,.036,np.array([.3]));shoot('pine',(.35,.45,.8))
-# A clump of leaves seen from outside the crown: a dome, so that its rim falls into shade.
-n=900;an=R(n)*6.283;r=np.sqrt(R(n));rad=.43*(.80+.12*np.sin(an*3+1)+.10*np.sin(an*7+2));p=np.stack([np.cos(an)*r*rad,np.sin(an)*r*rad,.26*np.sqrt(1-r*r*.96)-.25*R(n)**2],1);pale=(R(n)<.3)[:,None];leaf(p,an+(R(n)-.5)*2.4,.062+.035*R(n),.019+.010*R(n),(R(n)-.5)*1.1,np.where(pale,J([.72,.58,.30],n),J([.52,.43,.23],n,.6)));k=22;an=R(k)*6.283;strip(np.zeros((k,3))-[0,0,.1],np.stack([np.cos(an)*.4,np.sin(an)*.4,0*an],1),np.full(k,.008),J([.14,.10,.07],k));shoot('leaf',(.25,.6,.75))
+# A clump of leaves seen from outside the crown: twigs from one point, leaves along them, sky between.
+k=17;ta=np.arange(k)/k*6.283+(R(k)-.5)*.3;tl=.30+.17*R(k);tz=.20*R(k)-.02;e=np.stack([np.cos(ta)*tl,np.sin(ta)*tl,tz],1);strip(np.zeros((k,3))-[0,0,.12],e,np.full(k,.0075),J([.15,.11,.075],k),e*.5+[0,0,.06],4,.3)
+n=560;q=rng.integers(0,k,n);u=.25+.80*R(n)**.8;o=(R((n,3))-.5)*np.array([.13,.13,.12]);p=e[q]*u[:,None]+o*(1.1-.4*u[:,None]);pale=(R(n)<.3)[:,None];leaf(p,ta[q]+(R(n)-.5)*2.2,.055+.035*R(n),.018+.010*R(n),(R(n)-.5)*1.1,np.where(pale,J([.72,.58,.30],n),J([.52,.43,.23],n,.6)));shoot('leaf',(.25,.6,.75))
 # Scrub from the side: many stems from one root, leaves thick towards the top, dark inside.
 T=[];n=26;an=1.57+(np.arange(n)/(n-1)-.5)*2.3;ln=.50+.36*np.sin(an)*(.6+.5*R(n));a=np.stack([(np.arange(n)/(n-1)-.5)*.14,np.full(n,-.5),(R(n)-.5)*.1],1);b=a+np.stack([np.cos(an)*ln*.95,np.sin(an)*ln,(R(n)-.5)*.35],1);strip(a,b,np.full(n,.0085),J([.16,.12,.085],n),a*.45+b*.55+np.array([0,.07,0]),5,.3);i=np.repeat(np.arange(n),9);u=.35+.62*R(len(i));p=a[i]+(b-a)[i]*u[:,None];a2=an[i]+(R(len(i))-.5)*1.9;l2=.10+.10*R(len(i));e=p+np.stack([np.cos(a2)*l2,np.sin(a2)*l2,(R(len(i))-.5)*.16],1);strip(p,e,np.full(len(i),.0042),J([.17,.125,.09],len(i)))
 m=1500;j=rng.integers(0,len(p),m);u=R(m)**.7;q=p[j]+(e-p)[j]*u[:,None]+(R((m,3))-.5)*.05;q=q[(q[:,1]>-.34+.2*np.abs(q[:,0]))&(np.abs(q[:,0])<.46)&(q[:,1]<.45)];m=len(q);g=(R(m)<.45)[:,None];leaf(q,R(m)*6.283,.045+.026*R(m),.015+.007*R(m),(R(m)-.5)*1.2,np.where(g,J([.34,.36,.17],m,.6),J([.50,.38,.19],m,.6))*(.55+.5*np.clip((q[:,1:2]+.3)/.6,0,1)));shoot('bush',(.3,.8,.5))
