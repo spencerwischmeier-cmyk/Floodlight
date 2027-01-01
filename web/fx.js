@@ -3,24 +3,64 @@ Art.want('fx', 'art/fx.webp', 'RGBA8', true); Art.want('ground', 'art/ground.web
 function Effects(C) {
   const { gl, hdr, lite, LS, P, VERT, prog, buf, mesh, attach, sprite, round, dyn, up, tex, target, common, noise, light, decal, shT, shF, uSh, view } = C;
   // Ground: five baked materials (dirt, gravel, dead grass, asphalt, trodden mud) blended by height, plus frost, snow, tracks, puddles, stains and the shade at the foot of buildings.
-  P.ground = prog(`layout(location=0) in vec2 aP; out vec3 vW; void main(){ vW = vec3(aP.x, 0.0, aP.y); gl_Position = uVP * vec4(vW, 1.0); }`,
+  // What the river and the city add to the ground. uSoil: metres to the shore, ford, metres to the next ruin. uFlow: where the stream runs. uBr: middle and heading of a bridge, uBs: its half length and half width.
+  const LAND = `uniform sampler2D uSoil; `, RIVER = `uniform sampler2D uFlow; uniform vec4 uBr[4]; uniform vec4 uBs[4];
+float wd(vec2 q){ return textureLod(uSoil, q / 256.0, 0.0).r * 31.875 - 16.0; }
+vec3 deckAt(vec2 q){ vec3 b = vec3(99.0, 0.0, 0.0); for (int i = 0; i < 4; i++) { if (uBs[i].x <= 0.0) break; vec2 e = q - uBr[i].xy, l = vec2(dot(e, uBr[i].zw), dot(e, vec2(-uBr[i].w, uBr[i].z))), a = abs(l) - uBs[i].xy; float d = max(a.x, a.y); if (d > 0.0) d = length(max(a, 0.0)); if (d < b.x) b = vec3(d, l); } return b; }
+// The ground is one flat sheet: the eye's ray is followed below it, down the bank or the side of a bridge, to the water.
+vec4 river(vec2 p, vec3 V, float wob, float fo){ fo = smoothstep(0.15, 0.85, fo); float D = mix(1.35, 0.34, fo), s0 = 0.0, d0 = 0.25, hit = 1.0; vec2 dir = -V.xz / max(V.y, 0.35) * D;
+  for (int i = 1; i < 5; i++) { float s = float(i) * 0.25, e = smoothstep(-0.25, 1.25, wd(p + dir * s) + wob) * 1.3 - s; if (e < 0.0) { hit = s0 + 0.25 * d0 / (d0 - e); break; } s0 = s; d0 = max(e, 0.01); }
+  vec2 q = p + dir * hit; float sh = moonlit(vec3(q.x, 0.05, q.y))${lite ? ' * cloud(vW)' : ''}; vec3 raw = textureLod(uLight, q / 256.0, 0.0).rgb * ${(1 / LS).toFixed(1)}, lp = raw / (1.0 + max(raw.r, max(raw.g, raw.b)) * 0.34), c; lampAt = lp; mediump vec4 g = texture(uGr, vec3(q / 9.0, 1.0), SHARP);
+  vec3 f = deckAt(p + dir * min(0.55 / D, 1.0)), un = deckAt(q); float pr = abs(fract(un.y / 7.0) - 0.5) * 7.0, pier = smoothstep(0.75, 0.65, pr), dim = mix(0.60, 1.0, uDay);
+  if (f.x < 0.0) { c = vec3(0.105,0.102,0.094) * (0.55 + 0.9 * g.r) * (0.55 * sky(vec3(V.x, 0.3, V.z)) * dim + uSun * sh * 0.30 * dim + lp * 0.6); return vec4(fog(c, vW), 1.0); }
+  if (un.x < 0.0 && pier > 0.5) { c = vec3(0.085,0.082,0.075) * (0.5 + 0.8 * g.r) * (0.45 * sky(vec3(0, 1, 0)) * dim + uSun * sh * 0.16 * dim + lp * 0.5); return vec4(fog(c, vW), 1.0); }
+  if (hit < 0.999) { float n = texture(uNoise, q * 0.35).r; vec3 a = mix(vec3(0.100,0.082,0.060), vec3(0.040,0.034,0.026), smoothstep(0.1, 0.8, hit)) * (0.45 + 0.7 * g.r + 0.5 * n); a = mix(a, vec3(0.36,0.40,0.47) * 0.8, smoothstep(0.35, 0.0, hit) * min(uWx.y, 1.0) * 0.8); vec3 m = normalize(vec3(V.x, 0.9, V.z)); c = a * ((sky(m) * 0.75 + uSun * max(dot(m, L), 0.0) * sh) * dim + lp * 0.85) * (un.x < 0.0 ? 0.35 : 1.0); return vec4(fog(c, vW), 1.0); }
+  // The water: ripples ride on the stream in two takes that fade into each other.
+  float e = wd(q) + wob, T = uTime * 0.21, h0 = fract(T), h1 = fract(T + 0.5), w = abs(h0 * 2.0 - 1.0), run = mix(3.6, 6.5, fo); vec2 fl = textureLod(uFlow, q / 256.0, 0.0).rg * 2.0 - 1.0, a0 = q - fl * h0 * run, a1 = q - fl * h1 * run + 17.3, sd = vec2(-fl.y, fl.x);
+  // Ripples are drawn out along the stream.
+  vec2 b0 = vec2(dot(a0, fl) * 0.55, dot(a0, sd)), b1 = vec2(dot(a1, fl) * 0.55, dot(a1, sd)); float r0 = mix(texture(uNoise, a0 * 0.16).r, texture(uNoise, a1 * 0.16).r, w) - 0.5, r1 = mix(texture(uNoise, a0.yx * 0.23 + 0.4).r, texture(uNoise, a1.yx * 0.23 + 0.4).r, w) - 0.5, r2 = mix(texture(uNoise, a0 * 0.62 + 0.2).r, texture(uNoise, a1 * 0.62 + 0.2).r, w) - 0.5;
+  if (uWx.x > 0.5) r2 += (texture(uNoise, q * 0.9 + uTime * vec2(0.9, 0.7)).r - 0.5) * uWx.x; vec3 n = normalize(vec3(r0 * 0.34 + r2 * (0.16 + 0.16 * fo), 1.0, r1 * 0.34 - r2 * (0.16 + 0.16 * fo)));
+  float deep = mix(clamp(e * 0.5, 0.0, 1.7), 0.20 + 0.16 * r0, fo), cover = 1.0 - exp(-deep * 2.1); vec3 rf = reflect(-V, n), up = sky(vec3(0, 1, 0)); float fr = 0.05 + 0.60 * pow(1.0 - max(V.y, 0.0), 2.5);
+  vec3 body = mix(vec3(0.088,0.078,0.058) * (0.35 + 1.1 * g.r) * (0.7 + 0.6 * r1), mix(vec3(0.012,0.026,0.030), vec3(0.030,0.052,0.050), uDay), cover); c = body * ((up + uSun * max(L.y, 0.0) * sh * (0.55 + 1.6 * max(n.x * L.x + n.z * L.z, -0.3))) * dim + lp * 0.75);
+  c += (up * 1.35 + uAir * 0.8) * fr * (0.75 + 1.6 * (r0 + r2)) + uSun * sh * (pow(max(dot(rf, L), 0.0), 48.0) * 0.55 + pow(max(dot(rf, L), 0.0), 400.0) * 3.0) * mix(1.0, 0.55, uDay);
+  vec3 m = textureLod(uLight, (q + rf.xz / max(rf.y, 0.3) * 6.0) / 256.0, 0.0).rgb * ${(1 / LS).toFixed(1)}; m /= 1.0 + max(m.r, max(m.g, m.b)) * 0.30; c += min(m, vec3(1.0)) * (0.02 + fr * 0.55) * (0.5 + 1.8 * max(r2 + r0 * 0.6, 0.0));
+  // Foam: a thin line at the shore, streaks at the fords, collars round stones and piers. At the fords stones stand out of the water.
+  float st = texture(uGr, vec3(q / 21.0 + 0.3, 1.0), 0.0).a, stone = smoothstep(0.70, 0.76, st) * step(0.35, fo), ring = smoothstep(0.56, 0.70, st) * smoothstep(0.35, 0.6, fo) * (1.0 - stone), lz = max(un.x, 0.0), col = smoothstep(1.3, 0.1, length(vec2(max(pr - 0.7, 0.0), lz))) * step(lz, 2.0), fn = mix(texture(uNoise, b0 * 0.34).r, texture(uNoise, b1 * 0.34).r, w);
+  float foam = smoothstep(0.50, 0.74, fn * 0.8 + r2 * 0.5 + 0.30 * smoothstep(1.0, 0.0, e) + 0.13 * fo + 0.32 * col + 0.24 * ring) * (0.20 + 0.40 * fo + 0.5 * col + 0.35 * ring) + smoothstep(0.34, 0.06, abs(e - 0.26 - 0.16 * sin(uTime * 0.9 + q.x * 0.35 + q.y * 0.27) - r0 * 0.6)) * 0.34 * (0.4 + fn);
+  vec3 wl = (up * 1.1 + uSun * max(L.y, 0.2) * sh) * dim + lp * 0.9; c = mix(c, vec3(0.34,0.38,0.38) * wl, clamp(foam, 0.0, 0.8)); c = mix(c, vec3(0.115,0.110,0.100) * (0.25 + 1.3 * smoothstep(0.70, 0.95, st)) * wl, stone);
+  if (un.x < 0.0) c *= 0.30; else c *= 1.0 - 0.35 * smoothstep(1.6, 0.0, un.x);
+  if (uWx.y > 0.02) { float ice = smoothstep(2.2, 0.3, e + (fn - 0.5) * 2.6) * min(uWx.y * 1.3, 1.0) * (1.0 - fo * 0.6); c = mix(c, vec3(0.26,0.31,0.37) * (0.7 + 0.6 * g.r) * wl, ice * 0.85); }
+  return vec4(fog(c, vW), 1.0); }
+`;
+  // W: 0 the crossroads (nothing added), 1 the river, 2 the dead city. The last two are only compiled when such a field is played.
+  const soil = W => prog(`layout(location=0) in vec2 aP; out vec3 vW; void main(){ vW = vec3(aP.x, 0.0, aP.y); gl_Position = uVP * vec4(vW, 1.0); }`,
 `in vec3 vW; out vec4 o; uniform vec4 uGrid; uniform highp sampler2DArray uGr;
 ${lite ? 'uniform sampler2D uMap;' : ''} mediump vec3 a, nn; mediump float ht; // Colours and masks are fine in half precision, places are not.
 #define SHARP ${lite ? '-0.7' : '-0.35'}
-mediump float tone(mediump float v){ return pow(v * 2.0, mix(1.55, 1.25, uDay)); }
+${W ? LAND : ''}${W === 1 ? RIVER : ''}mediump float tone(mediump float v){ return pow(v * 2.0, mix(1.55, 1.25, uDay)); }
 void lay(mediump vec4 t, mediump vec3 tint, mediump float m, mediump float bump){ mediump float k = smoothstep(0.0, 0.16, t.a * 0.7 + m * 1.9 - 1.3); a = mix(a, tint * tone(t.r), k); nn = mix(nn, vec3((0.5 - t.gb) * bump * mix(1.0, 0.8, uDay), 1.0), k); ht = mix(ht, t.a, k); }
-void main(){ vec2 p = vW.xz; mediump vec4 t0 = texture(uGr, vec3(p / 11.0, 0.0), SHARP); ${lite ? 'mediump vec4 M = texture(uMap, (p + 64.0) / 384.0); mediump float n1 = M.r, n2 = M.g, n3 = t0.a, n4 = M.b;' : 'float n1 = texture(uNoise, p * 0.006).r, n2 = texture(uNoise, p * 0.043 + 0.3).r, n3 = texture(uNoise, p * 0.31).r, n4 = texture(uNoise, p.yx * 0.017 + 0.6).r;'}
+void main(){ vec2 p = vW.xz; ${W ? 'vec4 so = textureLod(uSoil, p / 256.0, 0.0);' : ''}${W === 1 ? ` float wob = (texture(uNoise, p * 0.10).r - 0.5) * 1.5 + (texture(uNoise, p * 0.33).r - 0.5) * 0.5, shore = so.r * 31.875 - 16.0 + wob; vec3 dk = deckAt(p);
+  if (shore > -0.15 && dk.x > 0.0) { o = river(p, normalize(uEye - vW), wob, so.g); return; }` : ''} mediump vec4 t0 = texture(uGr, vec3(p / 11.0, 0.0), SHARP); ${lite ? 'mediump vec4 M = texture(uMap, (p + 64.0) / 384.0); mediump float n1 = M.r, n2 = M.g, n3 = t0.a, n4 = M.b;' : 'float n1 = texture(uNoise, p * 0.006).r, n2 = texture(uNoise, p * 0.043 + 0.3).r, n3 = texture(uNoise, p * 0.31).r, n4 = texture(uNoise, p.yx * 0.017 + 0.6).r;'}
   float sx = p.x - 128.0 - sin((p.y - 128.0) * 0.022) * 15.0, sz = p.y - 128.0 + sin((p.x - 128.0) * 0.019) * 17.0, rx = abs(sx), rz = abs(sz), rr = min(rx, rz), along = rx < rz ? p.y : p.x, side = rx < rz ? sx : sz;
-  float far = length(p - 128.0), town = 1.0 - smoothstep(30.0, 62.0, far + (n1 - 0.5) * 34.0); mediump vec4 d = texture(uDecal, p / 256.0);
+${W === 1 ? '  if (dk.x < 0.0) { rr = abs(dk.z); along = dk.y; side = dk.z; rx = rz = rr; }\n' : ''}  float far = length(p - 128.0), town = 1.0 - smoothstep(30.0, 62.0, far + (n1 - 0.5) * 34.0); mediump vec4 d = texture(uDecal, p / 256.0);
   // The verge has crumbled away in bites; what is left of the road ends in a broken lip.
   float r = rr + (n2 - 0.5) * 1.5 + (n3 - 0.5) * 0.8, road = 1.0 - smoothstep(3.55, 3.85, r), mg = (1.0 - town) * smoothstep(0.36, 0.60, n2 * 0.55 + n4 * 0.55) * smoothstep(3.6, 6.5, r), ms = max(smoothstep(0.62, 0.74, n4 * 0.6 + n3 * 0.2 + n1 * 0.25) * 0.85, (1.0 - smoothstep(4.2, 6.2, r)) * 0.80);
-  // Boots and wheels have churned the ground to mud along the walls, round everything that is built and in lanes across the town.
-  float tread = smoothstep(0.06, 0.30, d.b + (n2 - 0.5) * 0.22) * 0.95, lane = smoothstep(0.44, 0.74, n4 * 0.40 + n2 * 0.35 + n1 * 0.25 + (n3 - 0.5) * 0.30) * smoothstep(92.0, 60.0, far) * 0.85, mud = max(tread, lane) * smoothstep(3.7, 4.6, r);
+${W === 1 ? `  // Banks: gravel, then dark wet mud at the edge. Decks: whole asphalt between kerbs, and a worn way down at both ends.
+  float wetb = smoothstep(-2.6, -0.3, shore + (n3 - 0.5) * 0.8), beach = smoothstep(-7.0, -2.0, shore + (n2 - 0.5) * 5.0); if (dk.x < 0.0) { r = min(rr, 3.0); road = 1.0; mg = 0.0; wetb = beach = 0.0; } else { float ramp = smoothstep(7.0, 1.0, dk.x + (n2 - 0.5) * 3.0) * smoothstep(0.5, -1.0, shore); ms = max(ms, max(beach * 0.9, ramp)); mg *= 1.0 - max(beach, ramp); road = max(road, smoothstep(1.6, 0.9, dk.x + (n2 - 0.5) * 2.0) * step(shore, -0.15)); }
+` : ''}${W === 2 ? `  // Streets: pavement along the ruins, asphalt between them that has broken up, gravel in the holes.
+  float rd = so.b * 15.94, town2 = smoothstep(14.0, 8.0, rd + (n2 - 0.5) * 7.0) * smoothstep(34.0, 42.0, far), walk = town2 * smoothstep(2.55, 2.40, rd); road = max(road, town2 * smoothstep(0.30, 0.40, n2 * 0.55 + n4 * 0.25 + t0.a * 0.20 - walk)); mg *= 1.0 - town2 * 0.85; ms = max(ms, town2 * 0.85);
+` : ''}  // Boots and wheels have churned the ground to mud along the walls, round everything that is built and in lanes across the town.
+  float tread = smoothstep(0.06, 0.30, d.b + (n2 - 0.5) * 0.22) * 0.95, lane = smoothstep(0.44, 0.74, n4 * 0.40 + n2 * 0.35 + n1 * 0.25 + (n3 - 0.5) * 0.30) * smoothstep(92.0, 60.0, far) * 0.85, mud = max(tread, lane) * smoothstep(3.7, 4.6, r)${W === 1 ? '; mud = dk.x < 0.0 ? 0.0 : max(mud, wetb)' : W === 2 ? ' * (1.0 - town2 * 0.8)' : ''};
   mediump vec3 cg = mix(vec3(0.128,0.112,0.064), vec3(0.064,0.076,0.044), n4) * (0.7 + 0.6 * n2) * mix(vec3(1.0), vec3(0.98,0.78,0.68), smoothstep(0.50, 0.66, n1 * 0.55 + n2 * 0.45)) * mix(vec3(1.0), vec3(0.84,0.91,0.80), smoothstep(0.50, 0.34, n1 * 0.6 + n4 * 0.4)), cs = vec3(0.112,0.106,0.099) * (0.8 + 0.4 * n2), cr = vec3(0.055,0.059,0.067) * (0.75 + 0.5 * n2), cm = vec3(0.057,0.047,0.036) * (0.75 + 0.5 * n1);
   ${lite ? 'float wh = road > 0.5 ? 3.0 : mud > max(mg, ms) ? 4.0 : mg > ms ? 2.0 : 1.0; mediump vec4 t3 = texture(uGr, vec3(p / 11.0, wh), SHARP);' : 'vec4 t1 = texture(uGr, vec3(p / 9.0 + 0.37, 1.0), SHARP), t2 = texture(uGr, vec3(p / 9.0 + 0.11, 2.0), SHARP), t3 = texture(uGr, vec3(p / 13.0, 3.0), SHARP), t4 = texture(uGr, vec3(p / 13.0, 4.0), SHARP);'}
   t3.r = mix(t3.r, 0.5, road * 0.22); a = mix(vec3(0.082,0.070,0.055), vec3(0.122,0.103,0.081), town) * tone(mix(t0.r, 0.5, 0.10 + 0.16 * town)) * (0.72 + 0.56 * n2); nn = vec3((0.5 - t0.gb) * mix(2.4, 1.7, uDay), 1.0); ht = t0.a;
   ${lite ? 'lay(t3, wh > 3.5 ? cm : wh > 2.5 ? cr : wh > 1.5 ? cg : cs, wh > 3.5 ? mud - 0.5 * max(mg, ms) : wh > 2.5 ? 1.0 : max(mg, ms) - 0.5 * max(mud, min(mg, ms)), 2.0);' : 'lay(t2, cg, mg, 1.7); lay(t1, cs, ms, 2.2); lay(t4, cm, mud, 2.0); lay(t3, cr, road, 1.8);'}
-  a *= 1.0 + vec3(0.20, 0.15, 0.10) * uDay * smoothstep(100.0, 60.0, far);
+${W === 1 ? `  a *= 1.0 - wetb * 0.42; if (dk.x < 0.0) { float kb = smoothstep(-0.95, -0.85, dk.x); a = mix(a, vec3(0.125,0.122,0.113) * tone(t3.r) * (0.7 + 0.6 * n2), kb); a *= 1.0 - 0.55 * smoothstep(0.09, 0.0, abs(dk.x + 0.95)); float jn = abs(fract(dk.y / 5.33 + 0.5) - 0.5) * 5.33; a *= 1.0 - 0.6 * smoothstep(0.10, 0.04, jn); nn *= 1.0 - kb * 0.5; }
+` : ''}${W === 2 ? `  if (town2 > 0.01) { vec2 sq = p / 1.33, id = floor(sq), e = abs(fract(sq) - 0.5); float hs = fract(sin(dot(id, vec2(41.3, 17.7))) * 4375.85), slab = walk * step(0.16, hs * 0.6 + n2 * 0.6); a = mix(a, vec3(0.108,0.105,0.098) * tone(t3.r) * (0.68 + 0.55 * hs) * mix(0.42, 1.0, smoothstep(0.49, 0.455, max(e.x, e.y))), slab);
+    a *= 1.0 - town2 * 0.60 * smoothstep(0.20, 0.02, abs(rd - 2.62)); a += vec3(0.030,0.029,0.027) * walk * smoothstep(2.05, 2.30, rd) * smoothstep(0.3, 0.6, n2); a *= mix(1.0, 0.55 + 0.45 * smoothstep(0.0, 1.5, rd), town2);
+    // Dust and ash gather along the kerb, oil and soot in the middle of the street.
+    a = mix(a, vec3(0.105,0.094,0.078) * tone(t0.r), town2 * (1.0 - walk) * smoothstep(5.0, 2.7, rd + (n3 - 0.5) * 2.0) * smoothstep(0.35, 0.62, n2) * 0.7); a *= 1.0 - town2 * (1.0 - walk) * 0.35 * smoothstep(0.52, 0.72, n4 * 0.6 + n2 * 0.4); }
+` : ''}  a *= 1.0 + vec3(0.20, 0.15, 0.10) * uDay * smoothstep(100.0, 60.0, far);
   // Broad patches of colour: rust and ochre against ash and moss, so that the land has depth from high up.
   float mac = ${lite ? 'M.b * 0.55 + M.r * 0.45' : 'texture(uNoise, p * 0.0031 + 0.21).r'}; a *= mix(mix(vec3(0.70,0.77,0.84), vec3(0.78,0.86,0.70), n4), mix(vec3(1.20,1.08,0.88), vec3(1.10,1.01,0.94), n1), smoothstep(0.26, 0.74, mac));
   float tr = 0.0; if (r < 5.2) {
@@ -59,6 +99,7 @@ void main(){ vec2 p = vW.xz; mediump vec4 t0 = texture(uGr, vec3(p / 11.0, 0.0),
   float mi = smoothstep(46.0, 112.0, far) * smoothstep(0.34, 0.80, ${lite ? 'n4 * 0.6 + n1 * 0.5' : 'texture(uNoise, p * 0.0075 + uTime * vec2(0.0035, 0.0016)).r * 0.75 + texture(uNoise, p * 0.021 - uTime * vec2(0.004, 0.002)).r * 0.4'}) * mix(0.22, 0.04, uDay); c = mix(c, (sky(vec3(0,1,0)) * 0.62 + moonc() * 0.10) * mix(0.42, 1.0, uDay) + lp * 0.10, mi);
   if (uGrid.w > 0.0) { vec2 q = abs(fract(p * 0.5) - 0.5); float w = fwidth(p.x) * 0.55; float line = smoothstep(0.5 - w, 0.5, max(q.x, q.y)), m = 1.0 - smoothstep(4.0, 17.0, distance(p, uGrid.xy)); c += vec3(0.42,0.52,0.58) * line * m * step(length(p - 128.0), 78.0) * mix(0.075, 0.15, uDay); }
   o = vec4(fog(c, vW), 1.0); }`);
+  P.ground = soil(0);
   // Particles. Fire, smoke, dust and gas play frames of the baked gas simulation: heat in red, cover in green, light from above in blue.
   P.puff = prog(`layout(location=0) in vec2 aO; layout(location=4) in vec3 iA; layout(location=5) in vec3 iB; uniform vec3 uR, uU; out vec2 vQ; out vec3 vF; flat out vec3 vK; out vec4 vL;
 void main(){ float k = iB.z, t = iB.y, s = iB.x, h = fract(s * 91.7), h2 = fract(s * 417.3), a = 0.0, lift = 0.0, fr = 0.0, m = k;
@@ -233,6 +274,7 @@ void main(){ ivec2 p = ivec2(gl_FragCoord.xy); o = vec4(floor(texelFetch(uT, ive
   function heights() {
     dirty = false; tall.fill(0); const stamp = (x, z, h, y) => { const v = y / 12 * 255; for (let j = Math.max(0, Math.round(z - h)); j < Math.min(256, Math.round(z + h)); j++) for (let i = Math.max(0, Math.round(x - h)); i < Math.min(256, Math.round(x + h)); i++) if (tall[j*256+i] < v) tall[j*256+i] = v; };
     const [d, n] = things, [q, m] = plants; for (let i = 0; i < n; i++) stamp(d[i*8], d[i*8+1], HALF[d[i*8+2]] || 1.6, TALL[d[i*8+2]] || 3); for (let i = 0; i < m; i++) if (q[i*6+5] || q[i*6+2] < 1) stamp(q[i*6], q[i*6+1], [1.3, 1.2, 1.4, 1.7][q[i*6+2]] * (q[i*6+2] > 1 ? 1 : q[i*6+4]), [1.4, 1.6, 1.4, 2.4][q[i*6+2]]);
+    if (Land.id && Land.tall) { Land.build(); for (let i = 0; i < 65536; i++) if (tall[i] < Land.tall[i]) tall[i] = Land.tall[i]; }
     gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D, htT); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 256, 256, gl.RED, gl.UNSIGNED_BYTE, tall); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.generateMipmap(gl.TEXTURE_2D);
     gl.bindFramebuffer(gl.FRAMEBUFFER, decal.fb); gl.viewport(0, 0, 1024, 1024); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.colorMask(false, false, true, false); gl.useProgram(P.foot.p); gl.uniform1i(P.foot.u.uHt, 10); gl.bindVertexArray(vQuad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.colorMask(true, true, true, true); gl.activeTexture(gl.TEXTURE0);
   }
@@ -248,8 +290,13 @@ void main(){ ivec2 p = ivec2(gl_FragCoord.xy); o = vec4(floor(texelFetch(uT, ive
     let n = 0; for (let i = 0, L = F.lights; i < F.nLights; i++) { const o = i * 8; if (!seen(L[o], L[o+1], L[o+2] + 15)) continue; const q = n++ * 8; for (let j = 0; j < 8; j++) near[q+j] = L[o+j]; }
     if (n) { up(I.l, near, n * 8); gl.bindVertexArray(vLight); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); }
   }
+  let soilT = null, flowT = null, soilV = 0; const decks = new Float32Array(32);
+  // The land's pictures go to the card when another field is taken; on the crossroads there are none.
+  function lay() { soilV = Land.ver; const T = (t, w, f, c, d) => { gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, f, w, w, 0, c, gl.UNSIGNED_BYTE, d); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); };
+    gl.activeTexture(gl.TEXTURE11); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); T(soilT ||= gl.createTexture(), Land.N, gl.RGBA8, gl.RGBA, Land.field); T(flowT ||= gl.createTexture(), 128, gl.RG8, gl.RG, Land.flow); gl.activeTexture(gl.TEXTURE0); decks.fill(0); Land.bridges.forEach((b, i) => decks.set([b.x, b.z, b.c, b.s], i * 4) || decks.set([b.l, b.w], 16 + i * 4)); dirty = true; }
   function ground(F) {
-    const u = common(P.ground, F), g = F.grid; g ? gl.uniform4f(u.uGrid, g[0], g[1], 0, 1) : gl.uniform4f(u.uGrid, 0, 0, 0, 0); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D_ARRAY, land); gl.uniform1i(u.uGr, 7); if (map) { gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, map.t); gl.uniform1i(u.uMap, 6); } gl.bindVertexArray(vGround); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    const W = Land.id && Land.field ? Land.id === 1 ? 1 : 2 : 0; if (W && soilV !== Land.ver) lay(); const u = common(W ? P['ground' + W] ||= soil(W) : P.ground, F); if (W) { gl.activeTexture(gl.TEXTURE11); gl.bindTexture(gl.TEXTURE_2D, soilT); gl.uniform1i(u.uSoil, 11); if (W === 1) { gl.activeTexture(gl.TEXTURE9); gl.bindTexture(gl.TEXTURE_2D, flowT); gl.uniform1i(u.uFlow, 9); gl.uniform4fv(u['uBr[0]'], decks.subarray(0, 16)); gl.uniform4fv(u['uBs[0]'], decks.subarray(16)); } }
+    const g = F.grid; g ? gl.uniform4f(u.uGrid, g[0], g[1], 0, 1) : gl.uniform4f(u.uGrid, 0, 0, 0, 0); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D_ARRAY, land); gl.uniform1i(u.uGr, 7); if (map) { gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, map.t); gl.uniform1i(u.uMap, 6); } gl.bindVertexArray(vGround); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
   // Everything see-through, after the ground.
   function over(F, one) {

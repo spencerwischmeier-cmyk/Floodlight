@@ -57,7 +57,7 @@ function begin(mode, data) {
   // What the player chose and has unlocked goes in before the game is made; the title's siege is always the plain one.
   const g = playing || starting ? game : {}; X.fl_setup(H, g.diff ?? 1, mode ? 0 : g.post ?? 0, g.open ?? 0); X.fl_place(H, mode ? 0 : g.map ?? 0, mode ? 0 : g.rules ?? 0); if (!data) tellOpen(g.open ?? 0);
   try { if (data) { const p = X.blood_alloc(data.length * 4, 16) >>> 0; mem(p, data.length).set(data); const r = X.fl_load(H, p, data.length); X.blood_free(p, data.length * 4); if (r) { store.set('save', null); saved = null; return title('That save could not be read, so it was cleared.'); } } else X.fl_new(H, mode, mode ? (Math.random() * 2 ** 31) | 0 : g.seed ?? (Math.random() * 2 ** 31) | 0); } catch (e) { return crash(e); }
-  R.splats(null, 0, -1); R.reset(); bver = pver = -1; stats(); day = S[9] || S[16] ? 0 : 1; cine = null; trails.length = 0; acc = 0; ended = false; jet = null; red = 0; choose(-1); aimAt(-1); info(null); layHud();
+  Land.take(pack(19)[1], mode ? 0 : X.fl_place && pack(7)[1][135] | 0); R.splats(null, 0, -1); R.reset(); bver = pver = -1; stats(); day = S[9] || S[16] ? 0 : 1; cine = null; trails.length = 0; acc = 0; ended = false; jet = null; red = 0; choose(-1); aimAt(-1); info(null); layHud();
 }
 function title(msg) {
   playing = false; paused = false; Sound.hush(); Sound.dim(false); Sound.scene('title'); $('#hud').hidden = true; $('#title').hidden = false; $('#pause').hidden = $('#lab').hidden = true; $('#marks').replaceChildren(); begin(1); cam.d = 74; cam.x = cam.z = 128;
