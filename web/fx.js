@@ -276,7 +276,7 @@ void main(){ ivec2 p = ivec2(gl_FragCoord.xy); o = vec4(floor(texelFetch(uT, ive
     if (t === 47) { const q = drops2[di2]; di2 = (di2 + 1) % 12; q.x = x; q.z = z; q.t = T; }
     if (t === 5 && v > 3) feed(x, z, 5 + Math.min(v, 12) * .35);
     if (t === 5) { const b = booms[bi]; bi = (bi + 1) % 36; b.x = x; b.z = z; b.r = v; b.t = T; b.s = hash(x * 3.1 + z * 7.7 + T) * 900; b.fire = T - run < 5 ? 1 : v > 20 ? 2 : 0; }
-    else if (t === 7) { if (shots.length > 11) shots.shift(); shots.push([x, z, T, hash(x + T) * 90]); } else if (t === 4 && (v === 8 || v === 9)) { if (falls.length > 15) falls.shift(); falls.push([x, z, T, hash(x * 1.3 + z)]); } else if (t === 11 && v === 2) run = T; else if (t === 4 && v !== 8 && v !== 9) { if (pyres.length > 11) pyres.shift(); pyres.push([x, z, T, v ? 3 : 5.5]); const b = booms[bi]; bi = (bi + 1) % 36; b.x = x; b.z = z; b.r = v ? 5 : 11; b.t = T; b.s = x + z; b.fire = 1; }
+    else if (t === 7) { if (shots.length > 11) shots.shift(); shots.push([x, z, T, hash(x + T) * 90]); } else if (t === 4 && (v === 8 || v === 9)) { if (falls.length > 15) falls.shift(); falls.push([x, z, T, hash(x * 1.3 + z)]); } else if (t === 11 && v === 2) run = T; else if (t === 4 && v !== 8 && v !== 9) { if (pyres.length > 11) pyres.shift(); pyres.push([x, z, T, v ? 3 : 5.5]); const b = booms[bi]; bi = (bi + 1) % 36; b.x = x; b.z = z; b.r = v ? 5 : 11; b.t = T + .42; b.s = x + z; b.fire = 1; }
   }
   const seen = (x, z, r) => { const p = view.cam.pl; for (let c = 0; c < 16; c += 4) if (p[c]*x + p[c+1]*3 + p[c+2]*z + p[c+3] < -r) return false; return true; };
   const slams = [], drops2 = []; let si = 0, di2 = 0; for (let i = 0; i < 12; i++) { drops2.push({ x: 0, z: 0, t: -99 }); if (i < 10) slams.push({ x: 0, z: 0, r: 0, t: -99 }); }

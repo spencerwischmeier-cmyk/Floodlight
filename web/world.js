@@ -28,11 +28,11 @@ void place(out vec3 p, out vec3 n, out float h){ p = aP * 0.001; n = aN.xyz; h =
   else if (uKind > 0 && uKind < 8) { turn = true; float v = floor(aA.z * 255.0 + 0.5); if (v > 0.5 && v != floor(h2 * 5.0)) p = vec3(0.0); }
   float d = ruin(), fl = falls(); if (fl > 0.0) d = min(0.25 + fl * 3.0, 1.0); if (d > 0.0) wreck(p, h, d);
   // Coming down: walls tip over inwards, towers topple, everything else caves in on itself. A few pieces leave on their own.
-  if (fl > 0.0) { float k = fl * fl; if (uKind == 8 || uKind == 9) { float a = 1.5 * k, c = cos(a), q = sin(a); p = vec3(p.x, p.y * c + p.z * q * 0.5 - 0.5 * k * k, p.z * c - p.y * q); }
+  if (fl > 0.0) { float k = pow(fl, 1.35); if (uKind == 8 || uKind == 9) { float a = 1.5 * k, c = cos(a), q = sin(a); p = vec3(p.x, p.y * c + p.z * q * 0.5 - 0.5 * k * k, p.z * c - p.y * q); }
     else if (uKind == 11 || uKind == 30 || uKind == 36) p.y *= 1.0 - 0.25 * k;
     else { float y = max(p.y, 0.0); p.y *= 1.0 - k * (0.72 + 0.2 * sin(p.x * 1.9 + h * 30.0) * cos(p.z * 2.3)); p.xz *= 1.0 + 0.20 * k * min(y, 2.0) * 0.5; p.y -= 0.5 * k * k; } }
   if (turn) { p = spin(p, yaw); n = spin(n, yaw); }
-  if (fl > 0.0 && (uKind == 11 || uKind == 30 || uKind == 36)) { float a = 1.52 * fl * fl, c = cos(a), q = sin(a), g = h * 6.2832; vec2 u = vec2(cos(g), sin(g)); float t = dot(p.xz, u) - 1.4, y = p.y; p.xz += u * (t * c + y * q - t); p.y = max(y * c - t * q, -0.2) - 0.7 * fl * fl * fl * fl; }
+  if (fl > 0.0 && (uKind == 11 || uKind == 30 || uKind == 36)) { float a = 1.52 * pow(fl, 1.5), c = cos(a), q = sin(a), g = h * 6.2832; vec2 u = vec2(cos(g), sin(g)); float t = dot(p.xz, u) - 1.4, y = p.y; p.xz += u * (t * c + y * q - t); p.y = max(y * c - t * q, -0.2) - 0.7 * fl * fl * fl * fl; }
   p = p * sc + iA.xyz; }
 `;
   const VS = `${PLACE}
@@ -157,7 +157,7 @@ uniform mat4 uSh; void main(){ vec3 p, n; float h; place(p, n, h); gl_Position =
     const p = o, way = (d.all - rel) * FLY; if (way < 190) row(d.x + c * way, HIGH + Math.max(0, way) * .05, d.z + s * way, d.a, .62, .05 * Math.sin(F.time), F.time * 25 % 6.2832); aRuns.push([p, o - p]); return o; }
   const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
   // Buildings that come down: kept for a second or two after the rules have taken them away.
-  const falling = [], yawOf = new Float32Array(65536), lvOf = new Uint8Array(65536), FALL = k => k === 0 ? 2.3 : k === 8 || k === 9 ? .8 : 1.35;
+  const falling = [], yawOf = new Float32Array(65536), lvOf = new Uint8Array(65536), FALL = k => k === 0 ? 2.2 : k === 8 || k === 9 ? .7 : k === 11 || k === 20 || k === 26 ? 1.25 : .95;
   function event(t, x, z, v) {
     if (t === 4) { const q = (x & 255) << 8 | z & 255; if (falling.length > 23) falling.shift(); falling.push([v, x, z, yawOf[q], lvOf[q], 0]); }
     else if (t === 53) { const a = Math.atan2(z - 128, x - 128) + Math.PI / 2; C.drop = { x, z, a, v: v || 7, t: 0, all: 0, st: 0 }; }

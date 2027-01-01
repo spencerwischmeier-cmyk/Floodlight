@@ -10,14 +10,14 @@ N1="cmd(4);for(let i=0;i<10;i++){X.fl_step(H,15);S=[...pack(7)[1]];events()};"
 M=(760,560,1,1.5)
 STAT="const B1=stats;let FS={};setInterval(()=>{for(const k in FS)S[k]=FS[k]},1);const F0=R.frame;R.frame=F=>{for(const k in FS)F.S[k]=FS[k];F0(F)};"
 DROP=lambda t:man(3,STAT+"cmd(4);cam.x=128+Math.cos(a0)*40;cam.z=128+Math.sin(a0)*40;cam.d=52;const cx=128+Math.cos(a0)*52,cz=128+Math.sin(a0)*52;setTimeout(()=>R.event(53,cx,cz,7),300);setTimeout(()=>{FS[140]=cx;FS[141]=cz;FS[142]=40;R.event(54,cx,cz,0)},7300)",52)
-V.update({**{f'M_{k}':(M,man(3,N1+AT1(k,26)+"cam.yaw+=%s;"%y),t) for k,y,t in((20,.6,11),(21,2.6,11),(23,2.4,11),(25,.6,11))},
+V.update({**{f'C{k}_{lv}{side}':((520,420,1,1.9),row(3,lv,'[%d]'%k,17,"cam.yaw+=%s"%y,R=14),14) for k in(10,20,21,23,25) for lv in(0,2) for side,y in(('a',.7),('b',2.5))},**{f'M_{k}':(M,man(3,N1+AT1(k,26)+"cam.yaw+=%s;"%y),t) for k,y,t in((20,.6,11),(21,2.6,11),(23,2.4,11),(25,.6,11))},
 'M_night':(L,man(4,N1,46),11),'M_up':(U,man(4,N1,56),11),
 'K_air':(L,DROP(0),5.2),'K_air2':(L,DROP(0),3),'K_land':(L,DROP(0),9.5),'K_close':(M,DROP(0)+";cam.x=cx;cam.z=cz;cam.d=26",8.2),
 'K_haul':(L,DROP(0)+";setTimeout(()=>{R.event(55,cx,cz,50);FS[140]=0;FS[9]=0},8500)",14.2),
 'F_fall':(L,man(4,N1+"cam.d=40;setTimeout(()=>{const[n,d]=bd;for(let i=0;i<n;i++){const k=d[i*8+2];if(k>1&&k!==8)R.event(4,d[i*8],d[i*8+1],k)}bd[0]=0;const B0=R.buildings;R.buildings=(a,b,c)=>B0(a,0,c)},1500)",40),2.35),
 'F_fall2':(L,man(4,N1+"cam.d=40;setTimeout(()=>{const[n,d]=bd;for(let i=0;i<n;i++){const k=d[i*8+2];if(k>1&&k!==8)R.event(4,d[i*8],d[i*8+1],k)}bd[0]=0;const B0=R.buildings;R.buildings=(a,b,c)=>B0(a,0,c)},1500)",40),2.75),
 'F_post':(L,man(4,N1+"cam.x=128;cam.z=130;cam.d=36;setTimeout(()=>{const B0=R.buildings;R.buildings=(a,b,c)=>B0(a,0,c);R.event(4,128,128,0)},1500)",36),2.9),
-**{f'G{k}_{i}':((520,400,1,1.5),man(4,N1+AT1(k,30)+"{const k=%d,d0=[cam.x,cam.z];setTimeout(()=>{const B0=R.buildings;R.buildings=(a,b,c)=>{const q=a.slice(0,b*8);let j=-1;for(let i=0;i<b;i++)if(q[i*8]===d0[0]&&q[i*8+1]===d0[1])j=i;if(j>=0){q[j*8]=q[j*8+1]=-500}B0(q,b,c)};R.event(4,d0[0],d0[1],k)},1500)}"%k),1.45+i*.33) for k in (20,2) for i in range(5)},
+**{f'G{k}_{i}':((520,400,1,1.5),man(4,N1+AT1(k,30)+"{const k=%d,d0=[cam.x,cam.z];setTimeout(()=>{const B0=R.buildings;R.buildings=(a,b,c)=>{const q=a.slice(0,b*8);let j=-1;for(let i=0;i<b;i++)if(q[i*8]===d0[0]&&q[i*8+1]===d0[1])j=i;if(j>=0){q[j*8]=q[j*8+1]=-500}B0(q,b,c)};R.event(4,d0[0],d0[1],k)},1500)}"%k),1.6+i*.17) for k in (20,1) for i in range(5)},
 'K_up':(M,DROP(0)+";cam.x=cx+4;cam.z=cz;cam.d=48;cam.yaw+=.6",5.1),'K_plane':(L,DROP(0)+";cam.x=cx;cam.z=cz;cam.d=80",2.6),'K_haul1':(M,DROP(0)+";cam.x=cx;cam.z=cz;cam.d=30;setTimeout(()=>{R.event(55,cx,cz,50);FS[140]=0;FS[9]=0},8500)",13.2),'K_haul2':(M,DROP(0)+";cam.x=128+(cx-128)*.8;cam.z=128+(cz-128)*.8;cam.d=30;setTimeout(()=>{R.event(55,cx,cz,50);FS[140]=0;FS[9]=0},8500)",16.6),
 'M_25':(M,man(3,N1+AT1(25,26)+"cam.yaw+=2.6;",26,2,'[25,20]'),11),'M_day':(L,man(3,"cam.x=128;cam.z=134;",44),8),
 'W_torch':(M,man(4,STAT+N1+"cam.d=24;FS[137]=1;FS[138]=1;FS[139]=12",40),11),

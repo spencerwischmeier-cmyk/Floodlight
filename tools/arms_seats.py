@@ -39,15 +39,15 @@ for k in(0,9):  # marksman tower: net only over the front, a low plank rail at t
     s.box([-.9,5.95,-.95],[.6,.34,.42],'olive',ry=.2);s.box([-.3,5.95,1.0],[.5,.26,.36],'crate',ry=-.15);parts[k]=join(m,s.done())
 for k in(1,10):  # vulcan: a seat between the drums, a shield with a sight
     m=cut(parts[k],lambda c,l:(l==2)&(c[:,1]>3.9)&(np.abs(c[:,2])<.3));s=Soup(1)
-    s.box([-.78,3.22,0],[.12,.62,.56],'olive');s.box([-.45,3.22,0],[.56,.12,.56],'dark');s.box([.34,3.25,0],[.16,.42,.34],'steel');s.pipe([.30,3.62,-.24],[.30,3.62,.24],.04,'dark');s.box([.62,3.3,-.36],[.07,.62,.44],'plate');s.box([.62,3.3,.36],[.07,.62,.44],'plate');s.box([.60,3.66,0],[.06,.10,.16],'cyan',glow=.5);parts[k]=join(m,s.done())
+    s.box([-.78,3.22,0],[.12,.62,.56],'olive');s.box([-.45,3.22,0],[.56,.12,.56],'dark');s.box([.34,3.25,0],[.16,.48,.34],'steel');[s.pipe([.30,3.66,z],[.06,3.82,z],.035,'dark') for z in(-.15,.15)];s.box([.62,3.3,-.36],[.07,.62,.44],'plate');s.box([.62,3.3,.36],[.07,.62,.44],'plate');s.box([.60,3.66,0],[.06,.10,.16],'cyan',glow=.5);parts[k]=join(m,s.done())
 for k in(3,12):  # laser lance: a stand for its operator, high enough to look past it
     s=Soup(1);s.box([-1.0,2.36,-1.16],[1.0,.08,.86],'plate');s.pipe([-1.0,1.3,-.55],[-1.0,2.36,-1.1],.07,'steel');s.pipe([-.6,2.0,-.5],[-.6,2.36,-1.0],.06,'steel')
     for x in(-1.46,-.54):s.pipe([x,2.4,-1.54],[x,3.3,-1.54],.035,'yellow')
     for y in(2.85,3.3):s.pipe([-1.46,y,-1.54],[-.54,y,-1.54],.035,'yellow')
     s.pipe([-1.46,2.4,-.78],[-1.46,3.3,-.78],.035,'yellow');s.pipe([-1.46,3.3,-.78],[-1.46,3.3,-1.54],.035,'yellow')
-    s.box([-.42,2.44,-1.16],[.16,1.0,.5],'dark');s.box([-.46,3.44,-1.16],[.26,.06,.56],'lampred',glow=.45);parts[k]=join(parts[k],s.done())
-for k in(5,14):  # drone nest: a control desk on the corner
-    s=Soup(0);s.box([1.10,1.88,-1.10],[.24,.95,.62],'olive',ry=-math.pi/4);s.box([1.13,2.83,-1.13],[.34,.06,.72],'cyan',glow=.42,ry=-math.pi/4);s.box([1.62,1.86,-.95],[.34,.3,.34],'crate',ry=.5);s.pipe([1.75,1.86,-1.75],[1.75,4.3,-1.75],.03,'steel');s.pipe([1.75,4.3,-1.75],[1.5,4.75,-1.5],.02,'steel');s.box([1.42,1.80,-1.42],[.7,.10,.7],'plate',ry=math.pi/4);parts[k]=join(parts[k],s.done())
+    s.box([-.42,2.44,-1.16],[.16,1.0,.5],'dark');s.box([-.46,3.44,-1.16],[.26,.06,.56],'lampred',glow=.45);[s.pipe([-.42,3.48,-1.14+z],[-.38,3.76,-1.14+z],.035,'steel') for z in(-.15,.15)];parts[k]=join(parts[k],s.done())
+for k in(5,14):  # drone nest: a control desk on the corner, in place of the plate that level 3 puts there
+    parts[k]=cut(parts[k],lambda c,l:(l==2)&(np.hypot(c[:,0]-1.38,c[:,2]+1.38)<.6));s=Soup(0);s.box([1.08,1.88,-1.08],[.24,1.18,.62],'olive',ry=-math.pi/4);s.box([1.09,3.06,-1.09],[.34,.06,.72],'cyan',glow=.42,ry=-math.pi/4);s.box([1.62,1.86,-.95],[.34,.3,.34],'crate',ry=.5);s.pipe([1.75,1.86,-1.75],[1.75,4.3,-1.75],.03,'steel');s.pipe([1.75,4.3,-1.75],[1.5,4.75,-1.5],.02,'steel');s.box([1.42,1.80,-1.42],[.7,.10,.7],'plate',ry=math.pi/4);parts[k]=join(parts[k],s.done())
 def crate():  # two metres on a pallet, straps, corner irons, a white and red mark on every side and a lamp at each corner
     s=Soup(1)
     for z in(-.8,0,.8):s.box([0,0,z],[2.1,.16,.2],'wood')
