@@ -92,7 +92,7 @@ pub fn dark(s: Sim) -> bool { s.omen == BLACKOUT && s.night && s.omen_k > 0.0 }
 /// Power there is at this moment.
 pub fn live_power(s: Sim) -> f32 { if dark(s) { s.reserve * 0.5 } else { s.power } }
 
-/// Speed of the dead: slow in the cold, lost in the dark, wild under a blood moon. Bosses do not care.
+/// Speed of the dead: slow in the cold, lost in the dark, wild under a blood moon. Bosses only heed the moon.
 pub fn omen_pace(s: Sim) -> f32 {
     if !s.night { return 1.0 }
     match s.omen { 1 => if s.omen_k > 0.0 { 0.7 } else { 1.0 }, 3 => 1.0 + MOON_PACE * mild(s), 5 => 0.85, _ => 1.0 }
