@@ -44,6 +44,7 @@ void main(){ vec3 n = normalize(vN);
   ${holes ? 'float gone = pow(clamp((0.52 - vH) * 1.95, 0.0, 1.0), 0.65), hn = texture(uNoise, vec2(vL, vW.y) * 0.17).r * 0.72 + g * 0.28, edge = hn - mix(0.0, 0.40, gone) * smoothstep(0.25, 1.0, vW.y); if (edge < 0.0) discard; rim = smoothstep(0.13, 0.0, edge); bool back = !gl_FrontFacing; if (back) n = -n;' : ''}
   if (uKind == 8) k *= 1.0 - rust; else k *= smoothstep(0.18, 0.55, (t.r - t.g) / (t.r + 0.004)) * 0.94;
   vec3 a = mix(t.rgb, vT.rgb * (uKind == 8 ? l * 3.0 : l * 6.0 + 0.25), k) * vM * (0.66 + 0.6 * g);
+  if (uKind == 8) a = mix(a, vec3(dot(a, vec3(0.36, 0.44, 0.20))) * vec3(1.06, 1.0, 0.90), 0.34 * vT.a);
   if (uKind == 8 || uKind == 9) a = mix(a, vec3(0.10, 0.042, 0.020) * (0.4 + l * 3.0), smoothstep(0.52, 0.80, g) * (uKind == 8 ? 0.26 : 0.50));
   ${lite ? '' : 'vec3 dx = dFdx(vW), dy = dFdy(vW), r1 = cross(dy, n), r2 = cross(n, dx); float det = dot(dx, r1), fade = smoothstep(0.09, 0.015, length(dx)); if (uKind != 17) n = normalize(n - sign(det) * (dFdx(l) * r1 + dFdy(l) * r2) / max(abs(det), 1e-6) * (uKind == 8 || uKind == 9 ? 0.05 : 0.035) * fade);'}
   // Rocks and wrecks: weathered, streaked with dirt, moss on top, sunk into the soil.
@@ -55,8 +56,8 @@ void main(){ vec3 n = normalize(vN);
     a *= mix(1.0, clamp(l / (lb + 0.012), 0.42, 1.6), uKind == 8 ? 0.25 : 0.55);
     float run = smoothstep(0.50, 0.76, s) * (1.0 - upw); a = mix(a, metal ? vec3(0.085, 0.036, 0.018) * (0.5 + l * 2.0) : a * vec3(0.34, 0.30, 0.25), run * (uKind == 8 ? 0.30 : metal ? 0.46 : 0.42));
     if (uKind == 8 && vT.a > 0.5 && upw > 0.0) { // Container roofs: pressed ribs, faded paint, rust and standing water.
-      float rf = 1.0 - smoothstep(0.07, 0.20, fwidth(vP.x)), rb = sin(vP.x * 21.99); a = mix(a, vec3(dot(a, vec3(0.33))), 0.12) * (0.74 + 0.32 * rb * rf); a = mix(a, vec3(0.105, 0.043, 0.020) * (0.55 + 0.9 * g + 0.25 * rb * rf), smoothstep(0.54, 0.72, s) * 0.72); wet = smoothstep(0.30, 0.24, s + 0.03 * rb * rf); a *= 1.0 - 0.72 * wet; }
-    if (uKind != 8) a *= mix(1.0, 0.50 + 0.85 * smoothstep(0.30, 0.66, s), upw);
+      float rf = 1.0 - smoothstep(0.07, 0.20, fwidth(vP.x)), rb = sin(vP.x * 21.99); a = mix(a, vec3(dot(a, vec3(0.33))), 0.12) * (0.74 + 0.32 * rb * rf); a = mix(a, vec3(0.105, 0.043, 0.020) * (0.55 + 0.9 * g + 0.25 * rb * rf), smoothstep(0.50, 0.70, s) * 0.76); wet = smoothstep(0.30, 0.24, s + 0.03 * rb * rf); a *= 1.0 - 0.72 * wet; }
+    if (uKind != 8) a *= mix(1.0, 0.66 + 0.62 * smoothstep(0.30, 0.66, s), upw);
     a = mix(a, vec3(0.118, 0.096, 0.070) * (0.35 + 0.95 * g), upw * (uKind == 8 ? 0.34 : 1.0) * (0.24 + 0.36 * smoothstep(0.35, 0.65, g)) * (1.0 - wet)); }
   float low = 1.0 - smoothstep(0.0, 0.5 + 1.5 * s, vW.y); a = mix(a, vec3(0.050, 0.039, 0.027) * (0.6 + g), low * (uKind == 16 ? 0.15 : 0.52)); if (town) a *= mix(1.0, mix(0.46, 1.0, smoothstep(0.0, 0.85, vW.y)), 1.0 - upw);
   float hurt = 1.0 - smoothstep(0.05, 0.95, vH); a *= 1.0 - hurt * (0.22 + 0.62 * smoothstep(0.40, 0.72, g + hurt * 0.22)); if (uKind == 8 || uKind == 9) a = mix(a, vec3(0.085, 0.007, 0.005), min(hurt * 1.6, 1.0) * smoothstep(0.50, 0.62, s) * (1.0 - upw) * 0.8); a *= town ? 0.30 + 0.70 * vO : 0.4 + 0.6 * vO; ${holes ? 'a = mix(a, vec3(0.010, 0.009, 0.008), max(rim * 0.92, back ? 0.8 : 0.0)); c0 = vec3(1.1, 0.24, 0.035) * smoothstep(0.022, 0.0, edge) * smoothstep(0.62, 0.80, texture(uNoise, vW.xy * 0.4 + uTime * 0.05).r) * gone;' : ''}
@@ -66,6 +67,7 @@ void main(){ vec3 n = normalize(vN);
     if (town && uWx.y > 0.02) { nw.y = min(n.y, 0.52); float sn = smoothstep(0.42, 0.80, n.y) * (0.92 - 0.42 * smoothstep(0.30, 0.85, s * 0.6 + pt * 0.4)); if (uKind == 8 || uKind == 9) sn *= (0.84 + 0.16 * cos(vP.x * 21.99) * (1.0 - smoothstep(0.07, 0.20, fwidth(vP.x)))) * (1.0 - 0.60 * smoothstep(0.70, 1.0, abs(vP.z))); else sn *= 0.78 + 0.22 * smoothstep(0.04, 0.22, l);
       a = mix(a, vec3(0.37, 0.40, 0.455) * (0.86 + 0.28 * g), sn * min(uWx.y * 1.15, 1.0)); wet *= 1.0 - uWx.y; } }
   vec3 c = lit(a, nw, vW + n * 0.12, sh);
+  if (town) c += a * uTop * (0.42 * uDay * (1.0 - sh) * (0.4 + 0.6 * vO)); // by day the shade stays readable
   float sp = pow(max(dot(n, normalize(v + L)), 0.0), 22.0) * sh * (uKind == 16 || uKind == 17 ? 0.04 : metal ? mix(0.30, 0.07, upw) : 0.05) * (0.25 + g);
   c += moonc() * 0.7 * sp * vO * (1.0 + 1.6 * uWx.x) + vec3(0.030, 0.042, 0.075) * pow(1.0 - nv, 3.0) * vO * (1.0 + uDay);
   if (vH > 0.0) c += (uGlow * (1.0 - t.a) * 2.0 * (0.35 + 0.8 * g + min(l * 2.0, 0.5)) + t.rgb * vG * 7.0) * (1.0 - uDay * 0.985);
