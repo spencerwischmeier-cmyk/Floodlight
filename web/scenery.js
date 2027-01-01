@@ -18,7 +18,7 @@ void place(out vec3 p, out vec3 n, float t){ p = spin(aP * 0.001 * iB.xyx, iA.w)
   const VS = `${PLACE} out vec3 vN, vW, vM; out vec2 vU; out float vG, vO, vC; void main(){ place(vW, vN, uTime); vU = aU; vG = aA.x; vO = aA.y; vC = iB.w; float h = iB.z + aA.z, h2 = fract(h * 57.31); vM = vec3(0.80 + 0.35 * h); if (uKind == 10) vM = vec3(0.34,0.33,0.34) * (0.7 + 0.4 * h);
   if (uKind == 1) vM = mix(vec3(0.84,0.84,0.95), vec3(1.05,0.90,0.75), h2 * h2) * (0.50 + 0.34 * h); 
   else if (uKind == 2) vM = (h < 0.22 ? vec3(0.44,0.27,0.17) : h < 0.48 ? vec3(0.42,0.35,0.20) : h < 0.78 ? vec3(0.27,0.29,0.18) : vec3(0.31,0.24,0.17)) * (0.62 + 0.4 * h2);
-  else if (uKind == 3) vM = mix(vec3(0.44,0.45,0.46), vec3(0.30,0.36,0.34), h2) * (0.75 + 0.45 * h);
+  else if (uKind == 3) vM = mix(vec3(0.60,0.53,0.36), vec3(0.32,0.39,0.27), h2) * (0.75 + 0.5 * h);
   else if (uKind == 4) vM = mix(vec3(0.58,0.50,0.42), vec3(0.42,0.46,0.34), h2) * (0.65 + 0.4 * h);
   else if (uKind == 5) vM = vec3(0.50,0.47,0.36) * (0.7 + 0.4 * h);
   gl_Position = uVP * vec4(vW, 1.0); }`;
@@ -28,7 +28,7 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
   if (uWx.y > 0.02) a = mix(a, vec3(0.34,0.37,0.42), smoothstep(0.35, 0.95, n.y + (g - 0.5) * 0.6) * uWx.y * ${leaf ? '0.62' : '0.0'});
   float sh = moonlit(vW + n * ${leaf ? '0.35' : '0.09'}); vec3 v = normalize(uEye - vW), c;
   ${leaf ? `float up = 0.45 + 0.55 * vO; if (uKind == 3) up *= 0.35 + 0.65 * smoothstep(0.0, 0.55, vW.y); a *= up * (1.0 - 0.14 * uDay); if (uKind == 3) a = mix(a, vec3(dot(a, vec3(0.3, 0.59, 0.11))), 0.25); if (uKind == 2) a = mix(a, vec3(dot(a, vec3(0.3, 0.59, 0.11))) * vec3(1.06, 1.0, 0.9), 0.30); c = a * (sky(n) + moonc() * (0.30 + 0.70 * max(dot(n, L), 0.0)) * sh + lamp(vW) * (uKind == 1 ? vec3(0.50, 0.40, 0.44) : vec3(0.85)) * (0.6 + 0.4 * n.y)); c += a * moonc() * sh * pow(max(dot(-v, L), 0.0), 3.0) * 0.8;`
-  : `float low = 1.0 - smoothstep(0.0, 1.1, vW.y - g * 0.8); if (uKind != 9) a = mix(a, vec3(0.055, 0.047, 0.036) * (0.6 + g), low * 0.5); a *= 1.0 - vC * (0.55 + 0.4 * smoothstep(0.35, 0.6, g)); a *= 0.32 + 0.68 * vO;
+  : `float low = 1.0 - smoothstep(0.0, 1.1, vW.y - g * 0.8); if (uKind != 9) { a = mix(a, vec3(dot(a, vec3(0.3, 0.59, 0.11))) * vec3(1.02, 0.96, 0.88), 0.30) * (0.62 + 0.38 * smoothstep(0.25, 0.70, g)); a = mix(a, vec3(0.044, 0.036, 0.027) * (0.6 + g), min(low * 0.75 + smoothstep(0.5, 0.95, n.y) * smoothstep(0.42, 0.62, g) * 0.35, 0.85)) * (0.45 + 0.55 * smoothstep(0.0, 0.55, vW.y)); } a *= 1.0 - vC * (0.55 + 0.4 * smoothstep(0.35, 0.6, g)); a *= 0.32 + 0.68 * vO;
   ${lite ? '' : 'vec3 dx = dFdx(vW), dy = dFdy(vW), r1 = cross(dy, n), r2 = cross(n, dx); float det = dot(dx, r1), hx = dFdx(l), hy = dFdy(l), fade = smoothstep(0.10, 0.02, length(dx)); n = normalize(n - sign(det) * (hx * r1 + hy * r2) / max(abs(det), 1e-5) * 0.10 * fade);'}
   vec3 nw = n; if (uWx.x + uWx.y > 0.03) nw.y *= 0.68 + 0.32 * smoothstep(0.36, 0.60, g + (l - 0.12) * 0.6); c = lit(a, nw, vW + n * 0.12, sh); float nv = max(dot(n, v), 0.0); c += moonc() * 0.6 * pow(max(dot(n, normalize(v + L)), 0.0), 24.0) * sh * 0.16 * (1.0 + 1.5 * uWx.x) * (0.3 + g) * vO + vec3(0.030,0.042,0.075) * pow(1.0 - nv, 3.0) * vO * 0.8;
   c += t.rgb * vG * 7.0 * (1.0 - uDay * 0.985);`}
@@ -119,11 +119,13 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
       const ends = [-1, 0, 1].map(j => ax ? [x, j ? 8.05 : 8.75, z + j * q] : [x + j * q, j ? 8.05 : 8.75, z]); if (last) ends.forEach((e, j) => { if (i === 2 && j === 0) strand(W, last[j], [e[0] * .4 + last[j][0] * .6, .05, e[2] * .4 + last[j][2] * .6], .4, .03); else strand(W, last[j], e, .7 + rnd() * .5, .03, 12); }); else ends.forEach((e, j) => j !== 1 && strand(W, e, [e[0] - (ax ? s * (1.5 + j) : .6), j ? .05 : 3.5, e[2] - (ax ? .5 : s * (1.5 + j))], -.2, .03, 7)); last = ends; } }
     nWire = W.length / 8; gl.bindBuffer(gl.ARRAY_BUFFER, I.w); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(W), gl.STATIC_DRAW);
     const inside = (x, z, m = 1) => taken.some(t => Math.hypot(t[0] - x, t[1] - z) < t[2] + m), clear = (x, z, r) => offRoad(x, z) > 5.2 && Math.hypot(x - MID, z - MID) > r && !inside(x, z);
-    const RING = lite ? 700 : 1100, k = lite ? .5 : 1, spread = (N, f) => { for (let i = 0; i < N; i++) f(rnd() * 262 - 3, rnd() * 262 - 3); }, lush = (x, z) => Math.sin(x * .09 + 1) * Math.cos(z * .08 - 1) + Math.sin(x * .031 + z * .043) * .7;
-    spread(4200 * k, (x, z) => { if (clear(x, z, 82) && lush(x, z) + rnd() * .9 > .55) { const s = .9 + rnd() * .8; put(L, 'grass', x, z, rnd() * 6.28, s, s * (.7 + rnd() * .5), rnd()); } });
+    const RING = lite ? 700 : 1100, k = lite ? .72 : 1.15, spread = (N, f) => { for (let i = 0; i < N; i++) f(rnd() * 262 - 3, rnd() * 262 - 3); }, lush = (x, z) => Math.sin(x * .09 + 1) * Math.cos(z * .08 - 1) + Math.sin(x * .031 + z * .043) * .7;
+    spread(4200 * k, (x, z) => { if (clear(x, z, 82) && lush(x, z) + rnd() * .9 > .35) { const s = .95 + rnd() * .95; put(L, 'grass', x, z, rnd() * 6.28, s, s * (.7 + rnd() * .5), rnd()); } });
     spread(900 * k, (x, z) => { if (clear(x, z, 83) && lush(x + 20, z) + rnd() > .75) { const s = .6 + rnd() * .7; put(L, 'bush', x, z, rnd() * 6.28, s, s * (.8 + rnd() * .3), rnd()); } });
     spread(150, (x, z) => { if (clear(x, z, 82)) put(L, 'stones', x, z, rnd() * 6.28, .7 + rnd() * .9); }); spread(110, (x, z) => { if (clear(x, z, 82)) put(L, 'branch', x, z, rnd() * 6.28, .7 + rnd() * .6); }); spread(36, (x, z) => { if (clear(x, z, 88) && offRoad(x, z) > 6.5) put(L, ['snag', 'snag2', 'snag3'][hash(z, x) * 3 | 0], x, z, rnd() * 6.28, .7 + rnd() * .5); });
     for (const [x, z] of [[78, 34], [232, 176], [30, 104]]) for (let i = 0; i < 26 * k; i++) { const a = rnd() * 6.28, r = Math.sqrt(rnd()) * 9, X = x + Math.cos(a) * r * 1.5, Z = z + Math.sin(a) * r * .8; if (clear(X, Z, 84)) put(L, 'reed', X, Z, rnd() * 6.28, .7 + rnd() * .4, 1.3 + rnd() * .5); }
+    // Rocks and wrecks have stood long enough for weeds to close round them.
+    for (const [X, Z] of solid) if (clear(X, Z, 80)) for (let i = 0; i < 3; i++) { const a = rnd() * 6.28, r = 1.5 + rnd() * .8, s = .7 + rnd() * .6; put(L, i || rnd() < .6 ? 'grass' : 'bush', X + Math.cos(a) * r, Z + Math.sin(a) * r, a, s, s * .8, rnd()); }
     // Round the landmarks everything has grown over.
     for (const t of taken) for (let i = 0; i < 12 * k; i++) { const a = rnd() * 6.28, r = t[2] + rnd() * 2.2, x = t[0] + Math.cos(a) * r, z = t[1] + Math.sin(a) * r; if (offRoad(x, z) > 4.6) put(L, rnd() < .3 ? 'bush' : 'grass', x, z, a, .6 + rnd() * .6, .6 + rnd() * .5, rnd()); }
     // Past the edge of the map: woods, then only their outline.
@@ -133,7 +135,7 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
   }
   // ---- Life around the buildings ----
   // Low tufts and pebbles inside the walls, only where nothing stands.
-  const sod = []; seed = 5; for (let i = 0; i < (lite ? 420 : 800); i++) { const a = rnd() * 6.283, r = 26 + 56 * Math.sqrt(rnd()), x = MID + Math.cos(a) * r, z = MID + Math.sin(a) * r, l = Math.sin(x * .13 + 2) * Math.cos(z * .11) + rnd() * .8; if (l > .35 && offRoad(x, z) > 4.8) sod.push(x, z, rnd() * 6.283, .55 + rnd() * .5, 1); }
+  const sod = []; seed = 5; for (let i = 0; i < (lite ? 420 : 800); i++) { const a = rnd() * 6.283, r = 26 + 56 * Math.sqrt(rnd()), x = MID + Math.cos(a) * r, z = MID + Math.sin(a) * r, l = Math.sin(x * .13 + 2) * Math.cos(z * .11) + rnd() * .8; if (l > .35 && offRoad(x, z) > 4.8) sod.push(x, z, rnd() * 6.283, .55 + rnd() * .5, rnd() < .84); }
   let sig = -1; const occ = new Uint8Array(128 * 128), cell = (x, z) => (z >> 1) * 128 + (x >> 1), size = k => k === 0 ? 4 : k === 8 || k === 9 || k === 11 ? 1 : 2;
   const walls = new Set(), wallAt = (x, z) => walls.has(x * 512 + z);
   const KIT = { 1: ['line', 'crates', 'wood', 'boards'], 2: ['wood', 'line', 'crates', 'boards'], 3: ['crates', 'tarp', 'drums', 'boards'], 4: ['drums', 'crates', 'boards', 'tarp'], 5: ['tarp', 'crates', 'boards', 'drums'], 6: ['drums', 'boards', 'crates', 'drums'], 7: ['drums', 'boards', 'drums', 'crates'] };
@@ -146,6 +148,8 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
     for (let i = 0; i < n; i++) { const o = i * 8, x = d[o], z = d[o+1], k = d[o+2], h = hash(x, z); if (k === 0) hq = [x, z]; 
       // Every few metres of wall somebody has left a ladder, a lantern and spare ammunition on the inside.
       if ((k === 8 || k === 9) && h < .13) { const alongX = wallAt(x - 2, z) || wallAt(x + 2, z), alongZ = wallAt(x, z - 2) || wallAt(x, z + 2); if (alongX !== alongZ) { const c = alongX ? [0, z > MID ? -1 : 1] : [x > MID ? -1 : 1, 0], X = x + c[0] * 2, Z = z + c[1] * 2; if (free(X - 1, Z - 1, X + 1, Z + 1)) put(L, 'ladder', x + c[0] * 1.06, z + c[1] * 1.06, c[1] > 0 ? 0 : c[1] < 0 ? 3.1416 : c[0] > 0 ? -1.5708 : 1.5708, 1, 1, h * 5); } }
+      // Broken stone, offcuts and torn sheet lie along the foot of the wall, on both sides of it.
+      if (k === 8 || k === 9) { const h2 = hash(z + 3, x), a = h2 * 6.28, q = 1.75 + h * 1.1, sx = Math.sign(x - MID) || 1, sz = Math.sign(z - MID) || 1, out = h2 > .6 ? 1 : -1, X = x + (Math.abs(x - MID) > Math.abs(z - MID) ? sx * q * out : h - .5), Z = z + (Math.abs(x - MID) > Math.abs(z - MID) ? h - .5 : sz * q * out); if (h > .52 && !occ[cell(X, Z)]) put(L, h > .9 ? 'torn' : h > .8 ? 'stones' : 'bits', X, Z, a, h > .9 ? .42 : h > .8 ? .5 : .75 + h2 * .5, h > .9 ? .3 : h > .8 ? .45 : .8, h2, 0, .35); }
       if (k > 7 && k !== 10 && k < 12) continue;
       const w = size(k) * 1.0; K.push(x, z, 0, 2, w * 1.75, w * 1.75, .75, h);
       // Trodden paths, or wheel ruts for the works, down to the nearer road.
@@ -176,7 +180,7 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
   let ruin = {}, still = 0;
   // ---- Drawing ----
   // Small things are left out once a metre covers fewer pixels than this.
-  const FINE = { grass: 8, nest: 10, wood: 10, crates: 10, drums: 10, line: 9, tarp: 9, boards: 11, ladder: 9, bulb: 6, branch: 8, bush: 6 };
+  const FINE = { grass: 8, nest: 10, wood: 10, crates: 10, drums: 10, line: 9, tarp: 9, boards: 11, ladder: 9, bulb: 6, branch: 8, bush: 6, bits: 11 };
   // Trees turn see-through while the dead walk under them, or when the camera looks closely at that spot. One value per 8 m of ground, eased over time.
   const thick = new Float32Array(1024), clear8 = new Float32Array(1024), TREE = { pine: 1, broad: 1, thin: 1 }; let tick = 0;
   function crowd(F) { if (tick++ % 6 === 0) { thick.fill(0); const d = F.horde; for (let i = 0, o = 0; i < F.nZ; i++, o += 6) { const c = (d[o+1] >> 3) * 32 + (d[o] >> 3); if (c >= 0 && c < 1024) thick[c]++; } }
