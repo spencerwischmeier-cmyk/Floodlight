@@ -17,6 +17,10 @@ def swatch(k,c,rng=np.random.default_rng(3)):
         for q in(0,9,19,29,38):atlas[y+q:y+q+2,x:x+40,:3]*=.35
         atlas[y:y+40,x:x+3,:3]*=.5;atlas[y:y+40,x+37:x+40,:3]*=.5
     return((x+3)/AW,(y+3)/AH,34/AW,34/AH)
+def swatch2(k,c,rng=np.random.default_rng(5)):        # cloth for packs and pouches, a row lower
+    y,x=CH-94,4+k*44;n=rng.random((20,20)).repeat(2,0).repeat(2,1)*.3+.8;atlas[y:y+40,x:x+40,:3]=np.array(c)*n[...,None]*np.linspace(.62,1.1,40)[:,None,None];atlas[y:y+40,x:x+40,3]=1
+    for q in(0,1,38,39):atlas[y+q,x:x+40,:3]*=.45;atlas[y:y+40,x+q,:3]*=.45
+    return((x+1)/AW,(y+1)/AH,38/AW,38/AH)
 def boxes(L,bone,nb):                                  # list of (centre, size, swatch): a hard-edged little model on one extra bone
     P=[];N=[];T=[];U=[]
     for c,s,u in L:
@@ -35,7 +39,10 @@ def join(*M):
 for i,(n,HT) in enumerate(FOLK):
     d=np.load(f'{npz}/{n}.npz');c=d['cells'].astype(np.float32)/255;y0=i*CH;G=[[0,1e-6],[0,1e-6]]
     for sd in(0,1):
-        rgb=c[sd][...,:3];bl=np.stack([GF(rgb[...,q],2.5) for q in range(3)],2);rgb=np.clip(rgb+(rgb-bl)*.8*(c[sd][...,3:]>0),0,1);sat=(rgb.max(2)-rgb.min(2))/np.maximum(rgb.max(2),1e-3);yy=np.mgrid[0:CH,0:CW//2][0]/CH;r,g,b=rgb[...,0],rgb[...,1],rgb[...,2]
+        rgb=c[sd][...,:3].copy()
+        if 'occ' in d:                                 # folds dark, upper sides light, edges worn: from the full model
+            o_=d['occ'][sd].astype(np.float32)/255;u_=d['nrm'][sd][...,2].astype(np.float32)/255;q_=(.25+.75*o_[...,0]**1.2)*(.30+.70*np.clip(o_[...,1]*1.5-.45,0,1))*(.66+.55*u_)*(1+.7*(GF(u_,1.)-GF(u_,8.)));q_/=q_[c[sd][...,3]>0].mean();rgb*=np.clip(q_,.15,1.8)[...,None]
+        bl=np.stack([GF(rgb[...,q],2.5) for q in range(3)],2);rgb=np.clip(rgb+(rgb-bl)*.8*(c[sd][...,3:]>0),0,1);sat=(rgb.max(2)-rgb.min(2))/np.maximum(rgb.max(2),1e-3);yy=np.mgrid[0:CH,0:CW//2][0]/CH;r,g,b=rgb[...,0],rgb[...,1],rgb[...,2]
         if i==2:top=(yy>.50)*(yy<.90)*np.clip((b-r)*30-.6,0,1)*np.clip((.34-rgb@LUM)*10,0,1);leg=(yy<.52)*(yy>.10)*np.clip((r-b)*14-.6,0,1)
         elif i==3:top=(yy>.40)*(yy<.84)*np.clip((b-r)*30-.1,0,1)*np.clip((.45-rgb@LUM)*8,0,1);leg=(yy<.40)*(yy>.14)*np.clip((.35-rgb@LUM)*8,0,1)*.8
         elif i:top=np.clip((sat-.55)*6,0,1)*(g>b*1.5)*(yy>.5);leg=(yy<.55)*(yy>.13)*np.clip((r-b)*14-.3,0,1)*np.clip((.8-sat)*6,0,1)
@@ -47,15 +54,21 @@ for i,(n,HT) in enumerate(FOLK):
     gain.append([round(min(.30/max(a/b,.004),12),2) for a,b in G]) # how much a tint must lift this cloth
 print('gain',gain)
 
+CANVAS=[swatch2(0,(.20,.215,.13)),swatch2(1,(.40,.32,.19)),swatch2(2,(.62,.60,.55)),swatch2(3,(.55,.10,.08))]
 SW=[swatch(0,(.16,.17,.18)),swatch(1,(.30,.19,.11)),swatch(2,(.42,.43,.45)),swatch(3,(.44,.33,.20))]
 for i,(n,HT) in enumerate(FOLK):
     d=np.load(f'{npz}/{n}.npz');h=d['heads'].astype(float);ht=float(d['ht']);sc=HT/ht;k=1.62/HT*sc;k=1/sc      # k: metres to model units
     B=lambda *L:[(np.array(a)*k,np.array(b)*k,SW[u]) for a,b,u in L];Ms=[]
     rifle=B(((0,-.02,.055),(.045,.30,.075),0),((0,-.30,.06),(.05,.26,.055),1),((0,-.56,.07),(.022,.34,.022),0),((0,.24,.03),(.04,.26,.10),1),((0,-.12,-.05),(.03,.07,.16),0),((0,.03,-.03),(.03,.05,.11),0),((0,-.04,.125),(.03,.16,.04),0));rfar=B(((0,-.10,.05),(.055,1.0,.085),0))
     ham=B(((0,-.17,0),(.032,.34,.032),1),((0,-.34,0),(.05,.05,.17),2));crate=B(((0,0,0),(.46,.36,.32),3))
+    # What each carries on the body: pack, bedroll, pouches, radio, tools. Places are metres from the chest joint; facing -y.
+    a=CANVAS;g=[[((0,.19,-.02),(.30,.17,.40),a[0]),((0,.20,.235),(.40,.13,.13),a[1]),((.085,-.165,-.16),(.10,.07,.13),a[1]),((-.085,-.165,-.16),(.10,.07,.13),a[1]),((.13,.24,.36),(.014,.014,.50),SW[0])],
+       [((0,.17,-.04),(.25,.14,.30),a[1]),((.17,.02,-.36),(.07,.13,.16),a[0]),((-.17,.02,-.36),(.07,.15,.12),a[0]),((-.19,-.02,-.44),(.03,.03,.24),SW[1])],
+       [((0,.19,-.02),(.32,.17,.34),SW[3]),((.09,.20,.20),(.05,.05,.22),SW[2]),((.18,.02,-.36),(.07,.14,.16),a[1]),((-.05,.20,.19),(.04,.04,.26),SW[1])],
+       [((0,.19,0),(.32,.17,.36),a[2]),((0,.279,.01),(.20,.012,.065),a[3]),((0,.279,.01),(.065,.013,.20),a[3]),((.17,.02,-.34),(.07,.13,.14),a[2])]][i];worn=lambda L:boxes([(h[3]+np.array(p)*k,np.array(z)*k,u) for p,z,u in L],3,25)
     for l in(0,1):
         W=np.concatenate([d[f'w{l}'].astype(float),np.zeros((len(d[f'p{l}']),3))],1);uv=d[f'uv{l}'].astype(float);uv=np.stack([uv[:,0]*CW/AW,(i*CH+uv[:,1]*CH)/AH],1);b=dict(p=d[f'p{l}'].astype(float),n=d[f'n{l}'].astype(float),w=W,uv=uv,s=np.clip(W[:,5]+W[:,4]+W[:,9]+W[:,17],0,1),a=d[f'a{l}'].astype(float),t=d[f't{l}'].astype(int))
-        Ms.append(join(b,boxes(rfar if l else rifle,22,25),boxes(ham[1:] if l else ham,23,25),boxes(crate,24,25)))
+        Ms.append(join(b,worn(g[:1] if l else g),boxes(rfar if l else rifle,22,25),boxes(ham[1:] if l else ham,23,25),boxes(crate,24,25)))
     M=dict(p=d['p0'].astype(float),n=d['n0'].astype(float),w=d['w0'].astype(float));P=[];X3=[];wr=lambda q,g:q.pos()[IX[g+'Hand']]
     def hold(q,grip,dr,roll=0):                        # both hands on the rifle: grip point and barrel direction
         dr=np.array(dr,float);dr/=np.linalg.norm(dr);R=between((0,-1,0),dr)@Y(roll);G=np.array(grip)*k;q.reach('Right',G+R@(np.array((-.02,.05,-.05))*k),(-.7,.3,-1));q.hand('Right',R@np.array((.25,-1,-.1)));q.reach('Left',G+dr*.30*k+R@(np.array((.03,.02,-.01))*k),(.5,.1,-1));q.hand('Left',R@np.array((-.5,-1,.1)));return(R,G)
