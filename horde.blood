@@ -19,6 +19,7 @@ pub fn spawn(mut s: Sim, t: u8, x: f32, z: f32) {
     s.zseed[i] = s.rnd()
     s.zt[i] = t
     s.zatk[i] = 0
+    s.zhit[i] = 0
     s.zgoal[i] = 0
     s.zn += 1
 }
@@ -62,6 +63,7 @@ pub fn move_horde(mut s: Sim) {
         let x = s.zx[i]
         let z = s.zz[i]
         let t = s.zt[i]
+        if s.zhit[i] > 0 { s.zhit[i] -= 1 }
         if s.zrage[i] > 0.0 { s.zrage[i] -= DT }
         if s.zcold[i] > 0.0 { s.zcold[i] -= DT }
         if s.zclimb[i] > 0.0 {
@@ -246,7 +248,10 @@ pub fn wound(mut s: Sim, i: u64, dmg: f32, ix: f32, iz: f32, lift: f32) {
     let lit = s.lit[coarse_of(s.zx[i], s.zz[i])] != 0
     let bonus: f32 = if lit { 1.3 } else { 1.0 }
     s.zhp[i] -= dmg * bonus * perk_hit(s, i, lit) * (if s.omen == FROST && s.night { frost_hide(s, i) } else { 1.0 })
-    if s.zhp[i] > 0.0 { return }
+    if s.zhp[i] > 0.0 {
+        if dmg > 3.0 { s.zhit[i] = 7 } // it flinches, for the eye only
+        return
+    }
     s.kills += 1
     s.tolls[s.hand.to_u64()] += 1
     s.sup += (if s.mode == 1 { 0.02 } else if s.zt[i] == BRUTE { 1.0 } else if s.zt[i] >= SPITTER { 0.4 } else { 0.07 }) * kill_pay(s)
@@ -290,6 +295,7 @@ pub fn sweep(mut s: Sim) {
             s.zwait[i] = s.zwait[l]
             s.zt[i] = s.zt[l]
             s.zatk[i] = s.zatk[l]
+            s.zhit[i] = s.zhit[l]
             s.zgoal[i] = s.zgoal[l]
         }
         s.zn = l
