@@ -71,3 +71,5 @@
 @media(min-width:900px) and (min-height:621px){#items.lots canvas{height:58px}#items.lots{max-height:none}}
 #info small.aid{color:var(--good);font-weight:600}
 #hud.slim #info small.aid{display:block}
+/* With a controller on a phone held sideways two rows would stand under the sight: one row there, which follows the card in hand. */
+@media(orientation:landscape) and (max-height:620px){.pad #items.lots{flex-wrap:nowrap;overflow:auto hidden;touch-action:pan-x}.pad #items.lots button{flex:0 0 54px}}
