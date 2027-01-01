@@ -1,6 +1,7 @@
 # Step one for all people: rigged GLB files in, one plain .npz each out (two light meshes, front and back picture with baked occlusion, cavity, edges and normals, bone weights, every clip as bone turns).
 # The pictures are rendered by Cycles on the GPU (OptiX): pick one with CUDA_VISIBLE_DEVICES.
 # blender -b --python tools/people.py -- outdir near far cellw cellh height:file.glb ...
+# Used for the horde: 600 110 512 340 for the twelve bodies (720 150 for brute and bloater, 800 132 for the special ones), 4400 900 1024 680 for the two bosses.
 import bpy,sys,math,os
 import numpy as np
 from mathutils import Vector,Matrix
