@@ -15,7 +15,7 @@ const f=()=>{if(T.gl&&!T.gl.isContextLost()){const e=T.gl.getError();if(e&&T.err
 JS="""window.raf=()=>new Promise(r=>requestAnimationFrame(r));
 window.sum=a=>{let h=7;for(let i=0;i<a.length;i++)h=(Math.imul(h,31)+(a[i]*1000|0))|0;return h};
 window.soilSum=()=>sum(pack(19)[1].slice(0,16384));window.mapSum=()=>{drawMap();const c=document.querySelector('#map');return sum(c.getContext('2d').getImageData(0,0,c.width,c.height).data)};
-window.campaign=async(map,nights,day=3,data)=>{const log=[];if(!data){game.map=map;game.open=0x7fffffff;play(0);const[n,q]=pack(10),d=[...q.slice(0,n)];d[1]=day;d[2]=150000;d[3]=20000;d[87]=0;play(0,d)}stats();
+window.campaign=async(map,nights,day=3,data)=>{const log=[];if(!data){game.map=map;game.open=0x7fffffff;play(0);const[n,q]=pack(10),d=[...q.slice(0,n)];d[1]=day;d[2]=150000;d[3]=20000;if(day>6)for(let i=0;i<d[13];i++){const o=64+d[12]*6+i*5;if(d[o]===0)d[o+3]=5e6}play(0,d)}stats();
  for(let w=0;w<nights;w++){const from=S[8],bad={};let t=0;await raf();
   if(S[78]){lab(true);await raf();const b=document.querySelector('#ups button');if(b){b.click();await raf();await raf()}const v=S[78];stats();for(let i=0;i<9&&S[78];i++){cmd(8,i%3);stats()}lab(false);log.push('pick '+v)}
   for(const a0 of [...S.slice(52,52+S[51])])for(let r=0;r<14;r++){const a=a0+(r-7)*.14;[9,9].forEach((k,j)=>{for(let q=0;q<5;q++)cmd(0,9,128+Math.cos(a+q*.03)*30,128+Math.sin(a+q*.03)*30)});cmd(0,[10,15,13,10,19,14,20,21][r%8],128+Math.cos(a)*24,128+Math.sin(a)*24)}
@@ -90,9 +90,9 @@ with sync_playwright() as p:
         g.evaluate("()=>{best.far=8;best.night=8;store.set('best',best)}");go(g,'?lite');tap('#menu [data-m=new]');tap('#newMap [data-t="1"]');shot(g,'pick');tap('#new [data-n="0"]');say('river',st());errs(g,'start river')
         g.evaluate("async()=>{cmd(4);let n=0;while(S[15]!==1&&S[8]<2&&n++<900){X.fl_step(H,30);await raf()}for(let i=0;i<60;i++)await raf()}");say('after night 1',st(),g.evaluate("store.get('save')?.[1]"))
         g.evaluate("async()=>{const[n,d]=pack(5),q=d.slice(0,n*8);for(let i=0;i<n;i++)cmd(1,0,q[i*8],q[i*8+1]);let k=0;while(S[15]!==1&&k++<4000){if(!S[9])cmd(4);X.fl_step(H,60);await raf()}for(let i=0;i<60;i++)await raf()}");g.wait_for_timeout(1500);say('lost',st(),g.evaluate("document.querySelector('#pRow').innerText"));shot(g,'lost');tap('#pRow button:nth-child(1)');say('retry',st());errs(g,'retry')
-        g.evaluate('menu()');g.wait_for_timeout(500);g.evaluate("title()");g.wait_for_timeout(600);tap('#menu [data-m=new]');tap('#newMap [data-t="2"]');g.evaluate("document.querySelector('#new [data-n=\"0\"]').click()");g.wait_for_timeout(700);b=st();
-        if b['sheet']=='ask':tap('#askRow button:nth-child(1)')
-        g.wait_for_timeout(900);say('city',b['sheet'],st());shot(g,'city');errs(g,'city')
+        g.evaluate('menu()');g.wait_for_timeout(500);g.evaluate("title()");g.wait_for_timeout(600);tap('#menu [data-m=new]');tap('#newMap [data-t="2"]');g.evaluate("document.querySelector('#new [data-n=\"0\"]').click()");g.wait_for_timeout(700);now=st();say('asks',g.evaluate("document.querySelector('#askRow').innerText"))
+        if now['sheet']=='ask':tap('#askRow .main')
+        g.wait_for_timeout(900);say('city',now['sheet'],st());shot(g,'city');errs(g,'city')
         # rotate the phone in play, and back
         for z in ((390,844),(844,390)): g.set_viewport_size({'width':z[0],'height':z[1]});g.wait_for_timeout(900)
         shot(g,'turned');errs(g,'turned');g.evaluate("title()");g.wait_for_timeout(500);tap('#menu button');say('after title',st());errs(g,'end')
