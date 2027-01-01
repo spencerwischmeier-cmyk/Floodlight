@@ -77,7 +77,7 @@ def fill(rgb, mask):  # grow the used texels into the empty ones so mips never f
     return out
 # per model: brightness, saturation, warm shift
 GRADE = {'b0': (.95, 1.0), 'b1': (1.45, .9), 'b2': (1.02, .68), 'b3': (1.1, .8), 'b4': (1.12, .62), 'b5': (1.0, .9), 'b6': (.9, .72), 'b7': (.78, .7), 'b8': (1.15, 1), 'b9': (.98, .85), 'b10': (1.35, .85), 'b11': (1.0, .7), 'b12': (1.0, .38), 'b13': (1.0, .85), 'b14': (1.05, .95), 'b15': (1.2, 1), 'b18': (.58, 1.25), 'b19': (1.45, 1.1), 'p0': (.95, .12), 'p1': (.85, .75), 'p2': (.95, .85), 'p3': (1.1, .8)}
-PAINT = dict(b15=(.50, .53, .56), b18=(.70, .92, 1.10), b19=(.44, .47, .31)); LIT = {}  # bare metal that gets paint; LIT: which texels of a model give light (bake_arms.py fills it)
+PAINT = dict(b15=(.50, .53, .56), b18=(.70, .92, 1.10), b19=(.44, .47, .31)); LIT = {}; WEAR = 1  # WEAR: how bright the worn edges get; bare metal that gets paint; LIT: which texels of a model give light (bake_arms.py fills it)
 def texture(name, im, UV, P):
     c = np.asarray(im.resize((1024, 1024), Image.LANCZOS)).astype(float)/255; m = Image.new('L', (1024, 1024)); d = ImageDraw.Draw(m)
     for t in UV*1024: d.polygon([tuple(p) for p in t], fill=1, outline=1)
@@ -117,7 +117,7 @@ def texture(name, im, UV, P):
         dot = lambda a, b: (a*b).sum(-1, keepdims=True); flat = lambda t: (lambda v: v/(np.linalg.norm(v, axis=-1, keepdims=True)+1e-9))(t-n0*dot(t, n0)); T, B = flat(T), flat(B); up_ = np.maximum(dot(nb, n0), .35)[..., 0]
         sx, sy = dot(nb, T)[..., 0]/up_, dot(nb, B)[..., 0]/up_; used = idm > 0; edge = np.clip((.985-dot(nb, n0)[..., 0])*9, 0, 1)*used*np.clip((ao-.55)*3, 0, 1); ao = np.where(used, ao, 1)
         l = c @ [.3, .59, .11]; l = np.where(used, l, l[used].mean()); hp = soft(l, 1.6)-soft(l, 11); gx, gy = np.gradient(hp, axis=1), np.gradient(hp, axis=0); q = .26/(np.sqrt((gx**2+gy**2)[used].mean())+1e-4); gx, gy = [np.clip(a*q, -.8, .8)*used for a in (gx, gy)]  # what is painted lighter stands out
-        wear = edge*np.clip(noise(1024, 60)*2.2-.55, 0, 1); c = c*(.30+.70*np.clip(ao*1.15, 0, 1)**1.3)[..., None]; c = c*(1-wear[..., None]*.6)+(np.clip(c*1.5+.16, 0, .85))*wear[..., None]*.6
+        wear = edge*np.clip(noise(1024, 60)*2.2-.55, 0, 1)*WEAR; c = c*(.30+.70*np.clip(ao*1.15, 0, 1)**1.3)[..., None]; c = c*(1-wear[..., None]*.6)+(np.clip(c*1.5+.16, 0, .85))*wear[..., None]*.6
         putn(name, sx-gx, sy-gy, .24+.6*wear+.9*np.clip(hp*3, 0, .3)+.3*(1-sat)*(name not in ('b1', 'b2', 'b3', 'b4', 'b0')))
     c = fill(c, np.asarray(m) > 0); put(name, np.dstack([c, 1-e*.5]))
 # plain painted swatches for the parts built here

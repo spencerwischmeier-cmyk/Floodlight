@@ -7,10 +7,10 @@ HERE = os.path.dirname(os.path.abspath(__file__)); SRC = open(HERE+'/bake_world.
 NAMES = ['k20', 'k21', 'k22', 'k23', 'k24', 'k25', 'k26', 'gunship']
 head = cut('# Bakes', '# per model: brightness').replace('H = 2560', 'H = 1280').replace('os.path.abspath(__file__)', repr(HERE+'/x')); i = head.index("BIG = ["); j = head.index('\n', head.index('TILE = {', i))
 head = head[:i]+"TILE = {n: ((i % 4)*512, i//4*512, 512) for i, n in enumerate(NAMES)}; TILE.update(sw=(0, 1024, 256), pad=(256, 1024, 256), drone=(512, 1024, 256))"+head[j:]
-exec(compile(head, 'bake_world.py', 'exec')); LOW = RAW; HI = LOW+'/hi'
-def load(f): n = os.path.basename(f)[:-4]; d = np.load(f'{LOW}/{n}.npz'); return d['P'], d['UV'], Image.open(f'{LOW}/{n}.png').convert('RGB')
+exec(compile(head, 'bake_world.py', 'exec')); from PIL import ImageFilter; LOW = RAW; HI = LOW+'/hi'
+def load(f): n = os.path.basename(f)[:-4]; d = np.load(f'{LOW}/{n}.npz'); im = Image.open(f'{LOW}/{n}.png').convert('RGB'); return d['P'], d['UV'], Image.blend(im, im.filter(ImageFilter.GaussianBlur(9)), .75) if n == 'gunship' else im  # the aircraft is one dark shape: its panel lines nearly go
 exec(compile(cut('# per model: brightness', '# container sides and armour'), 'bake_world.py', 'exec')); exec(compile(cut('# ---- geometry built here', 'def build():'), 'bake_world.py', 'exec'))
-GRADE.update(k20=(.85, .95), k21=(.9, 1.05), k22=(1.0, .95), k23=(.95, 1.2), k24=(.85, .9), k25=(.95, .95), k26=(1.0, 1.0), gunship=(.55, .9), drone=(1.2, 1.0))
+WEAR = .12; GRADE.update(k20=(1.0, 1.0), k21=(1.05, 1.1), k22=(1.0, 1.05), k23=(1.05, 1.2), k24=(.9, 1.0), k25=(1.0, 1.0), k26=(1.1, 1.05), gunship=(.62, 1.0), drone=(1.3, 1.0))
 LIT.update(k23=lambda c, r, g, b, sat, mx: np.clip((r-np.maximum(g, b)-.22)*5, 0, 1)*(r > .35), k26=lambda c, r, g, b, sat, mx: np.clip((b-r-.10)*6, 0, 1)*(b > .45), k25=lambda c, r, g, b, sat, mx: np.clip((r-np.maximum(g, b)-.3)*5, 0, 1)*(r > .5))
 
 model_ = model
@@ -46,7 +46,7 @@ def build():
     # 21 vulcan: everything above the ring turns, the six barrels spin about their own line
     s = Soup(); s.pad(3.9); P, U, Q = fitted('k21', 1900, '-x', (.24, 0), [2.72, 2.72, 2.72], -.684); C = P.mean(1); h = C[:, 1] > -.315; b = (P[..., 0].max(1) < -.11) & (np.abs(C[:, 2]) < .2) & (C[:, 1] > .1); q = Q[b]; y, e, zc = reach('k21', q)
     q[..., 1:] = (q[..., 1:]-[y, 0])*1.2+[y, 0]; s.add(Q[~h], U[~h]); s.add(Q[h & ~b], U[h & ~b], part=1); s.add(q, U[b], part=1, tint=MARK[1])
-    chevrons(s, 2.02, .16); [shield(s, 1.15, y-1.0, .62, 1.5, z=z) for z in (-1.2, 1.2)]; [s.box([-.9, 3.45, z], [.9, .42, .5], 'olive', part=1, var=1) for z in (-.95, .95)]
+    dress(s, 'crates', 'bags', 'bags', 'crates'); chevrons(s, 2.02, .16); [shield(s, 1.15, y-1.0, .62, 1.5, z=z) for z in (-1.2, 1.2)]; [s.box([-.9, 3.45, z], [.9, .42, .5], 'olive', part=1, var=1) for z in (-.95, .95)]
     for z in (-.78, .78):  # level 3: a pod of three more barrels on either side
         s.box([.6, y-.38, z], [1.1, .76, .56], 'plate', part=1, var=2)
         for i in range(3): a = i*2.0944; s.pipe([[1.0, y+.15*math.cos(a), z+.15*math.sin(a)], [e+.1, y+.15*math.cos(a), z+.15*math.sin(a)]], .08, 'steel', 5, part=1, tint=MARK[1], var=2)
@@ -55,12 +55,12 @@ def build():
     # 22 thumper: nothing turns; the block on top is the weight that rises and slams down
     s = Soup(); s.pad(3.9); P, U, Q = fitted('k22', 1700, '+x', (0, 0), [2.05, 2.25, 2.6], -.952); C = P.mean(1); h = (C[:, 1] > .495) & (C[:, 2] < .20) & (np.abs(C[:, 0]) < .55)
     cz = float((Q[h][..., 2].min()+Q[h][..., 2].max())/2); cx = float((Q[h][..., 0].min()+Q[h][..., 0].max())/2); tp = float(np.quantile(Q[h][..., 1], .9)); PV['k22'] = [cx, tp, cz]
-    s.add(Q[~h], U[~h]); s.add(Q[h], U[h], tint=MARK[3]); s.pipe([[cx, 1.7, cz], [cx, 3.5, cz]], .40, 'steel', 9, tint=MARK[3]); s.pipe([[cx, 2.0, cz], [cx, 3.2, cz]], .60, 'dark', 9); chevrons(s, 1.95)
+    s.add(Q[~h], U[~h]); s.add(Q[h], U[h], tint=MARK[3]); s.pipe([[cx, 1.7, cz], [cx, 3.5, cz]], .40, 'steel', 9, tint=MARK[3]); s.pipe([[cx, 2.0, cz], [cx, 3.2, cz]], .60, 'dark', 9); dress(s, None, 'crates', 'cable', None); chevrons(s, 1.95)
     for a in range(4): an = a*math.pi/2+math.pi/4; s.box([cx+1.12*math.cos(an), tp-.75, cz+1.12*math.sin(an)], [.5, .8, .5], 'yellow', ry=an, tint=MARK[3], var=1)
     s.torus(.62, 1.62, .17, 'dark', 16, 5, var=2); s.torus(.68, 1.62, .10, 'sodium', 16, 4, glow=.55, var=2); s.box([cx, tp+.02, cz], [1.45, .36, 1.45], 'plate', tint=MARK[3], var=2); s.box([cx, tp+.38, cz], [.9, .05, .9], 'mark', glow=.25, tint=MARK[3], var=2); M.append(s)
     # 23 laser lance: the ring stays, yoke and lance turn
     s = Soup(); s.pad(3.9); P, U, Q = fitted('k23', 1800, '+z', (-.02, -.11), [3.0, 2.95, 3.0], -.741); C = P.mean(1); h = C[:, 1] > -.43; s.add(Q[~h], U[~h]); s.add(Q[h], U[h], part=1); q = Q[h & (C[:, 2] > .8)]; y, e, zc = reach('k23', q)
-    chevrons(s, 2.0)
+    dress(s, 'bags', 'cable', 'crates', 'bags'); chevrons(s, 2.0)
     for i in range(3): s.pipe([[1.35+i*.5, y, zc], [1.47+i*.5, y, zc]], .50, 'lampred', 10, glow=.30, part=1, var=1)
     for z in (-.62, .62): s.pipe([[-1.5, y+.42, zc+z], [.6, y+.42, zc+z]], .20, 'dark', 7, part=1, var=1); s.pipe([[.55, y+.42, zc+z], [.7, y+.42, zc+z]], .22, 'copper', 7, part=1, var=1)
     for z in (-.86, .86): s.pipe([[.1, y-.05, zc+z], [e-.45, y-.05, zc+z]], .20, 'jetdark', 8, part=1, var=2); s.pipe([[e-.5, y-.05, zc+z], [e-.34, y-.05, zc+z]], .26, 'lampred', 8, glow=.8, part=1, var=2); s.box([1.3, y-.16, zc+z*.6], [.2, .24, .7], 'steel', part=1, var=2)
@@ -96,5 +96,6 @@ for k, s in enumerate(near+far): v, i = bake(k, s); heads.append([len(V), len(I)
 V += b'\0'*(-len(V) % 4); import geo; geo.mesh(WEB, 'arms', V, I)
 open(WEB+'/art-arms.js', 'w').write("// Written by tools/bake_arms.py: [vertex byte, index byte, index count] per model (0-6 the kinds 20 to 26, 7 the gunship, 8 a drone, 9-17 their far versions), how many vertex bytes there are, and where each fires from or glows (x ahead, height, z). The data is in art/arms.bin.\nconst ART_ARMS = { m: %s, i: %d, at: %s };\nArt.need('arms', ART_ARMS.i);\n" % (json.dumps(heads, separators=(',', ':')), len(V), json.dumps(pv)))
 lin = (atlas[..., :3]/255.)**2.2; l = lin @ [.3, .59, .11]; f = np.clip(l/(soft(l, 3.6)+.012), .42, 1.6); atlas[..., :3] = (np.clip(lin*(1+(f-1)*.55)[..., None], 0, 1)**(1/2.2)*255).round()
-rl = np.dstack([fit(relief[..., i], A//2, H//2) for i in range(3)]); Image.fromarray((np.clip(rl, 0, 1)*255).round().astype(np.uint8)).save(WEB+'/art/arms-n.jpg', quality=60, subsampling=0, optimize=True); im = Image.fromarray(atlas, 'RGBA'); im.save(WEB+'/art/arms.webp', quality=66, method=6, exact=True, alpha_quality=60); im.convert('RGB').resize((1024, 640)).save(LOW+'/atlas.jpg', quality=70)
+old = np.asarray(Image.open(WEB+'/art/world.webp').convert('RGBA'))[1792:2048, 1536:2048]; atlas[1024:1280, :512] = old  # swatches and pad exactly as the old guns have them
+rl = np.dstack([fit(relief[..., i], A//2, H//2) for i in range(3)]); rl = (np.clip(rl, 0, 1)*255).round().astype(np.uint8); rl[512:640, :256] = np.asarray(Image.open(WEB+'/art/world-n.jpg').convert('RGB'))[896:1024, 768:1024]; Image.fromarray(rl).save(WEB+'/art/arms-n.jpg', quality=60, subsampling=0, optimize=True); im = Image.fromarray(atlas, 'RGBA'); im.save(WEB+'/art/arms.webp', quality=66, method=6, exact=True, alpha_quality=60); im.convert('RGB').resize((1024, 640)).save(LOW+'/atlas.jpg', quality=70)
 print('SIZES relief', os.path.getsize(WEB+'/art/arms-n.jpg'), 'webp', os.path.getsize(WEB+'/art/arms.webp'), 'bin', os.path.getsize(WEB+'/art/arms.bin'), 'tris', len(I)//6, pv)
