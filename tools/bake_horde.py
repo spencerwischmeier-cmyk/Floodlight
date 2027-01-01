@@ -181,9 +181,9 @@ for i,(n,HT,ga,gb,eyes,kind) in enumerate(T):
     for high in(0,1):
         for k in range(ATK):
             a=k/ATK*2*math.pi;s,c=math.sin(a),math.cos(a);q=Pose(h,base[w].R,base[w].hips)
-            if not high:q.spine(20 if i!=4 else 8,3*c,12*s);q.arms((.25*wd,1,.35+.95*s),(.25*wd,1,.35-.95*s),1,.25);q.head(X(-12+6*abs(s))@Y(7*s))
-            else:q.spine(9,5*s,7*c);q.arms((.28*wd,.55+.3*c,1.0+.25*s),(.28*wd,.55-.3*c,.9-.35*s),1,.1);q.head(X(-26)@Y(-9*s))
-            q.hips[1]-=.03*s;P.append(ground(q,M))
+            if not high:q.spine((24 if i!=4 else 10)+7*abs(s),6*c,24*s);q.arms((.34*wd,1,.45+1.15*s),(.34*wd,1,.45-1.15*s),1,.45);q.head(X(-32+12*abs(s))@Y(14*s))
+            else:q.spine(15,9*s,15*c);q.arms((.34*wd,.75+.45*c,1.0+.45*s),(.34*wd,.75-.45*c,.95-.50*s),1,.30);q.head(X(-42+6*c)@Y(-14*s))
+            q.hips[1]-=.05*ht*max(s,-s);P.append(ground(q,M))
     # Falling: shot backwards, then shot forwards. Every body ends with its limbs a little different.
     r=np.random.default_rng(40+i);A=r.uniform(-1,1,(2,6))
     for j,(s,f0,f1) in enumerate((("z9",37,80),('z10',1,52))):

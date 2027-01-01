@@ -10,8 +10,9 @@ const fr=x=>x-Math.floor(x),h=[],c=[];let n=0;const sd=i=>fr(i*.61803+.137);
 for(let r=0;r<3;r++)for(let i=0;i<14;i++)h.push(117+i*1.7+(r&1)*.8,166+r*2.6,(sd(i+r*9)-.5)*.5,-1+0*i,sd(i+r*14),(i%5==4?1:0)+(r==2?16:0));
 for(let i=0;i<9;i++){const k=[3,2,4,5,6,7,3,2,6][i];h.push(114+i*3.4,175,.12*(i%3-1),-1,sd(i+50),k)}
 if(mode>1){h.length=0;for(let r=0;r<3;r++)for(let i=0;i<9;i++)c.push(118+i*2.4,0,163+r*3.4,i*.7+r,.3,0)}else for(let i=0;i<22;i++)c.push(114+(i%11)*2.8,0.0,159.5+(i/11|0)*2.6+.5*sd(i+7),sd(i+3)*6.28,i%3?1.5708:-1.5708,i%9==8?3:i%7==6?4:0);
-MORE.over.push(F=>{if(mode>1&&!F.dt)return;F.nZ=h.length/6;F.horde=new Float32Array(h);F.nC=c.length/6;F.corpses=new Float32Array(c);day>0&&0});cam.x=128;cam.z=167;cam.yaw=Math.PI;cam.d=d}'''
-V={'night':((844,390),0,24,1),'mid':((844,390),0,42,1),'day':((844,390),1,26,1),'falls':((844,390),1,19,2)}
+if(mode>2){h.length=c.length=0;S[0]=9e9;for(let a=0;a<6.28;a+=.06)cmd(0,16,128+Math.cos(a)*46,128+Math.sin(a)*46);const n=mode>3?420:90;for(let i=0;i<n;i++){const a=1.5708+(sd(i+5)-.5)*(mode>3?1.1:.62),r=(mode>3?50.5:49.4)+(i%(mode>3?30:6))*1.05+sd(i+9)*.5;h.push(128+Math.cos(a)*r,128+Math.sin(a)*r,-Math.cos(a),-Math.sin(a),sd(i*1.7+.3),(i%7==6?1:0)+(i%(mode>3?30:6)<2?16:0)+(i%61==60?3:0))}for(let i=0;i<(mode>3?160:30);i++){const a=1.5708+(sd(i+55)-.5)*1.1,r=50+sd(i*3+1)*30;c.push(128+Math.cos(a)*r,0,128+Math.sin(a)*r,sd(i+3)*6.28,1.5708,0)}}
+MORE.over.push(F=>{if(mode>1&&!F.dt)return;F.nZ=h.length/6;F.horde=new Float32Array(h);F.nC=c.length/6;F.corpses=new Float32Array(c);day>0&&0});cam.x=128;cam.z=mode>3?192:mode>2?176.5:167;cam.yaw=Math.PI;cam.d=d;if(mode==3)cam.yaw=Math.PI-.7}'''
+V={'night':((844,390),0,24,1),'mid':((844,390),0,42,1),'day':((844,390),1,26,1),'falls':((844,390),1,19,2),'wall':((844,390),0,15,3),'crowd':((844,390),0,62,4)}
 s=subprocess.Popen(['python3','-m','http.server',port,'-d',W],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);im=[]
 try:
   with sync_playwright() as p:
