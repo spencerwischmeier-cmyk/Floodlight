@@ -111,6 +111,7 @@ def grade(i,d,kind,eyes):
         t1=noise(H,W,16,r);t2=noise(H,W,90,r);cloth=1-np.maximum(np.maximum(far(hl,15),far(hr,15)),far((hd[0],hd[1]+10),17));tear=np.clip((t1*.72+t2*.28-.685)*14,0,1)*cloth*(hgt>.10);edge=np.clip((t1*.72+t2*.28-.64)*14,0,1)*cloth*(hgt>.10);rgb*=(1-.3*edge)[...,None];rgb+=(rgb*np.array((.30,.24,.21))+np.array((.020,.012,.010))*(.6+t2[...,None])-rgb)*(tear*.85)[...,None]
         J=lambda i,k=0,t=0.:at(d['heads'][i]*(1-t)+d['heads'][k]*t);f2=n2*.5+n3*.5;z=W/256;places=[(J(3,2,.3),19,1),(J(IX['LeftArm']),11,0),(J(IX['RightUpLeg'],IX['RightLeg'],.45),12,0),(J(1),16,0),(J(IX['RightArm'],IX['RightForeArm'],.4),9,0),(J(IX['LeftLeg']),9,0)]
         for j in r.choice(6,2,replace=False,p=(.30,.16,.14,.16,.12,.12)) if kind!='brute' else (1,4,2):p,rad,ribs=places[j];p=(p[0]+r.uniform(-9,9),p[1]+r.uniform(-7,7));b=np.maximum(b,wound(rgb,xx,yy,p,rad*r.uniform(.75,1.25),ribs and sd==0,f2,n4*.5+n3*.5,r.uniform(-1.2,1.2)*(not ribs),1. if ribs else r.uniform(1.,2.1))*(m[...,3]>0))
+        if kind=='brute':rgb+=(np.stack([GF(rgb[...,q],8) for q in range(3)],2)-rgb)*.45      # his wrappings striped him like a tiger
         sh,edge=relief(d,sd);rgb=rgb*sh[...,None]+edge[...,None]*np.array((.16,.15,.13))*(1-.7*b[...,None])
         rgb*=(1-.34*np.maximum(face,hands*.6)*np.clip(1-b,0,1))[...,None]
         if sd==0:                                      # sunken eyes and an open mouth
@@ -181,9 +182,9 @@ for i,(n,HT,ga,gb,eyes,kind) in enumerate(T):
     for high in(0,1):
         for k in range(ATK):
             a=k/ATK*2*math.pi;s,c=math.sin(a),math.cos(a);q=Pose(h,base[w].R,base[w].hips)
-            if not high:q.spine(20 if i!=4 else 8,3*c,12*s);q.arms((.25*wd,1,.35+.95*s),(.25*wd,1,.35-.95*s),1,.25);q.head(X(-12+6*abs(s))@Y(7*s))
-            else:q.spine(9,5*s,7*c);q.arms((.28*wd,.55+.3*c,1.0+.25*s),(.28*wd,.55-.3*c,.9-.35*s),1,.1);q.head(X(-26)@Y(-9*s))
-            q.hips[1]-=.03*s;P.append(ground(q,M))
+            if not high:q.spine((24 if i!=4 else 10)+7*abs(s),6*c,24*s);q.arms((.34*wd,1,.45+1.15*s),(.34*wd,1,.45-1.15*s),1,.45);q.head(X(-32+12*abs(s))@Y(14*s))
+            else:q.spine(15,9*s,15*c);q.arms((.34*wd,.75+.45*c,1.0+.45*s),(.34*wd,.75-.45*c,.95-.50*s),1,.30);q.head(X(-42+6*c)@Y(-14*s))
+            q.hips[1]-=.05*ht*max(s,-s);P.append(ground(q,M))
     # Falling: shot backwards, then shot forwards. Every body ends with its limbs a little different.
     r=np.random.default_rng(40+i);A=r.uniform(-1,1,(2,6))
     for j,(s,f0,f1) in enumerate((("z9",37,80),('z10',1,52))):

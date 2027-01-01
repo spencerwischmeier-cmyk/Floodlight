@@ -1,5 +1,5 @@
 # Step two for the survivors: clips, rifle, hammer and crate, clothing masks and the packed bones.
-# python3 tools/bake_crew.py npzdir outdir [sheet.jpg]   (after people.py; writes art/crew.webp and art-crew.js)
+# python3 tools/bake_crew.py npzdir outdir [sheet.jpg]   (after people.py with 1500 260 1024 512 for the four; writes art/crew.webp and art-crew.js)
 import sys,os,math
 import numpy as np
 from PIL import Image
