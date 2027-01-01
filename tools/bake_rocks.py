@@ -6,13 +6,13 @@ try: import bpy
 except ImportError: bpy=None
 NAMES=('rockA','rockB');X0,Y0,S=1792,896,128;TM=2.05
 if bpy is None:
-    import base64,re
+    import re;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import geo
     from PIL import Image
     D,W=sys.argv[1:3];im=np.asarray(Image.open(W+'/art/more.webp').convert('RGB')).copy();srgb=lambda c:np.where(c<.0031308,c*12.92,1.055*np.maximum(c,1e-6)**(1/2.4)-.055)
-    f=W+'/art-more.js';s=open(f).read();h=json.loads(re.search(r'm: (\{.*?\}), i:',s).group(1));nv=int(re.search(r', i: (\d+)',s).group(1));d=base64.b64decode(re.search(r'd: "([^"]*)"',s).group(1));ks=[k for k in h if k not in NAMES];vend=min([h[k][0] for k in NAMES if k in h]+[nv]);iend=max(h[k][1]+h[k][2]*2 for k in ks);V=d[:vend];V+=b'\0'*(-len(V)%4);I=d[nv:nv+iend];H={k:h[k] for k in ks}
+    f=W+'/art-more.js';s=open(f).read();h=json.loads(re.search(r'm: (\{.*?\}), i:',s).group(1));nv=int(re.search(r', i: (\d+)',s).group(1));V,I=geo.read(W,'more',nv);d=V+I;ks=[k for k in h if k not in NAMES];vend=min([h[k][0] for k in NAMES if k in h]+[nv]);iend=max(h[k][1]+h[k][2]*2 for k in ks);V=d[:vend];V+=b'\0'*(-len(V)%4);I=d[nv:nv+iend];H={k:h[k] for k in ks}
     for j,n in enumerate(NAMES):
         q=np.load(f'{D}/{n}.npy')[...,:3].astype(float);k=q.shape[0]//S;q=q.reshape(S,k,S,k,3).mean((1,3));q=q/np.median(q[16:112,16:112])*.029;q=np.maximum(q,0)**1.12/.029**.12;im[Y0:Y0+S,X0+j*S:X0+j*S+S]=(srgb(q).clip(0,1)*255+.5).astype('uint8');z=np.load(f'{D}/{n}.npz');H[n]=[len(V),len(I),len(z['i']),float(z['r'])];V+=z['v'].tobytes();I+=z['i'].astype('<u2').tobytes()
-    V+=b'\0'*(-len(V)%4);open(f,'w').write(s[:s.index('const')]+'const ART_MORE = { m: %s, i: %d, d: "%s" };\n'%(json.dumps(H,separators=(',',':')),len(V),base64.b64encode(V+I).decode()));o=Image.fromarray(im);o.save(W+'/art/more.webp',quality=86,method=6);o.crop((X0,Y0,2048,1024)).resize((1024,512)).save(D+'/rocks.jpg');print({n:H[n] for n in NAMES},os.path.getsize(W+'/art/more.webp'));sys.exit()
+    V+=b'\0'*(-len(V)%4);open(f,'w').write(s[:s.index('const')]+'const ART_MORE = { m: %s, i: %d };\nArt.need(\'more\', ART_MORE.i);\n'%(json.dumps(H,separators=(',',':')),len(V)));geo.mesh(W,'more',V,I);o=Image.fromarray(im);o.save(W+'/art/more.webp',quality=86,method=6);o.crop((X0,Y0,2048,1024)).resize((1024,512)).save(D+'/rocks.jpg');print({n:H[n] for n in NAMES},os.path.getsize(W+'/art/more.webp'));sys.exit()
 OUT=sys.argv[sys.argv.index('--')+1];os.makedirs(OUT,exist_ok=True)
 import bmesh
 sc=bpy.context.scene;[bpy.data.objects.remove(o) for o in list(bpy.data.objects)];sc.render.engine='CYCLES';p=bpy.context.preferences.addons['cycles'].preferences;p.compute_device_type='OPTIX';p.get_devices();[setattr(d,'use',d.type=='OPTIX') for d in p.devices];sc.cycles.device='GPU';sc.cycles.samples=128

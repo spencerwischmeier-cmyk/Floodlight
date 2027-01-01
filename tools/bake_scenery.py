@@ -258,6 +258,7 @@ heads, V, I = {}, b'', b''; LOD = 1.0
 for k, s in build().items():
     v, i = pack(k, s, k in ('pine', 'pineF', 'broad', 'broadF', 'bush', 'grass', 'reed')); r = max(np.abs(np.concatenate(s.P)).max(), 1); heads[k] = [len(V), len(I), len(i)//2, round(float(r), 1)]; V += v; I += i
 V += b'\0'*(-len(V) % 4); d = V+I
-open(WEB+'/art-scenery.js', 'w').write('// Written by tools/bake_scenery.py: [vertex byte, index byte, index count, reach] per model, then the data.\nconst ART_SCENERY = { m: %s, i: %d, d: "%s" };\n' % (json.dumps(heads, separators=(',', ':')), len(V), base64.b64encode(d).decode()))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import geo; geo.mesh(WEB, 'scenery', V, I)
+open(WEB+'/art-scenery.js', 'w').write('// Written by tools/bake_scenery.py: [vertex byte, index byte, index count, reach] per model, then how many vertex bytes there are. The data is in art/scenery.bin.\nconst ART_SCENERY = { m: %s, i: %d };\nArt.need(\'scenery\', ART_SCENERY.i);\n' % (json.dumps(heads, separators=(',', ':')), len(V)))
 im = Image.fromarray(atlas, 'RGBA'); im.save(WEB+'/art/scenery.webp', quality=84, method=5, exact=True); bg = Image.new('RGB', im.size, (90, 60, 110)); bg.paste(im, (0, 0), im); bg.resize((1024, 1024)).save('/tmp/scenery_atlas.jpg')
 print('geometry', len(d), 'webp', os.path.getsize(WEB+'/art/scenery.webp'), 'tris', len(I)//6)
