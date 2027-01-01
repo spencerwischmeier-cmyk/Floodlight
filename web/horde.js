@@ -137,7 +137,8 @@ void main(){ maim(iB.y, 0.0); ${MOVE}
   // The fallen. iC: seed of the living body, the way it faced, progress of the fall (plus 2 when it goes forward), how much it tumbles.
   P.corpse = prog(`${HEAD}
 layout(location=6) in vec4 iC; ${TURN}
-void main(){ float how = floor(iC.x), seed = iC.x - how, heat = floor(iB.z / 16.0) / 63.0; maim(seed, how < 1.5 && (iC.w > 0.0 || fract(seed * 173.0) < 0.35) ? 1.0 : 0.0); float h = fract(seed * 13.7), h2 = fract(seed * 29.3), h3 = fract(seed * 71.9), wide = 0.84 + 0.38 * h2, tall = 0.81 + 0.37 * h3, fw = floor(iC.z * 0.5 + 0.25), g = iC.z - 2.0 * fw; vec3 w = vec3(0), n = vec3(0, 1, 0);
+void main(){ float how = floor(iC.x), seed = iC.x - how, heat = floor(iB.z / 16.0) / 63.0; maim(seed, how < 1.5 && iC.w > 0.0 ? 1.0 : 0.0); // only a blast tears limbs off
+  float h = fract(seed * 13.7), h2 = fract(seed * 29.3), h3 = fract(seed * 71.9), wide = 0.84 + 0.38 * h2, tall = 0.81 + 0.37 * h3, fw = floor(iC.z * 0.5 + 0.25), g = iC.z - 2.0 * fw; vec3 w = vec3(0), n = vec3(0, 1, 0);
   if (iC.w < 1.0) { float f = min(g, 0.9999) * ${FL - 1}.0, a = floor(f); f -= a; int r = ${R_FALL} + int(fw) * ${FL} + int(a); uvec4 A = pose(r), B = pose(r + 1); vec3 p = mix(at(A), at(B), f) * tall; p.xz *= wide; n = mix(nrm(A.w), nrm(B.w), f);
     if (uKind.x > 3.5 && uKind.x < 4.5) p = mix(p, vec3(p.x * 1.12, p.y * 0.62, p.z), smoothstep(0.1, 1.0, g) * smoothstep(0.25, 0.6, aV.w)); // the bloater has burst: what is left lies flat
     if (how > 3.5) p.xz += sin(uTime * vec2(67.0, 83.0) + seed * 90.0 + p.y * 9.0) * 0.07 * heat * heat; // the current still shakes it
