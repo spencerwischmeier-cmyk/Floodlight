@@ -106,7 +106,7 @@ let labKept = false, labBusy = 0, labOpenAt = 0, dawnPick = 0;
 $('#bLab').onclick = () => lab(true); $('#labX').onclick = () => { Sound.play('tap'); lab(false); };
 function lab(open) {
   if (open === !$('#lab').hidden || (open && (!playing || ended || topSheet()))) return; paused = open; Sound.dim(open);
-  if (open) { S = [...pack(7)[1].subarray(0, 130)]; dawnPick = 0; labBusy = 0; labOpenAt = performance.now(); labKept = !S[78]; drawLab(); show('lab', '#ups button'); if (labKept && !$('#ups button')) hold($('#labX')); } else hide('lab');
+  if (open) { S = [...pack(7)[1].subarray(0, 160)]; dawnPick = 0; labBusy = 0; labOpenAt = performance.now(); labKept = !S[78]; drawLab(); show('lab', '#ups button'); if (labKept && !$('#ups button')) hold($('#labX')); } else hide('lab');
 }
 const perkPips = (p, n) => perkMax(p) > 1 ? `<u aria-label="${n} of ${perkMax(p)}">${Array.from({ length: perkMax(p) }, (_, i) => `<i class="${i < n ? 'f' : ''}"></i>`).join('')}</u>` : '';
 // The face of a card, the same on offer and in the rack.
@@ -127,7 +127,7 @@ $('#labTabs').onclick = e => { const b = e.target.closest('button'); if (!b) ret
 $('#ups').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.k) { showKept(+b.dataset.k); Sound.play('tap'); } else pickPerk(+b.dataset.u); };
 function pickPerk(i) {
   const b = $(`#ups [data-u="${i}"]`); if (!b || labBusy || performance.now() - labOpenAt < 350) return; const p = S[75 + i]; if (cmd(8, i)) { Sound.play('no'); return; }
-  S = [...pack(7)[1].subarray(0, 130)]; perkKinds(); Sound.play('tap'); navigator.vibrate?.(12); hold(b); $('#ups').classList.add('done'); b.classList.add('took'); b.querySelectorAll('u i')[owns(p) - 1]?.classList.add('f');
+  S = [...pack(7)[1].subarray(0, 160)]; perkKinds(); Sound.play('tap'); navigator.vibrate?.(12); hold(b); $('#ups').classList.add('done'); b.classList.add('took'); b.querySelectorAll('u i')[owns(p) - 1]?.classList.add('f');
   labBusy = setTimeout(() => { labBusy = 0; $('#ups').classList.remove('done'); if ($('#lab').hidden) return; if (S[78]) { labOpenAt = performance.now(); labKept = false; drawLab(); hold($('#ups button')); } else { lab(false); toast(`${PERK[p][0]} added`, false, 2); } }, still ? 160 : 640);
 }
 // Keys 1, 2 and 3 pick a card too: see the key handler in menus.js.

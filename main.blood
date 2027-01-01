@@ -28,6 +28,15 @@ pub fn fl_setup(h: u64, diff: u32, post: u32, open: u32) {
     let _ = std.hot.try_box_put<Sim>(h, move s)
 }
 
+/// The battlefield and the special rules for the next fl_new. A loaded save brings its own.
+@export("fl_place")
+pub fn fl_place(h: u64, map: u32, rules: u32) {
+    let .Some(s) = std.hot.try_box_take<Sim>(h) else { return }
+    s.map = std.num.min(map, 2)
+    s.rules = rules
+    let _ = std.hot.try_box_put<Sim>(h, move s)
+}
+
 /// op 0 build, 1 sell, 2 strike, 4 start night, 5 test a spot, 6 keep playing after a win, 7 raise a gun's level, 8 keep perk k of the offer,
 /// 9 ask about the gun at x,z: k = number + 8 * level, see gun_stat.
 @export("fl_cmd")
@@ -53,7 +62,7 @@ pub fn fl_cmd(h: u64, op: u32, k: u32, x: f32, z: f32, dx: f32, dz: f32) -> i32 
 /// Draw buffers. `what`: 0 horde (6 floats: x z sin cos phase look), 1 corpses, 2 particles,
 /// 3 tracers, 4 lights, 5 buildings, 6 props, 7 stats, 8 events, 9 splats, 10 save, 11 shells,
 /// 12 kinds, 13 minimap, 14 traps (x z kind health), 15 level of every building in the order of 5,
-/// 18 what flies for the player (x height z heading kind firing, see air.blood), 16 zones (x z radius seconds kind), 17 acid in the air (from x z, to x z, seconds left, seconds in all). `view` holds four frustum planes then the frame fraction.
+/// 19 the ground (see maps.blood), 18 what flies for the player (x height z heading kind firing, see air.blood), 16 zones (x z radius seconds kind), 17 acid in the air (from x z, to x z, seconds left, seconds in all). `view` holds four frustum planes then the frame fraction.
 @export("fl_pack")
 pub fn fl_pack(h: u64, what: u32, view: [f32], mut out: [f32]) -> u32 {
     let .Some(s) = std.hot.try_box_take<Sim>(h) else { return 0 }
@@ -79,6 +88,7 @@ pub fn fl_pack(h: u64, what: u32, view: [f32], mut out: [f32]) -> u32 {
             s.sn },
         12 => pack_kinds(mut out),
         18 => pack_air(s, mut out),
+        19 => pack_soil(s, mut out),
         14 => { for i in 0..s.mn {
                 out[i * 4] = s.mx[i]
                 out[i * 4 + 1] = s.mz[i]
@@ -341,7 +351,17 @@ fn pack_stats(s: Sim, mut out: [f32]) -> u64 {
     out[89] = if s.mode == 1 { 0.0 } else { night_plan(s.day).to_f32() }
     out[88] = s.owed.to_f32()
     for i in 0..PERKS { out[90 + i] = s.perk[i].to_f32() }
-    135
+    // 135: map, rules, tonight's condition, its strength and seconds left; 140: supply crate x, z, seconds left, share won.
+    out[135] = s.map.to_f32()
+    out[136] = s.rules.to_f32()
+    out[137] = s.omen.to_f32()
+    out[138] = s.omen_k
+    out[139] = s.omen_t
+    out[140] = s.drop_x
+    out[141] = s.drop_z
+    out[142] = s.drop_t
+    out[143] = s.drop_k
+    144
 }
 
 fn pack_kinds(mut out: [f32]) -> u64 {
@@ -383,6 +403,9 @@ fn save(s: Sim, mut out: [f32]) -> u64 {
     for i: u64 in 0..3 { out[19 + i] = s.offer[i].to_f32() }
     out[22] = s.owed.to_f32()
     for i in 0..PERKS { out[24 + i] = s.perk[i].to_f32() }
+    out[61] = s.map.to_f32()
+    out[62] = s.rules.to_f32()
+    out[63] = s.omen.to_f32()
     let w = HEAD
     let props: u64 = 0
     for i in 0..s.pn {
@@ -433,10 +456,13 @@ fn load(mut s: Sim, d: [f32]) -> i32 {
     s.diff = if old { 1 } else { std.num.min(d[15].to_u32_sat(), 3) }
     s.post = if old { 0 } else { d[16].to_u32_sat() }
     if !old { s.open |= (d[17].to_u32_sat() & 0xffff) | ((d[23].to_u32_sat() & 0x7fff) << 16) }
+    s.map = if old { 0 } else { std.num.min(d[61].to_u32_sat(), 2) }
+    s.rules = if old { 0 } else { d[62].to_u32_sat() & 0xff }
     new_game(mut s, 0, 77)
     for b in 0..s.bn { clear_building(mut s, b) }
     s.bn = 0
     for i in 0..GG { s.rock[i] = 0 }
+    lay_soil(mut s)
     for i in 0..props {
         let o = head + i * 6
         s.pk[i] = std.f32.clamp(d[o], 0.0, 3.0).to_u8()
@@ -473,6 +499,7 @@ fn load(mut s: Sim, d: [f32]) -> i32 {
     }
     if old { for i: u64 in 0..6 { s.perk[i] = s.up[i] } } else { for i in 0..PERKS { s.perk[i] = d[24 + i].to_u32_sat() } }
     plan_night(mut s)
+    if !old { s.omen = std.num.min(d[63].to_u32_sat(), 6) }
     // An old save still gets its pick for the dawn it was made at.
     if old { offer_perks(mut s) } else {
         for i: u64 in 0..3 { s.offer[i] = std.num.min(d[19 + i].to_u32_sat(), 36) }

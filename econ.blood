@@ -248,6 +248,12 @@ pub fn new_game(mut s: Sim, mode: u32, seed: u32) {
     s.ship_on = false
     s.by_gun = false
     s.flare_t = 0.0
+    s.omen = 0
+    s.omen_k = 0.0
+    s.omen_t = 0.0
+    s.drop_x = 0.0
+    s.drop_t = 0.0
+    s.drop_k = 0.0
     s.boss = 0
     s.boss_hp = 0.0
     s.boss_next = 0
@@ -345,6 +351,7 @@ pub fn tick(mut s: Sim) {
     run_spits(mut s)
     run_zones(mut s)
     run_flare(mut s)
+    run_omen(mut s)
     sweep(mut s)
     run_fx(mut s)
     if s.bver != v {

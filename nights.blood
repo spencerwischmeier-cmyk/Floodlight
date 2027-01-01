@@ -80,4 +80,5 @@ pub fn plan_night(mut s: Sim) {
     s.wave = (wave_size(s.day).to_f32() * diff_count(s) * perk_horde(s)).to_u64()
     s.mix = mix_of(s)
     s.boss_next = boss_for(s.day)
+    plan_omen(mut s)
 }

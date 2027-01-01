@@ -5,6 +5,7 @@ namespace floodlight
 pub fn make_map(mut s: Sim) {
     for i in 0..GG { s.rock[i] = 0
         s.grid[i] = 0 }
+    lay_soil(mut s)
     s.pn = 0
     let tries: u64 = 0
     while s.pn < 430 && tries < 4000 {

@@ -1,0 +1,24 @@
+/// The battlefields: where water, fords, bridges and ruins lie. 0 crossroads, 1 river, 2 dead city.
+namespace floodlight
+
+pub const CROSSROADS: u32 = 0
+pub const RIVER: u32 = 1
+pub const CITY: u32 = 2
+
+// What a 2 m cell of `s.soil` is. Deep water and ruins are also marked in `s.rock`, so nothing walks or builds there.
+pub const OPEN_SOIL: u8 = 0
+pub const DEEP: u8 = 1
+pub const FORD: u8 = 2
+pub const BRIDGE: u8 = 3
+pub const RUIN: u8 = 4
+
+/// Lays the fixed ground of the chosen map. It depends on `s.map` alone, so a loaded save gets the same one.
+pub fn lay_soil(mut s: Sim) {
+    for i in 0..GG { s.soil[i] = OPEN_SOIL }
+}
+
+/// Draw buffer 19: one number for each of the 128 x 128 cells, row by row along x.
+pub fn pack_soil(s: Sim, mut out: [f32]) -> u64 {
+    for i in 0..GG { out[i] = s.soil[i].to_f32() }
+    GG
+}

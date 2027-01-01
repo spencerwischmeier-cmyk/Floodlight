@@ -1,0 +1,8 @@
+/// Night conditions, supply drops, and the special rules of a daily challenge.
+namespace floodlight
+
+/// What is odd about the coming night: 0 nothing, 1 blackout, 2 thick fog, 3 blood moon, 4 cloudburst, 5 hard frost, 6 ash wind.
+pub fn plan_omen(mut s: Sim) { s.omen = 0 }
+
+/// Once a tick.
+pub fn run_omen(mut s: Sim) { }

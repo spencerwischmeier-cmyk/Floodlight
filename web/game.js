@@ -13,7 +13,7 @@ const fmt = n => Math.floor(n).toLocaleString('en-US'), clock = s => `${Math.flo
 const store = { get(k) { try { return JSON.parse(localStorage.getItem('floodlight-' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('floodlight-' + k, JSON.stringify(v)); } catch {} } };
 
 // ── The Blood module ────────────────────────────────────────────────────────
-const CAP = matchMedia('(pointer:coarse)').matches ? 26000 : 40000, SIZE = [CAP * 6, 30000, 42000, 4000, 600, 11200, 3600, 160, 1024, 6000, 14000, 2800, 200, 4096, 1600, 1400, 600, 540, 480];
+const CAP = matchMedia('(pointer:coarse)').matches ? 26000 : 40000, SIZE = [CAP * 6, 30000, 42000, 4000, 600, 11200, 3600, 160, 1024, 6000, 14000, 2800, 200, 4096, 1600, 1400, 600, 540, 480, 16384];
 let X, H, ptr, view;
 const fail = t => { if ($('#fail').hidden) { $('#fail').hidden = false; $('#fail p').textContent = t; } throw new Error(t); };
 let mod; try { mod = new WebAssembly.Module(Uint8Array.from(atob(SIM_WASM), c => c.charCodeAt(0))); } catch (e) { fail('This browser blocked WebAssembly, which runs the simulation. Try a current Safari or Chrome.'); }
@@ -55,8 +55,8 @@ const pitch = () => (playing ? .74 + clamp((cam.d - 24) / 140, 0, 1) * .34 : vw 
 
 function begin(mode, data) {
   // What the player chose and has unlocked goes in before the game is made; the title's siege is always the plain one.
-  const g = playing || starting ? game : {}; X.fl_setup(H, g.diff ?? 1, mode ? 0 : g.post ?? 0, g.open ?? 0); if (!data) tellOpen(g.open ?? 0);
-  try { if (data) { const p = X.blood_alloc(data.length * 4, 16) >>> 0; mem(p, data.length).set(data); const r = X.fl_load(H, p, data.length); X.blood_free(p, data.length * 4); if (r) { store.set('save', null); saved = null; return title('That save could not be read, so it was cleared.'); } } else X.fl_new(H, mode, (Math.random() * 2 ** 31) | 0); } catch (e) { return crash(e); }
+  const g = playing || starting ? game : {}; X.fl_setup(H, g.diff ?? 1, mode ? 0 : g.post ?? 0, g.open ?? 0); X.fl_place(H, mode ? 0 : g.map ?? 0, mode ? 0 : g.rules ?? 0); if (!data) tellOpen(g.open ?? 0);
+  try { if (data) { const p = X.blood_alloc(data.length * 4, 16) >>> 0; mem(p, data.length).set(data); const r = X.fl_load(H, p, data.length); X.blood_free(p, data.length * 4); if (r) { store.set('save', null); saved = null; return title('That save could not be read, so it was cleared.'); } } else X.fl_new(H, mode, mode ? (Math.random() * 2 ** 31) | 0 : g.seed ?? (Math.random() * 2 ** 31) | 0); } catch (e) { return crash(e); }
   R.splats(null, 0, -1); R.reset(); bver = pver = -1; stats(); day = S[9] || S[16] ? 0 : 1; cine = null; trails.length = 0; acc = 0; ended = false; jet = null; red = 0; choose(-1); aimAt(-1); info(null); layHud();
 }
 function title(msg) {
@@ -65,7 +65,7 @@ function title(msg) {
   window.dispatchEvent(new Event('floodlight:title')); focusFirst('#menu'); if (msg) toast(msg, true);
 }
 // The next run's settings: difficulty 0-3, starting post, unlock bits. menus.js fills them in.
-let starting = false; const game = { diff: 1, post: 0, open: 0 }, tellOpen = bits => { TABS[4][1] = [10,12,13,14,15, ...(bits & 1 ? [18] : []), ...(bits & 2 ? [19] : []), ...[20,21,22,23,25].filter(k => bits >> (k + 1) & 1)]; TABS[1][1] = [3,4,5, ...[24,26].filter(k => bits >> (k + 1) & 1)]; const w = TABS[3][1].filter(k => k !== 11); if (!(starting || playing) || S[68] !== 1) w.splice(2, 0, 11); TABS[3][1] = w; };
+let starting = false; const game = { diff: 1, post: 0, open: 0, map: 0, rules: 0, seed: null }, tellOpen = bits => { TABS[4][1] = [10,12,13,14,15, ...(bits & 1 ? [18] : []), ...(bits & 2 ? [19] : []), ...[20,21,22,23,25].filter(k => bits >> (k + 1) & 1)]; TABS[1][1] = [3,4,5, ...[24,26].filter(k => bits >> (k + 1) & 1)]; const w = TABS[3][1].filter(k => k !== 11); if (!(starting || playing) || S[68] !== 1) w.splice(2, 0, 11); TABS[3][1] = w; };
 function play(mode, data) { Sound.start(); starting = true; begin(mode, data); tellOpen(openBits()); starting = false; playing = true; drawItems(); paused = false; setSpeed(1); $('#title').hidden = true; $('#hud').hidden = false; $('#pause').hidden = true; cam.x = 128; cam.z = 128; cam.d = mode === 1 ? 96 : 66; cam.yaw = 0; if (mode === 1) { const a = S[52]; cam.d = 84; cam.x = 128 + Math.cos(a) * 60; cam.z = 128 + Math.sin(a) * 60; cam.yaw = Math.atan2(-Math.cos(a), -Math.sin(a)); }
   newRun(mode, !!data); tell('begin', mode, !!data); Sound.dim(false); Sound.scene(mode === 1 ? 'siege' : data ? 'resume' : 'intro');
   if (mode === 0 && !data) { const a = S[52]; toast(`First attack from the ${SIDES[side(a)].toLowerCase()}. Put guns on that side.`, false, 6); } }
