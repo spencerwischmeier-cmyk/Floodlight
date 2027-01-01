@@ -31,7 +31,8 @@ pub fn link_supports(mut s: Sim) {
     if s.sver == s.bver { return }
     s.sver = s.bver
     for b in 0..s.bn { s.bammo[b] = 0
-        s.bguard[b] = 0 }
+        s.bguard[b] = 0
+        s.blamp[b] = lamp_near(s, b) }
     for b in 0..s.bn {
         let k = s.bk[b].to_u64()
         if s.balive[b] && (k == AMMO || k == SHIELD) { link(mut s, b, k) }
@@ -65,7 +66,7 @@ pub fn ammo_pace(s: Sim, b: u64) -> f32 {
 /// Share of a bite that gets through to building `b`. A pylon without enough power does nothing.
 pub fn shielded(mut s: Sim, b: u64) -> f32 {
     let g = s.bguard[b]
-    if g == 0 || s.power_used > s.power { return 1.0 }
+    if g == 0 || s.power_used > live_power(s) { return 1.0 }
     let p = (g - 1).to_u64()
     if !s.balive[p] || s.bk[p].to_u64() != SHIELD { return 1.0 }
     s.bfire[p] = 0.5
@@ -89,7 +90,7 @@ pub fn run_arm(mut s: Sim, b: u64, k: u64, far: f32, dmg: f32, eff: f32, rate: f
         24 => { if s.bheat[b] > 0.0 { s.bheat[b] -= DT
                 s.bfire[b] = 0.2 } },
         25 => run_nest(mut s, b, far, eff * rate * gun_pace(s, b, k)),
-        _ => if s.power_used <= s.power { s.bfire[b] = std.f32.max(s.bfire[b], 0.1) } else { s.bfire[b] = 0.0 },
+        _ => if s.power_used <= live_power(s) { s.bfire[b] = std.f32.max(s.bfire[b], 0.1) } else { s.bfire[b] = 0.0 },
     }
 }
 

@@ -183,6 +183,7 @@ fn signf(v: f32) -> f32 { if v < 0.0 { -0.7 } else { 0.7 } }
 /// Marks the 4 m cells a working floodlight can see.
 pub fn relight(mut s: Sim) {
     for i in 0..CC { s.lit[i] = 0 }
+    if dark(s) { return }
     for b in 0..s.bn {
         if !s.balive[b] { continue }
         let k = s.bk[b].to_u64()

@@ -1,0 +1,255 @@
+/// Night conditions, supply drops and the rules of a challenge.
+namespace floodlight
+
+/// A campaign at the dusk of a night with one condition, no drop, and the field empty.
+fn dusk(o: u32, day: u32) -> Sim {
+    let s = fresh(0)
+    s.day = day
+    plan_night(mut s)
+    s.omen = o
+    begin_night(mut s)
+    s.drop_step = 0
+    s.left = 5000
+    s.spawn_acc = -100000.0
+    s
+}
+
+fn count_events(mut s: Sim, what: f32) -> u32 {
+    let n: u32 = 0
+    for i in 0..s.evn { if s.ev[i * 4] == what { n += 1 } }
+    n
+}
+
+test "conditions fit the sky, never come twice running, and fill about two nights in three" {
+    let s = fresh(0)
+    let some: u32 = 0
+    let all: u32 = 0
+    for seed: u32 in 0..200 {
+        s.seed = seed * 131
+        assert omen_for(s, 1) == 0
+        assert omen_for(s, 10) == BLOODMOON
+        for day: u32 in 2..40 {
+            let o = omen_for(s, day)
+            assert o == omen_for(s, day)
+            assert o == 0 || o != omen_for(s, day - 1)
+            assert match sky(day) { 0 => o == 0 || o == BLACKOUT || o == ASHWIND || o == BLOODMOON, 1 => o == 0 || o == FOG, 2 => o == 0 || o == CLOUDBURST, 3 => o == 0 || o == FROST, _ => o == 0 || o == BLOODMOON }
+            if day < 11 { all += 1
+                if o != 0 { some += 1 } }
+        }
+    }
+    let share = some.to_f32() / all.to_f32()
+    assert share > 0.58 && share < 0.76
+    s.mode = 1
+    assert omen_for(s, 8) == 0
+}
+
+test "long dark has fog or blackout every night, in turn" {
+    let s = fresh(0)
+    s.rules = LONG_DARK
+    for day: u32 in 1..30 { let o = omen_for(s, day)
+        assert o == FOG || o == BLACKOUT
+        assert o != omen_for(s, day + 1) }
+}
+
+test "a blackout stops what needs power, leaves the share close to the post, and ends" {
+    let s = dusk(BLACKOUT, 7)
+    let t = raise(mut s, TESLA, 128.0, 100.0)
+    tally(mut s)
+    relight(mut s)
+    assert s.cuts == 2 && !dark(s) && live_power(s) == s.power
+    assert s.lit[coarse_of(107.0, 129.0)] == 1
+    let on: f32 = 0.0
+    let times: u32 = 0
+    for i: u64 in 0..3600 {
+        let was = dark(s)
+        tick(mut s)
+        if dark(s) { on += DT
+            if !was { times += 1 }
+            assert s.omen_t > 0.0 && s.omen_t <= 20.0
+            assert s.lit[coarse_of(107.0, 129.0)] == 0
+            assert live_power(s) == s.reserve * 0.5 && s.reserve == 8.0
+            assert omen_pace(s) == 0.7 }
+    }
+    assert times == 2 && on > 29.5 && on < 40.5
+    assert !dark(s) && s.lit[coarse_of(107.0, 129.0)] == 1 && s.omen_t == 0.0
+    assert count_events(mut s, 51.0) == 2 && count_events(mut s, 52.0) == 2
+    assert s.balive[t]
+}
+
+test "fog shortens the guns, but not beside a working flood tower, and gun_stat says so" {
+    let s = dusk(FOG, 8)
+    let far = raise(mut s, GUN, 128.0, 90.0)
+    let by = raise(mut s, GUN, 160.0, 90.0)
+    let _ = raise(mut s, LAMP, 165.0, 90.0)
+    tally(mut s)
+    tick(mut s)
+    assert gun_stat(s, 128.0, 90.0, 2, 0) == 2160
+    assert gun_stat(s, 160.0, 90.0, 2, 0) == 2700
+    s.power_used = s.power + 1.0
+    assert omen_reach(s, by) == 0.8 && omen_reach(s, far) == 0.8
+    s.night = false
+    assert omen_reach(s, far) == 1.0
+    s.night = true
+    s.diff = 0
+    assert omen_reach(s, far) == 0.9
+}
+
+test "every other condition changes its numbers by night only, half as badly on easy" {
+    let s = dusk(CLOUDBURST, 5)
+    let f = raise(mut s, FLAMER, 128.0, 90.0)
+    let t = raise(mut s, TESLA, 140.0, 90.0)
+    let c = raise(mut s, CRYO, 150.0, 90.0)
+    assert perk_dmg(s, f) == 0.5 && perk_dmg(s, t) == 1.4 && perk_dmg(s, c) == 1.0
+    assert gun_stat(s, 128.0, 90.0, 0, 0) == 160 && gun_stat(s, 140.0, 90.0, 0, 0) == 8680
+    zone(mut s, 0, 60.0, 60.0, 3.0, 8.0, 5.0)
+    assert s.ga[(s.gn - 1) * 5 + 3] == 4.0
+    s.diff = 0
+    assert perk_dmg(s, f) == 0.75 && perk_dmg(s, t) == 1.4
+    s.diff = 1
+    s.omen = ASHWIND
+    assert perk_dmg(s, f) == 1.3
+    assert std.f32.round(strike_wait(s, 0) * 10.0) == 224.0
+    s.omen = FROST
+    assert gun_stat(s, 150.0, 90.0, 0, 0) == 360 && omen_pace(s) == 0.85
+    s.omen = BLOODMOON
+    assert kill_pay(s) == 1.5 && omen_pace(s) == 1.12
+    s.night = false
+    assert kill_pay(s) == 1.0 && omen_pace(s) == 1.0 && strike_wait(s, 0) == 16.0
+}
+
+test "frost takes a fifth off a hit, and not from a boss" {
+    let s = dusk(FROST, 6)
+    for i in 0..CC { s.lit[i] = 0 }
+    s.zn = 0
+    spawn(mut s, BRUTE, 40.0, 40.0)
+    spawn(mut s, BUTCHER, 50.0, 40.0)
+    s.zhp[0] = 500.0
+    s.zhp[1] = 5000.0
+    wound(mut s, 0, 100.0, 0.0, 0.0, 0.0)
+    wound(mut s, 1, 100.0, 0.0, 0.0, 0.0)
+    assert s.zhp[0] == 420.0 && s.zhp[1] == 4900.0
+}
+
+test "a blood moon turns walkers into runners" {
+    let s = dusk(0, 4)
+    let a: u32 = 0
+    let b: u32 = 0
+    for i: u64 in 0..4000 { if night_kind(mut s) == RUNNER { a += 1 } }
+    s.omen = BLOODMOON
+    for i: u64 in 0..4000 { if night_kind(mut s) == RUNNER { b += 1 } }
+    assert b > a + 500
+}
+
+test "the plane comes, the crate lands on open ground and is won when nobody stands by" {
+    let s = dusk(0, 4)
+    s.drop_step = 1
+    s.drop_wait = 1.0
+    let sup = s.sup
+    for i: u64 in 0..400 { tick(mut s)
+        if s.drop_x > 0.0 { let r = std.f32.hypot(s.drop_x - MID, s.drop_z - MID)
+            assert r > 49.9 && r < 70.1 && !solid(s, cell_of(s.drop_x, s.drop_z)) } }
+    assert s.drop_step == 3 && s.drop_k > 0.2
+    for i: u64 in 0..400 { tick(mut s) }
+    assert s.drop_step == 0 && s.drop_x == 0.0
+    assert count_events(mut s, 53.0) == 1 && count_events(mut s, 54.0) == 1 && count_events(mut s, 55.0) == 1 && count_events(mut s, 56.0) == 0
+    assert s.sup > sup + drop_sup(s) - 1.0
+}
+
+test "a crate in a crowd is lost when its time is up, and one still there at dawn is carried in" {
+    let s = dusk(0, 4)
+    s.drop_step = 3
+    s.drop_x = 180.0
+    s.drop_z = 128.0
+    s.drop_t = 1.0
+    for i: u64 in 0..9 { spawn(mut s, BRUTE, 179.0 + i.to_f32() * 0.3, 128.0) }
+    for i: u64 in 0..40 { tick(mut s) }
+    assert s.drop_step == 0 && count_events(mut s, 56.0) == 1 && count_events(mut s, 55.0) == 0
+    s.drop_step = 2
+    s.drop_ax = 180.0
+    s.drop_az = 128.0
+    omen_dawn(mut s)
+    assert s.drop_step == 0 && s.drop_x == 0.0 && count_events(mut s, 55.0) == 1
+}
+
+test "the rules of a challenge" {
+    let s = fresh(0)
+    s.day = 8
+    plan_night(mut s)
+    let plain = s.wave
+    let hp = body_hp(s, WALKER)
+    let post = max_hp(s, HQ)
+    let gun = gun_stat(s, 128.0, 106.0, 0, 0)
+    s.rules = SWARM
+    plan_night(mut s)
+    assert s.wave == plain * 16 / 10 && std.f32.abs(body_hp(s, WALKER) / hp - 0.65) < 0.001
+    s.rules = GIANTS
+    plan_night(mut s)
+    assert s.wave <= plain * 7 / 10 && s.wave + 2 > plain * 7 / 10 && rule_heavy(s) == 3.0
+    s.rules = TIGHT
+    assert diff_income(s) == 0.75 && kill_pay(s) == 2.0
+    s.rules = GLASS
+    assert std.f32.abs(max_hp(s, HQ) - post * 0.6) < 0.1 && gun_stat(s, 128.0, 106.0, 0, 0) >= gun * 129 / 100
+    s.rules = NO_STRIKES
+    s.sup = 9000.0
+    assert strike(mut s, 0, 60.0, 60.0, 0.0, 0.0) == 2 && gun_stat(s, 128.0, 106.0, 0, 0) > gun * 114 / 100
+}
+
+test "a challenge has the same nights for everybody, however they were played" {
+    let a = fresh(0)
+    let b = fresh(0)
+    a.rules = SWARM | GLASS
+    b.rules = SWARM | GLASS
+    a.day = 5
+    b.day = 5
+    for i: u64 in 0..37 { b.rnd() }
+    plan_night(mut a)
+    plan_night(mut b)
+    assert a.sides[1] == b.sides[1] && a.sides[2] == b.sides[2] && a.omen == b.omen && a.wave == b.wave
+}
+
+test "kills are counted by what did them" {
+    let s = dusk(0, 4)
+    for i: u64 in 0..60 { spawn(mut s, WALKER, 120.0 + i.to_f32() * 0.25, 90.0) }
+    for i: u64 in 0..400 { tick(mut s) }
+    let all: u32 = 0
+    for i: u64 in 0..16 { all += s.tolls[i] }
+    assert all.to_u64() == s.kills && s.tolls[0] > 20
+    for i: u64 in 0..30 { spawn(mut s, WALKER, 60.0 + i.to_f32() * 0.1, 60.0) }
+    s.sup = 900.0
+    assert strike(mut s, 1, 61.0, 60.0, 0.0, 0.0) == 0
+    for i: u64 in 0..120 { tick(mut s) }
+    assert s.tolls[BY_STRIKE.to_u64()] > 5
+}
+
+test "a save keeps the map, the rules, the condition and the run's seed; an old one has none" {
+    let s = fresh(0)
+    s.rules = GLASS | GIANTS
+    s.seed = 0x7abc
+    s.day = 6
+    plan_night(mut s)
+    s.omen = FROST
+    let d: Vec<f32> = Vec.filled(20000, 0.0)
+    let n = save(s, mut d[0..20000])
+    let t = Sim.new(4000)
+    assert load(mut t, d[0..n]) == 0
+    assert t.rules == (GLASS | GIANTS) && t.seed == 0x7abc && t.omen == FROST && t.day == 6
+    for day: u32 in 2..20 { assert omen_for(s, day) == omen_for(t, day) }
+    for i: u64 in 61..64 { d[i] = 0.0 }
+    let u = Sim.new(4000)
+    assert load(mut u, d[0..n]) == 0
+    assert u.rules == 0 && u.omen == 0 && u.map == 0
+    begin_night(mut u)
+    for i: u64 in 0..60 { tick(mut u) }
+}
+
+test "every condition and rule together under a full horde does not trap" {
+    for o: u32 in 1..7 {
+        let s = fresh(0)
+        s.rules = SWARM | GIANTS | TIGHT | GLASS
+        s.day = 9
+        plan_night(mut s)
+        s.omen = o
+        begin_night(mut s)
+        for i: u64 in 0..1100 { tick(mut s) }
+    }
+}
