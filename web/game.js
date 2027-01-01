@@ -19,9 +19,10 @@ const fail = t => { if ($('#fail').hidden) { $('#fail').hidden = false; $('#fail
 let mod; try { mod = new WebAssembly.Module(Uint8Array.from(atob(SIM_WASM), c => c.charCodeAt(0))); } catch (e) { fail('This browser blocked WebAssembly, which runs the simulation. Try a current Safari or Chrome.'); }
 function boot() { X = new WebAssembly.Instance(mod, {}).exports; X.__wasm_call_ctors?.(); H = X.fl_open(CAP); view = X.blood_alloc(68, 16) >>> 0; ptr = SIZE.map(n => X.blood_alloc(n * 4, 16) >>> 0); }
 const mem = (p, n) => new Float32Array(X.memory.buffer, p, n);
+let views = [], viewsOf = null; // One view of each draw buffer, made again only when the module's memory has moved.
 // Hooks for the parts in their own files (boss.js, perks.js, unlocks.js, arms.js): begin() for a new or loaded game, event(t,x,z,v) in play, hud() ten times a second in play, over(F) for rings and ghosts each frame.
 const MORE = { begin: [], event: [], hud: [], over: [], step: [] }, tell = (w, ...a) => { for (const f of MORE[w]) f(...a); };
-const pack = w => { const n = X.fl_pack(H, w, view, 17, ptr[w], SIZE[w]); return [n, mem(ptr[w], SIZE[w])]; };
+const pack = w => { const n = X.fl_pack(H, w, view, 17, ptr[w], SIZE[w]); if (viewsOf !== X.memory.buffer) { viewsOf = X.memory.buffer; views = ptr.map((p, i) => mem(p, SIZE[i])); } return [n, views[w]]; }, stats = () => { const d = pack(7)[1]; for (let i = 0; i < 160; i++) S[i] = d[i]; };
 const cmd = (op, k = 0, x = 0, z = 0, dx = 0, dz = 0) => X.fl_cmd(H, op, k, x, z, dx, dz);
 boot();
 mem(view, 17).fill(0);
@@ -42,7 +43,8 @@ try { R = Renderer(canvas, plain()); } catch (e) { console.error(e); const g = c
 if (!R) fail('This browser could not start WebGL 2, which the game needs. Try a current Safari or Chrome.');
 let icons = R.icons();
 
-let vw = innerWidth, vh = innerHeight; const measure = () => { vw = canvas.clientWidth || innerWidth; vh = canvas.clientHeight || innerHeight; };
+let vw = innerWidth, vh = innerHeight; let sized = true; const measure = () => { sized = false; vw = canvas.clientWidth || innerWidth; vh = canvas.clientHeight || innerHeight; }; // Asking the page for its size makes it lay itself out, so only after a change.
+try { new ResizeObserver(() => { sized = true; }).observe(canvas); } catch {} for (const e of ['resize', 'orientationchange', 'pageshow']) addEventListener(e, () => { sized = true; });
 let S = [], playing = false, paused = false, speed = 1, acc = 0, time = 0, day = 0, shake = 0, red = 0, bver = -1, pver = -1, lost = false, ended = false;
 let tab = 4, build = -1, strike = -1, picked = null, ghost = null, aim = null, jet = null, pad = false, bd = [0, new Float32Array(0)], best = store.get('best') || {}, saved = store.get('save');
 const cam = { x: 128, z: 128, d: 74, yaw: .5, vx: 0, vz: 0 };
@@ -55,7 +57,7 @@ function begin(mode, data) {
   // What the player chose and has unlocked goes in before the game is made; the title's siege is always the plain one.
   const g = playing || starting ? game : {}; X.fl_setup(H, g.diff ?? 1, mode ? 0 : g.post ?? 0, g.open ?? 0); if (!data) tellOpen(g.open ?? 0);
   try { if (data) { const p = X.blood_alloc(data.length * 4, 16) >>> 0; mem(p, data.length).set(data); const r = X.fl_load(H, p, data.length); X.blood_free(p, data.length * 4); if (r) { store.set('save', null); saved = null; return title('That save could not be read, so it was cleared.'); } } else X.fl_new(H, mode, (Math.random() * 2 ** 31) | 0); } catch (e) { return crash(e); }
-  R.splats(null, 0, -1); R.reset(); bver = pver = -1; S = [...pack(7)[1]]; day = S[9] || S[16] ? 0 : 1; cine = null; trails.length = 0; acc = 0; ended = false; jet = null; red = 0; choose(-1); aimAt(-1); info(null); layHud();
+  R.splats(null, 0, -1); R.reset(); bver = pver = -1; stats(); day = S[9] || S[16] ? 0 : 1; cine = null; trails.length = 0; acc = 0; ended = false; jet = null; red = 0; choose(-1); aimAt(-1); info(null); layHud();
 }
 function title(msg) {
   playing = false; paused = false; Sound.hush(); Sound.dim(false); Sound.scene('title'); $('#hud').hidden = true; $('#title').hidden = false; $('#pause').hidden = $('#lab').hidden = true; $('#marks').replaceChildren(); begin(1); cam.d = 74; cam.x = cam.z = 128;
@@ -79,7 +81,7 @@ const isWall = k => k === 8 || k === 9, isTrap = k => k === 16 || k === 17, isLi
 let lastWhy = 0;
 function put(x, z, quiet) { const r = cmd(0, build, x, z); if (r) { if (!quiet || (r !== 2 && time - lastWhy > 1.2)) { toast(whyNot(r, build) || 'Not there', true); Sound.play('no'); lastWhy = time; } return false; } return true; }
 let lastMine = null; function putLine(a, b) { if (build === 16) { if (!lastMine || Math.hypot(b[0]-lastMine[0], b[1]-lastMine[1]) >= 4) { if (put(b[0], b[1], true)) lastMine = b; } return; } const n = Math.max(1, Math.ceil(Math.hypot(b[0]-a[0], b[1]-a[1]) / 1.4)); for (let i = 1; i <= n; i++) put(a[0] + (b[0]-a[0]) * i / n, a[1] + (b[1]-a[1]) * i / n, true); }
-function fire(x, z, dx = 0, dz = 0) { const k = strike, r = cmd(2, k, x, z, dx, dz); if (r) { toast(WHY[r], true); Sound.play('no'); } S = [...pack(7)[1]]; strike = -1; aim = null; info(null); $$('#strikes .on').forEach(b => b.classList.remove('on')); }
+function fire(x, z, dx = 0, dz = 0) { const k = strike, r = cmd(2, k, x, z, dx, dz); if (r) { toast(WHY[r], true); Sound.play('no'); } stats(); strike = -1; aim = null; info(null); $$('#strikes .on').forEach(b => b.classList.remove('on')); }
 const right = () => [Math.cos(cam.yaw), -Math.sin(cam.yaw)];
 
 // ── Touch and mouse ─────────────────────────────────────────────────────────
@@ -150,7 +152,7 @@ function gamepad(dt) {
 function events() {
   const [n, d] = pack(8), [rx, rz] = right(), kSize = clamp(70 / cam.d, .4, 1);
   for (let i = 0; i < n; i++) {
-    const [t, x, z, v] = d.slice(i * 4, i * 4 + 4), dx = x - cam.x, dz = z - cam.z, far = Math.hypot(dx, dz), vol = playing ? clamp(1.25 - far / (cam.d * 1.6 + 30), .04, 1) * kSize : 0, pan = (dx * rx + dz * rz) / (cam.d * .55 + 12); if (t === 16) S = [...pack(7)[1]]; Sound.on(t, v, { vol, pan, S, playing }); R.event(t, x, z, v);
+    const o = i * 4, t = d[o], x = d[o+1], z = d[o+2], v = d[o+3], dx = x - cam.x, dz = z - cam.z, far = Math.hypot(dx, dz), vol = playing ? clamp(1.25 - far / (cam.d * 1.6 + 30), .04, 1) * kSize : 0, pan = (dx * rx + dz * rz) / (cam.d * .55 + 12); if (t === 16) stats(); Sound.on(t, v, { vol, pan, S, playing }); R.event(t, x, z, v);
     if (playing) { story(t, v, x, z); tell('event', t, x, z, v); }
     if (t === 5) { if (playing && opts.shake) shake = Math.min(1.6, shake + v * .035 * clamp(1.2 - far / 90, 0, 1)); }
     else if (!playing) { if (t === 9) setTimeout(() => !playing && begin(1), 4000); }
@@ -158,7 +160,7 @@ function events() {
     else if (t === 4) { if (v !== 8 && v !== 9) toast(`${NAMES[v]} destroyed`, true); } else if (t === 9) setTimeout(() => playing && !ended && finish(false), 2200);
     else if (t === 11) { if (sLine(v)) jet = { x, z, t: 0, dx: aimDir[0], dz: aimDir[1] }; }
     else if (t === 15) { hushToasts(); nightCard(v); glance(1); }
-    else if (t === 16) { Sound.hush(); glance(-1); S = [...pack(7)[1]]; keep(); hushToasts(); dawnCard(v); if (v >= 1) floatUp('#rSup', `+${fmt(v)}`); } else if (t === 17) finish(true);
+    else if (t === 16) { Sound.hush(); glance(-1); stats(); keep(); hushToasts(); dawnCard(v); if (v >= 1) floatUp('#rSup', `+${fmt(v)}`); } else if (t === 17) finish(true);
   }
 }
 // Which machine guns are firing now, for their sound: a dozen times a second. A gun counts for a moment after its last round, so a slow one does not stutter. The command post is one when it has the gun on its roof.
@@ -185,15 +187,19 @@ function shaft(x, z, a, k) {
   for (let w = 1, g = R.lite ? .105 : .075; w > .4; w -= R.lite ? 1 : .55, g = .06) for (let i = 0; i < n; i++) { const u = i / n, v = (i + 1) / n, p = g * k * (1 - u) * (1 - u) * (1.25 - .25 * u) / (.55 + u * 1.1), q = g * k * (1 - v) * (1 - v) * (1.25 - .25 * v) / (.55 + v * 1.1);
     sA[0] = x + c * (.5 + u * 25); sA[1] = 7 - 6.6 * u; sA[2] = z + s * (.5 + u * 25); sB[0] = x + c * (.5 + v * 25); sB[1] = 7 - 6.6 * v; sB[2] = z + s * (.5 + v * 25); qA[0] = p; qA[1] = p * .93; qA[2] = p * .80; qB[0] = q; qB[1] = q * .93; qB[2] = q * .80; R.ribbon(sA, sB, (.45 + 7.6 * u) * w, (.45 + 7.6 * v) * w, qA, qB, 1); }
 }
-function flameJet(x, z, a, len, k, id) { const c = Math.cos(a), s = Math.sin(a), n = 8, sd = id * .37 % 1, p = u => [x + c * (1.9 + (len - 1.9) * u), 2.6 + 2.5 * Math.sin(Math.min(u / .4, 1) * Math.PI / 2) - 1.6 * u * u, z + s * (1.9 + (len - 1.9) * u)], w = u => .16 + 2.7 * u ** .8; for (let i = 0; i < n; i++) R.ribbon(p(i / n), p((i + 1) / n), w(i / n), w((i + 1) / n), [sd, k, 0, i / n], [sd, k, 0, (i + 1) / n], 3, [p(0), p(1)]); }
+const fjA = [0,0,0], fjB = [0,0,0], fjEnds = [[0,0,0],[0,0,0]], fjAt = (p, x, z, c, s, l, u) => { p[0] = x + c * (1.9 + l * u); p[1] = 2.6 + 2.5 * Math.sin(Math.min(u / .4, 1) * Math.PI / 2) - 1.6 * u * u; p[2] = z + s * (1.9 + l * u); };
+function flameJet(x, z, a, len, k, id) { const c = Math.cos(a), s = Math.sin(a), n = 8, l = len - 1.9; zA[0] = zB[0] = id * .37 % 1; zA[1] = zB[1] = k; zA[2] = zB[2] = 0; fjAt(fjEnds[0], x, z, c, s, l, 0); fjAt(fjEnds[1], x, z, c, s, l, 1);
+  for (let i = 0; i < n; i++) { const u = i / n, v = (i + 1) / n; fjAt(fjA, x, z, c, s, l, u); fjAt(fjB, x, z, c, s, l, v); zA[3] = u; zB[3] = v; R.ribbon(fjA, fjB, .16 + 2.7 * u ** .8, .16 + 2.7 * v ** .8, zA, zB, 3, fjEnds); } zA[3] = zB[3] = 0; }
+// Fixed colours and scratch for the loops below, which run for every building and tracer of every frame.
+const L_WARM = [2.55,1.42,.62], L_COIL = [.7,1.5,3], L_LAMP = [1.74,1.62,1.40], L_SHOT = [1.9,1.2,.5], L_RAIL = [.45,1.0,1.9], L_ARC = [.5,1.15,2.6], NIL = [0,0,0,0], MZ0 = [3.0,1.7,.55,0], MZ1 = [1.2,.36,.06,0], SM0 = [.030,.030,.032,.03], GL0 = [.55,.30,.10,0], GL1 = [.10,.04,.01,0], SP0 = [3.4,1.7,.5,0], SP1 = [.8,.25,.03,0], SH1 = [4,2.4,.9,0], CL1 = [1,.3,.05,0], HPB = [.008,.01,.009,.62], HPC = [[.26,.46,.20,.9],[.75,.46,.10,.9],[.85,.12,.06,.9]], rA = [0,0,0], rB = [0,0,0], rC = [0,0,0], rD = [0,0,0], put3 = (p, x, y, z) => { p[0] = x; p[1] = y; p[2] = z; return p; };
 function gather(F) {
   let n = 0; const add = (x, z, r, a, c, k, high = 0) => { if (n >= 1800) return; const o = n++ * 8; lights[o] = x; lights[o+1] = z; lights[o+2] = r; lights[o+3] = high; lights[o+4] = c[0]*k; lights[o+5] = c[1]*k; lights[o+6] = c[2]*k; lights[o+7] = a; }, power = S[5] > S[4] ? S[4] / S[5] * .7 : 1, [m, d] = bd, dark = 1 - day * day * (3 - 2 * day);
   // Each lamp comes on at its own moment of dusk, with a stutter, and goes out again at dawn.
   const lampAt = id => { const h = id * .6180339 % 1, q = (dark - .25 - h * .5) / .16; return q <= 0 ? .06 * dark : q >= 1 ? 1 : Math.sin(time * 38 + h * 90) > .2 - q ? .9 : .12; };
-  for (let i = 0; i < m; i++) { const o = i * 8, k = d[o+2], w = WARM[k]; if (w) add(d[o], d[o+1], w[0] * 1.25, -10, [2.55,1.42,.62], w[1] * .8 * lampAt(d[o+7]) * (.96 + .04 * Math.sin(time * 9 + d[o+7] * 5))); else if (k === 14) add(d[o], d[o+1], 9, -10, [.7,1.5,3], (.35 + d[o+5] * 3) * (1 - day * .7)); else if (k === 11) { const q = lampAt(d[o+7]) * power; if (q > .05) { add(d[o], d[o+1], 47, d[o+3], [1.74,1.62,1.40], q, 7.2); shaft(d[o], d[o+1], d[o+3], q * dark * (1 + .55 * (Weather.now.mist + Weather.now.rain * .6)) * clamp(cam.d / 45, .55, 1)); } } if (k === 12 && d[o+5] > 0 && inView(d[o], d[o+1], 18)) flameJet(d[o], d[o+1], d[o+3], reach(12, levels[i]), Math.min(1, d[o+5] * 9), d[o+7]); else if (k === 18) frostJet(d, o, reach(18, levels[i]), add); }
+  for (let i = 0; i < m; i++) { const o = i * 8, k = d[o+2], w = WARM[k]; if (w) add(d[o], d[o+1], w[0] * 1.25, -10, L_WARM, w[1] * .8 * lampAt(d[o+7]) * (.96 + .04 * Math.sin(time * 9 + d[o+7] * 5))); else if (k === 14) add(d[o], d[o+1], 9, -10, L_COIL, (.35 + d[o+5] * 3) * (1 - day * .7)); else if (k === 11) { const q = lampAt(d[o+7]) * power; if (q > .05) { add(d[o], d[o+1], 47, d[o+3], L_LAMP, q, 7.2); shaft(d[o], d[o+1], d[o+3], q * dark * (1 + .55 * (Weather.now.mist + Weather.now.rain * .6)) * clamp(cam.d / 45, .55, 1)); } } if (k === 12 && d[o+5] > 0 && inView(d[o], d[o+1], 18)) flameJet(d[o], d[o+1], d[o+3], reach(12, levels[i]), Math.min(1, d[o+5] * 9), d[o+7]); else if (k === 18) frostJet(d, o, reach(18, levels[i]), add); }
   const [p, l] = pack(4); for (let i = 0; i < p; i++) { const o = i * 6; add(l[o], l[o+1], l[o+2], -10, TINT[l[o+5]], l[o+3] * clamp(l[o+4] * 5, 0, 1) ** 1.5, l[o+2] > 17 && l[o+5] === 0 ? 3.4 : 0); }
   // Guns light their own ground; arcs light the crowd they run through.
-  const [q, t] = tracers = pack(3); for (let i = 0; i < q; i++) { const o = i * 8, k = t[o+7], life = t[o+6]; if (k === 0 && life > .035) add(t[o], t[o+2], 9, -10, [1.9,1.2,.5], .8); else if (k === 1) add((t[o] + t[o+3]) / 2, (t[o+2] + t[o+5]) / 2, 24, -10, [.45,1.0,1.9], life * 5); else if (k === 2) add(t[o+3], t[o+5], 7.5, -10, [.5,1.15,2.6], life * 5.5 * (.7 + .3 * Math.sin(time * 90 + i))); else if (k === 4) rocketAt(t, o, add); }
+  const [q, t] = tracers = pack(3); for (let i = 0; i < q; i++) { const o = i * 8, k = t[o+7], life = t[o+6]; if (k === 0 && life > .035) add(t[o], t[o+2], 9, -10, L_SHOT, .8); else if (k === 1) add((t[o] + t[o+3]) / 2, (t[o+2] + t[o+5]) / 2, 24, -10, L_RAIL, life * 5); else if (k === 2) add(t[o+3], t[o+5], 7.5, -10, L_ARC, life * 5.5 * (.7 + .3 * Math.sin(time * 90 + i))); else if (k === 4) rocketAt(t, o, add); }
   // The alarm is a red lamp turning on the command post, not a red screen.
   if (F.red > .02) { const a = time * 3.4; for (const s of [0, Math.PI]) add(128, 128, 46, Math.atan2(Math.sin(a + s), Math.cos(a + s)), [2.6,.22,.12], F.red * dark * .62); add(128, 128, 30, -10, [2.4,.20,.10], F.red * (.25 + .75 * dark) * .26); }
   R.glow(add);
@@ -201,10 +207,10 @@ function gather(F) {
 }
 function ribbons(F) {
   const [n, d] = tracers, z = clamp(cam.d / 60, .6, 2.2);
-  for (let i = 0; i < n; i++) { const o = i * 8, a = [d[o], d[o+1], d[o+2]], b = [d[o+3], d[o+4], d[o+5]], t = d[o+6], k = d[o+7], len = Math.hypot(b[0]-a[0], b[2]-a[2]) || 1, lite = R.lite; if (!inView((a[0]+b[0])/2, (a[2]+b[2])/2, len / 2 + 2)) { continue; } const ux = (b[0]-a[0]) / len, uz = (b[2]-a[2]) / len;
-    if (k === 0) { const f = clamp(t / .07, 0, 1), q = 1 - f; for (let j = 0, u = Math.min(1, .42 + q * .7); j < 2 && u > .1; j++, u -= .48) { const v = Math.max(0, u - .34); for (let c = 0; c < 3; c++) { sA[c] = a[c] + (b[c] - a[c]) * v; sB[c] = a[c] + (b[c] - a[c]) * u; } R.ribbon(sA, sB, .008 * z, .085 * z, TR0, TR1, 0); } if (t > .042) { R.burst(a[0] + ux * .1, a[1], a[2] + uz * .1, (1.25 + Math.random() * .6) * (.6 + .4 * z), 14 + ((Math.atan2(uz, ux) / 6.2832 + 1) % 1) * .999); R.burst(a[0] + ux * .3, a[1], a[2] + uz * .3, .55 * (.6 + .4 * z)); } else if (i % 3 === 0) R.burst(b[0], b[1] + .2, b[2], .38 * z); if (t > .045 && !lite) R.ribbon(a, [a[0] + ux * 5, a[1] - .4, a[2] + uz * 5], .10 * z, .16 * z, [.030,.030,.032,.03], [0,0,0,0], 1);
-      if (t > .042) { const s = (.45 + Math.random() * .4) * (.6 + .4 * z), q = [a[0] + ux * s, a[1], a[2] + uz * s]; R.ribbon(a, q, .20 * z, .05 * z, [3.0,1.7,.55,0], [1.2,.36,.06,0], 0); if (!lite) R.ribbon([a[0] - ux * .15, a[1], a[2] - uz * .15], q, .42 * z, .30 * z, [.55,.30,.10,0], [.10,.04,.01,0], 1); if (i % (lite ? 8 : 4) === 0) R.ribbon(b, [b[0] + (Math.random() - .5) * 1.6, .5 + Math.random() * 1.8, b[2] + (Math.random() - .5) * 1.6], .05 * z, .01, [3.4,1.7,.5,0], [.8,.25,.03,0], 0); } }
-    else if (k === 1) { const f = t / .16; R.ribbon(a, b, .26 * f * z, .34 * f * z, [2.6*f,4*f,5.4*f,0], [.8*f,1.7*f,2.8*f,0], 0); if (t > .12 && !trails.some(q => q.t < .12 && q.a[0] === a[0] && q.a[2] === a[2])) { if (trails.length > 23) trails.shift(); trails.push({ a, b, t: 0, s: i }); } R.ribbon(a, [a[0] + ux * 3.4, a[1], a[2] + uz * 3.4], .9 * f * z, .05, [3,5,7,0], [.2,.6,1.2,0], 0); }
+  for (let i = 0; i < n; i++) { const o = i * 8, a = put3(rA, d[o], d[o+1], d[o+2]), b = put3(rB, d[o+3], d[o+4], d[o+5]), t = d[o+6], k = d[o+7], len = Math.hypot(b[0]-a[0], b[2]-a[2]) || 1, lite = R.lite; if (!inView((a[0]+b[0])/2, (a[2]+b[2])/2, len / 2 + 2)) { continue; } const ux = (b[0]-a[0]) / len, uz = (b[2]-a[2]) / len;
+    if (k === 0) { const f = clamp(t / .07, 0, 1), q = 1 - f; for (let j = 0, u = Math.min(1, .42 + q * .7); j < 2 && u > .1; j++, u -= .48) { const v = Math.max(0, u - .34); for (let c = 0; c < 3; c++) { sA[c] = a[c] + (b[c] - a[c]) * v; sB[c] = a[c] + (b[c] - a[c]) * u; } R.ribbon(sA, sB, .008 * z, .085 * z, TR0, TR1, 0); } if (t > .042) { R.burst(a[0] + ux * .1, a[1], a[2] + uz * .1, (1.25 + Math.random() * .6) * (.6 + .4 * z), 14 + ((Math.atan2(uz, ux) / 6.2832 + 1) % 1) * .999); R.burst(a[0] + ux * .3, a[1], a[2] + uz * .3, .55 * (.6 + .4 * z)); } else if (i % 3 === 0) R.burst(b[0], b[1] + .2, b[2], .38 * z); if (t > .045 && !lite) R.ribbon(a, put3(rC, a[0] + ux * 5, a[1] - .4, a[2] + uz * 5), .10 * z, .16 * z, SM0, NIL, 1);
+      if (t > .042) { const s = (.45 + Math.random() * .4) * (.6 + .4 * z), q = put3(rC, a[0] + ux * s, a[1], a[2] + uz * s); R.ribbon(a, q, .20 * z, .05 * z, MZ0, MZ1, 0); if (!lite) R.ribbon(put3(rD, a[0] - ux * .15, a[1], a[2] - uz * .15), q, .42 * z, .30 * z, GL0, GL1, 1); if (i % (lite ? 8 : 4) === 0) R.ribbon(b, put3(rC, b[0] + (Math.random() - .5) * 1.6, .5 + Math.random() * 1.8, b[2] + (Math.random() - .5) * 1.6), .05 * z, .01, SP0, SP1, 0); } }
+    else if (k === 1) { const f = t / .16; R.ribbon(a, b, .26 * f * z, .34 * f * z, [2.6*f,4*f,5.4*f,0], [.8*f,1.7*f,2.8*f,0], 0); if (t > .12 && !trails.some(q => q.t < .12 && q.a[0] === a[0] && q.a[2] === a[2])) { if (trails.length > 23) trails.shift(); trails.push({ a: [...a], b: [...b], t: 0, s: i }); } R.ribbon(a, [a[0] + ux * 3.4, a[1], a[2] + uz * 3.4], .9 * f * z, .05, [3,5,7,0], [.2,.6,1.2,0], 0); }
     else if (k === 4) rocketTrail(a, b, t, z);
     // An arc of the coil: a jagged wire with stray strands (drawn by the line shader), side branches that feel for the ground, and a flash where it bites.
     else if (k === 2) { const f = clamp(t / .13, 0, 1) * (.72 + .28 * Math.random()), sd = (Math.floor(time * 24) * 7.13 + i * 3.7) % 61, l3 = Math.hypot(len, b[1] - a[1]), w = (1.1 + Math.min(l3, 14) * .05) * (.5 + .5 * z); zA[0] = zB[0] = sd; zA[1] = zB[1] = f; zA[2] = zB[2] = l3; zA[3] = 0; zB[3] = 1; R.ribbon(a, b, w, w, zA, zB, 4); R.burst(b[0], b[1], b[2], (.7 + .5 * Math.random()) * (.6 + .4 * z) * f, 11.3);
@@ -213,9 +219,9 @@ function ribbons(F) {
   for (let i = trails.length - 1; i >= 0; i--) { const q = trails[i], u = q.t / .75, f = (1 - u) ** 2.2; q.t += F.dt; if (u >= 1) { trails.splice(i, 1); continue; } const m = R.lite ? 5 : 11, up = q.t * 1.1; if (u < .3) { const h = 1 - u / .3; R.ribbon(q.a, q.b, .07 * z, .05 * z, [.8*h,1.2*h,1.6*h,0], [.3*h,.5*h,.8*h,0], 0); }
     for (let j = 0; j < m; j++) { const h = Weather.hash(q.s * 7 + j * 3.3), v0 = (j + h * .5) / m, v1 = Math.min(1, v0 + (.35 + .5 * h) / m), g = f * (.35 + .65 * h), e = (h - .5) * u * 1.6; for (let c = 0; c < 3; c++) { const d = q.b[c] - q.a[c]; sA[c] = q.a[c] + d * v0 + (c === 1 ? up : e); sB[c] = q.a[c] + d * v1 + (c === 1 ? up : e * .4); } qA[0] = .085 * g; qA[1] = .115 * g; qA[2] = .15 * g; qA[3] = .07 * g; R.ribbon(sA, sB, (.16 + u * .7 * h) * z, (.12 + u * .5) * z, qA, qA, 1); qA[3] = 0; } }
   // Claws strike sparks from steel walls.
-  if (F.dt && cam.d < 120) { const [m, w] = bd; for (let i = 0; i < m; i++) { const o = i * 8; if (w[o+2] !== 9 || !(w[o+6] > 0) || Math.random() > (R.lite ? .07 : .16) || !inView(w[o], w[o+1], 3)) continue; const l = Math.hypot(w[o]-128, w[o+1]-128) || 1, ox = (w[o]-128) / l, oz = (w[o+1]-128) / l, e = Math.random() - .5, x = w[o] + ox * 1.15 - oz * e * 1.8, y = .7 + Math.random() * 1.8, y2 = w[o+1] + oz * 1.15 + ox * e * 1.8; for (let j = 0; j < 4; j++) R.ribbon([x, y, y2], [x + (ox + Math.random() - .5) * 1.2, y + Math.random() * 1.1 - .3, y2 + (oz + Math.random() - .5) * 1.2], .045 * z, .01, [4,2.4,.9,0], [1,.3,.05,0], 0); } }
-  const [m, h] = pack(11); for (let i = 0; i < m; i++) { const o = i * 7, t = h[o+4], k = h[o+5]; if (k === 1 || k === 2 || k > 3 || t > .75) continue; const y = t * (k === 3 ? 120 : 75), big = k === 3 ? 3.4 : 1; R.ribbon([h[o] + t * 9, y + 5 * big, h[o+1] + t * 6], [h[o] + t * 7, y, h[o+1] + t * 5], .02, .22 * big * z, [0,0,0,0], [4,2.4,.9,0], 0); }
-  const [bn, b] = bd; if (playing && cam.d < 115) for (let i = 0; i < bn; i++) { const o = i * 8, hp = b[o+4]; if (hp > .95 || (b[o+2] > 7 && b[o+2] < 10 && hp > .6)) continue; const k = KIND[b[o+2]], y = b[o+2] === 0 ? 8 : b[o+2] === 11 ? 8 : k.size > 1 ? 4.6 : 3.8, w = Math.min(1.3, k.size * .55), r = R.cam.R, c = hp > .5 ? [.26,.46,.20,.9] : hp > .25 ? [.75,.46,.10,.9] : [.85,.12,.06,.9], L = [b[o] - r[0]*w, y - r[1]*w, b[o+1] - r[2]*w], E = s => [L[0] + r[0]*w*2*s, L[1] + r[1]*w*2*s, L[2] + r[2]*w*2*s]; R.ribbon(L, E(1), .11, .11, [.008,.01,.009,.62], [.008,.01,.009,.62], 2); R.ribbon(L, E(Math.max(.03, hp)), .065, .065, c, c, 2); }
+  if (F.dt && cam.d < 120) { const [m, w] = bd; for (let i = 0; i < m; i++) { const o = i * 8; if (w[o+2] !== 9 || !(w[o+6] > 0) || Math.random() > (R.lite ? .07 : .16) || !inView(w[o], w[o+1], 3)) continue; const l = Math.hypot(w[o]-128, w[o+1]-128) || 1, ox = (w[o]-128) / l, oz = (w[o+1]-128) / l, e = Math.random() - .5, x = w[o] + ox * 1.15 - oz * e * 1.8, y = .7 + Math.random() * 1.8, y2 = w[o+1] + oz * 1.15 + ox * e * 1.8; put3(rA, x, y, y2); for (let j = 0; j < 4; j++) R.ribbon(rA, put3(rB, x + (ox + Math.random() - .5) * 1.2, y + Math.random() * 1.1 - .3, y2 + (oz + Math.random() - .5) * 1.2), .045 * z, .01, SH1, CL1, 0); } }
+  const [m, h] = pack(11); for (let i = 0; i < m; i++) { const o = i * 7, t = h[o+4], k = h[o+5]; if (k === 1 || k === 2 || k > 3 || t > .75) continue; const y = t * (k === 3 ? 120 : 75), big = k === 3 ? 3.4 : 1; R.ribbon(put3(rA, h[o] + t * 9, y + 5 * big, h[o+1] + t * 6), put3(rB, h[o] + t * 7, y, h[o+1] + t * 5), .02, .22 * big * z, NIL, SH1, 0); }
+  const [bn, b] = bd; if (playing && cam.d < 115) for (let i = 0; i < bn; i++) { const o = i * 8, hp = b[o+4]; if (hp > .95 || (b[o+2] > 7 && b[o+2] < 10 && hp > .6)) continue; const k = KIND[b[o+2]], y = b[o+2] === 0 ? 8 : b[o+2] === 11 ? 8 : k.size > 1 ? 4.6 : 3.8, w = Math.min(1.3, k.size * .55), r = R.cam.R, c = HPC[hp > .5 ? 0 : hp > .25 ? 1 : 2], e = w * 2 * Math.max(.03, hp); if (!inView(b[o], b[o+1], 12)) continue; put3(rA, b[o] - r[0]*w, y - r[1]*w, b[o+1] - r[2]*w); R.ribbon(rA, put3(rB, rA[0] + r[0]*w*2, rA[1] + r[1]*w*2, rA[2] + r[2]*w*2), .11, .11, HPB, HPB, 2); R.ribbon(rA, put3(rB, rA[0] + r[0]*e, rA[1] + r[1]*e, rA[2] + r[2]*e), .065, .065, c, c, 2); }
 }
 function overlays(F) {
   F.rings = []; F.ghosts = []; F.grid = build >= 0 && ghost ? ghost : null; if (!playing) return;
@@ -224,35 +230,49 @@ function overlays(F) {
   if (strike >= 0 && aim) { const c = [1.25,.24,.14,.9]; if (strike === 5) F.rings.push({ x: aim.x, z: aim.z, r: 45, c: [1.3,.75,.25,.6] }); if (sLine(strike)) { let dx = aim.x - aim.sx, dz = aim.z - aim.sz, l = Math.hypot(dx, dz); if (l < 5) { [dx, dz] = right(); l = 1; } aimDir = [dx / l, dz / l]; const mx2 = l > 1 ? (aim.x+aim.sx)/2 : aim.x, mz = l > 1 ? (aim.z+aim.sz)/2 : aim.z; for (let i = 0; i < 7; i++) { const o = (i - 3) * 10.4; F.rings.push({ x: mx2 + dx/l*o, z: mz + dz/l*o, r: 8, c, fill: 1 }); } } else F.rings.push({ x: aim.x, z: aim.z, r: STRIKES[strike][1], c, fill: 1 }); }
   const [m, h] = pack(11); for (let i = 0; i < m; i++) { const o = i * 7; if (h[o+5] === 3) F.rings.push({ x: h[o], z: h[o+1], r: h[o+2], c: [1.2,.26,.12,.7], fill: 1 }); }
 }
-let prev = performance.now();
+let prev = performance.now(), restT = 0, things = new Float32Array(SIZE[5]), ranks = new Float32Array(SIZE[15]);
+// Behind an open sheet little of the field shows: it is drawn 15 times a second while the game stands still and 30 times otherwise, so that the phone cools.
+const idle = () => playing && !paused && !ended ? 0 : document.querySelector('.sheet:not([hidden])') ? paused ? .064 : .031 : 0;
 function loop(now) {
-  requestAnimationFrame(loop); const raw = (now - prev) / 1000; prev = now; if (document.hidden || gone) return; const dt = Math.max(0, Math.min(.1, raw)); time += dt;
+  requestAnimationFrame(loop); const gap = now - prev; if (gap >= 0 && gap < 10.5) return; // Screens of 120 and more: every second picture, which is a steady 60.
+  const raw = gap / 1000; prev = now; if (document.hidden || gone) return; let dt = Math.max(0, Math.min(.1, raw));
   try {
-    measure(); const w = Math.max(2, Math.round(vw * scale)), h = Math.max(2, Math.round(vh * scale)); const o = scale < least() - .01 ? scale : most(); R.size(w, h, Math.max(2, Math.round(vw * o)), Math.max(2, Math.round(vh * o)));
-    gamepad(dt);
+    gamepad(dt); const wait = idle(); if (wait && !sized) { restT += dt; if (restT < wait) return; dt = Math.min(.1, restT); } restT = 0; time += dt;
+    if (sized || frames % 60 === 0) measure(); const w = Math.max(2, Math.round(vw * scale)), h = Math.max(2, Math.round(vh * scale)); const o = scale < least() - .01 ? scale : most(); R.size(w, h, Math.max(2, Math.round(vw * o)), Math.max(2, Math.round(vh * o)));
     if (playing && !paused) { const c = Math.cos(cam.yaw), s = Math.sin(cam.yaw), kx = (held.has('d') || held.has('arrowright')) - (held.has('a') || held.has('arrowleft')), kz = (held.has('s') || held.has('arrowdown')) - (held.has('w') || held.has('arrowup')); cam.x += (kx * c + kz * s) * cam.d * dt; cam.z += (-kx * s + kz * c) * cam.d * dt; cam.yaw += (held.has('q') - held.has('e')) * dt * 1.6; if (!drag) { cam.x += cam.vx * dt; cam.z += cam.vz * dt; const f = Math.exp(-dt * 6); cam.vx *= f; cam.vz *= f; } bound(); }
     if (cine) { cine.t += dt; if (cine.out) cine.k -= dt * 4; if (cine.t > 3.4 || cine.k <= 0) cine = null; }
     // Title: along the inside of the wall at head height of the towers, looking out at what is coming.
     if (!playing) { const a = 2.2 + time * .022, up = vw < vh; cam.d = (up ? 66 : 47) + Math.sin(time * .11) * 5; cam.yaw = Math.atan2(-Math.cos(a), -Math.sin(a)) + (up ? 0 : .42) + Math.sin(time * .07) * .12; const r = up ? 60 : 63, s = up ? 0 : -9; cam.x = 128 + Math.cos(a) * r + Math.cos(cam.yaw) * s; cam.z = 128 + Math.sin(a) * r - Math.sin(cam.yaw) * s; }
     if (!paused) { acc += dt * (playing ? speed : 1); let n = Math.min(speed > 1 ? 5 : 3, Math.floor(acc / DT)); acc = Math.min(acc - n * DT, DT); if (n) X.fl_step(H, n); }
-    S = [...pack(7)[1].subarray(0, 122)]; events(); shake *= Math.exp(-dt * 5); const q = cam.d * .011 * shake; look(q * .5 * (Math.sin(time * 47) + Math.sin(time * 71 + 1)) * .5, q * .5 * (Math.sin(time * 53 + 2) + Math.sin(time * 83)) * .5);
+    stats(); events(); shake *= Math.exp(-dt * 5); const q = cam.d * .011 * shake; look(q * .5 * (Math.sin(time * 47) + Math.sin(time * 71 + 1)) * .5, q * .5 * (Math.sin(time * 53 + 2) + Math.sin(time * 83)) * .5);
     const v = mem(view, 17); v.set(R.cam.pl); v[16] = paused ? 0 : clamp(acc / DT, 0, 1);
-    bd = pack(5); bd[1] = bd[1].slice(0, bd[0] * 8); levels = pack(15)[1].slice(0, bd[0]); R.buildings(bd[1], bd[0], levels); let sh = S[18] !== bver; if (S[19] !== pver) { const [n, d] = pack(6); R.props(d, n); pver = S[19]; sh = true; } if (sh) { R.shadows(); bver = S[18]; }
+    { const [n, d] = pack(5); for (let i = n * 8; i--;) things[i] = d[i]; bd[0] = n; bd[1] = things; const l = pack(15)[1]; for (let i = n; i--;) ranks[i] = l[i]; levels = ranks; } R.buildings(bd[1], bd[0], levels); let sh = S[18] !== bver; if (S[19] !== pver) { const [n, d] = pack(6); R.props(d, n); pver = S[19]; sh = true; } if (sh) { R.shadows(); bver = S[18]; }
     if (playing && !paused && !ended) gunfire();
     const [ns, sp] = pack(9); if (ns || time - lastSplat > 9) { const f = time - lastSplat > 9; if (f) lastSplat = time; R.splats(sp, ns, f ? 1 : 0); }
     if (!paused) day = clamp(day + (S[9] ? -dt : dt) / 6.5 * (playing ? Math.min(speed, 2) : 1), 0, 1); let hot = 0; for (let i = 0; i < 8; i++) hot = Math.max(hot, S[59+i]); red += ((playing && !ended ? hot && S[20] < .6 ? .35 + clamp((.6 - S[20]) / .45, 0, 1) * .65 : 0 : 0) - red) * Math.min(1, dt * 2);
     const F = { time, day: day * day * (3 - 2 * day), red: red * (.72 + .28 * Math.sin(time * 4)), at: [cam.x, cam.z], S, dt: paused ? 0 : dt * (playing ? speed : 1), playing }; gather(F); ribbons(F); overlays(F);
     if (jet) { jet.t += dt; const u = (jet.t - 1.9) * 95; F.jet = [jet.x + jet.dx * u, 26, jet.z + jet.dz * u, Math.atan2(jet.dz, jet.dx)]; if (jet.t > 4.4) jet = null; }
     [F.nZ, F.horde] = pack(0); [F.nC, F.corpses] = pack(1); [F.nQ, F.puffs] = pack(2); [F.nTraps, F.traps] = pack(14); F.nLevels = bd[0]; F.levels = levels; [F.nZones, F.zones] = pack(16); [F.nSpits, F.spits] = pack(17); F.lead = v[16] * DT; if (playing) tell('over', F); R.frame(F);
-    if (playing) { if (frames % 6 === 0) { hud(); tell('hud'); } if (time - mapT > .2) { drawMap(); mapT = time; } drawMarks(); if (frames % 10 === 0 && !paused) { let hits = 0, steel = 0; for (let i = 0; i < bd[0]; i++) { const o = i * 8; if (bd[1][o+6] > 0 && Math.hypot(bd[1][o] - cam.x, bd[1][o+1] - cam.z) < cam.d * .7) { hits++; if (bd[1][o+2] === 9) steel++; } } if (!ended) Sound.mood({ steel: hits ? steel / hits : 0, wall: clamp(hits / 9, 0, 1) * clamp(75 / cam.d, .35, 1), crowd: clamp(Math.sqrt(F.nZ / 2600), 0, 1) * clamp(80 / cam.d, .4, 1), near: F.nZ, brutes: S[8] > 3, night: !!S[9], zoom: cam.d, S }); } }
-    // Trade resolution for frame rate when the phone cannot keep up.
-    // First the horde gets plainer models, then the world fewer pixels. A cut in pixels that does not speed things up is taken back: then something else holds the frame rate, such as a phone's power saving.
-    frames++; if (raw < .2 && scale >= least() - .01) { slow += (raw - slow) * .04; if (frames % 90 === 0 && !document.hidden) {
-      if (trial) { if (slow > trial.slow * .94) { scale = trial.scale; holdOff = misses = Math.min(120, misses * 2 + 14); } else misses = 0; trial = null; }
-      else if (holdOff > 0) holdOff--;
-      else if (slow > 1 / 42) { if (R.detail < 2) R.detail++; else if (scale > least()) { trial = { slow, scale }; scale = Math.max(least(), scale * .86); } }
-      else if (slow < 1 / 57) { if (scale < most()) scale = Math.min(scale * 1.06, most()); else if (R.detail > 0) { R.detail--; holdOff = 4; } } } }
+    // Panels, parts and map each get a frame of their own.
+    if (playing) { const beat = frames % 6; if (beat === 0) hud(); else if (beat === 2) tell('hud'); else if (beat === 4 && time - mapT > .15 || mapT > time) { drawMap(); mapT = time; } drawMarks(); if (frames % 10 === 0 && !paused) { let hits = 0, steel = 0; for (let i = 0; i < bd[0]; i++) { const o = i * 8; if (bd[1][o+6] > 0 && Math.hypot(bd[1][o] - cam.x, bd[1][o+1] - cam.z) < cam.d * .7) { hits++; if (bd[1][o+2] === 9) steel++; } } if (!ended) Sound.mood({ steel: hits ? steel / hits : 0, wall: clamp(hits / 9, 0, 1) * clamp(75 / cam.d, .35, 1), crowd: clamp(Math.sqrt(F.nZ / 2600), 0, 1) * clamp(80 / cam.d, .4, 1), near: F.nZ, brutes: S[8] > 3, night: !!S[9], zoom: cam.d, S }); } }
+    frames++; if (!wait && raw < .2 && scale >= least() - .01) pace(Math.min(raw, .05));
   } catch (e) { crash(e); }
+}
+// Trade detail for frame rate when the phone cannot keep up, judged by the mean of the last three quarters of a second, or sooner when it is bad.
+// First the horde gets plainer models, then the world fewer pixels. A cut that does not speed things up is taken back: then something else holds the
+// frame rate, such as a phone's power saving. A step up that had to be undone is not tried again for a while, twice as long each time.
+let sumT = 0, sumN = 0, calm = 0, roof = null, roofTill = 0, roofFor = 20, rose = null;
+function pace(raw) {
+  sumT += raw; sumN++; const m = sumT / sumN; if (sumN < (m > 1 / 34 ? 24 : 45)) return; slow = m; sumT = sumN = 0;
+  if (trial) { if (m > trial.slow * .94) { if (trial.step === 0 && scale > least()) { trial.step = 1; scale = Math.max(least(), scale * .86); return; } scale = trial.scale; R.detail = trial.detail; holdOff = misses = Math.min(240, misses * 2 + 28); } else misses = 0; trial = null; return; }
+  if (holdOff > 0) { holdOff--; return; }
+  if (m > 1 / 51) {
+    calm = 0; if (rose && time - rose.t < 12) { roof = rose; roofTill = time + roofFor; roofFor = Math.min(300, roofFor * 2); scale = rose.scale; R.detail = rose.detail; rose = null; return; } rose = null;
+    if (R.detail < 2) { trial = { slow: m, scale, detail: R.detail, step: 0 }; R.detail++; } else if (scale > least()) { trial = { slow: m, scale, detail: R.detail, step: 1 }; scale = Math.max(least(), scale * (m > 1 / 34 ? .78 : .86)); }
+  } else if (m < 1 / 57 && ++calm > 2) {
+    calm = 0; if (roof && time < roofTill) return; roof = null; const was = { scale, detail: R.detail, t: time };
+    if (scale < most()) { scale = Math.min(scale * 1.08, most()); rose = was; } else if (R.detail > 0) { R.detail--; rose = was; }
+  }
 }
 let lock = null; const awake = async () => { try { if (playing && !document.hidden && !lock) { lock = await navigator.wakeLock?.request('screen') || null; lock?.addEventListener('release', () => { lock = null; }); } else if (!playing && lock) { await lock.release(); lock = null; } } catch {} }; setInterval(awake, 5000);
 addEventListener('visibilitychange', () => { if (document.hidden && playing && !paused && !ended) menu(); Sound.sleep(document.hidden); });

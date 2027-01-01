@@ -112,20 +112,24 @@ function hudReticle() { const e = $('#reticle'); if (e.hidden) return; const o =
 function hints(list) { hHtml($('#keys'), list.map(([g, t, opt]) => `<span class="${opt ? 'extra' : ''}">${g.split(' ').map(glyph).join('')}${t}</span>`).join('')); }
 
 // Markers for walls under attack, and for where tonight's horde will come from.
-const marks = {}, lastAt = {}; let hudBox = [];
-function drawMarks() {
-  const want = {};
-  if (playing && !ended) { const low = new Array(8).fill(1), wall = [], [n, d] = bd; for (let i = 0; i < n; i++) { const o = i * 8, b = d[o+2]; if (b > 7 && b < 10 && d[o+6] > 0) { const s = side(Math.atan2(d[o+1]-128, d[o]-128)); low[s] = Math.min(low[s], d[o+4]); wall[s] = 1; } }
+const marks = {}, lastAt = {}; let hudBox = [], want = {};
+// What is under attack changes slowly: it is added up every fourth frame, and only the places on the screen follow the camera in between.
+const hitLow = new Float32Array(8), hitWall = new Uint8Array(8), hitAt = new Float64Array(24);
+function markList() {
+  want = {}; if (playing && !ended) { const low = hitLow.fill(1), wall = hitWall.fill(0), [n, d] = bd; hitAt.fill(0); for (let i = 0; i < n; i++) { const o = i * 8, b = d[o+2]; if (!(d[o+6] > 0)) continue; const s = side(Math.atan2(d[o+1]-128, d[o]-128)); hitAt[s*3] += d[o]; hitAt[s*3+1] += d[o+1]; hitAt[s*3+2]++; if (b > 7 && b < 10) { low[s] = Math.min(low[s], d[o+4]); wall[s] = 1; } }
     for (let i = 0; i < 8; i++) if (S[59 + i] > 0 && (!S[16] || low[i] < .4)) want['a' + i] = [i / 8 * 6.28318, `${SIDES[i]} ${wall[i] ? 'wall' : 'side'}${low[i] < 1 ? ` ${Math.ceil(low[i] * 100)}%` : ''}`, '<svg viewBox="0 0 24 24"><path d="M12 4v10M12 19v.5"/></svg>', 0, low[i]]; if (!S[9] && (!tidy() || S[10] < 12 || time < infoTill || build >= 0)) for (let i = 1; i <= S[51]; i++) want['s' + i] = [S[51 + i], `Horde, ${SIDES[side(S[51 + i])].toLowerCase()}`, '<svg viewBox="0 0 24 24"><path d="M20 14A8.5 8.5 0 0110 4a8.500 8.500 0 1010 10z"/></svg>', 1]; }
+}
+function drawMarks() {
+  if (frames % 4 === 0 || !playing || ended) markList(); const keys = Object.keys(want); if (!keys.length) { for (const k in marks) { marks[k].remove(); delete marks[k]; } return; }
   // At most three: the worst first, close ones folded into one, all kept clear of the panels.
   const w = vw, h = vh, top = frames % 15 && hudBox.length ? 0 : (hudBox = ['#res', '#util', '#state', '#dial', '#boss', '#due', '#hq', '#warn', '#tonight', '#pickNote', '#info', '#mapBox', '#strikes', '#dock', '#acts', '.msg', '#card', '#keys'].flatMap(q => $$(q)).filter(e => !e.hidden && e.childNodes.length).map(e => e.getBoundingClientRect()).filter(r => r.width)), shown = [];
-  const all = Object.keys(want).map(k => { const [a, , , soon] = want[k]; let r = soon ? 84 : 40, at = null; if (!soon) { const [n, d] = bd; let m = 0, x = 0, z = 0; for (let i = 0; i < n; i++) { const o = i * 8; if (d[o+6] > 0 && side(Math.atan2(d[o+1]-128, d[o]-128)) === +k[1]) { x += d[o]; z += d[o+1]; m++; } } if (m) lastAt[k] = [x / m, z / m]; at = lastAt[k]; }
+  const all = keys.map(k => { const [a, , , soon] = want[k]; let r = soon ? 84 : 40, at = null; if (!soon) { const s = k[1] * 3, m = hitAt[s+2]; if (m) lastAt[k] = [hitAt[s] / m, hitAt[s+1] / m]; at = lastAt[k]; }
     at = at || [128 + Math.cos(a) * r, 128 + Math.sin(a) * r]; const [px, py, pw] = R.project(at[0], 3, at[1]); let sx = px, sy = py; if (pw < 0) { sx = -px * 9; sy = -Math.abs(py) * 9 - 1; } sx = clamp((sx * .5 + .5) * w, 66, w - 66); sy = clamp((.5 - sy * .5) * h - 14, 30, h - 44);
     for (let q = 0; q < 2; q++) for (const b of hudBox) if (sx + 62 > b.left && sx - 62 < b.right && sy + 34 > b.top && sy - 16 < b.bottom) sy = b.top + b.bottom < h ? b.bottom + 18 : b.top - 36; return { k, at, sx, sy, soon, n: 1, rank: (want[k][4] ?? 1) - (marks[k] ? .15 : 0) }; }).sort((p, q) => p.rank - q.rank);
   for (const m of all) { const near = shown.find(o => Math.abs(o.sx - m.sx) < 134 && Math.abs(o.sy - m.sy) < 90); if (near) near.n++; else if (shown.length < (tidy() && S[9] ? 2 : 3) && !(shown.length && tidy() && bossOut && Math.abs(bossOut[0] - m.sx) < 70 && Math.abs(bossOut[1] - m.sy) < 80)) shown.push(m); }
   for (const k in marks) if (!shown.some(m => m.k === k)) { marks[k].remove(); delete marks[k]; }
   for (const m of shown) { const [, t, g, soon] = want[m.k]; let e = marks[m.k]; if (!e) { e = marks[m.k] = document.createElement('button'); e.className = 'mark' + (soon ? ' soon' : ''); e.innerHTML = `<i>${g}</i><span></span>`; e.onclick = () => { cam.x = e.at[0]; cam.z = e.at[1]; Sound.play('tap'); }; $('#marks').append(e); }
-    const l = m.n > 1 ? (soon ? `Horde, ${m.n} sides` : `${m.n} sides hit`) : t; if (e.lastElementChild.textContent !== l) e.lastElementChild.textContent = l; hCls(e, 'mute', tidy() && !soon && m !== shown[0]); e.at = m.at; e.__x = m.sx; e.__y = m.sy; e.style.transform = `translate(${m.sx}px,${m.sy}px)`; }
+    const l = m.n > 1 ? (soon ? `Horde, ${m.n} sides` : `${m.n} sides hit`) : t; if (e.lastElementChild.textContent !== l) e.lastElementChild.textContent = l; hCls(e, 'mute', tidy() && !soon && m !== shown[0]); e.at = m.at; e.__x = m.sx; e.__y = m.sy; const to = `translate(${m.sx.toFixed(1)}px,${m.sy.toFixed(1)}px)`; if (e.__to !== to) e.style.transform = e.__to = to; }
 }
 const mapC = $('#map'), mx = mapC.getContext('2d'), heatC = document.createElement('canvas'); let mapT = 0, ping = null; heatC.width = heatC.height = 64; const heatX = heatC.getContext('2d'), heatI = heatX.createImageData(64, 64);
 function drawMap() {

@@ -23,7 +23,7 @@ function showRaise() {
   const need = lacks(p), s = ask9(p, 3, p.lv + 1), c = ask9(p, 4, p.lv + 1); if (time - manyT > .4 || time < manyT) { manyT = time; manyN = risers(p.k).length; }
   hHtml(b, `${pad ? glyph('x') : ''}<b>Upgrade</b><span><i class="${S[0] < s ? 'no' : ''}">${hSvg(IC.sup)}${fmt(s)}</i><i class="${S[1] < c ? 'no' : ''}">${hSvg(IC.scr)}${fmt(c)}</i></span><small>${need ? `Need ${need}` : manyN > 1 ? `Hold for all ${manyN}` : ''}</small>`); hCls(b, 'poor', need); hCls(b, 'full', false); return true;
 }
-const freshen = () => { S = [...pack(7)[1].subarray(0, 122)]; levels = pack(15)[1].slice(0, bd[0]); manyT = 0; if (picked) showPicked(); };
+const freshen = () => { stats(); levels = pack(15)[1].slice(0, bd[0]); manyT = 0; if (picked) showPicked(); };
 function raiseOne() {
   const p = picked; if (!p || p.trap || !isGun(p.k)) return; if (p.lv > 1) { toast('Already at the top level'); return; }
   const need = lacks(p), r = cmd(7, 0, p.x, p.z); if (r) { toast(need ? `Need ${need} more` : WHY[r], true); Sound.play('no'); } freshen();
