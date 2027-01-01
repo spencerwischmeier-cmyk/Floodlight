@@ -33,7 +33,8 @@ pub fn call_boss(mut s: Sim) {
     if s.zn >= s.cap { s.zn = s.cap - 1 }
     let a = s.sides[1] + s.jit() * 0.12
     let before = s.zn
-    spawn(mut s, (s.boss_next - 1).to_u8(), MID + std.f32.cos(a) * 112.0, MID + std.f32.sin(a) * 112.0)
+    let (x, z) = way_in(s, MID + std.f32.cos(a) * 112.0, MID + std.f32.sin(a) * 112.0)
+    spawn(mut s, (s.boss_next - 1).to_u8(), x, z)
     if s.zn == before { return }
     s.zseed[before] = 0.5
     s.zwait[before] = 3.0
