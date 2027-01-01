@@ -259,12 +259,12 @@ function loop(now) {
   } catch (e) { crash(e); }
 }
 // Trade detail for frame rate when the phone cannot keep up, judged by the mean of the last three quarters of a second, or sooner when it is bad.
-// First the horde gets plainer models, then the world fewer pixels. A cut that does not speed things up is taken back: then something else holds the
+// First the horde gets plainer models, then the world fewer pixels, in two steps because a screen that waits for its beat gains nothing from half a cut. A cut that does not speed things up is taken back: then something else holds the
 // frame rate, such as a phone's power saving. A step up that had to be undone is not tried again for a while, twice as long each time.
 let sumT = 0, sumN = 0, calm = 0, roof = null, roofTill = 0, roofFor = 20, rose = null;
 function pace(raw) {
   sumT += raw; sumN++; const m = sumT / sumN; if (sumN < (m > 1 / 34 ? 24 : 45)) return; slow = m; sumT = sumN = 0;
-  if (trial) { if (m > trial.slow * .94) { if (trial.step === 0 && scale > least()) { trial.step = 1; scale = Math.max(least(), scale * .86); return; } scale = trial.scale; R.detail = trial.detail; holdOff = misses = Math.min(240, misses * 2 + 28); } else misses = 0; trial = null; return; }
+  if (trial) { if (m > trial.slow * .94) { if (trial.step < 2 && scale > least()) { scale = trial.step++ ? least() : Math.max(least(), scale * .8); return; } scale = trial.scale; R.detail = trial.detail; holdOff = misses = Math.min(240, misses * 2 + 28); } else misses = 0; trial = null; return; }
   if (holdOff > 0) { holdOff--; return; }
   if (m > 1 / 51) {
     calm = 0; if (rose && time - rose.t < 12) { roof = rose; roofTill = time + roofFor; roofFor = Math.min(300, roofFor * 2); scale = rose.scale; R.detail = rose.detail; rose = null; return; } rose = null;
