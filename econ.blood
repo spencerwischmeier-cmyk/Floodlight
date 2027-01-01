@@ -66,13 +66,73 @@ pub fn build(mut s: Sim, k: u64, x: f32, z: f32) -> i32 {
     if i.power < 0.0 && s.power_used - power_of(s, k) > s.power { return 8 }
     let f = if is_trap(k) { trap_fits(s, k, x, z) } else { fits(s, k, x, z) }
     if f != 0 { return f }
+    let was = under(s, k, x, z)
     if is_trap(k) { if !lay(mut s, k, x, z) { return 2 } } else if raise(mut s, k, x, z) >= MAXB { return 2 }
     s.sup -= sup
     s.scrap -= scrap
     tally(mut s)
     relight(mut s)
     s.event(12.0, x, z, k.to_f32())
+    if !s.night && s.mode == 0 {
+        let o = (s.un_n % UNDOS) * 6
+        s.un[o] = x
+        s.un[o + 1] = z
+        s.un[o + 2] = k.to_f32()
+        s.un[o + 3] = sup
+        s.un[o + 4] = scrap
+        s.un[o + 5] = was
+        s.un_n += 1
+        s.un_at = s.tick
+    }
     0
+}
+
+/// How many placements can be taken back at once, and for how many ticks after the last one: five seconds at the fastest speed.
+pub const UNDOS: u64 = 160
+const UNDO_TICKS: u32 = 450
+
+/// Health of the wall or trap that a new one is about to replace, 0 when the ground is free.
+fn under(s: Sim, k: u64, x: f32, z: f32) -> f32 {
+    if is_trap(k) { let t = trap_at(s, x, z)
+        return if t < s.mn { s.mhp[t] } else { 0.0 } }
+    let g = s.grid[cell_of(x, z)]
+    if k == STEEL && g != 0 { s.bhp[(g - 1).to_u64()] } else { 0.0 }
+}
+
+/// Takes back the last n placements at the full price, by day and only soon after the last of them. What they replaced comes back as it was. 0 ok, 5 too late.
+pub fn undo(mut s: Sim, n: u64) -> i32 {
+    if s.night || s.over != 0 || s.un_n == 0 || s.tick - s.un_at > UNDO_TICKS { s.un_n = 0
+        return 5 }
+    let done: u32 = 0
+    for i in 0..std.num.min(n, std.num.min(s.un_n, UNDOS)) {
+        let o = ((s.un_n - 1 - i) % UNDOS) * 6
+        let x = s.un[o]
+        let z = s.un[o + 1]
+        let k = s.un[o + 2].to_u32_sat().to_u64()
+        let was = s.un[o + 5]
+        if is_trap(k) {
+            let t = trap_at(s, x, z)
+            if t >= s.mn || s.mk[t].to_u64() != k { continue }
+            if was > 0.0 { s.mhp[t] = was
+                s.mver += 1 } else { drop_trap(mut s, t) }
+        } else {
+            let g = s.grid[cell_of(x, z)]
+            if g == 0 { continue }
+            let b = (g - 1).to_u64()
+            if s.bk[b].to_u64() != k || s.blv[b] > 0 { continue }
+            clear_building(mut s, b)
+            if was > 0.0 { let w = raise(mut s, WALL, x, z)
+                if w < MAXB { s.bhp[w] = was } }
+        }
+        s.sup += s.un[o + 3]
+        s.scrap += s.un[o + 4]
+        done = 1
+        s.event(13.0, x, z, k.to_f32())
+    }
+    s.un_n = 0
+    tally(mut s)
+    relight(mut s)
+    if done > 0 { 0 } else { 5 }
 }
 
 /// Takes a building down for a 60% refund, scaled by its health.
@@ -107,6 +167,7 @@ pub fn sell(mut s: Sim, x: f32, z: f32) -> i32 {
 pub fn begin_night(mut s: Sim) {
     if s.night || s.over != 0 { return }
     s.night = true
+    s.un_n = 0
     s.clock = 0.0
     s.left = s.wave
     s.spawn_rate = spawn_now(s)
@@ -248,6 +309,7 @@ pub fn new_game(mut s: Sim, mode: u32, seed: u32) {
     s.ship_on = false
     s.by_gun = false
     s.flare_t = 0.0
+    s.un_n = 0
     s.omen = 0
     s.omen_k = 0.0
     s.omen_t = 0.0
