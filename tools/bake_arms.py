@@ -8,9 +8,10 @@ NAMES = ['k20', 'k21', 'k22', 'k23', 'k24', 'k25', 'k26', 'gunship']
 head = cut('# Bakes', '# per model: brightness').replace('H = 2560', 'H = 1280').replace('os.path.abspath(__file__)', repr(HERE+'/x')); i = head.index("BIG = ["); j = head.index('\n', head.index('TILE = {', i))
 head = head[:i]+"TILE = {n: ((i % 4)*512, i//4*512, 512) for i, n in enumerate(NAMES)}; TILE.update(sw=(0, 1024, 256), pad=(256, 1024, 256), drone=(512, 1024, 256))"+head[j:]
 exec(compile(head, 'bake_world.py', 'exec')); from PIL import ImageFilter; LOW = RAW; HI = LOW+'/hi'
-def load(f): n = os.path.basename(f)[:-4]; d = np.load(f'{LOW}/{n}.npz'); im = Image.open(f'{LOW}/{n}.png').convert('RGB'); return d['P'], d['UV'], Image.blend(im, im.filter(ImageFilter.GaussianBlur(9)), .75) if n == 'gunship' else im  # the aircraft is one dark shape: its panel lines nearly go
+LIFT = dict(k22=.88, gunship=1, k26=.80, k20=.80)  # the raw colours carry their own shade: dark ones are lifted so that olive and rust survive away from the sun
+def load(f): n = os.path.basename(f)[:-4]; d = np.load(f'{LOW}/{n}.npz'); im = Image.open(f'{LOW}/{n}.png').convert('RGB'); im = im.point([round(255*(v/255)**LIFT.get(n, .74)) for v in range(256)]*3); return d['P'], d['UV'], Image.blend(im, im.filter(ImageFilter.GaussianBlur(9)), .75) if n == 'gunship' else im  # the aircraft is one dark shape: its panel lines nearly go
 exec(compile(cut('# per model: brightness', '# container sides and armour'), 'bake_world.py', 'exec')); exec(compile(cut('# ---- geometry built here', 'def build():'), 'bake_world.py', 'exec'))
-WEAR = .12; BUMP = .42; GRADE.update(k20=(.88, 1.1), k21=(.84, 1.25), k22=(.95, 1.15), k23=(.9, 1.3), k24=(.78, 1.1), k25=(.76, 1.2), k26=(.86, 1.2), gunship=(.40, 1.1), drone=(.95, 1.1))
+WEAR = .12; BUMP = .42; SHINE = .45; DEEP = .66; GRADE.update(k20=(.86, 1.4), k21=(.86, 1.8), k22=(.92, 1.2), k23=(.86, 1.7), k24=(.76, 1.5), k25=(.76, 1.7), k26=(.84, 1.5), gunship=(.40, 1.1), drone=(.95, 1.1))
 LIT.update(k23=lambda c, r, g, b, sat, mx: np.clip((r-np.maximum(g, b)-.22)*5, 0, 1)*(r > .35), k26=lambda c, r, g, b, sat, mx: np.clip((b-r-.10)*6, 0, 1)*(b > .45), k25=lambda c, r, g, b, sat, mx: np.clip((r-np.maximum(g, b)-.3)*5, 0, 1)*(r > .5))
 
 model_ = model
