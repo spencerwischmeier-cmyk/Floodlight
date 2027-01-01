@@ -174,7 +174,7 @@ void main(){ int c = gl_VertexID % 6; VID = gl_VertexID > 5 ? uAt.y : uAt.x; vP 
   ${MOVE}
   w += n * 0.035; vec3 v = normalize(uEye - w); float to = smoothstep(-0.25, 0.45, dot(n, v)), l = min(lamp(w).g, 0.9), m = uKind.x; vec4 g = uVP * vec4(w, 1.0); float s = 0.050 * uPix.z / g.w, big = max(s, 1.25);
   vec3 k = fury > 0.5 ? vec3(3.4,0.16,0.05) : m == 12.0 ? vec3(0.55,1.9,0.12) : m == 13.0 ? vec3(0.45,1.25,1.7) : m == 14.0 ? vec3(2.0,1.8,1.5) : m == 15.0 ? vec3(2.6,0.75,0.12) : mix(vec3(1.25,0.98,0.50), vec3(1.05,1.10,0.85), h2);
-  k = mix(k, vec3(5.2,0.95,0.22), uOmen.x) * (1.0 + 0.8 * uOmen.z); k = mix(k, vec3(0.55,1.15,1.75), 0.7 * uOmen.y); big *= 1.0 + 0.80 * uOmen.x + 0.35 * uOmen.z;
+  k = mix(k, vec3(5.2,0.52,0.11), uOmen.x) * (1.0 + 0.8 * uOmen.z); k = mix(k, vec3(0.55,1.15,1.75), 0.7 * uOmen.y); big *= 1.0 + 0.80 * uOmen.x + 0.35 * uOmen.z;
   vC = k * (1.0 - (1.0 - uGait.w) * (0.25 + 0.72 * smoothstep(40.0, 80.0, distance(uEye, w)))) * to * (0.45 + 1.5 * l) * (1.0 - uDay) * (1.0 - fire) * min(s / big + 0.25, 1.0) * (0.75 + 0.5 * h3) * fog(vec3(1), w).g; g.xy += vP * uPix.xy * big * g.w; g.z -= 0.0006 * g.w; if (to * (1.0 - uDay) < 0.02 || fire > 0.5) g = vec4(2.0, 2.0, 2.0, 1.0); gl_Position = g; }`, `in vec2 vP; flat in vec3 vC; out vec4 o; void main(){ float d = max(0.0, 1.0 - dot(vP, vP)); o = vec4(vC * d * (0.4 + 0.6 * d), 0.0); }`);
 
   // One vertex buffer and one index buffer hold every mesh. gl_VertexID finds the column in the pose table.
