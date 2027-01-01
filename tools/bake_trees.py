@@ -10,7 +10,7 @@ if bpy is None:
     from PIL import Image
     from scipy.ndimage import distance_transform_edt as edt
     D,W=sys.argv[1:3];lin=lambda c:np.where(c<.04045,c/12.92,((c+.055)/1.055)**2.4);srgb=lambda c:np.where(c<.0031308,c*12.92,1.055*np.maximum(c,1e-6)**(1/2.4)-.055);im=np.asarray(Image.open(W+'/art/scenery.webp').convert('RGBA')).copy();k=S-8;prev=[]
-    GAIN={'pine':(1.15,1.12,1.10),'leaf':(1,1,1),'bush':(.92,.98,1.0),'grass':(.86,.92,1.0)}
+    GAIN={'pine':(.92,.95,.95),'leaf':(1,1,1),'bush':(.80,.88,.95),'grass':(.86,.92,1.0)}
     for n,(x,y) in TILE.items():
         q=np.load(f'{D}/{n}.npy').astype(float);f=q.shape[0]//k;q=q[:f*k,:f*k].reshape(k,f,k,f,4).mean((1,3));a=q[...,3];c=q[...,:3]/np.maximum(a,1e-4)[...,None];i=edt(a<.35,return_distances=False,return_indices=True);c=c[i[0],i[1]];old=im[y:y+S,x:x+S]/255.;m=old[...,3]>.6;t=lin(old[...,:3])[m].mean(0)*GAIN[n];c=c/c[a>.6].mean(0)*t
         a=np.clip(a*1.12,0,1);o=np.dstack([srgb(c).clip(0,1),a]);o=np.pad(o,((4,4),(4,4),(0,0)),'edge');o[:3,:,3]=0;o[:,:3,3]=0;o[:,-3:,3]=0;im[y:y+S,x:x+S]=(o*255+.5).astype('uint8');prev.append(im[y:y+S,x:x+S]);print(n,'cover %.2f'%(a>.5).mean(),'mean',t.round(3))
@@ -40,12 +40,12 @@ def shoot(name,sun):
 BR=[.11,.07,.045]
 # Spruce bough from above: root left, tip right, side twigs like feathers, every twig a brush of needles, the young tips paler.
 def brush(a,b,dens,l,u0):  # needles all round twigs from a to b
-    n=len(a);ln=np.linalg.norm(b-a,axis=1);k=np.maximum((ln*dens).astype(int),6);i=np.repeat(np.arange(n),k);m=len(i);u=R(m);t=(b-a)[i]/ln[i][:,None];p=a[i]+(b-a)[i]*u[:,None];s=np.stack([-t[:,1],t[:,0],0*u],1);ph=R(m)*6.283;side=s*np.cos(ph)[:,None]+np.array([0,0,1])*np.sin(ph)[:,None]*.8;L=l*(.7+.5*R(m))*(1-.35*u);e=p+(t*.75+side*.85)*L[:,None];tip=np.clip(u*.6+u0[i]*.55,0,1)[:,None];strip(p,e,np.full(m,.0042),J([.075,.125,.058],m,.5)*(1-tip)+J([.17,.22,.10],m,.5)*tip,tip=.35)
+    n=len(a);ln=np.linalg.norm(b-a,axis=1);k=np.maximum((ln*dens).astype(int),6);i=np.repeat(np.arange(n),k);m=len(i);u=R(m);t=(b-a)[i]/ln[i][:,None];p=a[i]+(b-a)[i]*u[:,None];s=np.stack([-t[:,1],t[:,0],0*u],1);ph=R(m)*6.283;side=s*np.cos(ph)[:,None]+np.array([0,0,1])*np.sin(ph)[:,None]*.8;L=l*(.7+.5*R(m))*(1-.35*u);e=p+(t*.75+side*.85)*L[:,None];tip=np.clip(u*.6+u0[i]*.55,0,1)[:,None];strip(p,e,np.full(m,.0042),J([.075,.125,.058],m,.5)*(1-tip)+J([.115,.165,.078],m,.5)*tip,tip=.35)
 strip(np.array([[-.5,0,0.]]),np.array([[.44,0,0]]),[.014],np.array([BR]),seg=6);A=[];B=[];U=[]
-for i in range(44):
-    s=-.47+.90*(i/43);L=(.46*min(1,(s+.56)/.16)*(1-(s+.5)/1.0)**.8+.05)*(.72+.4*R());sd=1 if i%2 else -1;an=sd*(1.02-.28*R());e=np.array([s+math.cos(an)*L,math.sin(an)*L,-.05*L-.02*R()]);r=np.array([s,0,.01]);A.append(r);B.append(e);U.append((s+.5)*.6)
-    for j in range(int(L*17)): u=.22+.72*R();q=r+(e-r)*u;a2=an+(.62 if j%2 else -.62);l2=L*(1-u)*.62+.035;A.append(q);B.append(q+np.array([math.cos(a2)*l2,math.sin(a2)*l2,(R()-.5)*.05]));U.append(.35+.5*u)
-A,B,U=map(np.array,(A,B,U));strip(A,B,np.full(len(A),.0045),J(BR,len(A)));brush(A,B,620,.040,U);brush(np.array([[-.45,0,0]]),np.array([[.47,0,0]]),900,.045,np.array([.3]));shoot('pine',(.35,.45,.8))
+for i in range(26):
+    s=-.44+.86*(i/25);L=(.47*min(1,(s+.56)/.16)*(1-(s+.5)/1.0)**.8+.06)*(.62+.5*R());sd=1 if i%2 else -1;an=sd*(1.02-.28*R());e=np.array([s+math.cos(an)*L,math.sin(an)*L,-.05*L-.02*R()]);r=np.array([s,0,.01]);A.append(r);B.append(e);U.append((s+.5)*.6)
+    for j in range(int(L*13)): u=.22+.72*R();q=r+(e-r)*u;a2=an+(.62 if j%2 else -.62);l2=L*(1-u)*.45+.03;A.append(q);B.append(q+np.array([math.cos(a2)*l2,math.sin(a2)*l2,(R()-.5)*.05]));U.append(.35+.5*u)
+A,B,U=map(np.array,(A,B,U));strip(A,B,np.full(len(A),.0045),J(BR,len(A)));brush(A,B,640,.032,U);brush(np.array([[-.45,0,0]]),np.array([[.47,0,0]]),900,.036,np.array([.3]));shoot('pine',(.35,.45,.8))
 # A clump of leaves seen from outside the crown: a dome, so that its rim falls into shade.
 n=900;an=R(n)*6.283;r=np.sqrt(R(n));rad=.43*(.80+.12*np.sin(an*3+1)+.10*np.sin(an*7+2));p=np.stack([np.cos(an)*r*rad,np.sin(an)*r*rad,.26*np.sqrt(1-r*r*.96)-.25*R(n)**2],1);pale=(R(n)<.3)[:,None];leaf(p,an+(R(n)-.5)*2.4,.062+.035*R(n),.019+.010*R(n),(R(n)-.5)*1.1,np.where(pale,J([.72,.58,.30],n),J([.52,.43,.23],n,.6)));k=22;an=R(k)*6.283;strip(np.zeros((k,3))-[0,0,.1],np.stack([np.cos(an)*.4,np.sin(an)*.4,0*an],1),np.full(k,.008),J([.14,.10,.07],k));shoot('leaf',(.25,.6,.75))
 # Scrub from the side: many stems from one root, leaves thick towards the top, dark inside.
@@ -64,11 +64,11 @@ def tree(full):
         for i in range(k):
             a,b=i/k*6.283,(i+1)/k*6.283;p=lambda q,y,r:np.array([math.cos(q)*r,y,math.sin(q)*r]);o=lambda q:np.array([math.cos(q),.35,math.sin(q)]);tri(np.array([p(a,y0,r0),p(b,y1,r1),p(b,y0,r0)]),np.array([o(a),o(b),o(b)]),f(np.array([0,1,1]),np.array([1,0,1])),sw,ao);tri(np.array([p(a,y0,r0),p(a,y1,r1),p(b,y1,r1)]),np.array([o(a),o(a),o(b)]),f(np.array([0,0,1]),np.array([1,0,0])),sw,ao)
     cone(-.1,1.7,.20,.15,5 if full else 3,lambda x,y:np.stack([wx+x*ws*.3,wy+y*ws],1),.5,0);cone(1.05,7.1,.95,.06,6 if full else 4,lambda x,y:uv('pine',.16+.22*x,.44+.12*y),.25,.2)
-    rows=[10,10,9,9,9,8,8,7,7,6,5,4] if full else [7,6,6,5,5,4]
+    rows=[11,10,10,10,9,9,8,8,7,6,5,4] if full else [7,6,6,5,5,4]
     for r,k in enumerate(rows):
         u=r/(len(rows)-1);y=1.05+(H-1.55)*u**.95;L=(2.55*(1-u)**.86+.40)*(1 if full else 1.08);off=r*2.4
         for j in range(k):
-            a=off+(j+(R()-.5)*.55)/k*6.283;l=L*(.74+.38*R());d=np.array([math.cos(a),0,math.sin(a)]);q=np.array([-d[2],0,d[0]]);y1=y+(R()-.5)*.26;sl=-.52+.62*u+(R()-.5)*.16;wd=l*(.40 if full else .60)*(1+.25*u);roll=(R()-.5)*.5;A=np.array([0,y1,0])+d*.05;B=A+d*l+np.array([0,sl*l,0]);E=lambda p,s:p+q*wd*s+np.array([0,-wd*(.52+roll*s),0]);up=np.array([0,1.,0])-d*sl*.4
+            a=off+(j+(R()-.5)*.55)/k*6.283;l=L*(.62+.52*R());d=np.array([math.cos(a),0,math.sin(a)]);q=np.array([-d[2],0,d[0]]);y1=y+(R()-.5)*.40;sl=-.52+.62*u+(R()-.5)*.16;wd=l*(.37 if full else .56)*(1+.25*u);roll=(R()-.5)*.5;A=np.array([0,y1,0])+d*.05;B=A+d*l+np.array([0,sl*l,0]);E=lambda p,s:p+q*wd*s+np.array([0,-wd*(.52+roll*s),0]);up=np.array([0,1.,0])-d*sl*.4
             nr=lambda s,o:(lambda v:v/np.linalg.norm(v))(up*.75+q*s*.75+d*o);A1,A2,B1,B2=E(A,-1),E(A,1),E(B,-1),E(B,1);sw=.2+.45*u
             for s,Aa,Bb,v in((-1,A1,B1,0),(1,A2,B2,1)):
                 v_=uv('pine',[0,1,1,0],[.5,.5,v,v]);p=[A,B,Bb,Aa];n=[nr(s*.2,.1),nr(s*.2,.6),nr(s,.7),nr(s,.1)];ao=[.35,1.,.92,.42];ii=((0,1,2),(0,2,3)) if s<0 else((0,2,1),(0,3,2))
