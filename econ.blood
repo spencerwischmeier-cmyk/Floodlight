@@ -120,7 +120,8 @@ pub fn spawn_side(mut s: Sim, a: f32, wide: f32) {
     let w = s.jit() * wide
     let r = 116.0 + s.rnd() * 9.0
     let t = night_kind(mut s)
-    spawn(mut s, t, MID + c * r - n * w, MID + n * r + c * w)
+    let (x, z) = way_in(s, MID + c * r - n * w, MID + n * r + c * w)
+    spawn(mut s, t, x, z)
 }
 
 pub fn run_waves(mut s: Sim) {
@@ -254,6 +255,9 @@ pub fn new_game(mut s: Sim, mode: u32, seed: u32) {
     s.drop_x = 0.0
     s.drop_t = 0.0
     s.drop_k = 0.0
+    s.gulp_t = 0.0
+    s.wade_t = 0.0
+    s.drowned = 0
     s.boss = 0
     s.boss_hp = 0.0
     s.boss_next = 0
@@ -340,6 +344,8 @@ pub fn tick(mut s: Sim) {
         rebuild_flow(mut s)
         s.flow_wait = 1.2
     }
+    if s.gulp_t > 0.0 { s.gulp_t -= DT }
+    if s.wade_t > 0.0 { s.wade_t -= DT }
     let v = s.bver
     move_horde(mut s)
     burn_horde(mut s)
