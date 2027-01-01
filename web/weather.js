@@ -77,5 +77,5 @@ const Weather = (() => {
   return { now: w, tick, reset() { cover = wet = -1; bolt = 3; next = 6; late = null; gone = 0; off = false; goneAt = backAt = -99; w.power = 0; },
     visit(i) { poster = i ?? poster + 1; cover = wet = -1; },
     // For pictures: show condition k at strength b whatever the rules say.
-    fake(k, b = 1) { fake = k ? [k, b] : null; const q = SKY[k]; force = q ? [{ 2: 'hazy', 3: 'dust', 4: 'drizzle', 5: 'white', 6: 'dust' }[k], q[1]] : force; cover = wet = -1; }, force(v) { force = v ? (Array.isArray(v) ? v : [v in D ? v : 'clear', v in N ? v : 'clear']) : null; cover = wet = -1; }, night: x => x === num0 && SKY[omen] ? SKY[omen][0] : pair(x)[1], hash };
+    fake(k, b = 1) { fake = k ? [k, b] : null; const q = SKY[k]; force = q ? [{ 2: 'hazy', 3: 'dust', 4: 'drizzle', 5: 'white', 6: 'dust' }[k], q[1]] : force; cover = wet = -1; }, force(v) { force = v ? (Array.isArray(v) ? v : [v in D ? v : 'clear', v in N ? v : 'clear']) : null; cover = wet = -1; }, night: x => x === num0 && SKY[omen] && omen < 6 ? SKY[omen][0] : pair(x)[1], hash };
 })();
