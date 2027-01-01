@@ -1,0 +1,55 @@
+/// Taking back the last placements (econ.blood, undo).
+namespace floodlight
+
+fn undo_day() -> Sim {
+    let s = fresh(0)
+    for i in 0..s.pn { s.palive[i] = false }
+    for i in 0..GG { s.rock[i] = 0 }
+    for b in 0..s.bn { if s.balive[b] && is_wall(s.bk[b].to_u64()) { clear_building(mut s, b) } }
+    s.sup = 5000.0
+    s.scrap = 900.0
+    tally(mut s)
+    s
+}
+
+test "the last placements come back at the full price, by day and only soon after" {
+    let s = undo_day()
+    for i: u64 in 0..5 { assert build(mut s, WALL, 100.0 + i.to_f32() * 2.0 + 1.0, 97.0) == 0 }
+    assert s.sup < 5000.0
+    assert undo(mut s, 5) == 0
+    assert s.sup == 5000.0 && s.scrap == 900.0
+    assert s.grid[cell_of(101.0, 97.0)] == 0
+    assert undo(mut s, 1) == 5
+    // Only the last one of two goes.
+    assert build(mut s, WALL, 101.0, 97.0) == 0
+    assert build(mut s, WALL, 103.0, 97.0) == 0
+    assert undo(mut s, 1) == 0
+    assert s.grid[cell_of(101.0, 97.0)] != 0 && s.grid[cell_of(103.0, 97.0)] == 0
+    // Too late.
+    assert build(mut s, WALL, 103.0, 97.0) == 0
+    s.tick += 451
+    assert undo(mut s, 1) == 5
+    // Not at night.
+    assert build(mut s, WALL, 105.0, 97.0) == 0
+    begin_night(mut s)
+    assert undo(mut s, 1) == 5
+    assert s.grid[cell_of(105.0, 97.0)] != 0
+}
+
+test "undo gives back the worn wall under new steel, and traps" {
+    let s = undo_day()
+    assert build(mut s, WALL, 101.0, 97.0) == 0
+    s.bhp[(s.grid[cell_of(101.0, 97.0)] - 1).to_u64()] = 50.0
+    let sup = s.sup
+    let scrap = s.scrap
+    assert build(mut s, STEEL, 101.0, 97.0) == 0
+    assert undo(mut s, 1) == 0
+    assert s.sup == sup && s.scrap == scrap
+    let b = (s.grid[cell_of(101.0, 97.0)] - 1).to_u64()
+    assert s.bk[b].to_u64() == WALL && s.bhp[b] == 50.0
+    let n = s.mn
+    assert build(mut s, MINE, 101.0, 91.0) == 0
+    assert build(mut s, WIRE, 103.0, 91.0) == 0
+    assert undo(mut s, 2) == 0
+    assert s.mn == n && s.sup == sup
+}

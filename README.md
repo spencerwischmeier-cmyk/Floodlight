@@ -31,6 +31,11 @@ It opens full screen and plays without a connection. Updates load the next time 
 
 - **Ten nights**, then as many more as you can hold, on four difficulty levels. Or a siege that never stops.
 - **Zombies that break a plan:** spitters hit guns from behind the horde, climbers go over walls, screamers drive the crowd mad, armoured dead shrug off bullets.
+- **Three battlefields:** the Crossroads, the River (opens once you reach night 4) and the Dead city (night 7). Rivers and ruins decide where the horde can come from.
+- **Nights that change the plan:** blackout, thick fog, blood moon, cloudburst, hard frost and ash wind each take something and give something. The game says at dawn what the coming night brings.
+- **Supply drops:** some nights a plane leaves a crate outside the wall. Keep the dead away from it and it is yours.
+- **A daily challenge:** the same battle for everybody on a calendar day, with two special rules and every gun open. One scored run a day, practice without limit, and a streak to keep.
+- **24 medals and a page of records** for every battlefield and difficulty. Medals are told at dawn and at the end of a run.
 - **Bosses** on night 5, night 10 and every fifth night after.
 - **One upgrade of three** at each dawn, most with a catch. Guns also go up two levels, and mines and razor wire lie outside the wall.
 - **Every run earns points**, lost or won, toward thirty unlocks: new guns, strikes, upgrades and starting posts.
