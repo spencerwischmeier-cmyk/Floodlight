@@ -12,9 +12,9 @@ with sync_playwright() as p:
         srv=subprocess.Popen(['python3','-m','http.server',str(port),'-d',wd],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         try:
             for n in want:
-                c=b.new_context(viewport={'width':844,'height':390},device_scale_factor=3,has_touch=True,is_mobile=True,service_workers='block');g=c.new_page();g.add_init_script(HOOK);g.on('console',lambda m:m.type=='error' and print(m.text[:300]));g.on('pageerror',lambda m:print(str(m)[:300]))
+                c=b.new_context(viewport={'width':844,'height':390},device_scale_factor=3,has_touch=True,is_mobile=True,service_workers='block');g=c.new_page();g.add_init_script(HOOK);g.on('console',lambda m:(m.type=='error' or m.text.startswith('detail')) and print(m.text[:300]));g.on('pageerror',lambda m:print(str(m)[:300]))
                 g.goto(f'http://localhost:{port}/?lite',wait_until='commit');g.wait_for_function('window.__game',timeout=60000);g.evaluate('()=>{'+SC[n]+'}');g.wait_for_timeout(3500)
-                r=g.evaluate("""async()=>{window.__T={};window.__d=%d;let n=0;await new Promise(r=>{const f=()=>{n++;n>60?r():requestAnimationFrame(f)};f()});const T=window.__T;window.__T=null;return [n,T]}""" % int(bool(os.environ.get('EACH'))))
+                r=g.evaluate("""async()=>{window.__T={};window.__d=%d;let n=0;await new Promise(r=>{const f=()=>{n++;n>60?r():requestAnimationFrame(f)};f()});const T=window.__T;window.__T=null;const v=document.querySelector('#view');console.log('detail '+R.detail+' scale '+scale+' canvas '+v.width+'x'+v.height+' cam '+cam.d+' alive '+(typeof S!=='undefined'?S[11]:''));return [n,T]}""" % int(bool(os.environ.get('EACH'))))
                 k=r[0];t=sorted(r[1].items(),key=lambda e:-e[1][1]);print('==',wd,n,'calls %.0f tris %.0fk'%(sum(e[1][0] for e in t)/k,sum(e[1][1] for e in t)/k/1000));
                 for s,(a,q) in t[:int(os.environ.get('TOP','16'))]:print('  %6.1f calls %7.1fk  %s'%(a/k,q/k/1000,s))
                 sys.stdout.flush();c.close()
