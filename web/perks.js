@@ -28,6 +28,11 @@ const PERK = [
   ['Shatter', 'Cold bodies burst into ice when they die and cut those around them.', 'Until then they take 15% less damage.'],
   ['Wildfire', 'Burning bodies set their neighbours alight.', 'They run 12% faster while they burn.'],
   ['Big game', 'Guns, traps and strikes hit brutes, armoured dead and bosses 60% harder.', 'They hit everything else 10% weaker.'],
+  ['Savings', 'At dawn you get 15% more of the supplies you still have, up to 250.', 'Depots make 10% less.'],
+  ['Last stand', 'Walls under a third of their health take 60% less damage.', 'Repair bays mend walls 30% slower.'],
+  ['Chain reaction', 'One kill in 25 by a gun goes off like a grenade.', 'All guns hit 8% weaker.'],
+  ['Inner ring', 'Guns within 24 m of the command post hit 35% harder.', 'Guns farther than 40 m away hit 15% weaker.'],
+  ['Quick builders', 'Everything costs 20% less by day.', 'It costs 30% more at night.'],
 ];
 const UPI = [
   '<path d="M8 21V9c0-3 2-5 4-6 2 1 4 3 4 6v12zM8 16h8M8 19h8"/>', '<path d="M5 7h3v10H5zM10.500 7h3v10h-3zM16 7h3v10h-3zM3 20.500h18M3 4h13M13 1.500L16 4l-3 2.500"/>', '<path d="M12 19a7 7 0 100-14 7 7 0 000 14zM12 2v6M12 16v6M2 12h6M16 12h6"/>', '<path d="M4 5h16v14H4zM4 12h16M12 5v7M8 12v7M16 12v7"/>', '<path d="M2 7h11v9H2zM13 10h4.500L21 13v3h-8M6 19.500a2 2 0 100-4 2 2 0 000 4zM17 19.500a2 2 0 100-4 2 2 0 000 4z"/>', '<path d="M8 10a4 4 0 118 0M5 10a7 7 0 1114 0M12 10v5M9 21v-4a3 3 0 016 0v4z"/>',
@@ -81,7 +86,7 @@ const perkMax = p => p < 6 ? 3 : p === 11 || p === 18 ? 2 : 1, owns = p => S[90 
 // The same rules as crew_of, power_of and perk_reach in perks.blood; KIND is what every panel, ring and sight reads.
 const kindWas = KIND.map(k => ({ ...k })), lampWas = BLURB[11], postWas = BLURB[0]; let perkSum = '';
 function perkKinds() {
-  const s = S.slice(90, 122).join(); if (s === perkSum) return; perkSum = s;
+  const s = S.slice(90, 127).join(); if (s === perkSum) return; perkSum = s;
   KIND.forEach((k, i) => { const w = kindWas[i], gun = i === 10 || i > 11 && i < 16 || i === 18 || i === 19;
     k.crew = i === 0 ? w.crew - owns(18) * 4 : gun && w.crew < -1 && owns(20) ? w.crew + 1 : w.crew;
     k.power = (i === 14 && owns(7)) || (i === 11 && owns(17)) ? w.power * 2 : (i === 6 || i === 7) && owns(14) ? w.power * 1.5 : w.power;
@@ -94,7 +99,7 @@ let labKept = false, labBusy = 0, labOpenAt = 0, dawnPick = 0;
 $('#bLab').onclick = () => lab(true); $('#labX').onclick = () => { Sound.play('tap'); lab(false); };
 function lab(open) {
   if (open === !$('#lab').hidden || (open && (!playing || ended || topSheet()))) return; paused = open; Sound.dim(open);
-  if (open) { S = [...pack(7)[1].subarray(0, 122)]; dawnPick = 0; labBusy = 0; labOpenAt = performance.now(); labKept = !S[78]; drawLab(); show('lab', '#ups button'); if (labKept && !$('#ups button')) hold($('#labX')); } else hide('lab');
+  if (open) { S = [...pack(7)[1].subarray(0, 130)]; dawnPick = 0; labBusy = 0; labOpenAt = performance.now(); labKept = !S[78]; drawLab(); show('lab', '#ups button'); if (labKept && !$('#ups button')) hold($('#labX')); } else hide('lab');
 }
 const perkPips = (p, n) => perkMax(p) > 1 ? `<u aria-label="${n} of ${perkMax(p)}">${Array.from({ length: perkMax(p) }, (_, i) => `<i class="${i < n ? 'f' : ''}"></i>`).join('')}</u>` : '';
 // The face of a card, the same on offer and in the rack.
@@ -115,7 +120,7 @@ $('#labTabs').onclick = e => { const b = e.target.closest('button'); if (!b) ret
 $('#ups').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.k) { showKept(+b.dataset.k); Sound.play('tap'); } else pickPerk(+b.dataset.u); };
 function pickPerk(i) {
   const b = $(`#ups [data-u="${i}"]`); if (!b || labBusy || performance.now() - labOpenAt < 350) return; const p = S[75 + i]; if (cmd(8, i)) { Sound.play('no'); return; }
-  S = [...pack(7)[1].subarray(0, 122)]; perkKinds(); Sound.play('tap'); navigator.vibrate?.(12); hold(b); $('#ups').classList.add('done'); b.classList.add('took'); b.querySelectorAll('u i')[owns(p) - 1]?.classList.add('f');
+  S = [...pack(7)[1].subarray(0, 130)]; perkKinds(); Sound.play('tap'); navigator.vibrate?.(12); hold(b); $('#ups').classList.add('done'); b.classList.add('took'); b.querySelectorAll('u i')[owns(p) - 1]?.classList.add('f');
   labBusy = setTimeout(() => { labBusy = 0; $('#ups').classList.remove('done'); if ($('#lab').hidden) return; if (S[78]) { labOpenAt = performance.now(); labKept = false; drawLab(); hold($('#ups button')); } else { lab(false); toast(`${PERK[p][0]} added`, false, 2); } }, still ? 160 : 640);
 }
 // Keys 1, 2 and 3 pick a card too: see the key handler in menus.js.

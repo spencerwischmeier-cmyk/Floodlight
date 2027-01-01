@@ -43,7 +43,7 @@ function runWorth(end) {
   return Math.max(5, Math.round((8 + held * 10 + Math.max(0, held - 10) * 5 + bosses * 25 + (held >= 10 ? 40 : 0) + S[14] / 1000) * k));
 }
 function payRun(end) {
-  if (!playing || !tour) return; S = [...pack(7)[1].subarray(0, 122)]; const w = runWorth(end), more = w - tour.paid; if (!(more > 0)) return;
+  if (!playing || !tour) return; S = [...pack(7)[1].subarray(0, 130)]; const w = runWorth(end), more = w - tour.paid; if (!(more > 0)) return;
   tour.paid = w; const was = purse.pts; purse.pts = whole(was + more); keepPurse(); game.open = opened(); return giftBetween(was, purse.pts);
 }
 MORE.begin.push((mode, resumed) => { lure = null; tour = mode ? { id: 'siege', paid: 0 } : resumed && purse.save ? purse.save : { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), paid: 0 }; if (resumed && purse.save !== tour) { purse.save = tour; keepPurse(); } bestWas = { ...reached(S[67], mode) }; if (resumed) sayPlan(); });

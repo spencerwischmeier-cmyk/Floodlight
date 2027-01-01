@@ -1,10 +1,12 @@
 /// What a player unlocks between runs: two guns, two strikes and other starting posts.
 namespace floodlight
 
-/// Bits of `s.open`. 4 to 6 are the starting posts, which only the page asks about.
+/// Bits of `s.open`. 4 to 6, 29 and 30 are the starting posts, which only the page asks about. 8 to 20 are perks 24 to 36, 21 to 27 kinds 20 to 26, 28 strike 6.
 pub fn unlocked(s: Sim, bit: u32) -> bool { (s.open >> bit) & 1 == 1 }
-pub fn kind_open(s: Sim, k: u64) -> bool { if k == CRYO { unlocked(s, 0) } else if k == ROCKET { unlocked(s, 1) } else if k == LAMP { !at_post(s, QUARRY) } else { true } }
-pub fn strike_open(s: Sim, k: u64) -> bool { if k == 4 { unlocked(s, 2) } else if k == 5 { unlocked(s, 3) } else { true } }
+pub fn kind_open(s: Sim, k: u64) -> bool {
+    if k == CRYO { unlocked(s, 0) } else if k == ROCKET { unlocked(s, 1) } else if k == LAMP { !at_post(s, QUARRY) } else if k >= SNIPER { unlocked(s, (k + 1).to_u32()) } else { true }
+}
+pub fn strike_open(s: Sim, k: u64) -> bool { if k == 4 { unlocked(s, 2) } else if k == 5 { unlocked(s, 3) } else if k == 6 { unlocked(s, 28) } else { true } }
 
 // Starting posts. What sets one apart holds for the whole run.
 pub const QUARRY: u32 = 1

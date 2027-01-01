@@ -1,0 +1,5 @@
+/// What flies for the player: the drone nest's drones and the gunship.
+namespace floodlight
+
+/// Draw buffer 18, six floats each: x, height, z, heading, kind (0 drone, 1 gunship), seconds of firing left.
+pub fn pack_air(s: Sim, mut out: [f32]) -> u64 { 0 }
