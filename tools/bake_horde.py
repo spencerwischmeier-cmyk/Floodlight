@@ -134,6 +134,7 @@ def grade2(i,d,kind,eyes):
         elif kind=='armour':
             v=red*np.clip((sat-.45)*8,0,1)*(l>.12)*far((hd[0],hd[1]+4*z),32)*(sd==0);dome=far((hd[0],hd[1]+14*z),21);pl=np.clip((.30-sat)*8,0,1)*np.clip((l-.11)*9,0,1)*(hgt>.40);pl=np.maximum(pl*.75,dome*(1-v));rgb+=(np.clip(grey(rgb)*np.array((1.75,1.95,2.2))+np.array((.05,.065,.085)),0,.8)-rgb)*pl[...,None];st=np.exp(-((xx-hd[0])/(3.2*z))**4)*(yy>hd[1]+(9 if sd==0 else -30)*z)*dome;rgb+=(np.array((.86,.88,.90))-rgb)*(st*.9)[...,None];rgb+=(np.array((1.,.42,.10))-rgb)*v[...,None];a-=.30*pl;gore=.45;dirt=.45
         elif kind=='butcher':
+            bl_=np.clip((rgb[...,2]-rgb[...,0])*9,0,1);rgb+=(grey(rgb)*np.array((.66,.58,.50))*.95-rgb)*(bl_*.84)[...,None]      # overalls gone the colour of old grease
             sk=red*np.clip((l-.30)*7,0,1)*np.clip((.62-sat)*8,0,1);rgb+=(grey(rgb)*np.array((.98,.93,.78))*.92-rgb)*(sk*.72)[...,None];met=np.clip((.16-sat)*12,0,1)*np.clip((l-.26)*8,0,1);rgb+=(rgb*np.array((.70,.71,.75))-rgb)*met[...,None];a-=.42*met;gore=.9;dirt=.55
         elif kind=='colossus':
             em=np.clip((rgb[...,0]-rgb[...,2]*1.9)*4,0,1)*(l>.10)*(np.hypot(xx-hl[0],yy-hl[1])>34*z)*(np.hypot(xx-hr[0],yy-hr[1])>34*z)*(hgt>.40);sk=np.clip((.12-sat)*14,0,1)*np.clip((l-.24)*8,0,1)*(1-em);line=np.clip((GF(l,5*z)-GF(l,.7)-.045)*16,0,1)*np.clip((n1*.6+n2*.4-.44)*9,0,1)*(hgt>.42)*(hgt<.80)*np.clip((GF(l,8*z)-.30)*8,0,1)*(np.hypot(xx-hd[0],yy-hd[1]-8*z)>34*z)
@@ -190,6 +191,14 @@ for i,(n,HT,ga,gb,eyes,kind) in enumerate(T):
             u=k/(FALL-1);q=fit(SRC[s],f0+(f1-f0)*u,h);u=u*u*(3-2*u);o=fit(SRC[s],f0,h).hips[:2];q.hips[:2]=(q.hips[:2]-o)*.8
             for b,m,x in(('LeftArm',38,0),('RightArm',38,1),('LeftForeArm',30,2),('RightForeArm',30,3),('LeftUpLeg',11,4),('RightUpLeg',11,5)):q.rot(b,Z(m*A[j,x]*u))
             q.head(Z(24*A[j,0]*u));P.append(ground(q,M))
+    # The third way down: the knees give, it sinks onto them and tips over sideways, curled up.
+    side=1 if i%2 else -1
+    for k in range(FALL):
+        u=k/(FALL-1);q=fit(SRC['z9'],37,h);q.hips[:2]=h[0][:2];a,b=sm(0,.46,u),sm(.44,.92,u);q.spine(30*a+14*b,-8*side*a,16*A[0,1]*b);q.head(X(22*a)@Y(14*A[0,0]*a))
+        for g,m,x in(('Left',1,2),('Right',-1,3)):
+            t=A[1,x]*.25*b;q.aim(g+'UpLeg',g+'Leg',(m*.18,-.45-.55*b-t,-1+.45*b),a);q.aim(g+'Leg',g+'Foot',(m*.08,.95-.25*t,-.20-.35*b),a);q.aim(g+'Foot',g+'ToeBase',(0,.6,-.6),a)
+            q.aim(g+'Arm',g+'ForeArm',(m*(.30+.25*b),-.20-.55*b*(1+t),-1+.45*b),a);q.aim(g+'ForeArm',g+'Hand',(m*.15,-.35-.45*b,-1+.5*b),a)
+        q.rot('Hips',Y(side*80*b));q.hips[0]+=side*.30*ht*b*.5;P.append(ground(q,M))
     for j in range(DEAD):P.append(ground(dead(j,h),M) if False else dead(j,h))
     bodies.append(dict(h=h,s=sc,mesh=Ms,poses=P));rate.append(rt)
     if look:
