@@ -140,7 +140,7 @@ function Sfx(K) {
     // The second batch. Marksman: a dry crack with a long tail. Thumper: a low blow with iron in it. Gunship cannon: a deep thud from above. The ones that run on go to their voices.
     else if (t === 40) { play('gun', Math.min(1.3, vol * 1.5), pan, .58); play('rail', vol * .42, pan, 1.7); } else if (t === 41) run('vulcan', vol, clamp(v)); else if (t === 42) { play('heavy', vol, pan, .62); play('stomp', Math.min(1.4, vol * 1.8), pan, .7); }
     else if (t === 43) run('laser', vol, clamp(v)); else if (t === 44) { run('drones', vol); play('gunfar', vol * .55, pan, 1.55); } else if (t === 46) play('mortar', Math.max(.45, vol), pan * .6, .68); else if (t === 47) play('ignite', vol * .8, pan, 1.7);
-    else if (t > 49 && t < 59) odd(t, v, vol, pan);
+    else if (t > 49 && t < 59) odd(t, v, vol, pan, at);
     else if (t === 48) { play('huge', Math.max(.45, vol * .8), pan, 1.28); play('cluster', Math.max(.5, vol), pan, .9); if (mix) duck(.3, .8); }
   }
   // ── The odd nights, the plane and its crate, and water. Made from the takes there are, slowed, filtered and laid over each other, with a little noise and a few tones ──
@@ -155,15 +155,15 @@ function Sfx(K) {
     lp.connect(g); let to = g; if (p) { p.pan.setValueAtTime(clamp(pan, -.7, .7), t); p.pan.linearRampToValueAtTime(-clamp(pan, -.7, .7), t + end); g.connect(p); to = p; } to.connect(mix); e.gain.value = .3; to.connect(e); e.connect(wet); plane = { g, tones }; tones[0].onended = () => { plane = null; };
   }
   const lay = (n, k, pan, speed, wait) => wait ? setTimeout(() => !K.muted && !quiet && play(n, k, pan, speed), wait * 1000) : play(n, k, pan, speed);
-  function odd(t, v, vol, pan) {
+  function odd(t, v, vol, pan, at) {
     if (!K.ac || K.muted) return; chain(); const near = Math.max(.5, vol), side = pan * .7;
     // The night's own sign, after the siren has had its say.
     if (t === 50) { if (v === 3) { lay('roarB', .5, -.5, .62, 2.6); lay('moan', .8, .5, .6, 3.3); } else if (v === 4) { lay('huge', .36, .4, .6, 2.2); lay('boomfar', .8, -.5, .55, 2.9); } else if (v === 2) { lay('moan', .7, -.6, .55, 2.4); lay('moan', .5, .6, .5, 4); } else if (v === 5) { lay('ignite', .8, .2, .5, 2.4); lay('wire', .7, -.3, .5, 2.8); } else if (v === 6) { lay('napalm', .42, -.4, .55, 2.2); lay('ignite', .5, .5, .45, 2.9); } }
     else if (t === 51) { dark = true; lay('heavy', 1, 0, .6); lay('metal', .8, .15, .55, .09); dynamo(118, 24, 1.9, .18); bed('base', 0); duck(.4, 1.1); }
     else if (t === 52) { dark = false; lay('metal', .9, -.1, .7); dynamo(30, 118, 1.1, .15); lay('heavy', .8, 0, .8, .55); lay('raise', .45, 0, .8, .8); }
-    else if (t === 53) flyBy(v, side || .5);
+    else if (t === 53) flyBy(v / (at.fast || 1), side || .5);
     else if (t === 54) { lay('heavy', near * 1.1, side, .7); lay('wood', near, side, .72, .05); lay('boomfar', .5, side, .7); lay('flare', near * .7, side, 1, .35); }
-    else if (t === 55) { lay('wood', .8, side, .9); lay('metal', .6, side, 1.15, .1); lay('unlock', .75, 0, 1.06, .18); }
+    else if (t === 55) { lay('wood', .8, side, .9); lay('metal', .6, side, 1.15, .1); lay('unlock', .75, 0, 1.06); }
     else if (t === 56) { lay('fallC', near * .8, side, .78); lay('deny', .7, 0, .7, .3); }
     else if (t === 57) { if (vol < .05 || now57 > K.ac.currentTime) return; now57 = K.ac.currentTime + .13; splash(.34 * vol, pan, true); if (vol > .5) play('body', vol * .6, pan, .7); }
     else if (t === 58) { if (vol < .12 || now58 > K.ac.currentTime) return; now58 = K.ac.currentTime + .2; splash(.10 * vol, pan, false); }
