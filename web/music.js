@@ -53,10 +53,12 @@ function Music(K) {
     if (cue === 'day') { if (!S[9]) more.push('dusk', ...PARTS[base]); } else { more.push(S[16] ? 'defeat' : n >= 10 ? 'victory' : 'dawn'); if (hp < .55) more.push('defeat', ...(cue === 'last' ? hp > .4 && base !== 'last' ? PARTS[base] : [] : ['last'])); }
     keep([...PARTS[cue], ...more]);
   }
+  // While the power is off the score sinks away, as if it had been on the base's own speakers.
+  let sunk = false; function under(on) { if (on === sunk || !K.ac) return; sunk = on; const g = bus.music.gain; ramp(g, K.vol.music * (on ? .38 : 1), now(), on ? .25 : .5); }
   function lose() { if (now() - quiet < 12) return; quiet = now(); go(null, { st: 'defeat' }); }
   // Events that change the score: 9 the HQ fell, 15 night falls, 16 dawn (after the last night the victory follows instead).
   // A boss turns the night's score up until it falls.
-  function on(t, v, { playing, S }) { if (!playing) return; if (t === 18 && cue === 'night') return void go('siege', { onBar: true }); if (t === 19 && cue === 'siege' && cueFor(S[8]) === 'night') return void go('night', { onBar: true }); if (t === 9) lose(); else if (t === 15) go(cueFor(v), { st: 'dusk' }); else if (t === 16 && (S[8] !== 11 || S[15] !== 2)) go('day', { st: 'dawn' }); }
-  function scene(n) { if (n === 'lost') lose(); else { quiet = -99; heat = 0; if (n === 'won') go('day', { st: 'victory' }); else if (n === 'siege') go('siege', { st: 'dusk' }); else go(n === 'title' ? 'title' : 'day'); } } // title, intro, resume, siege, won, lost
+  function on(t, v, { playing, S }) { if (!playing) return; if (t === 51 || t === 52 || t === 16) under(t === 51); if (t === 18 && cue === 'night') return void go('siege', { onBar: true }); if (t === 19 && cue === 'siege' && cueFor(S[8]) === 'night') return void go('night', { onBar: true }); if (t === 9) lose(); else if (t === 15) go(cueFor(v), { st: 'dusk' }); else if (t === 16 && (S[8] !== 11 || S[15] !== 2)) go('day', { st: 'dawn' }); }
+  function scene(n) { under(false); if (n === 'lost') lose(); else { quiet = -99; heat = 0; if (n === 'won') go('day', { st: 'victory' }); else if (n === 'siege') go('siege', { st: 'dusk' }); else go(n === 'title' ? 'title' : 'day'); } } // title, intro, resume, siege, won, lost
   return { on, mood, scene, start() { const c = cue || 'title'; cue = null; go(c); }, get state() { return { want: cue, playing: Object.keys(live), hot, heat: +heat.toFixed(2), sting: sting?.n || null, keep: [...need] }; } };
 }

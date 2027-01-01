@@ -13,7 +13,7 @@ function tidyHud() {
   if (on !== tidyWas) { tidyWas = on; document.body.classList.toggle('tidy', on); on ? $('#right').insertBefore($('#strikes'), $('#dock')) : $('#left').append($('#strikes')); dock(roomy() && !S[9]); tidySum = ''; }
   if (!on) return; if (!foes) tray = false;
   const open = pad ? strike >= 0 : tray, n = readyN(), a = $('#aStrike'), b = $('#aBuild');
-  hCls(h, 'tray', open); hCls(h, 'lean', (S[9] || S[16]) && !dockOpen && build < 0); hHide(a, !foes); hCls(a, 'on', open); hCls(b, 'on', dockOpen); hCls(a, 'none', !n);
+  hCls(h, 'tray', open); hCls(h, 'lean', (S[9] || S[16]) && !dockOpen && build < 0); hHide(a, !foes || !sOpen(0)); hCls(a, 'on', open); hCls(b, 'on', dockOpen); hCls(a, 'none', !n);
   hTxt(a.children[2], open ? 'Close' : 'Strikes'); hTxt(a.lastElementChild, open ? '' : String(n)); hTxt(b.children[2], dockOpen ? 'Close' : 'Build');
   const sum = `${open}${dockOpen}${foes}${h.className}`; if (sum !== tidySum) { tidySum = sum; hudBox = []; toastTop(); }
 }

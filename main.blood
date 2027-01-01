@@ -39,7 +39,7 @@ pub fn fl_place(h: u64, map: u32, rules: u32) {
 }
 
 /// op 0 build, 1 sell, 2 strike, 4 start night, 5 test a spot, 6 keep playing after a win, 7 raise a gun's level, 8 keep perk k of the offer,
-/// 9 ask about the gun at x,z: k = number + 8 * level, see gun_stat.
+/// 9 ask about the gun at x,z: k = number + 8 * level, see gun_stat, 10 take back the last k placements (by day, soon after).
 @export("fl_cmd")
 pub fn fl_cmd(h: u64, op: u32, k: u32, x: f32, z: f32, dx: f32, dz: f32) -> i32 {
     let .Some(s) = std.hot.try_box_take<Sim>(h) else { return -1 }
@@ -53,6 +53,7 @@ pub fn fl_cmd(h: u64, op: u32, k: u32, x: f32, z: f32, dx: f32, dz: f32) -> i32 
         7 => upgrade(mut s, x, z),
         8 => take_perk(mut s, k.to_u64()),
         9 => gun_stat(s, x, z, k % 8, (k / 8).to_u8()),
+        10 => undo(mut s, k.to_u64()),
         _ => { if s.over == 2 { s.over = 0 }
             0 },
     }
@@ -171,8 +172,9 @@ fn pack_horde(s: Sim, v: [f32], mut out: [f32]) -> u64 {
         out[o + 3] = dz / l
         out[o + 4] = s.zseed[i]
         // Look packs into one number: kind 0-15, then 16 chewing, 32 burning, 64 stunned, 128 furious, 256 climbing, 512 cold,
+        // the fraction says how fresh a blow is, 0 to 7 eighths,
         // 1024 standing at its trick (spitter, screamer), and from 2048 up how far a climb has come, 1 to 63.
-        out[o + 5] = s.zt[i].to_f32() + (if s.zatk[i] > 0 { 16.0 } else { 0.0 }) + (if s.zburn[i] > 0.0 { 32.0 } else { 0.0 }) + (if s.zstun[i] > 0.0 { 64.0 } else { 0.0 }) + (if s.zrage[i] > 0.0 { 128.0 } else { 0.0 }) + (if s.zclimb[i] > 0.0 { 256.0 } else { 0.0 }) + (if s.zcold[i] > 0.25 { 512.0 } else { 0.0 }) + trick_bits(s, i)
+        out[o + 5] = s.zt[i].to_f32() + (if s.zatk[i] > 0 { 16.0 } else { 0.0 }) + (if s.zburn[i] > 0.0 { 32.0 } else { 0.0 }) + (if s.zstun[i] > 0.0 { 64.0 } else { 0.0 }) + (if s.zrage[i] > 0.0 { 128.0 } else { 0.0 }) + (if s.zclimb[i] > 0.0 { 256.0 } else { 0.0 }) + (if s.zcold[i] > 0.25 { 512.0 } else { 0.0 }) + trick_bits(s, i) + s.zhit[i].to_f32() * 0.125
         n += 1
     }
     n
