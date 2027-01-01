@@ -88,9 +88,15 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
         for (let i = 0; i < nv; i++, v++) { const a = S + i * 10, t = v * 10, B = v0 + i * 20, T = v * 20, x = src.s[a] * p[4], z = src.s[a+2] * p[4], nx = src.n[B+8], nz = src.n[B+10]; s[t] = (x * cs - z * sn + (p[0] - c.x) * 1000) / 2; s[t+1] = (src.s[a+1] * p[5] + p[1] * 1000) / 2; s[t+2] = (x * sn + z * cs + (p[2] - c.z) * 1000) / 2; q[T+8] = nx * cs - nz * sn; q[T+9] = src.n[B+9]; q[T+10] = nx * sn + nz * cs; for (let e = 12; e < 20; e++) b[T+e] = src.b[B+e]; b[T+18] = p[6] * 255; } }
       const vao = gl.createVertexArray(), vb = gl.createBuffer(), ib = gl.createBuffer(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, buf8, gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.STATIC_DRAW); layout(0); attach(I.v, [4, 4]); gl.bindVertexArray(null); slabs.push({ vao, vb, ib, i: 0, n: c.idx, g: 0, leaf: false, x: c.x, z: c.z, lots }); }
   }
+  // The ruins and bridges of the other battlefields (land.js) have a sheet of their own, fetched the first time it is needed.
+  let town = [], townV = 0, townT = null;
+  function raise() { townV = Land.ver; for (const s of town) { gl.deleteVertexArray(s.vao); gl.deleteBuffer(s.vb); gl.deleteBuffer(s.ib); } town = []; if (!Land.id) return;
+    for (const c of Land.build()) { const vao = gl.createVertexArray(), vb = gl.createBuffer(), ib = gl.createBuffer(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, c.data, gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, c.idx, gl.STATIC_DRAW); layout(0); attach(I.v, [4, 4]); gl.bindVertexArray(null); town.push({ vao, vb, ib, x: c.x, z: c.z, n: c.n, lots: c.lots, town: true }); }
+    if (!townT) { townT = gl.createTexture(); const set = () => { gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LOD, 5); }; gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, townT); gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([120, 110, 100, 255])); set(); gl.activeTexture(gl.TEXTURE0);
+      Art.picture('art/town.webp').then(im => { if (gl.isContextLost()) return; gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, townT); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, im); im.close?.(); set(); gl.activeTexture(gl.TEXTURE0); }).catch(e => console.warn('missing art town.webp', e)); } }
   let fixed = {}, taken = [];
   function props(d, n) {
-    let q = n; for (let i = 0; i < n; i++) q = (q * 31 + d[i*6] * 64 + d[i*6+1]) % 2147483647; if (q !== landSig) { landSig = q; landscape(d, n); }
+    let q = n; for (let i = 0; i < n; i++) q = (q * 31 + d[i*6] * 64 + d[i*6+1]) % 2147483647; q += Land.ver; if (townV !== Land.ver) raise(); if (q !== landSig) { landSig = q; landscape(d, n); }
     // Its cars and lorries are the rusted wrecks of this atlas.
     const W = {}; for (let i = 0; i < n; i++) { const o = i * 6, k = d[o+2]; if (k < 2 || k > 3 || !d[o+5]) continue; const x = d[o], z = d[o+1], h = hash(x, z); put(W, k === 2 ? h < .5 ? 'pickup' : 'pickup2' : h < .5 ? 'truck' : 'truck2', x, z, d[o+3] + 1.5708, k === 2 ? .82 : .78, k === 2 ? .82 : .78, h, 0, .42); }
     // The simulation's trees keep their place and size; which wood grows where changes slowly over the land.
@@ -99,11 +105,17 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
       put(L, bare && h > (near ? .8 : .95) ? 'dead' : oak ? near ? 'thin' : 'broad' : 'pine', x, z, d[o+3], s * (near ? .68 : .92), s * (.86 + .3 * hash(z, x)) * (near ? .9 : 1), hash(x + 3, z)); }
     land = { ...fixed, ...pack(L), ...pack(W) };
   }
+  // On the other battlefields nothing stands in the water, on a crossing or in a ruin; little grows in the streets, reeds and stones line the banks.
+  function dress(L) {
+    for (const k in L) { const a = L[k], o = [], r = (A.m[SNAG[k] || k] || [0, 0, 0, 1])[3], soft = k in LEAF || k === 'stones'; for (let i = 0; i < a.length; i += 8) { const m = Math.min(4, r * a[i+4] * (soft ? .15 : .55)); if (Land.free(a[i], a[i+2], m) && !(soft && Land.near(a[i], a[i+2])[1] < 9 && hash(a[i+2], a[i]) > .14)) for (let j = 0; j < 8; j++) o.push(a[i+j]); } L[k] = o; }
+    const m = []; for (let i = 0; i < burnt.length; i += 8) if (Land.free(burnt[i], burnt[i+1], 2)) m.push(...burnt.slice(i, i + 8)); burnt = m; if (Land.id !== 1) return;
+    for (let i = 0; i < (lite ? 22000 : 34000); i++) { const x = rnd() * 256, z = rnd() * 256, s = Land.near(x, z)[0], h = rnd(); if (s < -2.6 || s > -.1 || !Land.free(x, z, 0)) continue; const ford = Land.field[((z * 2 | 0) * Land.N + (x * 2 | 0)) * 4 + 1] > 40; if (h < (ford ? .8 : .16)) { const q = .5 + rnd() * .8; put(L, 'stones', x, z, rnd() * 6.28, q, q * .8); } else if (!ford && Math.sin(x * .16 + 1) + Math.cos(z * .19) > -.3) { const q = .8 + rnd() * .6; put(L, 'reed', x, z, rnd() * 6.28, q, q * (1.3 + rnd() * .5), rnd()); } }
+  }
   const ROCK = 1.7;
   function landscape(d, n) {
     seed = 77; const L = {}, solid = []; for (let i = 0; i < n; i++) { if (d[i*6+2] !== 1) solid.push([d[i*6], d[i*6+1]]); if (d[i*6+2] === 0) { const x = d[i*6], z = d[i*6+1], q = d[i*6+4] * ROCK, h = hash(x, z); put(L, h < .5 ? 'rockA' : 'rockB', x, z, d[i*6+3], q * (.94 + .12 * hash(z, x)), q * (.64 + .42 * h), h); } }
     // Landmarks go where the fewest rocks and wrecks are in the way, close to the wished place. The horde appears 116 to 125 m out, so the big ones stand about there, where nobody has to wade through them for long.
-    taken = []; const site = (k, x, z, r, yaw, s = 1) => { let best = [x, z], cost = 1e9; for (let i = 0; i < 60; i++) { const a = i * 2.4, q = Math.sqrt(i) * 1.6, X = x + Math.cos(a) * q, Z = z + Math.sin(a) * q; if (offRoad(X, Z) < r + 4 || Math.hypot(X - MID, Z - MID) < 86 + r || X < 2 || Z < 2 || X > 254 || Z > 254) continue; let c = q * .12; for (const p of solid) if (Math.hypot(p[0] - X, p[1] - Z) < r + 1.5) c += 1; if (c < cost) { cost = c; best = [X, Z]; } } put(L, k, best[0], best[1], yaw, s); taken.push([best[0], best[1], r]); return best; };
+    taken = []; const site = (k, x, z, r, yaw, s = 1) => { let best = [x, z], cost = 1e9; for (let i = 0; i < 60; i++) { const a = i * 2.4, q = Math.sqrt(i) * 1.6, X = x + Math.cos(a) * q, Z = z + Math.sin(a) * q; if (offRoad(X, Z) < r + 4 || Math.hypot(X - MID, Z - MID) < 86 + r || X < 2 || Z < 2 || X > 254 || Z > 254 || !Land.free(X, Z, r)) continue; let c = q * .12; for (const p of solid) if (Math.hypot(p[0] - X, p[1] - Z) < r + 1.5) c += 1; if (c < cost) { cost = c; best = [X, Z]; } } put(L, k, best[0], best[1], yaw, s); taken.push([best[0], best[1], r]); return best; };
     const [hx, hz] = site('house', 216, 41, 8, -2.35), [gx, gz] = site('gas', 135, 13, 8, Math.PI / 2 + 1.57), [bx, bz] = site('barn', 40, 215, 9, .7), [tx, tz] = site('tower', 46, 45, 5, .3), [cx, cz] = site('supply', 211, 212, 3, -.8);
     put(L, 'pickup', hx - 9.5, hz + 8, 1.1); taken.push([hx - 9.5, hz + 8, 3]); put(L, 'supply', cx + 6, cz - 3.5, 1.9, .9); put(L, 'crush', cx - 5, cz + 4, .4, 1.6, 1.5); put(L, 'rubble', hx + 5, hz - 6.5, .4, 1.2, .8); put(L, 'rubble', gx - 5, gz + 8.5, 1.4, .9, .7); put(L, 'torn', tx + 5, tz + 2, 1, 1.2);
     // The other side of the map: an army post that did not hold, a shelled village, a second filling station and water tower, and a jet that never made it home.
@@ -125,7 +137,7 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
     // Road blocks just outside the building ground, with a gap in the middle.
     for (const [ax, s] of [[0, 1], [0, -1], [1, 1], [1, -1]]) for (const [o, f, k] of [[0, -2.9, 'barrier'], [.8, 2.8, 'barrier'], [3.2, -4.9, 'gate'], [5.5, 4.4, 'barrier'], [6.5, .3, 'barrier']]) { const t = MID + s * (87 + o), x = ax ? t : roadX(t) + f, z = ax ? roadZ(t) + f : t; put(L, k, x, z, (ax ? 1.57 : 0) + (rnd() - .5) * .7 + (o > 6 ? .8 : 0)); }
     // Poles along one side of each road, sagging wires, and a torn end at the last one.
-    const W = []; for (const [ax, s, off] of [[0, 1, 7.6], [0, -1, -7.6], [1, 1, -7.8], [1, -1, 7.8]]) { let last = null; for (let i = 0; i < 5; i++) { const t = MID + s * (88 + i * 21), x = ax ? t : roadX(t) + off, z = ax ? roadZ(t) + off : t, yaw = ax ? 1.57 : 0, q = 1.45; put(L, (ax ? s : -s) > 0 ? 'pole2' : 'pole', x, z, yaw + (rnd() - .5) * .12, 1, .95 + rnd() * .1);
+    const W = []; for (const [ax, s, off] of [[0, 1, 7.6], [0, -1, -7.6], [1, 1, -7.8], [1, -1, 7.8]]) { let last = null; for (let i = 0; i < 5; i++) { const t = MID + s * (88 + i * 21), x = ax ? t : roadX(t) + off, z = ax ? roadZ(t) + off : t, yaw = ax ? 1.57 : 0, q = 1.45; if (!Land.free(x, z, .6)) { last = null; continue; } put(L, (ax ? s : -s) > 0 ? 'pole2' : 'pole', x, z, yaw + (rnd() - .5) * .12, 1, .95 + rnd() * .1);
       const ends = [-1, 0, 1].map(j => ax ? [x, j ? 8.05 : 8.75, z + j * q] : [x + j * q, j ? 8.05 : 8.75, z]); if (last) ends.forEach((e, j) => { if (i === 2 && j === 0) strand(W, last[j], [e[0] * .4 + last[j][0] * .6, .05, e[2] * .4 + last[j][2] * .6], .4, .03); else strand(W, last[j], e, .7 + rnd() * .5, .03, 12); }); else ends.forEach((e, j) => j !== 1 && strand(W, e, [e[0] - (ax ? s * (1.5 + j) : .6), j ? .05 : 3.5, e[2] - (ax ? .5 : s * (1.5 + j))], -.2, .03, 7)); last = ends; } }
     nWire = W.length / 8; gl.bindBuffer(gl.ARRAY_BUFFER, I.w); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(W), gl.STATIC_DRAW);
     const inside = (x, z, m = 1) => taken.some(t => Math.hypot(t[0] - x, t[1] - z) < t[2] + m), clear = (x, z, r) => offRoad(x, z) > 5.2 && Math.hypot(x - MID, z - MID) > r && !inside(x, z);
@@ -141,7 +153,7 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
     // Past the edge of the map: woods, then only their outline.
     for (let i = 0; i < RING; i++) { const a = i * 2.39996, r = 130 + 75 * Math.sqrt((i + .5) / RING), x = MID + Math.cos(a) * r, z = MID + Math.sin(a) * r; if (Math.max(Math.abs(x - MID), Math.abs(z - MID)) < 125 || Math.sin(x * .07) + Math.cos(z * .06) < -.9 || offRoad(x, z) < 6) continue; put(L, 'pineF', x, z, a * 3, .9 + rnd() * .7, 1 + rnd() * .6); }
     for (let i = 0; i < 90; i++) { const a = i / 90 * 6.2832, r = 196 + (i % 3) * 9; put(L, 'firs', MID + Math.cos(a) * r, MID + Math.sin(a) * r, a - 1.5708, 1.5 + rnd() * .5, 1.4 + rnd() * .9); }
-    weld(L); fixed = pack(L);
+    if (Land.id) dress(L); weld(L); fixed = pack(L);
   }
   // ---- Life around the buildings ----
   // Low tufts and pebbles inside the walls, only where nothing stands.
@@ -168,7 +180,7 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
       // One or two free sides get something leaning against them.
       let got = 0; const want = h > .35 ? 2 : 1; for (let j = 0; j < 4 && got < want; j++) { const sd = (j + (h * 4 | 0)) % 4, c = [[0, 1], [1, 0], [0, -1], [-1, 0]][sd]; if (!free(x + c[0] * 3 - 1 - Math.abs(c[1]), z + c[1] * 3 - 1 - Math.abs(c[0]), x + c[0] * 3 + 1 + Math.abs(c[1]), z + c[1] * 3 + 1 + Math.abs(c[0]))) continue;
         const kit = KIT[k][((h * 97 | 0) + got * 3 + j) % 4]; put(L, kit, x + c[0] * 1.98, z + c[1] * 1.98, [0, -1.5708, 3.1416, 1.5708][sd], .96, .96, hash(z + j, x)); got++; } }
-    for (let a = 0; a < sod.length; a += 5) if (!occ[cell(sod[a], sod[a+1])]) put(L, sod[a+4] ? 'grass' : 'bits', sod[a], sod[a+1], sod[a+2], sod[a+3], sod[a+3] * .55, sod[a+2] / 6.3);
+    for (let a = 0; a < sod.length; a += 5) if (!occ[cell(sod[a], sod[a+1])] && Land.free(sod[a], sod[a+1], .6)) put(L, sod[a+4] ? 'grass' : 'bits', sod[a], sod[a+1], sod[a+2], sod[a+3], sod[a+3] * .55, sod[a+2] / 6.3);
     // Cables run from each generator to the nearest users.
     for (let i = 0; i < n; i++) { const o = i * 8; if (d[o+2] !== 6 && d[o+2] !== 7) continue; const near = []; for (let j = 0; j < n; j++) { const q = j * 8, k = d[q+2], r = Math.hypot(d[q] - d[o], d[q+1] - d[o+1]); if (j !== i && k !== 8 && k !== 9 && k !== 6 && k !== 7 && r < 17) near.push([r, d[q], d[q+1]]); } near.sort((a, b) => a[0] - b[0]); near.slice(0, 4).forEach((q, j) => strand(cab, [d[o] + (j % 2 ? .8 : -.8), .04, d[o+1] + 1], [q[1], .04, q[2] + .6], 0, .05, 14, .9)); }
     // Strings of bulbs from roof to roof between neighbours.
@@ -207,19 +219,19 @@ void main(){ vec4 t = texture(uAtlas, vU); float al = 1.0; ${leaf ? 'vec2 q = vU
   function draw(F) {
     crowd(F);
     if (wreck.some(w => w.age < 1 || w.life >= 0) || still !== wreck.length) { ruin = wreckage(F.dt); still = wreck.length; } list = []; let o = sift(land, 0); o = sift(base, o); o = sift(ruin, o);
-    const pl = view.cam.pl; for (const s of slabs) { let ok = o < 8900; for (let c = 0; c < 16 && ok; c += 4) ok = pl[c] * (s.x + (pl[c] > 0 ? 56 : -56)) + pl[c+1] * (pl[c+1] > 0 ? 20 : 0) + pl[c+2] * (s.z + (pl[c+2] > 0 ? 56 : -56)) + pl[c+3] > 0; if (!ok) continue; vis.set([s.x, 0, s.z, 0, 2, 2, 0, 0], o * 8);
+    const pl = view.cam.pl; for (const s of Land.id ? [...slabs, ...town] : slabs) { let ok = o < 8900; for (let c = 0; c < 16 && ok; c += 4) ok = pl[c] * (s.x + (pl[c] > 0 ? 56 : -56)) + pl[c+1] * (pl[c+1] > 0 ? 20 : 0) + pl[c+2] * (s.z + (pl[c+2] > 0 ? 56 : -56)) + pl[c+3] > 0; if (!ok) continue; vis.set([s.x, 0, s.z, 0, 2, 2, 0, 0], o * 8);
       // Of a slab only the stretches that are in the picture: a few draws, gaps of under 900 points go along.
-      const q = s.lots; let a = -1, b = 0; for (let i = 0; i < q.length; i += 6) { let see = true; for (let c = 0; c < 16 && see; c += 4) see = pl[c] * q[i] + pl[c+1] * q[i+1] + pl[c+2] * q[i+2] + pl[c+3] > -q[i+3]; if (!see) continue; if (a >= 0 && q[i+4] - b > 900) { list.push([{ vao: s.vao, i: a * 2, n: b - a, g: 0, leaf: false }, o, 1]); a = -1; } if (a < 0) a = q[i+4]; b = q[i+4] + q[i+5]; }
-      if (a >= 0) list.push([{ vao: s.vao, i: a * 2, n: b - a, g: 0, leaf: false }, o, 1]); o++; }
+      const q = s.lots; let a = -1, b = 0; for (let i = 0; i < q.length; i += 6) { let see = true; for (let c = 0; c < 16 && see; c += 4) see = pl[c] * q[i] + pl[c+1] * q[i+1] + pl[c+2] * q[i+2] + pl[c+3] > -q[i+3]; if (!see) continue; if (a >= 0 && q[i+4] - b > 900) { list.push([{ vao: s.vao, i: a * 2, n: b - a, g: 0, leaf: false, town: s.town }, o, 1]); a = -1; } if (a < 0) a = q[i+4]; b = q[i+4] + q[i+5]; }
+      if (a >= 0) list.push([{ vao: s.vao, i: a * 2, n: b - a, g: 0, leaf: false, town: s.town }, o, 1]); o++; }
     if (F.jet && M.jet) { vis.set([F.jet[0], F.jet[1], F.jet[2], F.jet[3], 1, 1, .4, 0], o * 8); list.push([M.jet, o, 1]); o++; }
-    if (!o) return; up(I.v, vis, o * 8); let u = common(P.scen, F); bindAtlas(u); for (const [m, f, n] of list) if (!m.leaf) run(u, m, I.v, f, n);
+    if (!o) return; up(I.v, vis, o * 8); let u = common(P.scen, F); bindAtlas(u); for (const [m, f, n] of list) if (!m.leaf && !m.town) run(u, m, I.v, f, n); if (Land.id && town.length) { gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, townT); gl.activeTexture(gl.TEXTURE0); for (const [m, f, n] of list) if (m.town) run(u, m, I.v, f, n); }
     u = common(P.leaf, F); bindAtlas(u); gl.disable(gl.CULL_FACE); gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); for (const [m, f, n] of list) if (m.leaf) run(u, m, I.v, f, n); gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.enable(gl.CULL_FACE);
   }
   const markBuf = new Float32Array(1400 * 8), SKIP = { bulb: 1, bits: 1, grass: 1, reed: 1, stones: 1, branch: 1, firs: 1, pineF: 1 };
   function shadows() {
     gl.bindFramebuffer(gl.FRAMEBUFFER, shF); gl.viewport(0, 0, 2048, 2048); const u = P.scenSh.u; gl.useProgram(P.scenSh.p); gl.uniformMatrix4fv(u.uSh, false, uSh); gl.uniform1i(u.uKind, 0); bindAtlas(u); gl.disable(gl.CULL_FACE);
     for (const set of [land, base, wreckage(0)]) for (const k in set) if (!SKIP[k] && !(lite && FINE[k])) { const m = M[FAR[k]] || M[k]; if (!m) continue; up(I.s, set[k], set[k].length); gl.bindVertexArray(m.vao); attach(I.s, [4, 4]); gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, m.i, set[k].length / 8); }
-    for (const s of slabs) { up(I.s, new Float32Array([s.x, 0, s.z, 0, 2, 2, 0, 0]), 8); gl.bindVertexArray(s.vao); attach(I.s, [4, 4]); gl.drawElementsInstanced(gl.TRIANGLES, s.n, gl.UNSIGNED_SHORT, 0, 1); }
+    for (const s of Land.id ? [...slabs, ...town] : slabs) { up(I.s, new Float32Array([s.x, 0, s.z, 0, 2, 2, 0, 0]), 8); gl.bindVertexArray(s.vao); attach(I.s, [4, 4]); gl.drawElementsInstanced(gl.TRIANGLES, s.n, gl.UNSIGNED_SHORT, 0, 1); }
   }
   function over(F) {
     let m = marks.length; markBuf.set(marks); const add = (...v) => { if (m + 8 <= markBuf.length) { markBuf.set(v, m); m += 8; } }; for (const w of wreck) { const f = w.life < 0 ? 1 : Math.min(1, w.life / 9), s = w.k === 0 ? 8 : w.k === 8 || w.k === 9 || w.k === 11 ? 2.3 : 4.2; add(w.x, w.z, w.h * 6.28, 0, s, s, .9 * f, w.h); } if (F.jet) { const h = F.jet[1], l = typeof Weather === 'object' ? Weather.now.dir : [-.555, .62, .555], q = h / Math.max(.35, l[1]); add(F.jet[0] - l[0] * q, F.jet[2] - l[2] * q, F.jet[3], 3, 9, 7, .5, 0); }
