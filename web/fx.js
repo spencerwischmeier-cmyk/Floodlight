@@ -5,19 +5,19 @@ function Effects(C) {
   // Ground: five baked materials (dirt, gravel, dead grass, asphalt, trodden mud) blended by height, plus frost, snow, tracks, puddles, stains and the shade at the foot of buildings.
   P.ground = prog(`layout(location=0) in vec2 aP; out vec3 vW; void main(){ vW = vec3(aP.x, 0.0, aP.y); gl_Position = uVP * vec4(vW, 1.0); }`,
 `in vec3 vW; out vec4 o; uniform vec4 uGrid; uniform highp sampler2DArray uGr;
-${lite ? 'uniform sampler2D uMap;' : ''} vec3 a, nn; float ht;
+${lite ? 'uniform sampler2D uMap;' : ''} mediump vec3 a, nn; mediump float ht; // Colours and masks are fine in half precision, places are not.
 #define SHARP ${lite ? '-0.7' : '-0.35'}
-float tone(float v){ return pow(v * 2.0, mix(1.55, 1.25, uDay)); }
-void lay(vec4 t, vec3 tint, float m, float bump){ float k = smoothstep(0.0, 0.16, t.a * 0.7 + m * 1.9 - 1.3); a = mix(a, tint * tone(t.r), k); nn = mix(nn, vec3((0.5 - t.gb) * bump * mix(1.0, 0.8, uDay), 1.0), k); ht = mix(ht, t.a, k); }
-void main(){ vec2 p = vW.xz; vec4 t0 = texture(uGr, vec3(p / 11.0, 0.0), SHARP); ${lite ? 'vec4 M = texture(uMap, (p + 64.0) / 384.0); float n1 = M.r, n2 = M.g, n3 = t0.a, n4 = M.b;' : 'float n1 = texture(uNoise, p * 0.006).r, n2 = texture(uNoise, p * 0.043 + 0.3).r, n3 = texture(uNoise, p * 0.31).r, n4 = texture(uNoise, p.yx * 0.017 + 0.6).r;'}
+mediump float tone(mediump float v){ return pow(v * 2.0, mix(1.55, 1.25, uDay)); }
+void lay(mediump vec4 t, mediump vec3 tint, mediump float m, mediump float bump){ mediump float k = smoothstep(0.0, 0.16, t.a * 0.7 + m * 1.9 - 1.3); a = mix(a, tint * tone(t.r), k); nn = mix(nn, vec3((0.5 - t.gb) * bump * mix(1.0, 0.8, uDay), 1.0), k); ht = mix(ht, t.a, k); }
+void main(){ vec2 p = vW.xz; mediump vec4 t0 = texture(uGr, vec3(p / 11.0, 0.0), SHARP); ${lite ? 'mediump vec4 M = texture(uMap, (p + 64.0) / 384.0); mediump float n1 = M.r, n2 = M.g, n3 = t0.a, n4 = M.b;' : 'float n1 = texture(uNoise, p * 0.006).r, n2 = texture(uNoise, p * 0.043 + 0.3).r, n3 = texture(uNoise, p * 0.31).r, n4 = texture(uNoise, p.yx * 0.017 + 0.6).r;'}
   float sx = p.x - 128.0 - sin((p.y - 128.0) * 0.022) * 15.0, sz = p.y - 128.0 + sin((p.x - 128.0) * 0.019) * 17.0, rx = abs(sx), rz = abs(sz), rr = min(rx, rz), along = rx < rz ? p.y : p.x, side = rx < rz ? sx : sz;
-  float far = length(p - 128.0), town = 1.0 - smoothstep(30.0, 62.0, far + (n1 - 0.5) * 34.0); vec4 d = texture(uDecal, p / 256.0);
+  float far = length(p - 128.0), town = 1.0 - smoothstep(30.0, 62.0, far + (n1 - 0.5) * 34.0); mediump vec4 d = texture(uDecal, p / 256.0);
   // The verge has crumbled away in bites; what is left of the road ends in a broken lip.
   float r = rr + (n2 - 0.5) * 1.5 + (n3 - 0.5) * 0.8, road = 1.0 - smoothstep(3.55, 3.85, r), mg = (1.0 - town) * smoothstep(0.36, 0.60, n2 * 0.55 + n4 * 0.55) * smoothstep(3.6, 6.5, r), ms = max(smoothstep(0.62, 0.74, n4 * 0.6 + n3 * 0.2 + n1 * 0.25) * 0.85, (1.0 - smoothstep(4.2, 6.2, r)) * 0.80);
   // Boots and wheels have churned the ground to mud along the walls, round everything that is built and in lanes across the town.
   float tread = smoothstep(0.06, 0.30, d.b + (n2 - 0.5) * 0.22) * 0.95, lane = smoothstep(0.44, 0.74, n4 * 0.40 + n2 * 0.35 + n1 * 0.25 + (n3 - 0.5) * 0.30) * smoothstep(92.0, 60.0, far) * 0.85, mud = max(tread, lane) * smoothstep(3.7, 4.6, r);
-  vec3 cg = mix(vec3(0.128,0.112,0.064), vec3(0.064,0.076,0.044), n4) * (0.7 + 0.6 * n2) * mix(vec3(1.0), vec3(0.98,0.78,0.68), smoothstep(0.50, 0.66, n1 * 0.55 + n2 * 0.45)) * mix(vec3(1.0), vec3(0.84,0.91,0.80), smoothstep(0.50, 0.34, n1 * 0.6 + n4 * 0.4)), cs = vec3(0.112,0.106,0.099) * (0.8 + 0.4 * n2), cr = vec3(0.055,0.059,0.067) * (0.75 + 0.5 * n2), cm = vec3(0.057,0.047,0.036) * (0.75 + 0.5 * n1);
-  ${lite ? 'float wh = road > 0.5 ? 3.0 : mud > max(mg, ms) ? 4.0 : mg > ms ? 2.0 : 1.0; vec4 t3 = texture(uGr, vec3(p / 11.0, wh), SHARP);' : 'vec4 t1 = texture(uGr, vec3(p / 9.0 + 0.37, 1.0), SHARP), t2 = texture(uGr, vec3(p / 9.0 + 0.11, 2.0), SHARP), t3 = texture(uGr, vec3(p / 13.0, 3.0), SHARP), t4 = texture(uGr, vec3(p / 13.0, 4.0), SHARP);'}
+  mediump vec3 cg = mix(vec3(0.128,0.112,0.064), vec3(0.064,0.076,0.044), n4) * (0.7 + 0.6 * n2) * mix(vec3(1.0), vec3(0.98,0.78,0.68), smoothstep(0.50, 0.66, n1 * 0.55 + n2 * 0.45)) * mix(vec3(1.0), vec3(0.84,0.91,0.80), smoothstep(0.50, 0.34, n1 * 0.6 + n4 * 0.4)), cs = vec3(0.112,0.106,0.099) * (0.8 + 0.4 * n2), cr = vec3(0.055,0.059,0.067) * (0.75 + 0.5 * n2), cm = vec3(0.057,0.047,0.036) * (0.75 + 0.5 * n1);
+  ${lite ? 'float wh = road > 0.5 ? 3.0 : mud > max(mg, ms) ? 4.0 : mg > ms ? 2.0 : 1.0; mediump vec4 t3 = texture(uGr, vec3(p / 11.0, wh), SHARP);' : 'vec4 t1 = texture(uGr, vec3(p / 9.0 + 0.37, 1.0), SHARP), t2 = texture(uGr, vec3(p / 9.0 + 0.11, 2.0), SHARP), t3 = texture(uGr, vec3(p / 13.0, 3.0), SHARP), t4 = texture(uGr, vec3(p / 13.0, 4.0), SHARP);'}
   t3.r = mix(t3.r, 0.5, road * 0.22); a = mix(vec3(0.082,0.070,0.055), vec3(0.122,0.103,0.081), town) * tone(mix(t0.r, 0.5, 0.10 + 0.16 * town)) * (0.72 + 0.56 * n2); nn = vec3((0.5 - t0.gb) * mix(2.4, 1.7, uDay), 1.0); ht = t0.a;
   ${lite ? 'lay(t3, wh > 3.5 ? cm : wh > 2.5 ? cr : wh > 1.5 ? cg : cs, wh > 3.5 ? mud - 0.5 * max(mg, ms) : wh > 2.5 ? 1.0 : max(mg, ms) - 0.5 * max(mud, min(mg, ms)), 2.0);' : 'lay(t2, cg, mg, 1.7); lay(t1, cs, ms, 2.2); lay(t4, cm, mud, 2.0); lay(t3, cr, road, 1.8);'}
   a *= 1.0 + vec3(0.20, 0.15, 0.10) * uDay * smoothstep(100.0, 60.0, far);
@@ -168,23 +168,22 @@ void main(){ int c = gl_VertexID % 6; float i = float(gl_VertexID / 6); vec2 q =
   const GLOW = `vec3 hot(vec3 c, float cut){ float l = max(c.r, max(c.g, c.b)); return c * smoothstep(cut, cut * 3.0, l) / (1.0 + max(l - 1.0, 0.0) * 0.35); }`;
   P.down = prog(FULL, `in vec2 vU; out vec4 o; uniform sampler2D uT; uniform vec2 uPx; uniform float uCut; ${GLOW} void main(){ if (uCut <= 0.0) { o = vec4(texture(uT, vU).rgb, 1.0); return; } vec3 c = vec3(0); for (int i = 0; i < 4; i++) c += hot(min(texture(uT, vU + vec2(i % 2 == 0 ? -1.0 : 1.0, i < 2 ? -1.0 : 1.0) * uPx).rgb, vec3(8.0)), uCut); o = vec4(c * 0.25, 1.0); }`, true);
   P.up = prog(FULL, `in vec2 vU; out vec4 o; uniform sampler2D uT; uniform vec2 uPx; void main(){ vec3 c = texture(uT, vU).rgb * 2.0; for (int i = 0; i < 4; i++) c += texture(uT, vU + vec2(i % 2 == 0 ? -1.0 : 1.0, i < 2 ? -1.0 : 1.0) * uPx * 1.5).rgb; o = vec4(c / 6.0, 1.0); }`, true);
-  P.post = prog(FULL, `in vec2 vU; out vec4 o; uniform sampler2D uT, uB; uniform float uTime, uRed, uDay; uniform vec3 uCold, uWarm; uniform vec4 uTone; uniform vec3 uFine; ${lite ? '' : 'uniform vec4 uWave[4]; uniform float uAsp;'}
+  P.post = prog(FULL, `${lite ? 'precision mediump float;' : ''} in highp vec2 vU; out vec4 o; uniform sampler2D uT, uB; uniform highp float uTime; uniform float uRed, uDay; uniform vec3 uCold, uWarm; uniform vec4 uTone; uniform highp vec3 uFine; ${lite ? '' : 'uniform vec4 uWave[4]; uniform float uAsp;'}
 // Sharpens in a compressed range so that lights do not ring, and never past what the neighbours show.
 vec3 dim(vec3 c){ return c / (1.0 + max(c.r, max(c.g, c.b))); }
-// Catmull-Rom in five reads: smooth slanted edges when the world is drawn smaller than the screen.
-vec3 cubic(vec2 p){ vec2 s = p / uFine.xy, t = floor(s - 0.5) + 0.5, f = s - t, w0 = f * (-0.5 + f * (1.0 - 0.5 * f)), w1 = 1.0 + f * f * (-2.5 + 1.5 * f), w2 = f * (0.5 + f * (2.0 - 1.5 * f)), w3 = f * f * (-0.5 + 0.5 * f), m = w1 + w2, q = (t + w2 / m) * uFine.xy, a = (t - 1.0) * uFine.xy, b = (t + 2.0) * uFine.xy;
-  float k0 = m.x * w0.y, k1 = w0.x * m.y, k2 = m.x * m.y, k3 = w3.x * m.y, k4 = m.x * w3.y; vec3 c = dim(texture(uT, vec2(q.x, a.y)).rgb) * k0 + dim(texture(uT, vec2(a.x, q.y)).rgb) * k1 + dim(texture(uT, q).rgb) * k2 + dim(texture(uT, vec2(b.x, q.y)).rgb) * k3 + dim(texture(uT, vec2(q.x, b.y)).rgb) * k4; return max(c / (k0 + k1 + k2 + k3 + k4), 0.0); }
-vec3 crisp(vec2 p){ vec3 c = uFine.z > 0.5 ? cubic(p) : dim(texture(uT, p).rgb), a = dim(texture(uT, p + vec2(uFine.x, 0.0)).rgb), b = dim(texture(uT, p - vec2(uFine.x, 0.0)).rgb), d = dim(texture(uT, p + vec2(0.0, uFine.y)).rgb), e = dim(texture(uT, p - vec2(0.0, uFine.y)).rgb);
-  vec3 lo = min(c, min(min(a, b), min(d, e))), hi = max(c, max(max(a, b), max(d, e))); c = clamp(c + (c - (a + b + d + e) * 0.25) * uFine.z, lo, hi); return c / max(1.0 - max(c.r, max(c.g, c.b)), 0.01); }
+// Drawn smaller than the screen, every dot is smoothed along the edge it lies on and sharpened across it: no stairs, no fringes, six reads.
+vec3 crisp(highp vec2 p){ highp vec2 x = vec2(uFine.x, 0.0), y = vec2(0.0, uFine.y); vec3 a = dim(texture(uT, p + x).rgb), b = dim(texture(uT, p - x).rgb), d = dim(texture(uT, p + y).rgb), e = dim(texture(uT, p - y).rgb), c; float k = uFine.z;
+  if (k > 0.5) { const vec3 Y = vec3(0.3, 0.6, 0.1); vec2 g = vec2(dot(a - b, Y), dot(d - e, Y)); float m = length(g); g = vec2(-g.y, g.x) / (m + 1e-3) * smoothstep(0.02, 0.12, m) * 0.9; highp vec2 q = g * uFine.xy; c = (dim(texture(uT, p + q).rgb) + dim(texture(uT, p - q).rgb)) * 0.5; k *= 0.58; } else c = dim(texture(uT, p).rgb);
+  vec3 lo = min(c, min(min(a, b), min(d, e))), hi = max(c, max(max(a, b), max(d, e))); c = clamp(c + (c - (a + b + d + e) * 0.25) * k, lo, hi); return c / max(1.0 - max(c.r, max(c.g, c.b)), 0.01); }
 vec3 film(vec3 c){ return (c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14); }
 ${GLOW}
-void main(){ vec2 at = vU; ${lite ? '' : 'for (int i = 0; i < 4; i++) if (uWave[i].w > 0.0) { vec2 q = (vU - uWave[i].xy) * vec2(uAsp, 1.45); float l = length(q) + 1e-4, k = (l - uWave[i].z) / (uWave[i].z * 0.16 + 0.004); at -= q / l * exp(-k * k) * uWave[i].w * vec2(1.0 / uAsp, 0.7); }'}
-  vec3 c = crisp(at); c += (texture(uB, at).rgb + hot(min(c, vec3(8.0)), ${hdr ? '0.95' : '0.70'})) * mix(0.30, 0.12, uDay); c *= uTone.z; float m = max(c.r, max(c.g, c.b)) + 1e-4; c = mix(film(c), c / m * film(vec3(m)), 0.38); c = clamp(c, 0.0, 1.0); c = pow(c, vec3(1.0 / 2.2));
+void main(){ highp vec2 at = vU; ${lite ? '' : 'for (int i = 0; i < 4; i++) if (uWave[i].w > 0.0) { vec2 q = (vU - uWave[i].xy) * vec2(uAsp, 1.45); float l = length(q) + 1e-4, k = (l - uWave[i].z) / (uWave[i].z * 0.16 + 0.004); at -= q / l * exp(-k * k) * uWave[i].w * vec2(1.0 / uAsp, 0.7); }'}
+  vec3 c = crisp(at); c += (texture(uB, at).rgb + hot(min(c, vec3(8.0)), ${hdr ? '0.95' : '0.70'})) * mix(0.30, 0.12, uDay); c = min(c * uTone.z, 80.0); float m = max(c.r, max(c.g, c.b)) + 1e-4; c = mix(film(c), c / m * film(vec3(m)), 0.38); c = clamp(c, 0.0, 1.0); c = pow(c, vec3(1.0 / 2.2));
   float l = dot(c, vec3(0.3, 0.59, 0.11)); c *= mix(uCold, uWarm, smoothstep(0.08, 0.55, l)); c = max(mix(vec3(l), c, uTone.y * mix(0.80, 1.10, smoothstep(0.04, 0.38, l))), 0.0); c = min(c, 1.0);
   // Contrast turns about a dark middle, so that shadows sink but never close; the blackest keep a breath of the sky.
   c = mix(c, c * c * (3.0 - 2.0 * c), uTone.x); c += (1.0 - c) * (1.0 - c) * uCold * uCold * mix(0.016, 0.026, uDay);
   vec2 q = (vU - 0.5) * 2.0; float v = dot(q * q, vec2(0.5)); c *= 1.0 - v * v * mix(0.42, 0.22, uDay); float e = smoothstep(0.86, 1.06, max(abs(q.x), abs(q.y))); c = mix(c, vec3(0.40,0.025,0.018), e * e * uRed * 0.22);
-  vec3 h = fract((gl_FragCoord.xyx + fract(uTime) * 611.0) * 0.1031); h += dot(h, h.yzx + 33.33); float g = fract((h.x + h.y) * h.z) * 2.0 - 1.0; o = vec4(c + g * abs(g) * mix(0.013, 0.008, l), 1.0); }`, true);
+  highp vec3 h = fract((gl_FragCoord.xyx + fract(uTime) * 611.0) * 0.1031); h += dot(h, h.yzx + 33.33); float g = fract((h.x + h.y) * h.z) * 2.0 - 1.0; o = vec4(c + g * abs(g) * mix(0.013, 0.008, l), 1.0); }`, true);
 
   P.fade = prog(FULL, `out vec4 o; void main(){ o = vec4(0.0, 0.0, 0.0, 0.04); }`, true);
 
