@@ -170,8 +170,9 @@ fn pack_horde(s: Sim, v: [f32], mut out: [f32]) -> u64 {
         out[o + 3] = dz / l
         out[o + 4] = s.zseed[i]
         // Look packs into one number: kind 0-15, then 16 chewing, 32 burning, 64 stunned, 128 furious, 256 climbing, 512 cold,
+        // the fraction says how fresh a blow is, 0 to 7 eighths,
         // 1024 standing at its trick (spitter, screamer), and from 2048 up how far a climb has come, 1 to 63.
-        out[o + 5] = s.zt[i].to_f32() + (if s.zatk[i] > 0 { 16.0 } else { 0.0 }) + (if s.zburn[i] > 0.0 { 32.0 } else { 0.0 }) + (if s.zstun[i] > 0.0 { 64.0 } else { 0.0 }) + (if s.zrage[i] > 0.0 { 128.0 } else { 0.0 }) + (if s.zclimb[i] > 0.0 { 256.0 } else { 0.0 }) + (if s.zcold[i] > 0.25 { 512.0 } else { 0.0 }) + trick_bits(s, i)
+        out[o + 5] = s.zt[i].to_f32() + (if s.zatk[i] > 0 { 16.0 } else { 0.0 }) + (if s.zburn[i] > 0.0 { 32.0 } else { 0.0 }) + (if s.zstun[i] > 0.0 { 64.0 } else { 0.0 }) + (if s.zrage[i] > 0.0 { 128.0 } else { 0.0 }) + (if s.zclimb[i] > 0.0 { 256.0 } else { 0.0 }) + (if s.zcold[i] > 0.25 { 512.0 } else { 0.0 }) + trick_bits(s, i) + s.zhit[i].to_f32() * 0.125
         n += 1
     }
     n
