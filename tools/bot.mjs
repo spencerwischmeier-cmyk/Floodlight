@@ -1,7 +1,7 @@
 // A plain-minded player: economy, homes, then guns on the threatened side, steel over containers, strikes on crowds.
 // NEW=1 spends about four tenths of its gun money on the second batch of unlocks that OPEN allows (kinds 20 to 26) and calls the gunship; NEW=21,22 only on those (NEW=13 or 15 is the same with an old gun, to compare).
 // The log marks a night's condition (B blackout, F fog, M blood moon, C cloudburst, H hard frost, A ash wind) and its supply crate (+ won, - lost).
-// Options by name: DIFF=0-3 POST=0-3 OPEN=unlock bits TILL=last night to play GOOD=1 spends like a decent player (outer guns, gun levels, all strikes).
+// Options by name: MAP=0 crossroads, 1 river, 2 dead city (and RULES=challenge bits), read in sim.mjs; DIFF=0-3 POST=0-3 OPEN=unlock bits TILL=last night to play GOOD=1 spends like a decent player (outer guns, gun levels, all strikes).
 import {open} from './sim.mjs';
 // PICK=old|new|none chooses which kind of perk it takes, GIVE=6,11 starts it with perks, OPEN=65280 unlocks the earned ones, TRAPS=1 lays wire and mines.
 const PICK=process.env.PICK||'',GIVE=(process.env.GIVE||'').split(',').filter(Boolean).map(Number),OPEN=+(process.env.OPEN||0),TRAPS=!!process.env.TRAPS;
