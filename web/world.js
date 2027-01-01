@@ -77,6 +77,8 @@ void main(){ vec3 n = normalize(vN);
   if (town) { vec3 lm = lamp(vW); float s0 = dot(lm, vec3(0.33)); if (s0 > 0.03) { vec2 g2 = vec2(dot(lamp(vW + vec3(2.5, 0, 0)), vec3(0.33)), dot(lamp(vW + vec3(0, 0, 2.5)), vec3(0.33))) - s0; g2 /= length(g2) + 0.05 * s0 + 0.004; vec3 ld = normalize(vec3(g2.x, 0.55, g2.y));
     c += a * lm * (max(dot(n, ld), 0.0) * 1.5 - facing(n, vW)) * 0.75 * dot(g2, g2);
     if (metal) c += lm * pow(max(dot(n, normalize(v + ld)), 0.0), 24.0) * (uKind == 8 || uKind == 9 ? 0.15 * (1.0 - rust * 0.8) + 0.5 * wet : uKind == 24 ? 0.5 : 0.17) * (0.3 + 1.4 * g) * vO; } }
+  // At night a rock is a dark mass: only the top that faces the moon is lit.
+  if (uKind == 16) c *= mix(0.28 + 0.9 * smoothstep(0.45, 0.95, vN.y) * max(dot(n, L), 0.0) * sh, 1.0, uDay);
   o = vec4(fog(c, vW), 1.0); }`;
   P.solid = prog(VS, FS(false)); P.holed = prog(VS, FS(true));
   P.shadow = prog(`${PLACE}
