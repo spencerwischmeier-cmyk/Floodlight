@@ -247,7 +247,7 @@ let prev = performance.now(), screenT = 16.7, askedT = prev, restT = 0, things =
 const idle = () => playing && !paused && !ended ? 0 : document.querySelector('.sheet:not([hidden])') ? paused ? .064 : .031 : 0;
 function loop(now) {
   requestAnimationFrame(loop); const gap = now - prev; screenT += (clamp(now - askedT, 1, 40) - screenT) * .05; askedT = now; if (gap >= 0 && gap < 10.5 && screenT < 12.5) return; // Screens of 120 and more: every second picture, which is a steady 60. A late picture on a slower screen is not skipped.
-  const raw = gap / 1000; prev = now; if (document.hidden || gone) return; let dt = Math.max(0, Math.min(.1, raw));
+  const raw = gap / 1000; prev = now; if (document.hidden || gone || R.gl.isContextLost()) return; let dt = Math.max(0, Math.min(.1, raw));
   try {
     gamepad(dt); const wait = idle(); if (wait && !sized) { restT += dt; if (restT < wait) return; dt = Math.min(.1, restT); } restT = 0; time += dt;
     if (sized || frames % 60 === 0) measure(); const w = Math.max(2, Math.round(vw * scale)), h = Math.max(2, Math.round(vh * scale)); const o = scale < least() - .01 ? scale : most(); R.size(w, h, Math.max(2, Math.round(vw * o)), Math.max(2, Math.round(vh * o)));
