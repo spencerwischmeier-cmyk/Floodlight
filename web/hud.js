@@ -20,8 +20,10 @@ const glyph = k => { const f = { x: ['#9dbcf0', 'M8 8l8 8M16 8l-8 8'], o: ['#ff8
 // Messages: up to two at once, a repeat only renews the one on screen, and an important one is never pushed out by a small one.
 const said = []; let sayNext = [];
 const covered = () => playing && $$('.sheet').some(e => !e.hidden);
+const behind = () => typeof ManLook === 'object' && ManLook.on;
 function toast(t, bad, secs = 2.6) {
-  if (covered()) { if (!sayNext.some(m => m[0] === t)) sayNext.push([t, bad, secs]); if (sayNext.length > 2) sayNext.shift(); return; }
+  if (behind() && bad && secs < 4) return; // Behind a gun what is lost elsewhere is told at the edge (manlook.js); advice waits.
+  if (covered() || behind()) { if (!sayNext.some(m => m[0] === t)) sayNext.push([t, bad, secs]); if (sayNext.length > 2) sayNext.shift(); return; }
   const box = $('#toast'), old = said.find(m => m.t === t); if (old) { clearTimeout(old.T); old.T = setTimeout(old.end, secs * 1000); return; } if (sayNext.some(m => m[0] === t)) return;
   const big = secs >= 4; if (said.length > (tidy() ? 0 : 1)) { const small = said.find(m => !m.big); if (small) small.end(); else if (big || tidy()) { sayNext.push([t, bad, secs]); if (sayNext.length > 3) sayNext.shift(); return; } }
   const e = document.createElement('div'); e.className = 'panel tag msg' + (bad ? ' bad' : '') + (big ? ' big' : ''); for (const w of t.split(/([✕○□△]|\b[LR][123]\b)/)) { const k = { '✕': 'x', '○': 'o', '□': 's', '△': 't' }[w] || (/^[LR][123]$/.test(w) && w); if (k) e.insertAdjacentHTML('beforeend', glyph(k)); else e.append(w); } if (big) box.prepend(e); else box.append(e); hCls(box, 'mid', !playing); if (!opts.big) { const r = document.createRange(); r.selectNodeContents(e); e.style.width = `${Math.ceil(r.getBoundingClientRect().width) + 34}px`; } toastTop(); hudBox = [];
@@ -90,7 +92,7 @@ new MutationObserver(() => { if (!$('#title').hidden) hCls(document.body, 'dark'
 function hud() {
   const short = v => v >= 10000 && vw < 900 ? `${(v / 1000).toFixed(v < 1e5 ? 1 : 0)}k` : fmt(v), gauge = (q, u, m) => { const e = $(q), f = m ? u / m : u ? 1 : 0; hHtml(e.children[1], `${fmt(u)}<s>/${fmt(m)}</s>`); hVar(e.children[2], '--f', clamp(f, 0, 1).toFixed(2)); hCls(e, 'bad', u > m); hCls(e, 'tight', u <= m && f > .9); };
   roll($('#rSup b'), S[0], short); roll($('#rScr b'), S[1], short); hTxt($('#rSup small'), `+${S[6].toFixed(1)}/s`); hTxt($('#rScr small'), `+${S[7].toFixed(1)}/s`); gauge('#rCrew', S[3], S[2]); gauge('#rPow', S[5], S[4]);
-  if (sayNext.length && !said.length && !covered()) toast(...sayNext.shift());
+  if (sayNext.length && !said.length && !covered() && !behind()) toast(...sayNext.shift());
   // Day, night or siege.
   const st = $('#state'), siege = !!S[16], night = !!S[9] && !siege, left = S[11] + S[12], dayLen = S[8] === 1 ? 90 : 60, mode = siege ? 'siege' : night ? 'night' : 'day';
   if (st.dataset.m !== mode) st.dataset.m = mode; hCls(document.body, 'dark', night || siege); const p = st.querySelector('b'), kill = $('#sKill');
@@ -125,7 +127,7 @@ function markList() {
 function drawMarks() {
   if (frames % 4 === 0 || !playing || ended) markList(); const keys = Object.keys(want); if (!keys.length && !S[79]) { for (const k in marks) { marks[k].remove(); delete marks[k]; } return; }
   // At most three: the worst first, close ones folded into one, all kept clear of the panels.
-  const w = vw, h = vh, top = frames % 15 && hudBox.length ? 0 : (hudBox = ['#res', '#util', '#state', '#dial', '#boss', '#due', '#hq', '#warn', '#tonight', '#pickNote', '#info', '#mapBox', '#strikes', '#dock', '#acts', '.msg', '#card', '#keys'].flatMap(q => $$(q)).filter(e => !e.hidden && e.childNodes.length).map(e => e.getBoundingClientRect()).filter(r => r.width)), shown = [];
+  const w = vw, h = vh, top = frames % 15 && hudBox.length ? 0 : (hudBox = ['#res', '#util', '#state', '#dial', '#boss', '#due', '#hq', '#warn', '#tonight', '#pickNote', '#info', '#manBtn', '#mapBox', '#strikes', '#dock', '#acts', '.msg', '#card', '#keys'].flatMap(q => $$(q)).filter(e => !e.hidden && e.childNodes.length).map(e => e.getBoundingClientRect()).filter(r => r.width)), shown = [];
   const all = keys.map(k => { const [a, , , soon] = want[k]; let r = soon ? 84 : 40, at = null; if (!soon) { const s = k[1] * 3, m = hitAt[s+2]; if (m) lastAt[k] = [hitAt[s] / m, hitAt[s+1] / m]; at = lastAt[k]; }
     at = want[k][5] || at || [128 + Math.cos(a) * r, 128 + Math.sin(a) * r]; const [px, py, pw] = R.project(at[0], 3, at[1]); let sx = px, sy = py; if (pw < 0) { sx = -px * 9; sy = -Math.abs(py) * 9 - 1; } sx = clamp((sx * .5 + .5) * w, 66, w - 66); sy = clamp((.5 - sy * .5) * h - 14, 30, h - 44);
     for (let q = 0; q < 2; q++) for (const b of hudBox) if (sx + 62 > b.left && sx - 62 < b.right && sy + 34 > b.top && sy - 16 < b.bottom) sy = b.top + b.bottom < h ? b.bottom + 18 : b.top - 36; return { k, at, sx, sy, soon, n: 1, rank: (want[k][4] ?? 1) - (marks[k] ? .15 : 0) }; }).sort((p, q) => p.rank - q.rank);
