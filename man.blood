@@ -65,7 +65,7 @@ pub fn man_aim(mut s: Sim, fire: bool, x: f32, z: f32) -> i32 {
     let dx = x - s.bx[b]
     let dz = z - s.bz[b]
     let l = std.f32.hypot(dx, dz)
-    if l > 0.01 {
+    if l > 0.01 && l < 9000.0 {
         let d = std.f32.clamp(l, man_near(s.bk[b].to_u64()), s.man_far)
         s.man_x = s.bx[b] + dx / l * d
         s.man_z = s.bz[b] + dz / l * d
