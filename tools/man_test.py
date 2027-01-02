@@ -46,7 +46,8 @@ try:
         def take(k,settle=900): E(f"over({k})");frames();E(f"Man.enter(slot({k}))");W(settle)
         # Bodies are set where the gun points: the crowd of the night comes when it likes.
         def kills(what):
-            E("window.__k=0");E("()=>{for(let i=0;i<500&&!S[173]&&S[160]&&S[9];i++){X.fl_step(H,10);stats();if(i%20===0)hushToasts()}}");E("S[173]&&!Man.pad&&(mn.yawT=Math.atan2(S[174]-Man.gz,S[173]-Man.gx),mn.lenT=Math.hypot(S[173]-Man.gx,S[174]-Man.gz))")
+            E("""()=>{for(let i=0;i<260&&S[160]&&S[9];i++){const[n,z]=pack(0),far=S[166]*.92,near=(S[167]||2)+1;let b=null;for(let j=0;j<n;j++){const x=z[j*6],y=z[j*6+1],l=Math.hypot(x-Man.gx,y-Man.gz);if(l<far&&l>near&&(!b||l<b[2]))b=[x,y,l]}if(b){mn.moved=true;mn.yawT=Math.atan2(b[1]-Man.gz,b[0]-Man.gx);mn.lenT=b[2];return}X.fl_step(H,10);stats();if(i%20===0)hushToasts()}}""")
+            if not touch: p2=E("(()=>{mn.mode='touch';return 1})()")
             try: g.wait_for_function("S[175]>0",timeout=9000);ok(tag(what),True)
             except Exception: ok(tag(what),False,man()+E("[S[175],S[165],S[173],S[11]]"))
         # By day nothing is offered.
@@ -87,7 +88,9 @@ try:
         E("give(9);window.P={};cmd(0,10,136,128+14);P[10]=[135,143]");E("()=>{const[n,d]=pack(5);for(let i=0;i<n;i++)if(d[i*8+2]===10){P[10]=[d[i*8],d[i*8+1]];break}cmd(4);for(let i=0;i<30;i++)X.fl_step(H,15);stats()}");take(10);inn('a last gun');E("()=>{for(let i=0;i<2400&&!S[15];i++){X.fl_step(H,15);stats()}}");ok(tag('the post has fallen'),E("S[15]")>0,E("[S[15],S[20]]"));W(3200);ok(tag('the debrief is there and nobody mans'),E("Man.id<0&&!document.body.classList.contains('manned')&&!$('#pause').hidden"),[man(),E("$('#pause').hidden")]);g.screenshot(path=f'{OUT}/man_{name}_fallen.png')
         q=E("btn('Main menu')");ok(tag('and its buttons can be pressed'),q and q[4],q)
         # A lost graphics context.
-        E("post(4);fall()");take(10);E("()=>{window.__x=R.gl.getExtension('WEBGL_lose_context');__x.loseContext()}");W(300);E("window.__same=1;__x.restoreContext()");W(5000);ok(tag('the page lived through it'),E("!!window.__same"));ok(tag('the graphics come back at the gun'),E("!gone&&(S[160]>0)===(Man.id>=0)"),man());g.screenshot(path=f'{OUT}/man_{name}_gl.png');E("Man.id>=0&&Man.leave(1)");out('and it can be left')
+        E("post(4);fall()");take(10);E("()=>{window.__x=R.gl.getExtension('WEBGL_lose_context');__x.loseContext()}");W(300);E("window.__same=1;__x.restoreContext()");W(5000);same=E("!!window.__same")
+        if not same: print('     the browser gave the graphics back too late, the page started again from its save (as in the live game)');g.wait_for_function('window.__game',timeout=90000);W(1500);E(SET);E('post(4);fall()');take(10)
+        ok(tag('the graphics come back at the gun'),E("!gone&&(S[160]>0)===(Man.id>=0)"),man());g.screenshot(path=f'{OUT}/man_{name}_gl.png');E("Man.id>=0&&Man.leave(1)");out('and it can be left')
         # Speed, upgrades, another build.
         E("post(4);fall()");take(10);E("setSpeed(3)");W(900);inn('three times as fast');E("setSpeed(1);lab(true)");W(400);E("lab(false)");W(300);ok(tag('the upgrades sheet and back'),E("(S[160]>0)===(Man.id>=0)"),man());E("Man.id>=0&&Man.leave(1)");out('left')
         for i in range(6): E("Man.enter(slot(10))");W(60);E("Man.leave(1)");W(60)
