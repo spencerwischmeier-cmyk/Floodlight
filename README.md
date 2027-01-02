@@ -25,7 +25,7 @@ It opens full screen and plays without a connection. Updates load the next time 
 | Sell | Tap a building | Square | Click a building |
 | Undo, for 5 seconds by day | The Undo key | Square on the same spot | Ctrl Z |
 | Start night, or go to an attack | Buttons and markers | Triangle | N, Y |
-| Man a gun, at night | Tap it, then Man this gun. Drag to aim | Triangle on the picked gun, right stick, R2. Circle leaves | Enter on the picked gun, mouse, left button. Esc leaves |
+| Man a gun, at night | Tap it, then Man this gun. Drag to aim, hold Fire | Triangle on the picked gun, right stick, R2. Circle leaves | Enter on the picked gun, mouse, left button. Esc leaves |
 | Pick an upgrade | Arrow button | Touchpad or Create | U |
 | Pause | Top right | Options | Space, Esc |
 

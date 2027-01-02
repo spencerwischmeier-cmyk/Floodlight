@@ -23,9 +23,9 @@ try:
     want=sys.argv[1:]
     for name,w,h,touch in (('upright',393,760,1),('sideways',844,390,1),('desk',1440,900,0)):
         if want and name not in want: continue
-        c=b.new_context(viewport={'width':w,'height':h},has_touch=bool(touch),is_mobile=bool(touch),device_scale_factor=2 if touch else 1,service_workers='block');g=c.new_page();er=[];g.on('pageerror',lambda e:er.append(str(e)[:300]));g.on('console',lambda m:m.type=='error' and er.append(m.text[:300]))
+        c=b.new_context(viewport={'width':w,'height':h},has_touch=bool(touch),is_mobile=bool(touch),device_scale_factor=float(os.environ.get('DS',2 if touch else 1)),service_workers='block');g=c.new_page();er=[];g.on('pageerror',lambda e:er.append(str(e)[:300]));g.on('console',lambda m:m.type=='error' and er.append(m.text[:300]))
         g.add_init_script("window.__pad=null;window.__buzz=[];navigator.getGamepads=()=>[window.__pad];let hid=false;Object.defineProperty(document,'hidden',{get:()=>hid,configurable:true});window.__hide=v=>{hid=v;document.dispatchEvent(new Event('visibilitychange'));dispatchEvent(new Event('visibilitychange'));dispatchEvent(new Event(v?'blur':'focus'))};")
-        E=g.evaluate;W=g.wait_for_timeout;g.goto(f'http://localhost:{port}/',wait_until='commit');g.wait_for_function('window.__game',timeout=90000);W(800);E(SET);tag=lambda s:f'{name}: {s}'
+        E=g.evaluate;W=g.wait_for_timeout;g.goto(f'http://localhost:{port}/'+os.environ.get('Q',''),wait_until='commit');g.wait_for_function('window.__game',timeout=90000);W(800);E(SET);tag=lambda s:f'{name}: {s}'
         cd=c.new_cdp_session(g)
         def T(t,*pts): cd.send('Input.dispatchTouchEvent',{'type':'touch'+t,'touchPoints':[{'x':x,'y':y,'id':i} for i,(x,y) in enumerate(pts)]})
         def drag(a,z,n=12,ms=16,up=True):
@@ -47,9 +47,11 @@ try:
         # Bodies are set where the gun points: the crowd of the night comes when it likes.
         def kills(what):
             E("""()=>{for(let i=0;i<260&&S[160]&&S[9];i++){const[n,z]=pack(0),far=S[166]*.92,near=(S[167]||2)+1;let b=null;for(let j=0;j<n;j++){const x=z[j*6],y=z[j*6+1],l=Math.hypot(x-Man.gx,y-Man.gz);if(l<far&&l>near&&(!b||l<b[2]))b=[x,y,l]}if(b){mn.moved=true;mn.yawT=Math.atan2(b[1]-Man.gz,b[0]-Man.gx);mn.lenT=b[2];return}X.fl_step(H,10);stats();if(i%20===0)hushToasts()}}""")
-            if not touch: p2=E("(()=>{mn.mode='touch';return 1})()")
+            E("(()=>{mn.mode='touch';return 1})()")
+            if touch: f=E("btn('Fire')");T('Start',(f[0],f[1]))
             try: g.wait_for_function("S[175]>0",timeout=9000);ok(tag(what),True)
             except Exception: ok(tag(what),False,man()+E("[S[175],S[165],S[173],S[11]]"))
+            if touch: T('End')
         # By day nothing is offered.
         E("post(4)");E("over(10)");frames(4);press(*E("scr(...P[10])"));W(350)
         ok(tag('a tap picks the nest by day'),E("picked&&picked.k")==10,E("picked"));ok(tag('by day no button'),E("btn('Man this gun')") is None);ok(tag('and the rules refuse by day'),E("cmd(11,1,...P[10])")==1)
@@ -61,7 +63,19 @@ try:
         g.screenshot(path=f'{OUT}/man_{name}_10.png')
         q=E("btn('Leave')");ok(tag('Leave gun is big enough, on top and on the screen'),q and q[2]>=44 and q[3]>=44 and q[4] and q[5],q)
         if touch:
-            ok(tag('fires by itself'),E("S[175]")>=0 and E("(()=>{const[n,d]=pack(5);for(let i=0;i<n;i++)if(d[i*8+7]===S[160]-1)return 1})()")==1);ok(tag('and the gun speaks'),g.wait_for_function("(()=>{const[n,d]=pack(5);for(let i=0;i<n;i++)if(d[i*8+7]===S[160]-1)return d[i*8+5]>0})()",timeout=4000) is not None)
+            shot=lambda:E("(()=>{const[n,d]=pack(5);for(let i=0;i<n;i++)if(d[i*8+7]===S[160]-1)return d[i*8+5]})()") or 0;turn=lambda a,b:E("([a,b])=>Math.atan2(Math.sin(b-a),Math.cos(b-a))",[a,b])
+            W(300);ok(tag('silent until Fire is held'),not E("Man.fire") and max((W(60),shot())[1] for _ in range(8))<=0);q=E("btn('Fire')");ok(tag('Fire is big, on top and on the screen'),q and q[2]>=80 and q[3]>=80 and q[4] and q[5],q);f0=(q[0],q[1]);o=E("btn('Leave')");ok(tag('Leave gun is far from Fire'),abs(o[1]-q[1])>110,[o,q])
+            a0=E("Man.yaw");E("()=>{mn.busy=0}");T('Start',f0);W(250);ok(tag('Fire fires'),E("Man.fire") and max((W(50),shot())[1] for _ in range(10))>0);g.screenshot(path=f'{OUT}/man_{name}_fire.png');T('End');W(250);ok(tag('and stops when let go'),not E("Man.fire"))
+            E("()=>{window.__n=0;const t=performance.now(),f=()=>{if(Man.fire)__n++;performance.now()-t<1500&&requestAnimationFrame(f)};f()}");T('Start',f0);T('End');W(900);ok(tag('a quick tap is a shot, and only that'),E("__n>0&&!Man.fire"),E("__n"))
+            W(400);a0=E("Man.yaw");T('Start',f0)
+            for i in range(1,9): T('Move',(f0[0]-i*12,f0[1]));W(16)
+            W(200);d=turn(a0,E("Man.yaw"));ok(tag('one thumb on Fire aims and fires'),-2.4<d<-.03 and E("Man.fire"),d);T('End');W(200);ok(tag('no finger stays behind'),E("mn.id<0&&mn.fid<0&&!Man.fire"))
+            # Left thumb aims, right thumb fires, in both orders of letting go.
+            p0=(w*.3,h*.55);T('Start',p0);W(40);T('Start',p0,f0);W(120);a0=E("Man.yaw")
+            for i in range(1,9): T('Move',(p0[0]+i*9,p0[1]),f0);W(16)
+            W(200);d=turn(a0,E("Man.yaw"));ok(tag('two thumbs: one aims while the other fires'),.03<d<2.4 and E("Man.fire&&!!Man.thumb"),d);lift=lambda i,q:cd.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[{'x':q[0],'y':q[1],'id':i}]});lift(1,f0);W(300);ok(tag('Fire lifted: aims on, silent'),not E("Man.fire") and E("!!Man.thumb"),E("[mn.id,mn.fid,Man.fire]"));T('Start',(p0[0]+72,p0[1]),f0);W(200);lift(0,(p0[0]+72,p0[1]));W(300);ok(tag('the aiming thumb lifted: still fires, and Fire has the aim'),E("Man.fire&&mn.fid>=0&&mn.id===mn.fid&&!Man.thumb"),E("[mn.id,mn.fid,Man.fire]"));T('End');W(150);ok(tag('both lifted'),E("mn.id<0&&mn.fid<0&&!Man.thumb&&!Man.fire"))
+            T('Start',f0);W(100);E("menu()");W(200);T('End');E("menu()");W(300);ok(tag('a pause under a held Fire lets go of it'),not E("Man.fire") and E("mn.fid<0&&Man.id>=0"),E("[Man.fire,mn.fid]"))
+            E('Man.leave(1);post(4);fall()');take(10,1100) # a fresh night: the first may be over by now on a slow machine
             a0=E("S[164]");drag((w*.5,h*.6),(w*.5+90,h*.6),12,16,False);W(250);a1=E("S[164]");d=E("([a,b])=>Math.atan2(Math.sin(b-a),Math.cos(b-a))",[a0,a1]);ok(tag('a thumb to the right turns the gun to the right'),.03<d<2.4,d)
             m0=E("S[164]");W(700);ok(tag('a thumb that rests lets the gun rest'),abs(E("([a,b])=>Math.atan2(Math.sin(b-a),Math.cos(b-a))",[m0,E("S[164]")]))<.25,[m0,E("S[164]")]);T('End')
             # A second finger, a cancel in the middle of a drag.

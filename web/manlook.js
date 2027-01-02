@@ -10,8 +10,9 @@ const ManLook = (() => {
   // ── The glass ──
   const box = mk(`<div hidden><div class="sight"><svg viewBox="-36 -36 72 72"><g class="un"><circle r="21"/><path d="M0-31v13M0 18v13M-31 0h13M18 0h13"/></g><g class="up"><circle r="21" stroke-opacity=".3"/><circle class="load" r="21" pathLength="24" transform="rotate(-90)"/><path d="M0-31v13M0 18v13M-31 0h13M18 0h13"/></g><circle class="dot" r="2.200"/></svg></div>
     <div class="thumb" hidden><svg viewBox="-62 -62 124 124"><circle r="44"/><path d="M0-58l6 7h-12zM0 58l6-7h-12zM-58 0l7-6v12zM58 0l-7-6v12z"/></svg><i></i></div>
-    <div class="card"><b></b><span></span><u><i></i></u></div><button class="out"><svg viewBox="0 0 18 18"><path d="M11 3L5 9l6 6"/></svg><span>Leave gun</span></button><div class="edge" role="status"></div></div>`, document.body, 'mg');
-  const q = s => box.querySelector(s), sight = q('.sight'), load = q('.load'), thumbE = q('.thumb'), knob = q('.thumb i'), card = q('.card'), nameE = q('.card b'), subE = q('.card span'), bar = q('.card u i'), edge = q('.edge');
+    <div class="card"><b></b><span></span><u><i></i></u></div><button class="out"><svg viewBox="0 0 18 18"><path d="M11 3L5 9l6 6"/></svg><span>Leave gun</span></button><button class="fire" aria-label="Fire"><svg viewBox="-50 -50 100 100"><circle class="rim" r="45"/><circle class="ld" r="45" pathLength="40" transform="rotate(-90)"/></svg><span>Fire</span></button><div class="edge" role="status"></div></div>`, document.body, 'mg');
+  const q = s => box.querySelector(s), sight = q('.sight'), load = q('.load'), thumbE = q('.thumb'), knob = q('.thumb i'), card = q('.card'), nameE = q('.card b'), subE = q('.card span'), bar = q('.card u i'), edge = q('.edge'), fireE = q('.fire'), fireL = q('.fire .ld');
+  fireE.addEventListener('touchstart', e => e.preventDefault(), { passive: false }); fireE.oncontextmenu = e => e.preventDefault(); // no loupe and no menu under a thumb that stays
   q('.out').onclick = () => { Sound.play('tap'); Man.leave('left'); };
   // ── Lines at the edge: what is lost elsewhere, and on which side as one looks now ──
   let turned = 0, lineT = 0, lineK = '', hq = 1, hqT = -9; const ARROW = { left: 'M15 4l-8 8 8 8', right: 'M9 4l8 8-8 8', ahead: 'M4 15l8-8 8 8', behind: 'M4 9l8 8 8-8' };
@@ -35,7 +36,7 @@ const ManLook = (() => {
   const A = [0, 0, 0], B = [0, 0, 0], RAIL = [.28, .62, 1.05, .55], RAILF = [.018, .04, .07, .012], GOLD = [1.15, .66, .16, .85], GOLDF = [.55, .32, .08, .35], WHITE = [.8, .8, .76, .6];
   // A line on the glass keeps its thickness: the farther, the wider in metres.
   const thick = p => { const e = R.cam.e; return .00135 * Math.hypot(p[0] - e[0], p[1] - e[1], p[2] - e[2]); }, line = (c, k = 1) => R.ribbon(A, B, thick(A) * k, thick(B) * k, c, c, 2), to = (p, x, y, z) => { p[0] = x; p[1] = y; p[2] = z; };
-  let life = 1, tall = 0, shown = false, loadWas = -1, barWas = -1, thumbOn = false;
+  let life = 1, tall = 0, shown = false, loadWas = -1, barWas = -1, fireWas = -1, thumbOn = false;
   function show(v) { if (shown === v) return; shown = v; document.body.classList.toggle('manned', v); hHide(box, !v); hudBox = []; if (v) { since = time; lineK = ''; hHtml(edge, ''); hq = S[20]; hqT = time; kills0 = 0; } else { thumbOn = false; hHide(thumbE, true); } }
   function frame() {
     if (!on() || !playing || ended) return show(false); show(true); const go = Man.go ?? 1, c = Math.cos(Man.yaw), s = Math.sin(Man.yaw), ax = Man.x, az = Man.z, k = Man.kind, vis = clamp(go * 2 - 1, 0, 1).toFixed(2); hVar(box, '--go', vis);
@@ -50,6 +51,8 @@ const ManLook = (() => {
     if (k === 13) { if (sight.__k !== 13) { sight.__k = 13; sight.style.visibility = 'hidden'; } } else { if (sight.__k !== k) { sight.__k = k; sight.style.visibility = ''; } const boss = S[79] && Math.hypot(S[81] - ax, S[82] - az) < 5 ? 1 : 0; tall += (boss - tall) * .12; const p = R.project(ax, 1 + 2.1 * tall, az); // on a boss the sight stands at its chest
       sight.style.transform = `translate(${((p[0] * .5 + .5) * vw).toFixed(1)}px,${((.5 - p[1] * .5) * vh).toFixed(1)}px)`; const l = k === 15 ? Math.round(ready * 24) : 24; if (l !== loadWas) { loadWas = l; load.setAttribute('stroke-dasharray', `${l} 48`); } hCls(sight, 'rest', Man.fire === false || Man.fire === 0); }
     const b = Math.round((k === 10 ? life : ready) * 50) / 50; if (b !== barWas) { barWas = b; bar.style.transform = `scaleX(${b})`; }
+    // Fire: pressed, and for the two slow guns the ring fills until the next shot is ready.
+    const fl = k === 10 ? 40 : Math.round(ready * 40); hHide(fireE, pad || mn.last === 'mouse'); hCls(fireE, 'on', mn.fid >= 0); hCls(fireE, 'wait', fl < 39 || S[169] < .05); if (fl !== fireWas) { fireWas = fl; fireL.setAttribute('stroke-dasharray', `${fl} 80`); }
     const t = Man.thumb; if (!!t !== thumbOn) { thumbOn = !!t; hHide(thumbE, !t); } if (t) { const dx = t[2] - t[0], dy = t[3] - t[1], l = Math.hypot(dx, dy), m = l > 34 ? 34 / l : 1; thumbE.style.transform = `translate(${t[0].toFixed(1)}px,${t[1].toFixed(1)}px)`; knob.style.transform = `translate(${(dx * m).toFixed(1)}px,${(dy * m).toFixed(1)}px)`; }
   }
   // ── A clear view ──

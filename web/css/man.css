@@ -24,8 +24,8 @@ body.manned #toast{display:none}
 #mg .thumb svg{position:absolute;left:-62px;top:-62px;width:124px;height:124px;fill:#fff;fill-opacity:.7}
 #mg .thumb circle{fill:#fff;fill-opacity:.1;stroke:#fff;stroke-opacity:.5;stroke-width:2}
 #mg .thumb i{position:absolute;left:-22px;top:-22px;width:44px;height:44px;border-radius:50%;background:#ffffff6b;will-change:transform}
-#mg .card,#mg .out{position:absolute;bottom:calc(14px + var(--b));border:0;background:linear-gradient(#232b23f2,#141913f2);box-shadow:inset 0 0 0 1.5px #5b6857,inset 0 2px #ffffff1c;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}
-#mg .card{left:calc(12px + var(--l));min-width:150px;padding:8px 15px 10px}
+#mg .card,#mg .out{position:absolute;border:0;background:linear-gradient(#232b23f2,#141913f2);box-shadow:inset 0 0 0 1.5px #5b6857,inset 0 2px #ffffff1c;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}
+#mg .card{bottom:calc(14px + var(--b));left:calc(12px + var(--l));min-width:150px;padding:8px 15px 10px}
 #mg .card b{display:block;font-weight:700;font-size:19px;line-height:21px}
 #mg .card span{display:block;font-size:14px;line-height:18px;font-weight:600;color:#b4b8a6;white-space:nowrap;font-variant-numeric:tabular-nums}
 #mg .card u{display:block;height:6px;margin-top:5px;background:#0009;overflow:hidden}
@@ -33,11 +33,18 @@ body.manned #toast{display:none}
 #mg .card.nest u i{background:var(--good)}
 #mg .card.hurt u i{background:var(--alarm)}
 #mg .card.hurt span{color:#ffb3a1}
-#mg .out{right:calc(12px + var(--r));height:50px;padding:0 20px;display:flex;align-items:center;gap:9px;color:inherit;font-weight:700;font-size:18px;pointer-events:auto;touch-action:manipulation}
+#mg .out{top:calc(74px + var(--t));right:calc(12px + var(--r));height:46px;padding:0 16px;display:flex;align-items:center;gap:9px;color:inherit;font-weight:700;font-size:18px;pointer-events:auto;touch-action:manipulation}
 #mg .out svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.5}
 #mg .out:active{filter:brightness(1.4)}
-body.pad #mg .out{display:none}
-@media(orientation:portrait){#mg .card,#mg .out{bottom:calc(26px + var(--b))}}
+body.pad #mg :is(.out,.fire){display:none}
+/* Fire sits where the right thumb rests, and Leave gun far from it, so that nobody climbs out in the heat of it. */
+#mg .fire{position:absolute;right:calc(20px + var(--r));bottom:calc(20px + var(--b));width:104px;height:104px;padding:0;border:0;border-radius:50%;background:radial-gradient(circle at 50% 38%,#ff8a4ce6,#d8431fe6 68%,#a82c12e6);color:#fff;font:700 25px/1 "Saira Condensed",sans-serif;text-shadow:0 1px 3px #0009;pointer-events:auto;touch-action:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#mg .fire svg{position:absolute;inset:-7px;width:118px;height:118px;fill:none;stroke-width:5}
+#mg .fire .rim{stroke:#0b0f0ab8;stroke-width:7}
+#mg .fire .ld{stroke:#ffd071}
+#mg .fire.wait{background:radial-gradient(circle at 50% 38%,#77584ce0,#4b362ee0 68%,#33241fe0);color:#ffffffb8}
+#mg .fire.on{transform:scale(.93);filter:brightness(1.22)}
+@media(orientation:portrait){#mg .card{bottom:calc(26px + var(--b))}#mg .fire{bottom:calc(34px + var(--b))}}
 /* With a controller the keys stand bare over the gun, as on a console. */
 body.manned #keys{background:none;box-shadow:none;bottom:calc(20px + var(--b));font-size:16px;gap:20px;text-shadow:0 1px 3px #000,0 0 8px #000}
 body.manned #keys .gl{height:25px;width:auto}

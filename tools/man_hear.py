@@ -13,6 +13,6 @@ try:
         g.evaluate('()=>{Sound.start();'+ns['night'](6,30,ns['AT'],50).replace('d[3]=400','d[3]=9000')+'}');g.wait_for_timeout(4000)
         m=lambda:g.evaluate('()=>{const t=performance.now(),l=__taps.filter(q=>q[0]>t-5000),n=l.length||1,db=v=>+(10*Math.log10(v+1e-12)).toFixed(1);return{n,rms:db(l.reduce((a,q)=>a+q[1],0)/n),low:db(l.reduce((a,q)=>a+q[3],0)/n),peak:+Math.max(...l.map(q=>q[2])).toFixed(2)}}')
         g.wait_for_timeout(5000);r0=m()
-        ok=g.evaluate(f'()=>{{const[n,d]=bd,a=S[52];let b=null,w=1e9;for(let i=0;i<n;i++)if(d[i*8+2]==={kind}){{const l=Math.hypot(d[i*8]-cam.x,d[i*8+1]-cam.z);if(l<w){{w=l;b=i}}}}const r=Man.enter(d[b*8+7]);mn.mode="touch";return r}}');g.wait_for_timeout(6500);r1=m();fx=g.evaluate('[Man.id,Man.fire,S[175]]');g.evaluate("Man.leave('left')");g.wait_for_timeout(6500);r2=m()
+        ok=g.evaluate(f'()=>{{const[n,d]=bd,a=S[52];let b=null,w=1e9;for(let i=0;i<n;i++)if(d[i*8+2]==={kind}){{const l=Math.hypot(d[i*8]-cam.x,d[i*8+1]-cam.z);if(l<w){{w=l;b=i}}}}const r=Man.enter(d[b*8+7]);mn.tap=99;return r}}');g.wait_for_timeout(6500);r1=m();fx=g.evaluate('[Man.id,Man.fire,S[175]]');g.evaluate("Man.leave('left')");g.wait_for_timeout(6500);r2=m()
         print(kind,ok,fx,'before',r0,'manned',r1,'after',r2,er[:3],flush=True);c.close()
 finally:srv.terminate()

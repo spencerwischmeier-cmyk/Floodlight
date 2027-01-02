@@ -22,7 +22,7 @@ try:
             if m[0]<0:
                 if E('S[170]')<2 and 'off' not in bb[3]:odd.append(('not taken',E("[S[170],S[9],Man.go,S[20],picked&&picked.k,document.querySelectorAll('.sheet:not([hidden])').length,$('#manBtn').hidden,$('#toast').textContent]"))) # 2 and 3: the gun or the night was gone first
                 continue
-            n+=1;x,y=w*.5,h*.6;T('Start',(x,y))
+            n+=1;E('()=>{mn.tap=99}');x,y=w*.4,h*.55;T('Start',(x,y))
             for _ in range(30):x=min(w-5,max(5,x+random.uniform(-25,25)));y=min(h-5,max(5,y+random.uniform(-9,9)));T('Move',(x,y));g.wait_for_timeout(30)
             s=E("()=>({id:Man.id,fire:Man.fire,k:S[175],far:Math.hypot(S[171]-Man.x,S[172]-Man.z),yaw:Math.abs(turnTo(S[164]-Man.yaw)),box:!$('#mg').hidden,nan:![Man.x,Man.z,Man.yaw,cam.x,cam.d].every(Number.isFinite)})");kills+=s['k']
             if s['id']>=0 and (s['far']>3 or s['yaw']>.25 or not s['fire'] or not s['box'] or s['nan']):odd.append(s)
