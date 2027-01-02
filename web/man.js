@@ -67,10 +67,10 @@ function manPose(dt) {
 // A tower, a hut or another gun in the line of sight thins out (manlook.js). The eye also steps a little aside or up where that helps, slowly, and never so far that the gun leaves the middle. Staying put is worth something, so it does not waver.
 const TALL = { 0: 7, 11: 8, 20: 8, 26: 6.5 }, nearB = [];
 function clearEye(M, c, s) {
-  const [n, d] = bd; nearB.length = 0; for (let i = 0; i < n; i++) { const o = i * 8, k = d[o+2]; if (d[o+7] === Man.id || isWall(k)) continue; const x = d[o] - Man.gx, z = d[o+1] - Man.gz, f = x * c + z * s; if (f > -20 && f < 28 && Math.abs(-x * s + z * c) < 14) nearB.push([d[o], d[o+1], k === 11 ? 1.3 : KIND[k].size * .85, TALL[k] || 3.8]); }
+  const [n, d] = bd; nearB.length = 0; let wall = 0; for (let i = 0; i < n; i++) { const o = i * 8, k = d[o+2]; if (d[o+7] === Man.id || isTrap(k)) continue; const x = d[o] - Man.gx, z = d[o+1] - Man.gz, f = x * c + z * s; if (isWall(k)) { if (f > 1 && f < 13 && Math.abs(-x * s + z * c) < 3.5) wall = 1; continue; } if (f > -20 && f < 28 && Math.abs(-x * s + z * c) < 14) nearB.push([d[o], d[o+1], k === 11 ? 1.3 : KIND[k].size * .85, TALL[k] || 3.8]); }
   let best = 1e9, bs = 0, bu = 0; const wide = vh > vw ? .11 : .24; for (const u of [0, 2]) for (const w of [0, 2, -2]) { const h = M.up + u, ex = Man.gx - c * M.back - s * w, ez = Man.gz - s * M.back + c * w; let v = Math.abs(w) * .2 + u * .15 + (Math.abs(w - mn.sideT) + Math.abs(u - mn.upT)) * .08;
     for (const b of nearB) { const i = Math.hypot(b[0] - ex, b[1] - ez); if (i < b[2] + 1.8 && h < b[3] + 1.5) v += 4; for (let r = -2; r < 3; r++) { const a = mn.face + r * wide, tx = Man.gx + Math.cos(a) * Man.len - ex, tz = Man.gz + Math.sin(a) * Man.len - ez, t = ((b[0] - ex) * tx + (b[1] - ez) * tz) / (tx * tx + tz * tz); if (t > 0 && t < 1 && h + (1 - h) * t < b[3] && Math.hypot(ex + tx * t - b[0], ez + tz * t - b[1]) < b[2]) v += (r ? .6 / Math.abs(r) : 1) * (i < 8 ? 1.6 : 1); } }
-    if (v < best - 1e-6) { best = v; bs = w; bu = u; } } mn.sideT = bs; mn.upT = bu;
+    if (v < best - 1e-6) { best = v; bs = w; bu = u; } } mn.sideT = bs; mn.upT = wall ? Math.max(bu, 8.8 - M.up) : bu; // Close behind a wall the eye looks over it.
 }
 
 // ── Thumb and mouse ─────────────────────────────────────────────────────────
