@@ -53,6 +53,7 @@ pub fn run_guns(mut s: Sim) {
     let reach = 1.0 + s.up[2].to_f32() * 0.1
     link_supports(mut s)
     s.by_gun = true
+    if s.man != 0 && (!s.night || s.over == 1) { unman(mut s, 3) }
     for b in 0..s.bn {
         if !s.balive[b] { continue }
         if s.bhurt[b] > 0.0 { s.bhurt[b] -= DT }
@@ -70,6 +71,11 @@ pub fn run_guns(mut s: Sim) {
         let far = kind(k).range * reach * level_reach(k, s.blv[b]) * perk_reach(s, k) * post_reach(s) * omen_reach(s, b)
         let dmg = base * level_dmg(k, s.blv[b]) * perk_dmg(s, b)
         s.hand = killer(k)
+        if s.man == b.to_u32() + 1 {
+            let share = crew_eff * (if kind(k).power < 0.0 { pow_eff } else { 1.0 })
+            run_man(mut s, b, k, far, dmg, share, rate * share * level_rate(k, s.blv[b]) * gun_pace(s, b, k))
+            continue
+        }
         if k >= SNIPER {
             run_arm(mut s, b, k, far, dmg, crew_eff * (if kind(k).power < 0.0 { pow_eff } else { 1.0 }), rate * level_rate(k, s.blv[b]))
             continue
@@ -221,7 +227,7 @@ fn fire_tesla(mut s: Sim, b: u64, cc: u64, dmg: f32) {
     }
 }
 
-fn fire_cannon(mut s: Sim, b: u64, far: f32, dmg: f32) {
+pub fn fire_cannon(mut s: Sim, b: u64, far: f32, dmg: f32) {
     s.bcool[b] = 1.5
     s.bfire[b] = 0.2
     let x = s.bx[b]
@@ -230,11 +236,11 @@ fn fire_cannon(mut s: Sim, b: u64, far: f32, dmg: f32) {
     let n = std.f32.sin(s.byaw[b])
     trace(mut s, 1, x + c * 3.0, 2.6, z + n * 3.0, x + c * far, 1.0, z + n * far, 0.16)
     flash(mut s, x + c * 3.0, z + n * 3.0, 15.0, 2.4, 0.14, 1.0)
-    s.event(10.0, x, z, 0.0)
+    s.event(10.0, x, z, if s.by_you { 1.0 } else { 0.0 })
     let d: f32 = 3.0
     let bolt = 150.0 * dmg
     // Top level: the bolt goes through a whole column without losing force.
-    let keep: f32 = if s.blv[b] > 1 { 0.995 } else { 0.955 }
+    let keep: f32 = if s.blv[b] > 1 || s.by_you { 0.995 } else { 0.955 }
     while d < far {
         let ax = x + c * d
         let az = z + n * d

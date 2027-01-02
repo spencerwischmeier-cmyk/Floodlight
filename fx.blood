@@ -84,6 +84,7 @@ pub fn shell(mut s: Sim, x: f32, z: f32, r: f32, dmg: f32, delay: f32, k: f32) {
     s.sh[a + 6] = delay
     s.sg[s.sn] = s.by_gun && (k == 0.0 || k == 4.0 || k == 5.0)
     s.sv[s.sn] = s.hand
+    s.sy[s.sn] = s.by_you
     s.sn += 1
 }
 
@@ -108,7 +109,11 @@ pub fn run_shells(mut s: Sim) {
         s.sg[i] = s.sg[s.sn]
         s.hand = s.sv[i]
         s.sv[i] = s.sv[s.sn]
+        let mine = s.sy[i]
+        s.sy[i] = s.sy[s.sn]
+        let was = s.kills
         blast(mut s, x, z, r, d, k)
+        if mine { s.man_kills += s.kills - was }
         s.by_gun = false
         s.hand = BY_OTHER
     }

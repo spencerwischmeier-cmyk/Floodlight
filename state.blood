@@ -379,6 +379,22 @@ pub struct Sim {
     pub un: Vec<f32>
     pub un_n: u64
     pub un_at: u32
+    /// The gun the player stands at (man.blood), its slot plus 1, 0 for none; why the last one ended, whether it fires, the mark, the pull, range, share of crew and power, seconds a shot,
+    /// kills at this gun, and which barrel is next. `by_you` while it does the killing, and the same for each waiting shell. Never saved.
+    pub man: u32
+    pub man_why: u32
+    pub man_fire: bool
+    pub man_x: f32
+    pub man_z: f32
+    pub man_px: f32
+    pub man_pz: f32
+    pub man_far: f32
+    pub man_eff: f32
+    pub man_beat: f32
+    pub man_kills: u64
+    pub man_side: bool
+    pub by_you: bool
+    pub sy: Vec<bool>
 }
 
 pub fn Sim.new(cap: u64) -> Sim {
@@ -591,6 +607,20 @@ pub fn Sim.new(cap: u64) -> Sim {
         un: Vec.filled(UNDOS * 6, 0.0)
         un_n: 0
         un_at: 0
+        man: 0
+        man_why: 0
+        man_fire: false
+        man_x: 0.0
+        man_z: 0.0
+        man_px: 0.0
+        man_pz: 0.0
+        man_far: 0.0
+        man_eff: 0.0
+        man_beat: 1.0
+        man_kills: 0
+        man_side: false
+        by_you: false
+        sy: Vec.filled(MAXSHELL, false)
     }
 }
 
