@@ -78,7 +78,7 @@ try:
         if touch: E("cut();cam.x=cam.z=128;cam.vx=cam.vz=0");drag((w*.5,h*.45),(w*.5+80,h*.45));W(200);ok(tag('a drag moves the map again'),abs(E("cam.x")-128)>1,E("cam.x"))
         # Each gun, and every way out.
         for k in (13,15):
-            E('post(4);fall()');take(k);inn(f'kind {k} can be manned');W(1500);g.screenshot(path=f'{OUT}/man_{name}_{k}.png');ok(tag(f'kind {k} tells its reload and its reach'),0<=E("S[165]")<=1 and E("S[166]")>10,E("[S[165],S[166],S[168],S[169]]"));touch or (g.mouse.move(w*.5,h*.42),g.mouse.down());kills(f'kind {k} kills');touch or g.mouse.up()
+            E('post(4);fall()');take(k);inn(f'kind {k} can be manned');W(700);g.screenshot(path=f'{OUT}/man_{name}_{k}.png');ok(tag(f'kind {k} tells its reload and its reach'),0<=E("S[165]")<=1 and E("S[166]")>10,E("[S[165],S[166],S[168],S[169]]"));touch or (g.mouse.move(w*.5,h*.42),g.mouse.down());kills(f'kind {k} kills');touch or g.mouse.up()
             E(f"cmd(1,0,...P[{k}])");out(f'kind {k} gone: back to the map');W(600);ok(tag('no leftover of it'),E("cam.d")>20 and E("!fly"))
         E('post(4);fall()');take(10);inn('manned again');E("X.fl_step(H,1);for(let i=0;i<400&&S[160];i++){cmd(1,0,...P[10]);stats()}");out('the gun falls under you')
         E("post(1);fall()");take(10);inn('night 1');E("()=>{for(let i=0;i<900&&S[9];i++){for(const q of[0,1,2,3])cmd(2,q,128+Math.cos(S[52])*50,128+Math.sin(S[52])*50,0,1);X.fl_step(H,30);stats()}}");ok(tag('dawn came'),E("!S[9]"));out('dawn puts you back',4000);W(700);n=E("pack(10)[0]")
@@ -87,7 +87,7 @@ try:
         E("give(9);window.P={};cmd(0,10,136,128+14);P[10]=[135,143]");E("()=>{const[n,d]=pack(5);for(let i=0;i<n;i++)if(d[i*8+2]===10){P[10]=[d[i*8],d[i*8+1]];break}cmd(4);for(let i=0;i<30;i++)X.fl_step(H,15);stats()}");take(10);inn('a last gun');E("()=>{for(let i=0;i<2400&&!S[15];i++){X.fl_step(H,15);stats()}}");ok(tag('the post has fallen'),E("S[15]")>0,E("[S[15],S[20]]"));W(3200);ok(tag('the debrief is there and nobody mans'),E("Man.id<0&&!document.body.classList.contains('manned')&&!$('#pause').hidden"),[man(),E("$('#pause').hidden")]);g.screenshot(path=f'{OUT}/man_{name}_fallen.png')
         q=E("btn('Main menu')");ok(tag('and its buttons can be pressed'),q and q[4],q)
         # A lost graphics context.
-        E("post(4);fall()");take(10);E("()=>{window.__x=R.gl.getExtension('WEBGL_lose_context');__x.loseContext()}");W(300);E("__x.restoreContext()");W(5000);ok(tag('the graphics come back at the gun'),E("!gone&&(S[160]>0)===(Man.id>=0)"),man());g.screenshot(path=f'{OUT}/man_{name}_gl.png');E("Man.id>=0&&Man.leave(1)");out('and it can be left')
+        E("post(4);fall()");take(10);E("()=>{window.__x=R.gl.getExtension('WEBGL_lose_context');__x.loseContext()}");W(300);E("window.__same=1;__x.restoreContext()");W(5000);ok(tag('the page lived through it'),E("!!window.__same"));ok(tag('the graphics come back at the gun'),E("!gone&&(S[160]>0)===(Man.id>=0)"),man());g.screenshot(path=f'{OUT}/man_{name}_gl.png');E("Man.id>=0&&Man.leave(1)");out('and it can be left')
         # Speed, upgrades, another build.
         E("post(4);fall()");take(10);E("setSpeed(3)");W(900);inn('three times as fast');E("setSpeed(1);lab(true)");W(400);E("lab(false)");W(300);ok(tag('the upgrades sheet and back'),E("(S[160]>0)===(Man.id>=0)"),man());E("Man.id>=0&&Man.leave(1)");out('left')
         for i in range(6): E("Man.enter(slot(10))");W(60);E("Man.leave(1)");W(60)
