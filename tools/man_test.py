@@ -51,7 +51,7 @@ try:
         q=E("btn('Man this gun')");ok(tag('at night the button is there, big enough, on top and on the screen'),q and q[2]>=44 and q[3]>=44 and q[4] and q[5],q);g.screenshot(path=f'{OUT}/man_{name}_button.png')
         if q: press(q[0],q[1]);inn('one press and the gun is yours')
         else: E("Man.enter(slot(10))")
-        W(1100);ok(tag('the eye is low and behind the gun'),E("(()=>{const e=R.cam.eye||[0,9e9,0],a=S[164];return e[1]<14&&(e[0]-S[162])*Math.cos(a)+(e[2]-S[163])*Math.sin(a)<0})()"),E("[R.cam.eye,S[162],S[163],S[164]]"))
+        W(1100);ok(tag('the eye is low and behind the gun'),E("(()=>{const e=R.cam.e||[0,9e9,0],a=S[164];return e[1]<14&&(e[0]-S[162])*Math.cos(a)+(e[2]-S[163])*Math.sin(a)<0})()"),E("[[...R.cam.e],S[162],S[163],S[164]]"))
         g.screenshot(path=f'{OUT}/man_{name}_10.png')
         q=E("btn('Leave')");ok(tag('Leave gun is big enough, on top and on the screen'),q and q[2]>=44 and q[3]>=44 and q[4] and q[5],q)
         if touch:
