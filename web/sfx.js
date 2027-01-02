@@ -65,20 +65,20 @@ function Sfx(K) {
   // Machine guns. The nearest few that are firing have a voice each, which joins burst to burst for as long as the gun shoots; the rest are in the bed.
   // SPAN is how long each take really rattles: what follows is echo, and the next burst goes over it.
   const SPAN = { gun1: .2, gun2: .2, gun3: .18, gun4: .14, gun5: .18, gunfar1: .9, gunfar2: .62, gunfar3: .6 }, voices = [];
-  function voice() { const g = K.ac.createGain(), lp = K.ac.createBiquadFilter(), p = K.ac.createStereoPanner?.(), e = K.ac.createGain(); lp.type = 'lowpass'; g.connect(lp); const end = p ? (lp.connect(p), p) : lp; end.connect(soft); end.connect(e); e.connect(wet); return { g, lp, p, e, id: -1, next: 0 }; }
-  // list: [id, how loud 0..1, left or right] of every gun firing now. Called about a dozen times a second in play.
+  function voice() { const g = K.ac.createGain(), lp = K.ac.createBiquadFilter(), p = K.ac.createStereoPanner?.(), e = K.ac.createGain(), lo = K.ac.createBiquadFilter(); lp.type = 'lowpass'; lo.type = 'lowshelf'; lo.frequency.value = 220; lo.gain.value = 0; g.connect(lo); lo.connect(lp); const end = p ? (lp.connect(p), p) : lp; end.connect(soft); end.connect(e); e.connect(wet); return { g, lp, lo, p, e, id: -1, next: 0 }; }
+  // list: [id, how loud 0..1, left or right, yours] of every gun firing now. The one the player mans is close by: lower, with more weight, and the others step back a little. Called about a dozen times a second in play.
   function guns(list) {
     if (!K.ac || K.muted || !spot('gun1')) return; chain(); while (voices.length < 4) voices.push(voice()); const t = K.ac.currentTime, held = new Set(voices.map(q => q.id));
     let sum = 0; for (const q of list) sum += q[1]; heat += (sum - heat) * .3;
-    const top = list.filter(q => q[1] > .03).sort((a, b) => b[1] * (held.has(b[0]) ? 1.35 : 1) - a[1] * (held.has(a[0]) ? 1.35 : 1)).slice(0, 4), loud = .46 / (1 + .3 * (top.length - 1));
+    const mine = list.some(q => q[3]), top = list.filter(q => q[1] > .03).sort((a, b) => !!b[3] - !!a[3] || b[1] * (held.has(b[0]) ? 1.35 : 1) - a[1] * (held.has(a[0]) ? 1.35 : 1)).slice(0, 4), loud = .46 / (1 + .3 * (top.length - 1));
     for (const q of voices) if (!top.some(l => l[0] === q.id)) q.id = -1;
-    for (const [id, v, pan] of top) {
+    for (const [id, v, pan, own] of top) {
       let q = voices.find(q => q.id === id); if (!q) { q = voices.find(q => q.id < 0); q.id = id; q.next = Math.max(q.next, t + rnd(0, .06)); }
       const far = v < .42 && !!spot('gunfar1'), k = far ? Math.min(1, v * 1.9) * .85 : v;
-      q.g.gain.setTargetAtTime(loud * k, t, .03); q.lp.frequency.setTargetAtTime(k < .8 ? 900 + k * k * 17000 : 18000, t, .05); q.p?.pan.setTargetAtTime(clamp(pan, -.85, .85), t, .05); q.e.gain.setTargetAtTime((far ? .5 : .14) * (1.5 - k), t, .05);
-      for (let i = 0; i < 3 && q.next < t + .2; i++) { const n = far ? 'gunfar' : 'gun', at = pick(n, far ? 3 : 5); if (!at) break; const s = K.ac.createBufferSource(), g = K.ac.createGain(), r = 1 + rnd(-.07, .07), w = Math.max(t, q.next), [b, from] = take(at); s.buffer = b; s.playbackRate.value = r; g.gain.value = rnd(.82, 1.06); s.connect(g); g.connect(q.g); s.start(w, from, at[2]);
+      q.g.gain.setTargetAtTime(own ? .62 : loud * k * (mine ? .6 : 1), t, .03); q.lo.gain.setTargetAtTime(own ? 7 : 0, t, .03); q.lp.frequency.setTargetAtTime(k < .8 ? 900 + k * k * 17000 : 18000, t, .05); q.p?.pan.setTargetAtTime(clamp(pan, -.85, .85), t, .05); q.e.gain.setTargetAtTime((far ? .5 : .14) * (1.5 - k), t, .05);
+      for (let i = 0; i < 3 && q.next < t + .2; i++) { const n = far ? 'gunfar' : 'gun', at = pick(n, far ? 3 : 5); if (!at) break; const s = K.ac.createBufferSource(), g = K.ac.createGain(), r = (own ? .84 : 1) + rnd(-.07, .07), w = Math.max(t, q.next), [b, from] = take(at); s.buffer = b; s.playbackRate.value = r; g.gain.value = rnd(.82, 1.06); s.connect(g); g.connect(q.g); s.start(w, from, at[2]);
         // Now and then the gunner lets go of the trigger for a breath.
-        q.next = w + (SPAN[n + bag[n].now] || .2) / r * rnd(.94, 1.08) + (Math.random() < .09 ? rnd(.05, .16) : 0); }
+        q.next = w + (SPAN[n + bag[n].now] || .2) / r * rnd(.94, 1.08) * (own ? .72 : 1) + (!own && Math.random() < .09 ? rnd(.05, .16) : 0); }
     }
   }
   // A stereo recording with a file of its own. Late is worse than never, so it gives up after a second.
@@ -124,7 +124,8 @@ function Sfx(K) {
       burn = Math.min(1, burn + vol * v * .01);
       if (v > 20) { P('huge', 1.1); if (vol > .05 && mix) duck(.18, 1.2); } else if (v > 5.6) { P('boomM', clamp(v / 8, .75, 1.1)); if (vol > .35 && mix) duck(.5, .22); }
       else if (now < blaze && spot('napalm1')) { play('napalm', Math.max(.4, vol), pan); blaze = 0; last.boomS = now + .5; } else if (now < ripple && spot('cluster1')) { play('cluster', vol, pan); ripple = 0; last.boomS = now + .25; } else P('boomS');
-    } else if (t === 6) P('gas'); else if (t === 7) P('mortar'); else if (t === 8) P('tesla'); else if (t === 10) P('rail');
+    } else if (t === 6) P('gas'); else if ((t === 7 || t === 10) && v === 1) { const big = t === 10; play(big ? 'rail' : 'mortar', 1.35, 0, big ? .86 : .80); play('heavy', big ? .95 : .8, 0, big ? .52 : .62); play('boomfar', big ? .8 : .6, 0, big ? .8 : .95); if (mix) duck(big ? .5 : .65, .22); } // The gun the player mans: the same shot a little lower, the blow of it, and what comes back from the woods.
+    else if (t === 7) P('mortar'); else if (t === 8) P('tesla'); else if (t === 10) P('rail');
     else if (!playing) return;
     else if (t === 3) { if (!S[16]) play('horn', .8, pan * .5); } else if (t === 4) P(v === 8 ? 'fallC' : v === 9 ? 'fallS' : 'ruin', v < 8 ? 1.2 : 1); else if (t === 9) { play('ruin', 1); play('huge', 1); }
     else if (t === 11 && v === 6) return; else if (t === 11) { if (v === 4) blaze = now + 4; if (v === 2 || v === 4) play('jet'); else play('whistle', v === 3 ? 1.3 : 1, pan, v === 3 ? .72 : 1); if (v === 1) ripple = now + 3; }
