@@ -40,7 +40,7 @@ pub fn fl_place(h: u64, map: u32, rules: u32) {
 
 /// op 0 build, 1 sell, 2 strike, 4 start night, 5 test a spot, 6 keep playing after a win, 7 raise a gun's level, 8 keep perk k of the offer,
 /// 9 ask about the gun at x,z: k = number + 8 * level, see gun_stat, 10 take back the last k placements (by day, soon after),
-/// 11 man the gun at x,z (k 1) or leave it (k 0), 12 aim the manned gun at x,z and fire (k 1) or hold (k 0), see man.blood.
+/// 11 man the gun at x,z (k 1) or leave it (k 0) or only ask whether it can be taken (k 2), 12 aim the manned gun at x,z and fire (k 1) or hold (k 0), see man.blood.
 @export("fl_cmd")
 pub fn fl_cmd(h: u64, op: u32, k: u32, x: f32, z: f32, dx: f32, dz: f32) -> i32 {
     let .Some(s) = std.hot.try_box_take<Sim>(h) else { return -1 }
@@ -55,7 +55,7 @@ pub fn fl_cmd(h: u64, op: u32, k: u32, x: f32, z: f32, dx: f32, dz: f32) -> i32 
         8 => take_perk(mut s, k.to_u64()),
         9 => gun_stat(s, x, z, k % 8, (k / 8).to_u8()),
         10 => undo(mut s, k.to_u64()),
-        11 => if k == 1 { man(mut s, x, z) } else { unman(mut s, 1)
+        11 => if k == 1 { man(mut s, x, z) } else if k == 2 { may_man(s, x, z) } else { unman(mut s, 1)
             0 },
         12 => man_aim(mut s, k == 1, x, z),
         _ => { if s.over == 2 { s.over = 0 }

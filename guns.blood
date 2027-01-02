@@ -240,7 +240,7 @@ pub fn fire_cannon(mut s: Sim, b: u64, far: f32, dmg: f32) {
     let d: f32 = 3.0
     let bolt = 150.0 * dmg
     // Top level: the bolt goes through a whole column without losing force.
-    let keep: f32 = if s.blv[b] > 1 || s.by_you { 0.995 } else { 0.955 }
+    let keep: f32 = if s.blv[b] > 1 { 0.995 } else { 0.955 }
     while d < far {
         let ax = x + c * d
         let az = z + n * d

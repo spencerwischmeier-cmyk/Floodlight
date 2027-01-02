@@ -5,21 +5,36 @@ namespace floodlight
 pub const MAN_RATE: f32 = 1.5
 /// How near the nearest mark of a mortar may be.
 pub const MAN_NEAR: f32 = 13.0
+/// Seconds its shell is in the air.
+const MAN_FLY: f32 = 0.9
 /// Most a manned gun turns in a tick.
 const MAN_TURN: f32 = 0.6
 
 pub fn can_man(k: u64) -> bool { k == GUN || k == MORTAR || k == CANNON }
 
-/// Takes the gun at (x, z). 0 ok, 1 by day or when the run is over, 2 no gun that can be manned, 3 a rail cannon without power.
-pub fn man(mut s: Sim, x: f32, z: f32) -> i32 {
+/// Share of its power a rail cannon must have before anybody climbs in: in a blackout only the post's small reserve is left.
+const MAN_POWER: f32 = 0.25
+
+/// Whether the gun at (x, z) can be taken now: 0 yes, 1 by day or when the run is over, 2 no gun that can be manned, 3 a rail cannon without power.
+pub fn may_man(s: Sim, x: f32, z: f32) -> i32 {
     if !s.night || s.over == 1 { return 1 }
     let g = s.grid[cell_of(x, z)]
     if g == 0 { return 2 }
     let b = (g - 1).to_u64()
     let k = s.bk[b].to_u64()
     if !can_man(k) { return 2 }
-    if k == CANNON && (live_power(s) <= 0.0 || gun_pace(s, b, k) <= 0.0) { return 3 }
+    if k == CANNON && (live_power(s) <= s.power_used * MAN_POWER || gun_pace(s, b, k) <= 0.0) { return 3 }
+    0
+}
+
+/// Takes the gun at (x, z). Answers like may_man.
+pub fn man(mut s: Sim, x: f32, z: f32) -> i32 {
+    let no = may_man(s, x, z)
+    if no != 0 { return no }
+    let g = s.grid[cell_of(x, z)]
     if s.man == g { return 0 }
+    let b = (g - 1).to_u64()
+    let k = s.bk[b].to_u64()
     s.man = g
     s.man_why = 0
     s.man_kills = 0
@@ -171,8 +186,8 @@ fn man_mortar(mut s: Sim, b: u64, dmg: f32) {
     let x = s.bx[b]
     let z = s.bz[b]
     let r = man_ring(s, b)
-    shell(mut s, s.man_x, s.man_z, r, 62.0 * dmg, 1.3, 0.0)
-    if has(s, P_TWIN) > 0.0 { shell(mut s, s.man_x + s.jit() * 2.0, s.man_z + s.jit() * 2.0, r, 62.0 * dmg, 1.5, 0.0) }
+    shell(mut s, s.man_x, s.man_z, r, 62.0 * dmg, MAN_FLY, 0.0)
+    if has(s, P_TWIN) > 0.0 { shell(mut s, s.man_x + s.jit() * 2.0, s.man_z + s.jit() * 2.0, r, 62.0 * dmg, MAN_FLY + 0.2, 0.0) }
     for p: u64 in 0..5 { puff(mut s, 1, x, 2.0, z, s.jit() * 1.5, 4.0 + s.rnd() * 3.0, s.jit() * 1.5, 0.9 + s.rnd() * 0.6, 0.9 + s.rnd()) }
     flash(mut s, x, z, 11.0, 1.6, 0.12, 1.0)
     s.event(7.0, x, z, 1.0)
@@ -202,15 +217,21 @@ fn man_pull(mut s: Sim, b: u64) {
     let sum: f32 = 0.0
     let ax: f32 = 0.0
     let az: f32 = 0.0
-    let x0 = idx(s.man_x - r, 1.0, 255.0)
-    let x1 = idx(s.man_x + r, 1.0, 255.0)
-    for cz in idx(s.man_z - r, 1.0, 255.0)..=idx(s.man_z + r, 1.0, 255.0) {
+    // A shell is in the air for over a second: the mortar's pull is where they will be by then.
+    let ahead: f32 = if s.bk[b].to_u64() == MORTAR { MAN_FLY } else { 0.0 }
+    let wide = r + ahead * 3.5
+    let x0 = idx(s.man_x - wide, 1.0, 255.0)
+    let x1 = idx(s.man_x + wide, 1.0, 255.0)
+    for cz in idx(s.man_z - wide, 1.0, 255.0)..=idx(s.man_z + wide, 1.0, 255.0) {
         for o in s.start[cz * F + x0].to_u64()..s.start[cz * F + x1 + 1].to_u64() {
             let i = s.order[o].to_u64()
-            if i >= s.zn || std.f32.hypot(s.zx[i] - s.man_x, s.zz[i] - s.man_z) > r { continue }
+            if i >= s.zn { continue }
+            let px = s.zx[i] + s.zvx[i] * ahead
+            let pz = s.zz[i] + s.zvz[i] * ahead
+            if std.f32.hypot(px - s.man_x, pz - s.man_z) > r { continue }
             sum += 1.0
-            ax += s.zx[i]
-            az += s.zz[i]
+            ax += px
+            az += pz
         }
     }
     if sum > 0.0 { s.man_px = ax / sum
