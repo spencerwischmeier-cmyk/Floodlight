@@ -14,7 +14,7 @@ body.manned :is(#left,#right,#marks,#reticle,#tonight,#pickNote,#due,#bLab){disp
 body.manned #hq:not(.low){display:none}
 body.manned #toast{display:none}
 #mg{position:fixed;inset:0;z-index:2;pointer-events:none;color:#f1efe2;font-family:"Saira Condensed",sans-serif;opacity:var(--go,0);user-select:none;-webkit-user-select:none}
-#mg[hidden],#mg [hidden]{display:none}
+#mg[hidden],#mg [hidden],body:has(.sheet:not([hidden])) #mg,body:has(.sheet:not([hidden])) #manBtn{display:none!important}
 #mg .sight,#mg .thumb{position:absolute;left:0;top:0;width:0;height:0;will-change:transform}
 #mg .sight svg{position:absolute;left:-36px;top:-36px;width:72px;height:72px;fill:none}
 #mg .sight .un{stroke:#000;stroke-opacity:.5;stroke-width:5}
@@ -30,6 +30,8 @@ body.manned #toast{display:none}
 #mg .card span{display:block;font-size:14px;line-height:18px;font-weight:600;color:#b4b8a6;white-space:nowrap;font-variant-numeric:tabular-nums}
 #mg .card u{display:block;height:6px;margin-top:5px;background:#0009;overflow:hidden}
 #mg .card u i{display:block;height:100%;background:var(--sodium);transform-origin:0 50%}
+#mg .card.nest u i{background:var(--good)}
+#mg .card.hurt u i{background:var(--alarm)}
 #mg .card.hurt span{color:#ffb3a1}
 #mg .out{right:calc(12px + var(--r));height:50px;padding:0 20px;display:flex;align-items:center;gap:9px;color:inherit;font-weight:700;font-size:18px;pointer-events:auto;touch-action:manipulation}
 #mg .out svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.5}
@@ -46,6 +48,5 @@ body.manned #keys .gl{height:25px;width:auto}
 #mg .edge.bad svg{stroke:#ff7a5c}
 #mg .edge.left p{left:calc(8px + var(--l))}
 #mg .edge.right p{right:calc(8px + var(--r));flex-direction:row-reverse;padding:3px 6px 4px 10px}
-#mg .edge.ahead p{top:30%;left:50%;transform:translateX(-50%)}
 @keyframes mgEdge{0%{opacity:0}5%,82%{opacity:1}100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){#hud #manBtn{animation:none}}
