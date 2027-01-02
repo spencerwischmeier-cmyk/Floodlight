@@ -47,14 +47,14 @@ try:
     E(f"{NIGHT}(7)");E(LOG)
     for k in (10,15):
         t=E(f"{GUN}({k})");E(f"pick({t[0]},{t[1]});Man.enter()");Z(1500)
-        E("__l=[]");Z(2500);l=E("__l");d=[abs(a[1]-b_[1]) for a,b_ in zip(l,l[1:])];
-        turn=sum(d);net=abs(l[-1][1]-l[0][1]);ok(f'gun {k}: a quiet hand does not tremble',max(d)<.012);print('   frames',len(l),'turned rad',round(turn,3),'net',round(net,3),'largest step',round(max(d),4))
+        E("__l=[]");Z(2500);l=E("__l");d=[abs(wrap(a[1]-b_[1])) for a,b_ in zip(l,l[1:])];
+        turn=sum(d);net=abs(wrap(l[-1][1]-l[0][1]));ok(f'gun {k}: a quiet hand does not tremble',max(d)<.012);print('   frames',len(l),'turned rad',round(turn,3),'net',round(net,3),'largest step',round(max(d),4))
         E("__l=[]");T('Start',(120,520))
         for i in range(1,61): T('Move',(120+i*2.2,520));Z(8)
-        l=E("__l");T('End');d=[b_[4]-a[4] for a,b_ in zip(l,l[1:])];v=[(b_[4]-a[4])/(b_[0]-a[0])*1000 for a,b_ in zip(l,l[1:]) if b_[0]>a[0]];m=v[6:-2];lag=(l[-3][2]-l[-3][4])/(st.mean(m) or 1);ok('a steady drag turns steadily and without delay',st.pstdev(m)<.4*st.mean(m) and lag<.09);print('   steady drag: turn speed',round(st.mean(m),3),'rad/s, spread',round(st.pstdev(m),3),'backward steps',sum(x<-1e-4 for x in d),'lag ms',round(lag*1000))
+        l=E("__l");T('End');d=[wrap(b_[4]-a[4]) for a,b_ in zip(l,l[1:])];v=[wrap(b_[4]-a[4])/(b_[0]-a[0])*1000 for a,b_ in zip(l,l[1:]) if b_[0]>a[0]];m=v[6:-2];lag=wrap(l[-3][2]-l[-3][4])/(st.mean(m) or 1);ok('a steady drag turns steadily and without delay',st.pstdev(m)<.4*st.mean(m) and lag<.09);print('   steady drag: turn speed',round(st.mean(m),3),'rad/s, spread',round(st.pstdev(m),3),'backward steps',sum(x<-1e-4 for x in d),'lag ms',round(lag*1000))
         y0=E("Man.yaw");T('Start',(60,520))
         for i in range(1,9): T('Move',(60+i*30,520));Z(16)
-        T('End');Z(250);print('   one flick of 240 px turns',round(E("Man.yaw")-y0,2),'rad')
+        T('End');Z(250);print('   one flick of 240 px turns',round(wrap(E("Man.yaw")-y0),2),'rad')
         E("Man.leave()");Z(900)
     E(f"{NIGHT}(4)");Z(100)
     # Two fingers, lifted in the other order; a cancelled touch; leaving with the thumb down.
