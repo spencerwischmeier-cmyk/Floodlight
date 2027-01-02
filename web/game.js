@@ -13,7 +13,7 @@ const fmt = n => Math.floor(n).toLocaleString('en-US'), clock = s => `${Math.flo
 const store = { get(k) { try { return JSON.parse(localStorage.getItem('floodlight-' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('floodlight-' + k, JSON.stringify(v)); } catch {} } };
 
 // ── The Blood module ────────────────────────────────────────────────────────
-const CAP = matchMedia('(pointer:coarse)').matches ? 26000 : 40000, SIZE = [CAP * 6, 30000, 42000, 4000, 600, 11200, 3600, 176, 1024, 6000, 14000, 2800, 200, 4096, 1600, 1400, 600, 540, 480, 16384];
+const CAP = matchMedia('(pointer:coarse)').matches ? 26000 : 40000, SIZE = [CAP * 6, 30000, 42000, 4000, 600, 11200, 3600, 180, 1024, 6000, 14000, 2800, 200, 4096, 1600, 1400, 600, 540, 480, 16384];
 let X, H, ptr, view;
 const fail = t => { if ($('#fail').hidden) { $('#fail').hidden = false; $('#fail p').textContent = t; } throw new Error(t); };
 let mod; try { mod = new WebAssembly.Module(Uint8Array.from(atob(SIM_WASM), c => c.charCodeAt(0))); } catch (e) { fail('This browser blocked WebAssembly, which runs the simulation. Try a current Safari or Chrome.'); }
@@ -22,7 +22,7 @@ const mem = (p, n) => new Float32Array(X.memory.buffer, p, n);
 let views = [], viewsOf = null; // One view of each draw buffer, made again only when the module's memory has moved.
 // Hooks for the parts in their own files (boss.js, perks.js, unlocks.js, arms.js): begin() for a new or loaded game, event(t,x,z,v) in play, hud() ten times a second in play, over(F) for rings and ghosts each frame.
 const MORE = { begin: [], event: [], hud: [], over: [], step: [] }, tell = (w, ...a) => { for (const f of MORE[w]) f(...a); };
-const pack = w => { const n = X.fl_pack(H, w, view, 17, ptr[w], SIZE[w]); if (viewsOf !== X.memory.buffer) { viewsOf = X.memory.buffer; views = ptr.map((p, i) => mem(p, SIZE[i])); } return [n, views[w]]; }, stats = () => { const d = pack(7)[1]; for (let i = 0; i < 176; i++) S[i] = d[i]; };
+const pack = w => { const n = X.fl_pack(H, w, view, 17, ptr[w], SIZE[w]); if (viewsOf !== X.memory.buffer) { viewsOf = X.memory.buffer; views = ptr.map((p, i) => mem(p, SIZE[i])); } return [n, views[w]]; }, stats = () => { const d = pack(7)[1]; for (let i = 0; i < 180; i++) S[i] = d[i]; };
 const cmd = (op, k = 0, x = 0, z = 0, dx = 0, dz = 0) => X.fl_cmd(H, op, k, x, z, dx, dz);
 boot();
 mem(view, 17).fill(0);
