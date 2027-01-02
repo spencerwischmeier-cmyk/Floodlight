@@ -5,7 +5,7 @@ const ManLook = (() => {
   const SIGHT = '<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 1v6M12 17v6M1 12h6M17 12h6"/></svg>';
   // ── The button over the gun's panel ──
   const but = mk(`<button hidden>${SIGHT}<span>Man this gun</span><kbd>Enter</kbd><i></i></button>`, $('#right'), 'manBtn');
-  const can = () => playing && !on() && build < 0 && strike < 0 && manPick() >= 0, dead = () => picked.k === 15 && cmd(11, 2, picked.x, picked.z) === 3; // only asks
+  const can = () => playing && !on() && build < 0 && strike < 0 && S[20] > 0 && manPick() >= 0, dead = () => picked.k === 15 && cmd(11, 2, picked.x, picked.z) === 3; // only asks
   but.onclick = () => { if (!can()) return; Sound.play('tap'); Man.enter(); };
   // ── The glass ──
   const box = mk(`<div hidden><div class="sight"><svg viewBox="-36 -36 72 72"><g class="un"><circle r="21"/><path d="M0-31v13M0 18v13M-31 0h13M18 0h13"/></g><g class="up"><circle r="21" stroke-opacity=".3"/><circle class="load" r="21" pathLength="24" transform="rotate(-90)"/><path d="M0-31v13M0 18v13M-31 0h13M18 0h13"/></g><circle class="dot" r="2.200"/></svg></div>
