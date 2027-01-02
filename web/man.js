@@ -61,7 +61,7 @@ function mouseAim(dt) {
 function manPose(dt) {
   const M = MANNED[Man.kind], tall = vh > vw, c = Math.cos(mn.face), s = Math.sin(mn.face); if (--mn.look < 0) { mn.look = 12; clearEye(M, c, s); }
   const q = 1 - Math.exp(-dt * 1.8); mn.side += (mn.sideT - mn.side) * q; mn.up += (mn.upT - mn.up) * q;
-  const b = M.back + (tall ? 1 : 0) + mn.kick, h = M.up + (tall ? .8 : 0) + mn.up, L = clamp(M.ahead * .65 + Man.len * .35, 14, 42), ex = Man.gx - c * b - s * mn.side, ez = Man.gz - s * b + c * mn.side, x = Man.gx + c * L, z = Man.gz + s * L, dx = ex - x, dz = ez - z, l = Math.hypot(dx, dz);
+  const b = M.back + (tall ? 1 : 0) + mn.up * .9 + mn.kick, h = M.up + (tall ? .8 : 0) + mn.up, L = clamp(M.ahead * .65 + Man.len * .35, 14, 42), ex = Man.gx - c * b - s * mn.side, ez = Man.gz - s * b + c * mn.side, x = Man.gx + c * L, z = Man.gz + s * L, dx = ex - x, dz = ez - z, l = Math.hypot(dx, dz);
   mn.pose = { x, z, d: Math.hypot(l, h), yaw: Math.atan2(dx, dz), pitch: Math.atan2(h, l) };
 }
 // A tower, a hut or another gun in the line of sight thins out (manlook.js). The eye also steps a little aside or up where that helps, slowly, and never so far that the gun leaves the middle. Staying put is worth something, so it does not waver.
