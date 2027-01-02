@@ -12,7 +12,7 @@
 
 body.manned :is(#left,#right,#marks,#reticle,#tonight,#pickNote,#due,#bLab){display:none!important}
 body.manned #hq:not(.low){display:none}
-body.manned #toast .msg.bad:not(.big){display:none}
+body.manned #toast{display:none}
 #mg{position:fixed;inset:0;z-index:2;pointer-events:none;color:#f1efe2;font-family:"Saira Condensed",sans-serif;opacity:var(--go,0);user-select:none;-webkit-user-select:none}
 #mg[hidden],#mg [hidden]{display:none}
 #mg .sight,#mg .thumb{position:absolute;left:0;top:0;width:0;height:0;will-change:transform}
@@ -47,6 +47,5 @@ body.manned #keys .gl{height:25px;width:auto}
 #mg .edge.left p{left:calc(8px + var(--l))}
 #mg .edge.right p{right:calc(8px + var(--r));flex-direction:row-reverse;padding:3px 6px 4px 10px}
 #mg .edge.ahead p{top:30%;left:50%;transform:translateX(-50%)}
-#mg .edge.behind p{top:auto;bottom:calc(92px + var(--b));left:50%;transform:translateX(-50%)}
 @keyframes mgEdge{0%{opacity:0}5%,82%{opacity:1}100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){#hud #manBtn{animation:none}}

@@ -172,7 +172,7 @@ function events() {
 let gunT = 0; const firedAt = new Map();
 function gunfire() {
   if (time - gunT < .08) return; gunT = time; const [n, d] = bd, [rx, rz] = right(), kSize = clamp(70 / cam.d, .4, 1), l = [];
-  for (let i = 0; i < n; i++) { const o = i * 8, k = d[o+2]; if (k !== 10 && k !== 0) continue; const id = d[o+7]; if (d[o+5] > 0) firedAt.set(id, time); else if (!(time - firedAt.get(id) < .25)) continue; const dx = d[o] - cam.x, dz = d[o+1] - cam.z; l.push([id, clamp(1.25 - Math.hypot(dx, dz) / (cam.d * 1.6 + 30), .04, 1) * kSize, (dx * rx + dz * rz) / (cam.d * .55 + 12)]); }
+  for (let i = 0; i < n; i++) { const o = i * 8, k = d[o+2]; if (k !== 10 && k !== 0) continue; const id = d[o+7]; if (d[o+5] > 0) firedAt.set(id, time); else if (!(time - firedAt.get(id) < .25)) continue; const dx = d[o] - cam.x, dz = d[o+1] - cam.z; if (ManLook.on && id === Man.id) { l.push([id, 1, 0, true]); continue; } l.push([id, clamp(1.25 - Math.hypot(dx, dz) / (cam.d * 1.6 + 30), .04, 1) * kSize, (dx * rx + dz * rz) / (cam.d * .55 + 12)]); }
   Sound.guns(l);
 }
 // Acid and climbers reach past the wall, so the warning says which it is.
