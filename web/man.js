@@ -37,7 +37,7 @@ function manStep(dt) {
 function manAim(dt) {
   const M = MANNED[Man.kind]; mn.age += dt; mn.busy = Math.max(0, mn.busy - dt * 3.2); mn.far = S[166] || mn.far; const near = S[167] || M.near, px = S[173], pz = S[174]; Man.pad = pad;
   // The first look goes to where the crowd is, unless the player already turns the gun.
-  if (px && mn.age < .5 && !mn.moved) { mn.yawT = Math.atan2(pz - Man.gz, px - Man.gx); mn.lenT = Math.hypot(px - Man.gx, pz - Man.gz); }
+  if (mn.age < .5 && !mn.moved) { const near1 = S[79] && Math.hypot(S[81] - Man.gx, S[82] - Man.gz) < mn.far, x = near1 ? S[81] : px, z = near1 ? S[82] : pz; if (x) { mn.yawT = Math.atan2(z - Man.gz, x - Man.gx); mn.lenT = Math.hypot(x - Man.gx, z - Man.gz); } }
   if (mn.mode === 'touch' && Man.thumb && mn.moved) { const t = Man.thumb[2], e = t < 22 ? -1 : t > vw - 22 ? 1 : 0; if (e) mn.yawT += e * dt * 1.1; } // A thumb that has run into the edge of the glass keeps turning.
   const kx = (mKeys.has('d') || mKeys.has('arrowright')) - (mKeys.has('a') || mKeys.has('arrowleft')), kz = (mKeys.has('w') || mKeys.has('arrowup')) - (mKeys.has('s') || mKeys.has('arrowdown')); mn.ramp = kx || kz ? Math.min(1, mn.ramp + dt * 2.2) : 0;
   if (kx || kz) { mn.mode = 'keys'; mn.moved = true; mn.mx = null; mn.yawT += kx * dt * (.35 + 1.25 * mn.ramp); mn.lenT += kz * dt * (6 + 18 * mn.ramp); mn.busy = 1.1; }
@@ -102,7 +102,7 @@ const mStick = [0, 0];
 function manPad(g, b, hit, dt) {
   if (Man.id < 0) return false; $('#reticle').hidden = true; if (mn.mode !== 'pad') { mn.mode = 'pad'; mn.id = -1; Man.thumb = null; } if (hit(9)) { menu(); return true; } if (hit(1)) { Sound.play('tap'); manLeave('left'); return true; }
   const k = stick(g.axes[2] || 0, g.axes[3] || 0, mStick); mn.hold = (g.buttons[7]?.value || 0) > .25 || !!g.buttons[7]?.pressed;
-  if (k) { const px = S[173], over = px && Math.hypot(px - Man.x, S[174] - Man.z) < 3.5, slow = over ? .55 + .45 * clamp((k - .4) / .4, 0, 1) : 1; mn.moved = true; mn.busy = 1.1; mn.yawT = turnTo(mn.yawT + mStick[0] * dt * 2.3 * slow); mn.lenT -= mStick[1] * dt * (10 + mn.lenT * .8) * slow; }
+  if (k) { const px = S[173], over = px && Math.hypot(px - Man.x, S[174] - Man.z) < 3.5, slow = over ? .7 + .3 * clamp((k - .4) / .4, 0, 1) : 1; mn.moved = true; mn.busy = 1.1; mn.yawT = turnTo(mn.yawT + mStick[0] * dt * 2.3 * slow); mn.lenT -= mStick[1] * dt * (10 + mn.lenT * .8) * slow; }
   hints([['rs', 'Aim'], ['R2', 'Fire'], ['o', 'Leave gun']]); return true;
 }
 // Triangle on the gun that the panel shows.
