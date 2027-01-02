@@ -106,7 +106,7 @@ function manPad(g, b, hit, dt) {
   hints([['rs', 'Aim'], ['R2', 'Fire'], ['o', 'Leave gun']]); return true;
 }
 // Triangle on the gun that the panel shows.
-const manKey = hit => hit(3) && manPick() >= 0 && (manEnter(), true), manHint = () => manPick() >= 0 ? [['t', 'Man this gun']] : [];
+const manKey = hit => hit(3) && manPick() >= 0 && (manEnter(), true), manKeyTip = () => manPick() >= 0 ? [['t', 'Man this gun']] : [];
 
 // ── Weight ──────────────────────────────────────────────────────────────────
 MORE.event.push((t, x, z, v) => { if (Man.id < 0 || v !== 1 || (t !== 7 && t !== 10)) return; const big = t === 10; rumble(big ? .9 : .65, big ? .6 : .4, big ? 220 : 150); if (still || !opts.shake) return; mn.kick = big ? .7 : .35; shake = Math.min(1.2, shake + (big ? .5 : .3)); });
