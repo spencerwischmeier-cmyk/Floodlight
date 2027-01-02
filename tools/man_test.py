@@ -102,7 +102,7 @@ try:
             for k in (10,13,15): 
                 if E(f"!!P[{k}]&&slot({k})>=0"): take(k,500);inn(f'map {m} kind {k}');E("Man.leave(1)");out(f'map {m} kind {k} left')
         if E("typeof dayPlay==='function'"):
-            E("()=>{dayPlay(true)}");W(900);E("()=>{raise();cmd(4);for(let i=0;i<60;i++)X.fl_step(H,15);stats()}");k=E("[10,13].find(k=>P[k]&&slot(k)>=0)||0")
+            E("()=>{dayPlay(true)}");W(900);E("()=>{const a=S[52];window.P={};for(let f=24;f<40&&!P[10];f+=2)for(const l of[0,6,-6,12,-12]){const x=128+Math.cos(a)*f-Math.sin(a)*l,z=128+Math.sin(a)*f+Math.cos(a)*l;if(!P[10]&&!cmd(0,10,x,z))P[10]=[x,z]}cmd(4);for(let i=0;i<60;i++)X.fl_step(H,15);stats()}");k=E("[10,13].find(k=>P[k]&&slot(k)>=0)||0")
             if k: take(k);inn('daily challenge');E("Man.leave(1)");out('daily left')
             else: print('     daily: nothing could be built',E("[dayRun&&dayRun.n,S[0]]"))
         for o in (2,3,4,5,6):
