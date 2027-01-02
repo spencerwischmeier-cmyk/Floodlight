@@ -20,7 +20,7 @@ try:
             if not bb[2]:odd.append('button covered')
             T('Start',bb[:2]);g.wait_for_timeout(40);T('End');g.wait_for_timeout(900);m=E('[Man.id,Man.go]')
             if m[0]<0:
-                if E('S[170]')<2 and 'off' not in bb[3]:odd.append(('not taken',bb[3],E('S[170]'))) # 2 and 3: the gun or the night was gone first
+                if E('S[170]')<2 and 'off' not in bb[3]:odd.append(('not taken',E("[S[170],S[9],Man.go,S[20],picked&&picked.k,document.querySelectorAll('.sheet:not([hidden])').length,$('#manBtn').hidden,$('#toast').textContent]"))) # 2 and 3: the gun or the night was gone first
                 continue
             n+=1;x,y=w*.5,h*.6;T('Start',(x,y))
             for _ in range(30):x=min(w-5,max(5,x+random.uniform(-25,25)));y=min(h-5,max(5,y+random.uniform(-9,9)));T('Move',(x,y));g.wait_for_timeout(30)

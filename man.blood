@@ -238,11 +238,12 @@ fn man_pull(mut s: Sim, b: u64) {
         s.man_pz = az / sum }
 }
 
-/// 160 to 175 of the numbers for the page, see fl_pack.
+/// 160 to 179 of the numbers for the page, see fl_pack.
 pub fn pack_man(s: Sim, mut out: [f32]) {
-    for i: u64 in 160..176 { out[i] = 0.0 }
+    for i: u64 in 160..180 { out[i] = 0.0 }
     out[170] = s.man_why.to_f32()
     out[175] = s.man_kills.to_f32()
+    out[176] = MAN_RATE
     if s.man == 0 { return }
     let b = (s.man - 1).to_u64()
     out[160] = s.man.to_f32()
