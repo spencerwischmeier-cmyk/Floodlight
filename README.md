@@ -53,6 +53,7 @@ The whole simulation is written in [Blood](https://github.com/anomalyco/blood) a
 | `field.blood` | Map, build grid and the horde's flow field |
 | `horde.blood` | Crowd movement, chewing on walls, dying |
 | `kinds.blood`, `boss.blood` | What each kind of zombie does; the bosses |
+| `man.blood` | The gun you stand at yourself |
 | `guns.blood`, `traps.blood` | Turrets and strikes; gun levels, mines, wire, burning and frozen ground |
 | `perks.blood`, `nights.blood`, `arsenal.blood` | Upgrades to choose from; difficulty and nights; unlocks and starting posts |
 | `maps.blood`, `omens.blood` | Rivers and ruins; night conditions, supply drops and the rules of a challenge |
