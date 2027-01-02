@@ -14,7 +14,7 @@ body.manned :is(#left,#right,#marks,#reticle,#tonight,#pickNote,#due,#bLab){disp
 body.manned #hq:not(.low){display:none}
 body.manned #toast{display:none}
 #mg{position:fixed;inset:0;z-index:2;pointer-events:none;color:#f1efe2;font-family:"Saira Condensed",sans-serif;opacity:var(--go,0);user-select:none;-webkit-user-select:none}
-#mg[hidden],#mg [hidden]{display:none}
+#mg[hidden],#mg [hidden],body:has(.sheet:not([hidden])) #mg,body:has(.sheet:not([hidden])) #manBtn{display:none!important}
 #mg .sight,#mg .thumb{position:absolute;left:0;top:0;width:0;height:0;will-change:transform}
 #mg .sight svg{position:absolute;left:-36px;top:-36px;width:72px;height:72px;fill:none}
 #mg .sight .un{stroke:#000;stroke-opacity:.5;stroke-width:5}
