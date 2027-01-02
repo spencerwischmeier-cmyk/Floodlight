@@ -371,9 +371,9 @@ fn pack_stats(s: Sim, mut out: [f32]) -> u64 {
     // 144: tonight's kills by what did it, see killer() in omens.blood.
     for i: u64 in 0..16 { out[144 + i] = s.tolls[i].to_f32() }
     // 160: the manned gun's slot + 1 (0 none), kind, x, z, angle, 165 reload 0 to 1, range, nearest mark, 168 ring radius, share of crew and power,
-    // 170 why it ended (1 left, 2 gone, 3 dawn or over), 171 the mark x, z, 173 the pull x, z, 175 kills at it.
+    // 170 why it ended (1 left, 2 gone, 3 dawn or over), 171 the mark x, z, 173 the pull x, z, 175 kills at it, 176 how much faster it fires.
     pack_man(s, mut out)
-    176
+    180
 }
 
 fn pack_kinds(mut out: [f32]) -> u64 {
