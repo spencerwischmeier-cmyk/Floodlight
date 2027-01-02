@@ -35,7 +35,7 @@ const ManLook = (() => {
   const A = [0, 0, 0], B = [0, 0, 0], RAIL = [.28, .62, 1.05, .55], RAILF = [.05, .11, .19, .05], GOLD = [1.15, .66, .16, .85], GOLDF = [.55, .32, .08, .35], WHITE = [.8, .8, .76, .6];
   // A line on the glass keeps its thickness: the farther, the wider in metres.
   const thick = p => { const e = R.cam.e; return .00135 * Math.hypot(p[0] - e[0], p[1] - e[1], p[2] - e[2]); }, line = (c, k = 1) => R.ribbon(A, B, thick(A) * k, thick(B) * k, c, c, 2), to = (p, x, y, z) => { p[0] = x; p[1] = y; p[2] = z; };
-  let life = 1, shown = false, loadWas = -1, barWas = -1, thumbOn = false;
+  let life = 1, tall = 0, shown = false, loadWas = -1, barWas = -1, thumbOn = false;
   function show(v) { if (shown === v) return; shown = v; document.body.classList.toggle('manned', v); hHide(box, !v); hudBox = []; if (v) { since = time; lineK = ''; hHtml(edge, ''); hq = S[20]; hqT = time; kills0 = 0; } else { thumbOn = false; hHide(thumbE, true); } }
   function frame() {
     if (!on() || !playing || ended) return show(false); show(true); const go = Man.go ?? 1, c = Math.cos(Man.yaw), s = Math.sin(Man.yaw), ax = Man.x, az = Man.z, k = Man.kind, vis = clamp(go * 2 - 1, 0, 1).toFixed(2); hVar(box, '--go', vis);
@@ -46,7 +46,8 @@ const ManLook = (() => {
       // The way of the shell, in dots that run with it.
       const top = 2.5 + Man.len * .09, m = 26, run = time * .5 % 1; for (let i = 0; i < m; i++) { const u = (i + run) / m, v = u + .008, h = w => 2.4 * (1 - w) + 1.2 * w + top * 4 * w * (1 - w); to(A, Man.gx + c * Man.len * u, h(u), Man.gz + s * Man.len * u); to(B, Man.gx + c * Man.len * v, h(v), Man.gz + s * Man.len * v); line(WHITE, 1.1); } }
     else if (k === 15) { const far = S[166] || 50, w = S[168] || 1.1; for (const o of [-w, w]) { to(A, Man.gx + c * 4.5 - s * o, 3.3, Man.gz + s * 4.5 + c * o); to(B, Man.gx + c * far - s * o, 1.6, Man.gz + s * far + c * o); line(RAIL); } to(A, Man.gx + c * 4.5, 3.3, Man.gz + s * 4.5); to(B, Man.gx + c * far, 1.6, Man.gz + s * far); R.ribbon(A, B, w, w, RAILF, RAILF, 2); }
-    if (k === 13) { if (sight.__k !== 13) { sight.__k = 13; sight.style.visibility = 'hidden'; } } else { if (sight.__k !== k) { sight.__k = k; sight.style.visibility = ''; } const p = R.project(ax, 1, az); sight.style.transform = `translate(${((p[0] * .5 + .5) * vw).toFixed(1)}px,${((.5 - p[1] * .5) * vh).toFixed(1)}px)`; const l = k === 15 ? Math.round(ready * 24) : 24; if (l !== loadWas) { loadWas = l; load.setAttribute('stroke-dasharray', `${l} 48`); } hCls(sight, 'rest', Man.fire === false || Man.fire === 0); }
+    if (k === 13) { if (sight.__k !== 13) { sight.__k = 13; sight.style.visibility = 'hidden'; } } else { if (sight.__k !== k) { sight.__k = k; sight.style.visibility = ''; } const boss = S[79] && Math.hypot(S[81] - ax, S[82] - az) < 5 ? 1 : 0; tall += (boss - tall) * .12; const p = R.project(ax, 1 + 2.1 * tall, az); // on a boss the sight stands at its chest
+      sight.style.transform = `translate(${((p[0] * .5 + .5) * vw).toFixed(1)}px,${((.5 - p[1] * .5) * vh).toFixed(1)}px)`; const l = k === 15 ? Math.round(ready * 24) : 24; if (l !== loadWas) { loadWas = l; load.setAttribute('stroke-dasharray', `${l} 48`); } hCls(sight, 'rest', Man.fire === false || Man.fire === 0); }
     const b = Math.round((k === 10 ? life : ready) * 50) / 50; if (b !== barWas) { barWas = b; bar.style.transform = `scaleX(${b})`; }
     const t = Man.thumb; if (!!t !== thumbOn) { thumbOn = !!t; hHide(thumbE, !t); } if (t) { const dx = t[2] - t[0], dy = t[3] - t[1], l = Math.hypot(dx, dy), m = l > 34 ? 34 / l : 1; thumbE.style.transform = `translate(${t[0].toFixed(1)}px,${t[1].toFixed(1)}px)`; knob.style.transform = `translate(${(dx * m).toFixed(1)}px,${(dy * m).toFixed(1)}px)`; }
   }
