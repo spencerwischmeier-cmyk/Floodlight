@@ -1,0 +1,51 @@
+/* Behind a gun (manlook.js). Nothing of this is on the glass while nobody mans one, but the button over the panel of a picked gun at night. */
+#hud #manBtn{position:absolute;left:0;right:0;bottom:calc(100% + 8px);z-index:3;height:54px;display:flex;align-items:center;justify-content:center;gap:9px;background:linear-gradient(#ffd071,#f0a92e);color:#1a1204;font-size:20px;font-weight:700;border:0;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px);animation:undoIn .14s ease-out;touch-action:manipulation}
+#hud #manBtn[hidden]{display:none}
+#manBtn .ic{width:22px;height:22px;stroke-width:2.2}
+#manBtn:active{filter:brightness(1.12)}
+#hud #manBtn.off{background:linear-gradient(#3b4038,#262b24);color:#c9ccba}
+#manBtn i{display:flex}#manBtn i:empty{display:none}
+#manBtn .gl{width:24px;height:24px}
+#manBtn kbd{display:none}
+@media(orientation:landscape) and (max-height:620px){#hud #manBtn{height:46px;font-size:18px}}
+@media(hover:hover) and (pointer:fine){body:not(.pad) #manBtn kbd{display:inline;position:static;font:700 14px/20px "Saira Condensed",sans-serif;padding:0 7px;border-radius:3px;background:#1a120424;color:#1a1204}}
+
+body.manned :is(#left,#right,#marks,#reticle,#tonight,#pickNote,#due,#bLab){display:none!important}
+body.manned #hq:not(.low){display:none}
+body.manned #toast{display:none}
+#mg{position:fixed;inset:0;z-index:2;pointer-events:none;color:#f1efe2;font-family:"Saira Condensed",sans-serif;opacity:var(--go,0);user-select:none;-webkit-user-select:none}
+#mg[hidden],#mg [hidden]{display:none}
+#mg .sight,#mg .thumb{position:absolute;left:0;top:0;width:0;height:0;will-change:transform}
+#mg .sight svg{position:absolute;left:-36px;top:-36px;width:72px;height:72px;fill:none}
+#mg .sight .un{stroke:#000;stroke-opacity:.5;stroke-width:5}
+#mg .sight .up{stroke:#fff;stroke-width:2.4}
+#mg .sight .dot{fill:#ff5a3c;stroke:#000;stroke-opacity:.45;stroke-width:1}
+#mg .sight.rest{opacity:.62}
+#mg .thumb svg{position:absolute;left:-62px;top:-62px;width:124px;height:124px;fill:#fff;fill-opacity:.7}
+#mg .thumb circle{fill:#fff;fill-opacity:.1;stroke:#fff;stroke-opacity:.5;stroke-width:2}
+#mg .thumb i{position:absolute;left:-22px;top:-22px;width:44px;height:44px;border-radius:50%;background:#ffffff6b;will-change:transform}
+#mg .card,#mg .out{position:absolute;bottom:calc(14px + var(--b));border:0;background:linear-gradient(#232b23f2,#141913f2);box-shadow:inset 0 0 0 1.5px #5b6857,inset 0 2px #ffffff1c;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}
+#mg .card{left:calc(12px + var(--l));min-width:150px;padding:8px 15px 10px}
+#mg .card b{display:block;font-weight:700;font-size:19px;line-height:21px}
+#mg .card span{display:block;font-size:14px;line-height:18px;font-weight:600;color:#b4b8a6;white-space:nowrap;font-variant-numeric:tabular-nums}
+#mg .card u{display:block;height:6px;margin-top:5px;background:#0009;overflow:hidden}
+#mg .card u i{display:block;height:100%;background:var(--sodium);transform-origin:0 50%}
+#mg .card.hurt span{color:#ffb3a1}
+#mg .out{right:calc(12px + var(--r));height:50px;padding:0 20px;display:flex;align-items:center;gap:9px;color:inherit;font-weight:700;font-size:18px;pointer-events:auto;touch-action:manipulation}
+#mg .out svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.5}
+#mg .out:active{filter:brightness(1.4)}
+body.pad #mg .out{display:none}
+@media(orientation:portrait){#mg .card,#mg .out{bottom:calc(26px + var(--b))}}
+/* With a controller the keys stand bare over the gun, as on a console. */
+body.manned #keys{background:none;box-shadow:none;bottom:calc(20px + var(--b));font-size:16px;gap:20px;text-shadow:0 1px 3px #000,0 0 8px #000}
+body.manned #keys .gl{height:25px;width:auto}
+@media(orientation:portrait){body.manned.pad #mg .card{bottom:calc(66px + var(--b))}}
+/* One short line at the side where something was lost. */
+#mg .edge p{position:absolute;top:38%;margin:0;display:flex;align-items:center;gap:5px;padding:3px 10px 4px 6px;font-size:15px;line-height:19px;font-weight:700;background:#0d120dd9;border-radius:2px;white-space:nowrap;animation:mgEdge 3.6s ease-out both}
+#mg .edge svg{width:16px;height:16px;flex:none;fill:none;stroke:var(--sodium);stroke-width:3}
+#mg .edge.bad svg{stroke:#ff7a5c}
+#mg .edge.left p{left:calc(8px + var(--l))}
+#mg .edge.right p{right:calc(8px + var(--r));flex-direction:row-reverse;padding:3px 6px 4px 10px}
+#mg .edge.ahead p{top:30%;left:50%;transform:translateX(-50%)}
+@keyframes mgEdge{0%{opacity:0}5%,82%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){#hud #manBtn{animation:none}}
