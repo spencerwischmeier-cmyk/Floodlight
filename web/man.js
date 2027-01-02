@@ -24,6 +24,9 @@ function manHome() { const h = mn.home; if (h && playing) Object.assign(cam, h);
 function manReset() { if (Man.id >= 0) manLeave('end'); Man.go = 0; mn.home = mn.pose = null; }
 function aimPoint() { Man.x = Man.gx + Math.cos(Man.yaw) * Man.len; Man.z = Man.gz + Math.sin(Man.yaw) * Man.len; }
 
+// A lamp beside the eye would fill the glass with its beam: it goes faint while one looks out through it.
+const manHaze = (x, z) => { if (Man.go <= 0) return 1; const e = R.cam.e, l = Math.hypot(x - e[0], z - e[2]); return 1 - .85 * Man.go * clamp((30 - l) / 14, 0, 1); };
+
 // ── Each frame, before the rules take their step ────────────────────────────
 function manStep(dt) {
   if (Man.id < 0 && Man.go <= 0) return; if (!playing) return manReset();
@@ -44,7 +47,7 @@ function manAim(dt) {
   if (mn.mode === 'mouse' && mn.mx !== null && Man.go > .9) mouseAim(dt);
   else if (px) { // A light pull to the thick of the crowd, or to the boss: strongest when the hand is quiet, gone when it means to go elsewhere.
     const a = turnTo(Math.atan2(pz - Man.gz, px - Man.gx) - mn.yawT), l = Math.hypot(px - Man.gx, pz - Man.gz) - mn.lenT, far = Math.hypot(a * mn.lenT, l), boss = S[79] && Math.hypot(S[81] - px, S[82] - pz) < 3, R0 = boss ? 11 : 8; if (far < R0) { const k = (1 - Math.exp(-dt * (boss ? 3 : 1.3))) * (1 - far / R0) * (1 - .9 * Math.min(1, mn.busy)); mn.yawT += a * k; mn.lenT += l * k; } }
-  mn.lenT = clamp(mn.lenT, near, mn.far); const f = 1 - Math.exp(-dt * 22); Man.yaw = turnTo(Man.yaw + turnTo(mn.yawT - Man.yaw) * f); Man.len += (mn.lenT - Man.len) * f; if (mn.mode !== 'mouse') mn.face = turnTo(mn.face + turnTo(Man.yaw - mn.face) * (1 - Math.exp(-dt * 18))); aimPoint();
+  mn.lenT = clamp(mn.lenT, near, mn.far); const f = 1 - Math.exp(-dt * 30); Man.yaw = turnTo(Man.yaw + turnTo(mn.yawT - Man.yaw) * f); Man.len += (mn.lenT - Man.len) * f; if (mn.mode !== 'mouse') mn.face = turnTo(mn.face + turnTo(Man.yaw - mn.face) * (1 - Math.exp(-dt * 40))); aimPoint();
   Man.fire = Man.go > .5 && (mn.mode === 'touch' && !pad || mn.hold || mKeys.has('f')); cmd(12, Man.fire ? 1 : 0, Man.x, Man.z);
   const o = manSlot(Man.id); if (Man.kind === 10 && o >= 0 && bd[1][o+5] > 0) { rumble(.04, .22, 60); if (!still && opts.shake) shake = Math.max(shake, .09); }
   mn.kick *= Math.exp(-dt * 7);
@@ -61,13 +64,13 @@ function manPose(dt) {
   const b = M.back + (tall ? 1 : 0) + mn.kick, h = M.up + (tall ? .8 : 0) + mn.up, L = clamp(M.ahead * .65 + Man.len * .35, 14, 42), ex = Man.gx - c * b - s * mn.side, ez = Man.gz - s * b + c * mn.side, x = Man.gx + c * L, z = Man.gz + s * L, dx = ex - x, dz = ez - z, l = Math.hypot(dx, dz);
   mn.pose = { x, z, d: Math.hypot(l, h), yaw: Math.atan2(dx, dz), pitch: Math.atan2(h, l) };
 }
-// A tower, a hut or another gun in the line of sight: try a few places a little to the side or higher, and go slowly to the one that sees most. Staying put is worth something, so it does not waver.
+// A tower, a hut or another gun in the line of sight thins out (manlook.js). The eye also steps a little aside or up where that helps, slowly, and never so far that the gun leaves the middle. Staying put is worth something, so it does not waver.
 const TALL = { 0: 7, 11: 8, 20: 8, 26: 6.5 }, nearB = [];
 function clearEye(M, c, s) {
-  const [n, d] = bd; nearB.length = 0; for (let i = 0; i < n; i++) { const o = i * 8, k = d[o+2]; if (d[o+7] === Man.id || isWall(k)) continue; const x = d[o] - Man.gx, z = d[o+1] - Man.gz, f = x * c + z * s; if (f > -20 && f < 28 && Math.abs(-x * s + z * c) < 14) nearB.push([d[o], d[o+1], k === 11 ? 1.3 : KIND[k].size * .85, TALL[k] || 3.8]); }
-  let best = 1e9, bs = 0, bu = 0; const wide = vh > vw ? .11 : .24; for (const u of [0, 2.5, 5]) for (const w of [0, 3, -3, 5, -5]) { const h = M.up + u, ex = Man.gx - c * M.back - s * w, ez = Man.gz - s * M.back + c * w; let v = Math.abs(w) * .05 + u * .07 + (Math.abs(w - mn.sideT) + Math.abs(u - mn.upT)) * .03;
+  const [n, d] = bd; nearB.length = 0; let wall = 0; for (let i = 0; i < n; i++) { const o = i * 8, k = d[o+2]; if (d[o+7] === Man.id || isTrap(k)) continue; const x = d[o] - Man.gx, z = d[o+1] - Man.gz, f = x * c + z * s; if (isWall(k)) { if (f > 1 && f < 13 && Math.abs(-x * s + z * c) < 3.5) wall = 1; continue; } if (f > -20 && f < 28 && Math.abs(-x * s + z * c) < 14) nearB.push([d[o], d[o+1], k === 11 ? 1.3 : KIND[k].size * .85, TALL[k] || 3.8]); }
+  let best = 1e9, bs = 0, bu = 0; const wide = vh > vw ? .11 : .24; for (const u of [0, 2]) for (const w of [0, 2, -2]) { const h = M.up + u, ex = Man.gx - c * M.back - s * w, ez = Man.gz - s * M.back + c * w; let v = Math.abs(w) * .2 + u * .15 + (Math.abs(w - mn.sideT) + Math.abs(u - mn.upT)) * .08;
     for (const b of nearB) { const i = Math.hypot(b[0] - ex, b[1] - ez); if (i < b[2] + 1.8 && h < b[3] + 1.5) v += 4; for (let r = -2; r < 3; r++) { const a = mn.face + r * wide, tx = Man.gx + Math.cos(a) * Man.len - ex, tz = Man.gz + Math.sin(a) * Man.len - ez, t = ((b[0] - ex) * tx + (b[1] - ez) * tz) / (tx * tx + tz * tz); if (t > 0 && t < 1 && h + (1 - h) * t < b[3] && Math.hypot(ex + tx * t - b[0], ez + tz * t - b[1]) < b[2]) v += (r ? .6 / Math.abs(r) : 1) * (i < 8 ? 1.6 : 1); } }
-    if (v < best - 1e-6) { best = v; bs = w; bu = u; } } mn.sideT = bs; mn.upT = bu;
+    if (v < best - 1e-6) { best = v; bs = w; bu = u; } } mn.sideT = bs; mn.upT = wall ? Math.max(bu, 8.8 - M.up) : bu; // Close behind a wall the eye looks over it.
 }
 
 // ── Thumb and mouse ─────────────────────────────────────────────────────────
@@ -81,7 +84,7 @@ addEventListener('pointerdown', e => {
 addEventListener('pointermove', e => {
   if (!mine(e)) return; if (e.pointerType === 'mouse') { if (Man.go > .9 && (e.movementX || e.movementY)) { usePad(false); mn.mode = 'mouse'; mn.moved = true; mn.mx = e.clientX; mn.my = e.clientY; } if (e.target === canvas) e.stopPropagation(); return; }
   if (e.target === canvas) e.stopPropagation(); if (e.pointerId !== mn.id) return; const dx = e.clientX - mn.px, dy = e.clientY - mn.py, l = Math.hypot(dx, dy), dt = Math.max(4, e.timeStamp - mn.pt), v = l / dt * 1000; mn.px = e.clientX; mn.py = e.clientY; mn.pt = e.timeStamp; if (!l) return; if (l > .5) mn.moved = true;
-  const g = 1.25 + clamp((v - 220) / 1100, 0, 1) * 2, f = vh / 2 / (vh > vw ? .4954 : .3426); mn.yawT = turnTo(mn.yawT + dx / f * g); mn.lenT = clamp(mn.lenT - dy * .075 * g * (.35 + mn.lenT / 32), S[167] || 5, mn.far); mn.busy = 1.1;
+  const g = 1.25 + clamp((v - 220) / 1100, 0, 1) * 2.6, f = vh / 2 / (vh > vw ? .4954 : .3426); mn.yawT = turnTo(mn.yawT + dx / f * g); mn.lenT = clamp(mn.lenT - dy * .075 * g * (.35 + mn.lenT / 32), S[167] || 5, mn.far); mn.busy = 1.1;
   const t = Man.thumb; if (t) { t[2] = e.clientX; t[3] = e.clientY; const x = t[2] - t[0], y = t[3] - t[1], r = Math.hypot(x, y); if (r > RING) { t[0] += x * (1 - RING / r); t[1] += y * (1 - RING / r); } }
 }, true);
 const manUp = e => { if (e.pointerType === 'mouse') { mn.hold = false; } else if (e.pointerId === mn.id) { mn.id = -1; Man.thumb = null; } if (Man.id >= 0 && e.target === canvas) e.stopPropagation(); };
