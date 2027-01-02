@@ -96,12 +96,12 @@ MORE.begin.push((mode, loaded) => { stroke = lastPut = tap1 = null; fly = null; 
 MORE.event.push((t, x, z, v) => { if (!guide) return; if (t === 12 && v >= 10 && !isTrap(v) && v !== 11) guide.gun ||= time; else if (t === 12 && isWall(v)) guide.wall ||= time; else if (t === 11) guide.shot = 1; });
 const hint = (bit, touch, ctl) => { told |= bit; store.set('guided', told); toast(pad ? ctl : touch, false, 7); };
 // Once ever, in the thick of a fight: that a gun can be taken over. Not for someone who has already done it.
-let manHint = !!store.get('manned'), manT = 0; const manKnown = () => { if (!manHint) { manHint = true; store.set('manned', 1); } };
-MORE.begin.push(() => { manT = 0; });
+let gunHint = !!store.get('manned'), gunHintT = 0; const gunKnown = () => { if (!gunHint) { gunHint = true; store.set('manned', 1); } };
+MORE.begin.push(() => { gunHintT = 0; });
 MORE.hud.push(() => {
-  if (manHint) return; if (S[160]) return manKnown(); if (!(S[9] || S[16]) || S[11] < 60) { manT = 0; return; } manT ||= time;
-  if (time - manT < 14 || guide || said.length || paused || ended || covered() || build >= 0 || strike >= 0 || !$('#card').hidden || !count(k => k === 10 || k === 13)) return;
-  manKnown(); toast(pad ? 'Pick a gun nest with \u2715, then \u25B3 to fire it yourself.' : 'Tap a gun nest to fire it yourself.', false, 6);
+  if (gunHint) return; if (S[160]) return gunKnown(); if (!(S[9] || S[16]) || S[11] < 60) { gunHintT = 0; return; } gunHintT ||= time;
+  if (time - gunHintT < 14 || guide || said.length || paused || ended || covered() || build >= 0 || strike >= 0 || !$('#card').hidden || !count(k => k === 10 || k === 13)) return;
+  gunKnown(); toast(pad ? 'Pick a gun nest with \u2715, then \u25B3 to fire it yourself.' : 'Tap a gun nest to fire it yourself.', false, 6);
 });
 MORE.hud.push(() => {
   drawUndo(); if (!tagE.hidden && time > tagT) hHide(tagE, true);
