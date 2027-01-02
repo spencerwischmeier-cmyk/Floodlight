@@ -147,3 +147,21 @@ test "the boss is hit from behind the mark, and pulls the aim" {
     }
     assert s.zhp[i] < full && s.man_px == s.boss_x && s.man_pz == s.boss_z
 }
+
+test "the mortar's pull leads a walking crowd and then stays with it" {
+    let s = post_of(MORTAR)
+    for i: u64 in 0..12 {
+        let q = stood(mut s, 126.0 + (i % 4).to_f32(), 68.0 + (i / 4).to_f32())
+        s.zvz[q] = 3.0
+    }
+    sort_crowd(mut s)
+    let _ = man(mut s, 128.0, 106.0)
+    let _ = man_aim(mut s, false, 128.0, 71.0)
+    for t: u64 in 0..20 {
+        run_guns(mut s)
+        let (px, pz) = (s.man_px, s.man_pz)
+        let _ = man_aim(mut s, false, px, pz)
+    }
+    // The crowd's middle is at z 69 and does not move here; the mark settles in front of it and does not run away.
+    assert s.man_z > 70.5 && s.man_z < 72.5
+}
