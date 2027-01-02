@@ -37,6 +37,7 @@ try:
     E("()=>{%s(5);for(let i=0;i<500&&!(S[79]&&Math.hypot(S[81]-128,S[82]-128)<46);i++){X.fl_step(H,15);stats();events()}hushToasts()}"%NIGHT);print('   boss',E("[S[79],S[80],S[81],S[82],ended]"))
     if E("S[79]>0&&!ended"):
         t=E("()=>{const[n,d]=pack(5);let b=1e9,r=null;for(let i=0;i<n;i++){const o=i*8;if(d[o+2]!==10)continue;const l=Math.hypot(d[o]-S[81],d[o+1]-S[82]);if(l<b){b=l;r=[d[o],d[o+1],l]}}return r}");E(f"pick({t[0]},{t[1]});Man.enter()");Z(300);dn(7);Z(1500);a=E("[S[80],Math.hypot(S[81]-Man.x,S[82]-Man.z),S[79],S[166],Math.hypot(S[81]-Man.gx,S[82]-Man.gz)]");print('   boss hp, sight off by, reach, distance',a);dn(7,False)
+    E(f"{NIGHT}(5)");t=E(f"{GUN}(10)");E(f"cam.x={t[0]};cam.z={t[1]};look();pick({t[0]},{t[1]});Man.enter()");Z(900);dn(7);Z(200);f1=E("Man.fire");E("window.__pad=null");Z(200);ok('a controller that goes away lets go of the trigger',f1 and not E("mn.hold") and not E("pad") and E("Man.id>=0"),f1)
     ok('no page errors',not er,er[:4]);c.close()
     c=b.new_context(viewport={'width':393,'height':760},has_touch=True,is_mobile=True,device_scale_factor=2,service_workers='block');g=c.new_page();er=[];g.on('pageerror',lambda e:er.append(str(e)[:300]));g.on('console',lambda m:m.type=='error' and er.append(m.text[:300]))
     g.goto(f'http://localhost:{port}/',wait_until='commit');g.wait_for_function('window.__game',timeout=60000);g.wait_for_timeout(700);E=g.evaluate;Z=g.wait_for_timeout

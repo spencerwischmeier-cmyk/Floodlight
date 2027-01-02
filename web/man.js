@@ -45,7 +45,7 @@ function manStep(dt) {
   const u = Man.go, e = u * u * (3 - 2 * u), hp = .74 + clamp((h.d - 24) / 140, 0, 1) * .34; cam.x = h.x + (p.x - h.x) * e; cam.z = h.z + (p.z - h.z) * e; cam.d = h.d * (p.d / h.d) ** e; cam.yaw = h.yaw + turnTo(p.yaw - h.yaw) * e; mn.pitch = hp + (p.pitch - hp) * e;
 }
 function manAim(dt) {
-  const M = MANNED[Man.kind]; mn.age += dt; mn.busy = Math.max(0, mn.busy - dt * 3.2); mn.far = S[166] || mn.far; const near = S[167] || M.near, px = S[173], pz = S[174]; Man.pad = pad;
+  const M = MANNED[Man.kind]; mn.age += dt; mn.busy = Math.max(0, mn.busy - dt * 3.2); mn.far = S[166] || mn.far; const near = S[167] || M.near, px = S[173], pz = S[174]; Man.pad = pad; if (mn.mode === 'pad' && !pad) { mn.mode = mn.last; mn.hold = false; } // A controller that went away holds no trigger.
   // The first look goes to where the crowd is, unless the player already turns the gun.
   if (mn.age < .5 && !mn.moved) { const near1 = S[79] && Math.hypot(S[81] - Man.gx, S[82] - Man.gz) < mn.far, q = mn.first, x = near1 ? S[81] : q ? q[0] : px, z = near1 ? S[82] : q ? q[1] : pz; if (x) { mn.yawT = Math.atan2(z - Man.gz, x - Man.gx); mn.lenT = Math.hypot(x - Man.gx, z - Man.gz); } }
   if (mn.mode === 'touch' && Man.thumb && mn.moved) { const t = Man.thumb[2], e = t < 22 ? -1 : t > vw - 22 ? 1 : 0; if (e) mn.yawT += e * dt * 1.1; } // A thumb that has run into the edge of the glass keeps turning.
