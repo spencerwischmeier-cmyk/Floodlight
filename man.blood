@@ -12,16 +12,29 @@ const MAN_TURN: f32 = 0.6
 
 pub fn can_man(k: u64) -> bool { k == GUN || k == MORTAR || k == CANNON }
 
-/// Takes the gun at (x, z). 0 ok, 1 by day or when the run is over, 2 no gun that can be manned, 3 a rail cannon without power.
-pub fn man(mut s: Sim, x: f32, z: f32) -> i32 {
+/// Share of its power a rail cannon must have before anybody climbs in: in a blackout only the post's small reserve is left.
+const MAN_POWER: f32 = 0.25
+
+/// Whether the gun at (x, z) can be taken now: 0 yes, 1 by day or when the run is over, 2 no gun that can be manned, 3 a rail cannon without power.
+pub fn may_man(s: Sim, x: f32, z: f32) -> i32 {
     if !s.night || s.over == 1 { return 1 }
     let g = s.grid[cell_of(x, z)]
     if g == 0 { return 2 }
     let b = (g - 1).to_u64()
     let k = s.bk[b].to_u64()
     if !can_man(k) { return 2 }
-    if k == CANNON && (live_power(s) <= 0.0 || gun_pace(s, b, k) <= 0.0) { return 3 }
+    if k == CANNON && (live_power(s) <= s.power_used * MAN_POWER || gun_pace(s, b, k) <= 0.0) { return 3 }
+    0
+}
+
+/// Takes the gun at (x, z). Answers like may_man.
+pub fn man(mut s: Sim, x: f32, z: f32) -> i32 {
+    let no = may_man(s, x, z)
+    if no != 0 { return no }
+    let g = s.grid[cell_of(x, z)]
     if s.man == g { return 0 }
+    let b = (g - 1).to_u64()
+    let k = s.bk[b].to_u64()
     s.man = g
     s.man_why = 0
     s.man_kills = 0

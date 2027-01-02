@@ -35,6 +35,10 @@ test "only the three guns can be manned, only by night, and a rail cannon needs 
     c.power = 0.0
     assert man(mut c, 128.0, 106.0) == 3
     c.power = 20.0
+    c.power_used = 100.0
+    assert may_man(c, 128.0, 106.0) == 3
+    c.power_used = 24.0
+    assert may_man(c, 128.0, 106.0) == 0 && c.man == 0
     assert man(mut c, 128.0, 106.0) == 0 && c.man != 0
 }
 
