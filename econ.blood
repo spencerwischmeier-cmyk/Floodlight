@@ -314,6 +314,10 @@ pub fn new_game(mut s: Sim, mode: u32, seed: u32) {
     s.drn = 0
     s.ship_on = false
     s.by_gun = false
+    s.by_you = false
+    s.man = 0
+    s.man_why = 0
+    s.man_kills = 0
     s.flare_t = 0.0
     s.un_n = 0
     s.omen = 0

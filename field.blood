@@ -301,6 +301,7 @@ pub fn clear_building(mut s: Sim, b: u64) {
         for i in gx..gx + size { s.grid[j * G + i] = 0 }
     }
     s.balive[b] = false
+    if s.man == b.to_u32() + 1 { unman(mut s, 2) }
     s.bver += 1
     s.flow_dirty = true
 }

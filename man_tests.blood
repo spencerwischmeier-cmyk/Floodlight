@@ -1,0 +1,149 @@
+/// Tests for the manned gun (man.blood).
+namespace floodlight
+
+/// Night with one gun of a kind at (128, 106), everything else that shoots gone, and nobody else on the field.
+fn post_of(k: u64) -> Sim {
+    let s = fresh(0)
+    for i in 0..s.bn { if is_gun(s.bk[i].to_u64()) { clear_building(mut s, i) } }
+    s.left = 1000
+    s.wave = 1000
+    s.night = true
+    s.power = 60.0
+    s.crew = 90.0
+    raise(mut s, k, 128.0, 106.0)
+    s
+}
+/// Its slot.
+fn nest(s: Sim) -> u64 { (s.grid[cell_of(128.0, 106.0)] - 1).to_u64() }
+fn stood(mut s: Sim, x: f32, z: f32) -> u64 {
+    spawn(mut s, WALKER, x, z)
+    let i = s.zn - 1
+    s.zhp[i] = 900000.0
+    s.zstun[i] = 99.0
+    i
+}
+
+test "only the three guns can be manned, only by night, and a rail cannon needs power" {
+    let s = post_of(FLAMER)
+    assert man(mut s, 128.0, 106.0) == 2
+    assert man(mut s, 60.0, 60.0) == 2
+    assert man_aim(mut s, true, 128.0, 90.0) == 2
+    let c = post_of(CANNON)
+    c.night = false
+    assert man(mut c, 128.0, 106.0) == 1
+    c.night = true
+    c.power = 0.0
+    assert man(mut c, 128.0, 106.0) == 3
+    c.power = 20.0
+    assert man(mut c, 128.0, 106.0) == 0 && c.man != 0
+}
+
+test "the mark stays inside the reach, and not too near a mortar" {
+    let s = post_of(MORTAR)
+    assert man(mut s, 128.0, 106.0) == 0
+    let _ = man_aim(mut s, false, 128.0, 104.0)
+    assert std.f32.abs(s.man_z - 93.0) < 0.1
+    let _ = man_aim(mut s, false, 128.0, -900.0)
+    assert std.f32.abs(s.man_z - (106.0 - s.man_far)) < 0.1
+}
+
+test "a manned nest hits the one you aim at and nobody in front" {
+    let s = post_of(GUN)
+    let front = stood(mut s, 128.0, 96.0)
+    let mark = stood(mut s, 128.0, 90.0)
+    let aside = stood(mut s, 133.0, 90.0)
+    sort_crowd(mut s)
+    assert man(mut s, 128.0, 106.0) == 0
+    let full = s.zhp[mark]
+    for t: u64 in 0..30 {
+        let _ = man_aim(mut s, true, 128.0, 90.0)
+        run_guns(mut s)
+    }
+    assert s.zhp[mark] < full - 200.0
+    assert s.zhp[front] == full && s.zhp[aside] == full
+}
+
+test "holding fire holds it" {
+    let s = post_of(GUN)
+    let mark = stood(mut s, 128.0, 90.0)
+    sort_crowd(mut s)
+    let _ = man(mut s, 128.0, 106.0)
+    for t: u64 in 0..60 {
+        let _ = man_aim(mut s, false, 128.0, 90.0)
+        run_guns(mut s)
+    }
+    assert s.zhp[mark] == 900000.0
+}
+
+test "a manned gun fires half again as fast" {
+    for q: u64 in 0..3 {
+        let k = [GUN, MORTAR, CANNON][q]
+        let shots: [u64; 2] = [0, 0]
+        for m: u64 in 0..2 {
+            let s = post_of(k)
+            let _ = stood(mut s, 128.0, 84.0)
+            sort_crowd(mut s)
+            if m == 1 { let _ = man(mut s, 128.0, 106.0) }
+            for t: u64 in 0..3600 {
+                let b = nest(s)
+                let before = s.bcool[b]
+                if m == 1 { let _ = man_aim(mut s, true, 128.0, 84.0) }
+                s.tick += 1
+                s.sn = 0
+                run_guns(mut s)
+                if s.bcool[b] > before { shots[m] += 1 }
+            }
+        }
+        // Counted by the wait jumping up. The nest fires every second tick at most, so each shot shows.
+        let more = shots[1].to_f32() / shots[0].to_f32()
+        assert more > 1.4 && more < 1.6
+    }
+}
+
+test "the shell lands in the ring" {
+    let s = post_of(MORTAR)
+    let _ = man(mut s, 128.0, 106.0)
+    for t: u64 in 0..140 {
+        let _ = man_aim(mut s, true, 120.0, 70.0)
+        run_guns(mut s)
+        if s.sn > 0 { break }
+    }
+    assert s.sn == 1 && s.sh[0] == s.man_x && s.sh[1] == s.man_z && std.f32.abs(s.man_x - 120.0) < 0.01
+}
+
+test "you are put back when the gun falls, is sold, and at dawn" {
+    let s = post_of(GUN)
+    let _ = man(mut s, 128.0, 106.0)
+    let b = nest(s)
+    wreck(mut s, b)
+    assert s.man == 0 && s.man_why == 2
+    let d = post_of(GUN)
+    let _ = man(mut d, 128.0, 106.0)
+    d.night = false
+    run_guns(mut d)
+    assert d.man == 0 && d.man_why == 3
+    let e = post_of(GUN)
+    let _ = man(mut e, 128.0, 106.0)
+    new_game(mut e, 0, 9)
+    assert e.man == 0 && e.man_why == 0
+}
+
+test "the boss is hit from behind the mark, and pulls the aim" {
+    let s = post_of(GUN)
+    spawn(mut s, BUTCHER, 128.0, 92.0)
+    let i = s.zn - 1
+    s.zstun[i] = 9.0
+    sort_crowd(mut s)
+    s.boss = BUTCHER.to_u32() + 1
+    s.boss_i = i
+    s.boss_x = s.zx[i]
+    s.boss_z = s.zz[i]
+    s.boss_hp = s.zhp[i]
+    let full = s.zhp[i]
+    let _ = man(mut s, 128.0, 106.0)
+    for t: u64 in 0..10 {
+        let _ = man_aim(mut s, true, 128.5, 82.0)
+        run_guns(mut s)
+    }
+    assert s.zhp[i] < full && s.man_px == s.boss_x && s.man_pz == s.boss_z
+}

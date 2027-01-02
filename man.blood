@@ -1,0 +1,241 @@
+/// A gun with the player behind it: fl_cmd 11 takes or leaves it, 12 aims and fires. Nothing here runs, and no dice are rolled, while nobody mans a gun.
+namespace floodlight
+
+/// How much faster a manned gun fires than the same gun left alone. The one place for it.
+pub const MAN_RATE: f32 = 1.5
+/// How near the nearest mark of a mortar may be.
+pub const MAN_NEAR: f32 = 13.0
+/// Most a manned gun turns in a tick.
+const MAN_TURN: f32 = 0.6
+
+pub fn can_man(k: u64) -> bool { k == GUN || k == MORTAR || k == CANNON }
+
+/// Takes the gun at (x, z). 0 ok, 1 by day or when the run is over, 2 no gun that can be manned, 3 a rail cannon without power.
+pub fn man(mut s: Sim, x: f32, z: f32) -> i32 {
+    if !s.night || s.over == 1 { return 1 }
+    let g = s.grid[cell_of(x, z)]
+    if g == 0 { return 2 }
+    let b = (g - 1).to_u64()
+    let k = s.bk[b].to_u64()
+    if !can_man(k) { return 2 }
+    if k == CANNON && (live_power(s) <= 0.0 || gun_pace(s, b, k) <= 0.0) { return 3 }
+    if s.man == g { return 0 }
+    s.man = g
+    s.man_why = 0
+    s.man_kills = 0
+    s.man_fire = false
+    s.man_far = gun_stat(s, s.bx[b], s.bz[b], 2, s.blv[b]).to_f32() * 0.01
+    s.man_eff = 1.0
+    s.man_beat = 1.0
+    let d = std.f32.max(s.man_far * 0.7, man_near(k))
+    man_aim(mut s, false, s.bx[b] + std.f32.cos(s.byaw[b]) * d, s.bz[b] + std.f32.sin(s.byaw[b]) * d)
+    man_pull(mut s, b)
+    0
+}
+
+/// Leaves the gun. `why`: 1 the player left, 2 the gun is gone, 3 dawn or the run is over.
+pub fn unman(mut s: Sim, why: u32) {
+    if s.man == 0 { return }
+    s.man = 0
+    s.man_fire = false
+    s.man_why = why
+}
+
+pub fn man_near(k: u64) -> f32 { if k == MORTAR { MAN_NEAR } else { 2.5 } }
+
+/// Aims at a point; one too near or too far is moved along the same line. Works while the game is paused.
+pub fn man_aim(mut s: Sim, fire: bool, x: f32, z: f32) -> i32 {
+    if s.man == 0 { return 2 }
+    let b = (s.man - 1).to_u64()
+    let dx = x - s.bx[b]
+    let dz = z - s.bz[b]
+    let l = std.f32.hypot(dx, dz)
+    if l > 0.01 {
+        let d = std.f32.clamp(l, man_near(s.bk[b].to_u64()), s.man_far)
+        s.man_x = s.bx[b] + dx / l * d
+        s.man_z = s.bz[b] + dz / l * d
+    }
+    s.man_fire = fire
+    0
+}
+
+/// One tick of the manned gun. `eff` is its share of crew and power, `pace` how fast it would work alone.
+pub fn run_man(mut s: Sim, b: u64, k: u64, far: f32, dmg: f32, eff: f32, pace: f32) {
+    s.man_far = far
+    s.man_eff = if pace > 0.0 { eff } else { 0.0 }
+    man_aim(mut s, s.man_fire, s.man_x, s.man_z)
+    s.baim[b] = std.f32.atan2(s.man_z - s.bz[b], s.man_x - s.bx[b])
+    s.byaw[b] = wrap_angle(s.byaw[b] + std.f32.clamp(wrap_angle(s.baim[b] - s.byaw[b]), -MAN_TURN, MAN_TURN))
+    man_pull(mut s, b)
+    if pace <= 0.0 { return }
+    // A gun alone fires on whole ticks, so its true beat is a little slower than its numbers. The manned one is half again as fast as that.
+    let wait: f32 = match k { 10 => 0.085, 13 => 3.9, _ => 1.5 }
+    s.man_beat = std.f32.ceil(wait / (DT * pace)) * DT / MAN_RATE
+    s.bcool[b] = std.f32.min(s.bcool[b], s.man_beat) - DT
+    if !s.man_fire || std.f32.abs(wrap_angle(s.baim[b] - s.byaw[b])) > 0.1 {
+        s.bcool[b] = std.f32.max(s.bcool[b], 0.0)
+        return
+    }
+    let was = s.kills
+    s.by_you = true
+    for shot: u64 in 0..4 {
+        if s.bcool[b] > 0.0 { break }
+        match k {
+            10 => man_gun(mut s, b, far, dmg),
+            13 => man_mortar(mut s, b, dmg),
+            _ => fire_cannon(mut s, b, far, dmg),
+        }
+        // fire_cannon sets its own wait: what is left over from this beat counts for the next one.
+        if k == CANNON { s.bcool[b] = s.man_beat } else { s.bcool[b] += s.man_beat }
+    }
+    s.by_you = false
+    s.man_kills += s.kills - was
+}
+
+/// The living body nearest to a point, within `r` (at most 2 m), or s.cap.
+fn body_at(s: Sim, x: f32, z: f32, r: f32) -> u64 {
+    let best = r * r
+    let at = s.cap
+    let x0 = idx(x - r, 1.0, 255.0)
+    let x1 = idx(x + r, 1.0, 255.0)
+    for cz in idx(z - r, 1.0, 255.0)..=idx(z + r, 1.0, 255.0) {
+        for o in s.start[cz * F + x0].to_u64()..s.start[cz * F + x1 + 1].to_u64() {
+            let i = s.order[o].to_u64()
+            let dx = s.zx[i] - x
+            let dz = s.zz[i] - z
+            let d = dx * dx + dz * dz
+            if d < best && s.zhp[i] > 0.0 { best = d
+                at = i }
+        }
+    }
+    at
+}
+
+/// First living body on a line from `from` to `to` metres out, not counting `but`.
+fn body_on(s: Sim, x: f32, z: f32, c: f32, n: f32, from: f32, to: f32, but: u64) -> u64 {
+    let d = from
+    while d < to {
+        let i = body_at(s, x + c * d, z + n * d, 0.8)
+        if i < s.zn && i != but { return i }
+        d += 0.9
+    }
+    s.cap
+}
+
+/// Whether the line of fire runs into the boss before or at the point aimed at. It is taller than the line, so a mark behind it counts.
+fn boss_on(s: Sim, x: f32, z: f32, c: f32, n: f32, d: f32) -> bool {
+    if s.boss == 0 || s.boss_hp <= 0.0 || s.boss_i >= s.zn || !is_boss(s.zt[s.boss_i]) { return false }
+    let dx = s.boss_x - x
+    let dz = s.boss_z - z
+    let along = dx * c + dz * n
+    along > 0.0 && along < d + 3.0 && std.f32.abs(dx * n - dz * c) < 2.0
+}
+
+/// Gun nest: the rounds go through the point aimed at. Whoever stands there is hit, else the next one on the line, and the one behind gets what comes through.
+fn man_gun(mut s: Sim, b: u64, far: f32, dmg: f32) {
+    let x = s.bx[b]
+    let z = s.bz[b]
+    let c = std.f32.cos(s.baim[b])
+    let n = std.f32.sin(s.baim[b])
+    let d = std.f32.hypot(s.man_x - x, s.man_z - z)
+    let i = if boss_on(s, x, z, c, n, d) { s.boss_i } else { body_at(s, s.man_x, s.man_z, 1.3) }
+    if i >= s.zn { i = body_on(s, x, z, c, n, d + 0.9, far, s.cap) }
+    if i >= s.zn { i = body_on(s, x, z, c, n, 2.0, d, s.cap) }
+    let hit = i < s.zn
+    let tx = if hit { s.zx[i] } else { s.man_x }
+    let tz = if hit { s.zz[i] } else { s.man_z }
+    let twin_barrel = s.blv[b] > 1
+    let side: f32 = if !twin_barrel { 0.0 } else if s.man_side { 0.3 } else { -0.3 }
+    s.man_side = !s.man_side
+    let mx = x + c * 2.0 - n * side
+    let mz = z + n * 2.0 + c * side
+    s.bfire[b] = 0.1
+    trace(mut s, 0, mx, 2.3, mz, tx + c, if hit && is_boss(s.zt[i]) { 2.4 } else { 0.8 }, tz + n, 0.07)
+    if s.rnd() < 0.3 { flash(mut s, mx, mz, 7.0, 1.0, 0.08, 1.0) }
+    if s.rnd() < 0.12 { s.event(1.0, x, z, 1.0) }
+    if !hit { return }
+    if twin_barrel {
+        if s.zt[i] == RUNNER { s.zstun[i] = 0.35 }
+        hurt(mut s, i, 11.0 * dmg, c * 4.0, n * 4.0, 2.0)
+    }
+    hurt(mut s, i, 17.0 * dmg, c * 4.0, n * 4.0, 2.0)
+    let at = (tx - x) * c + (tz - z) * n
+    let j = body_on(s, x, z, c, n, at + 0.5, std.f32.min(at + 5.0, far), i)
+    if j < s.zn { hurt(mut s, j, 9.0 * dmg, c * 3.0, n * 3.0, 1.5) }
+    pierce(mut s, tx, tz, c, n, dmg)
+}
+
+/// Mortar: the shell lands in the ring, no lead and no stray. A second one from the twin upgrade falls close by.
+fn man_mortar(mut s: Sim, b: u64, dmg: f32) {
+    s.bfire[b] = 0.25
+    let x = s.bx[b]
+    let z = s.bz[b]
+    let r = man_ring(s, b)
+    shell(mut s, s.man_x, s.man_z, r, 62.0 * dmg, 1.3, 0.0)
+    if has(s, P_TWIN) > 0.0 { shell(mut s, s.man_x + s.jit() * 2.0, s.man_z + s.jit() * 2.0, r, 62.0 * dmg, 1.5, 0.0) }
+    for p: u64 in 0..5 { puff(mut s, 1, x, 2.0, z, s.jit() * 1.5, 4.0 + s.rnd() * 3.0, s.jit() * 1.5, 0.9 + s.rnd() * 0.6, 0.9 + s.rnd()) }
+    flash(mut s, x, z, 11.0, 1.6, 0.12, 1.0)
+    s.event(7.0, x, z, 1.0)
+}
+pub fn man_ring(s: Sim, b: u64) -> f32 { if s.bk[b].to_u64() != MORTAR { 0.0 } else if s.blv[b] > 1 { 7.0 } else { 5.2 } }
+
+/// Where a light pull on the aim should go: the boss when it is near the line, else the middle of the crowd around the mark.
+fn man_pull(mut s: Sim, b: u64) {
+    s.man_px = 0.0
+    s.man_pz = 0.0
+    let x = s.bx[b]
+    let z = s.bz[b]
+    let d = std.f32.hypot(s.man_x - x, s.man_z - z) + 0.01
+    let c = (s.man_x - x) / d
+    let n = (s.man_z - z) / d
+    if s.boss != 0 {
+        let dx = s.boss_x - x
+        let dz = s.boss_z - z
+        let along = dx * c + dz * n
+        if along > 3.0 && along < s.man_far + 2.0 && along < d + 12.0 && std.f32.abs(dx * n - dz * c) < 5.0 {
+            s.man_px = s.boss_x
+            s.man_pz = s.boss_z
+            return
+        }
+    }
+    let r: f32 = 5.0
+    let sum: f32 = 0.0
+    let ax: f32 = 0.0
+    let az: f32 = 0.0
+    let x0 = idx(s.man_x - r, 1.0, 255.0)
+    let x1 = idx(s.man_x + r, 1.0, 255.0)
+    for cz in idx(s.man_z - r, 1.0, 255.0)..=idx(s.man_z + r, 1.0, 255.0) {
+        for o in s.start[cz * F + x0].to_u64()..s.start[cz * F + x1 + 1].to_u64() {
+            let i = s.order[o].to_u64()
+            if i >= s.zn || std.f32.hypot(s.zx[i] - s.man_x, s.zz[i] - s.man_z) > r { continue }
+            sum += 1.0
+            ax += s.zx[i]
+            az += s.zz[i]
+        }
+    }
+    if sum > 0.0 { s.man_px = ax / sum
+        s.man_pz = az / sum }
+}
+
+/// 160 to 175 of the numbers for the page, see fl_pack.
+pub fn pack_man(s: Sim, mut out: [f32]) {
+    for i: u64 in 160..176 { out[i] = 0.0 }
+    out[170] = s.man_why.to_f32()
+    out[175] = s.man_kills.to_f32()
+    if s.man == 0 { return }
+    let b = (s.man - 1).to_u64()
+    out[160] = s.man.to_f32()
+    out[161] = s.bk[b].to_f32()
+    out[162] = s.bx[b]
+    out[163] = s.bz[b]
+    out[164] = s.byaw[b]
+    out[165] = std.f32.clamp(1.0 - s.bcool[b] / std.f32.max(0.01, s.man_beat), 0.0, 1.0)
+    out[166] = s.man_far
+    out[167] = man_near(s.bk[b].to_u64())
+    out[168] = man_ring(s, b)
+    out[169] = s.man_eff
+    out[171] = s.man_x
+    out[172] = s.man_z
+    out[173] = s.man_px
+    out[174] = s.man_pz
+}

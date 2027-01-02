@@ -13,7 +13,7 @@ const fmt = n => Math.floor(n).toLocaleString('en-US'), clock = s => `${Math.flo
 const store = { get(k) { try { return JSON.parse(localStorage.getItem('floodlight-' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('floodlight-' + k, JSON.stringify(v)); } catch {} } };
 
 // ── The Blood module ────────────────────────────────────────────────────────
-const CAP = matchMedia('(pointer:coarse)').matches ? 26000 : 40000, SIZE = [CAP * 6, 30000, 42000, 4000, 600, 11200, 3600, 160, 1024, 6000, 14000, 2800, 200, 4096, 1600, 1400, 600, 540, 480, 16384];
+const CAP = matchMedia('(pointer:coarse)').matches ? 26000 : 40000, SIZE = [CAP * 6, 30000, 42000, 4000, 600, 11200, 3600, 176, 1024, 6000, 14000, 2800, 200, 4096, 1600, 1400, 600, 540, 480, 16384];
 let X, H, ptr, view;
 const fail = t => { if ($('#fail').hidden) { $('#fail').hidden = false; $('#fail p').textContent = t; } throw new Error(t); };
 let mod; try { mod = new WebAssembly.Module(Uint8Array.from(atob(SIM_WASM), c => c.charCodeAt(0))); } catch (e) { fail('This browser blocked WebAssembly, which runs the simulation. Try a current Safari or Chrome.'); }
