@@ -5,10 +5,10 @@ R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));port=os.environ.ge
 def ok(n,c,x=''): print('ok  ' if c else 'FAIL',n,x if not c or len(str(x))<90 else ''); c or bad.append(n)
 A=['--no-sandbox','--ignore-gpu-blocklist','--autoplay-policy=no-user-gesture-required']+(['--use-angle=swiftshader','--enable-unsafe-swiftshader'] if os.environ.get('SOFT') else ['--use-angle=vulkan','--enable-features=Vulkan','--disable-vulkan-surface','--enable-gpu'])
 # night(n, map, omen): a strong post with every gun on the side the horde comes from, then the night until bodies are in reach.
-SET="""()=>{window.give=(day,map=0,rules=0)=>{best={};store.set('guided',7);store.set('hints',3);told=7;guide=null;game.open=0xffffff;game.map=map;game.rules=rules;play(0);const d=[...pack(10)[1].slice(0,pack(10)[0])];d[1]=day;d[2]=90000;d[3]=9000;d[5]=60;play(0,d);game.map=game.rules=0;stats();bd[0]=pack(5)[0]};
+SET="""()=>{window.give=(day,map=0,rules=0,omen=0)=>{best={};store.set('guided',7);store.set('hints',3);told=7;guide=null;game.open=0xffffff;game.map=map;game.rules=rules;play(0);const d=[...pack(10)[1].slice(0,pack(10)[0])];d[1]=day;d[2]=90000;d[3]=9000;d[5]=60;d[63]=omen;play(0,d);game.map=game.rules=0;stats();bd[0]=pack(5)[0]};
 window.raise=()=>{const a=S[52],c=Math.cos(a),q=Math.sin(a),put=(k,f,l)=>{const x=128+c*f-q*l,z=128+q*f+c*l;for(const[u,v]of[[0,0],[2,0],[-2,0],[0,2],[0,-2],[4,0],[0,4],[-4,0],[0,-4]])if(!cmd(0,k,x+u,z+v)){cmd(7,0,x+u,z+v);return[x+u,z+v]}return null};for(let i=-4;i<5;i++)cmd(0,2,128-c*18+q*i*5,128-q*18-c*i*5);for(let i=-4;i<5;i++)cmd(0,6,128-c*26+q*i*4,128-q*26-c*i*4);
 window.P={10:put(10,30,0),13:put(13,24,-9),15:put(15,26,10)};for(const l of[-20,-14,16,21])put(10,28,l);for(let l=-26;l<27;l+=2)cmd(0,9,128+c*37-q*l,128+q*37+c*l);for(let i=0;i<6.28;i+=.16){const x=128+Math.cos(i)*(i*25%2<1?21:25),z=128+Math.sin(i)*(i*25%2<1?21:25);if(!cmd(0,[14,10,12,13,14,15][Math.round(i/.16)%6],x,z)){cmd(7,0,x,z);cmd(7,0,x,z)}}for(let i=0;i<6.28;i+=.1)cmd(0,i*20%2<1?6:2,128+Math.cos(i)*(i*20%2<1?14:18),128+Math.sin(i)*(i*20%2<1?14:18));for(let i=0;i<6.28;i+=.045)cmd(0,9,128+Math.cos(i)*33,128+Math.sin(i)*33);stats()};
-window.post=(day,map=0,rules=0)=>{give(day,map,rules);raise();stats()};
+window.post=(day,map=0,rules=0,omen=0)=>{give(day,map,rules,omen);raise();stats()};
 window.fall=()=>{cmd(4);for(let i=0;i<260;i++){X.fl_step(H,15);stats();pack(8);const[n,d]=pack(5);let m=null;const[zn,z]=pack(0);let c=0;for(let j=0;j<zn;j+=3)if(Math.hypot(z[j*6]-P[10][0],z[j*6+1]-P[10][1])<32)c++;if(c>9)break}S[78]&&cmd(8,0);stats();hushToasts();$('#card').hidden=true};
 window.slot=k=>{const[n,d]=pack(5);for(let i=0;i<n;i++)if(d[i*8+2]===k&&P[k]&&Math.hypot(d[i*8]-P[k][0],d[i*8+1]-P[k][1])<3)return d[i*8+7];return-1};
 window.scr=(x,z)=>{look();const p=R.project(x,1.2,z);return[(p[0]*.5+.5)*vw,(.5-p[1]*.5)*vh]};
@@ -44,6 +44,11 @@ try:
             try: g.wait_for_function("S[160]===0&&Man.id<0&&!document.body.classList.contains('manned')",timeout=t);ok(tag(what),True);return True
             except Exception: ok(tag(what),False,man());return False
         def take(k,settle=900): E(f"over({k})");frames();E(f"Man.enter(slot({k}))");W(settle)
+        # Bodies are set where the gun points: the crowd of the night comes when it likes.
+        def kills(what):
+            E("window.__k=0");E("()=>{for(let i=0;i<500&&!S[173]&&S[160]&&S[9];i++){X.fl_step(H,10);stats();if(i%20===0)hushToasts()}}");E("S[173]&&!Man.pad&&(mn.yawT=Math.atan2(S[174]-Man.gz,S[173]-Man.gx),mn.lenT=Math.hypot(S[173]-Man.gx,S[174]-Man.gz))")
+            try: g.wait_for_function("S[175]>0",timeout=9000);ok(tag(what),True)
+            except Exception: ok(tag(what),False,man()+E("[S[175],S[165],S[173],S[11]]"))
         # By day nothing is offered.
         E("post(4)");E("over(10)");frames(4);press(*E("scr(...P[10])"));W(350)
         ok(tag('a tap picks the nest by day'),E("picked&&picked.k")==10,E("picked"));ok(tag('by day no button'),E("btn('Man this gun')") is None);ok(tag('and the rules refuse by day'),E("cmd(11,1,...P[10])")==1)
@@ -55,7 +60,7 @@ try:
         g.screenshot(path=f'{OUT}/man_{name}_10.png')
         q=E("btn('Leave')");ok(tag('Leave gun is big enough, on top and on the screen'),q and q[2]>=44 and q[3]>=44 and q[4] and q[5],q)
         if touch:
-            ok(tag('fires by itself'),E("S[175]")>=0 and E("(()=>{const[n,d]=pack(5);for(let i=0;i<n;i++)if(d[i*8+7]===S[160]-1)return 1})()")==1);k0=E("S[175]");W(1800);ok(tag('and it kills'),E("S[175]")>k0 or E("S[175]")>3,[k0,E("S[175]")])
+            ok(tag('fires by itself'),E("S[175]")>=0 and E("(()=>{const[n,d]=pack(5);for(let i=0;i<n;i++)if(d[i*8+7]===S[160]-1)return 1})()")==1);ok(tag('and the gun speaks'),g.wait_for_function("(()=>{const[n,d]=pack(5);for(let i=0;i<n;i++)if(d[i*8+7]===S[160]-1)return d[i*8+5]>0})()",timeout=4000) is not None)
             a0=E("S[164]");drag((w*.5,h*.6),(w*.5+90,h*.6),12,16,False);W(250);a1=E("S[164]");d=E("([a,b])=>Math.atan2(Math.sin(b-a),Math.cos(b-a))",[a0,a1]);ok(tag('a thumb to the right turns the gun to the right'),.03<d<2.4,d)
             m0=E("S[164]");W(700);ok(tag('a thumb that rests lets the gun rest'),abs(E("([a,b])=>Math.atan2(Math.sin(b-a),Math.cos(b-a))",[m0,E("S[164]")]))<.25,[m0,E("S[164]")]);T('End')
             # A second finger, a cancel in the middle of a drag.
@@ -73,7 +78,7 @@ try:
         if touch: E("cut();cam.x=cam.z=128;cam.vx=cam.vz=0");drag((w*.5,h*.45),(w*.5+80,h*.45));W(200);ok(tag('a drag moves the map again'),abs(E("cam.x")-128)>1,E("cam.x"))
         # Each gun, and every way out.
         for k in (13,15):
-            take(k);inn(f'kind {k} can be manned');W(1500);g.screenshot(path=f'{OUT}/man_{name}_{k}.png');ok(tag(f'kind {k} tells its reload and its reach'),0<=E("S[165]")<=1 and E("S[166]")>10,E("[S[165],S[166],S[168],S[169]]"));r=E("S[14]");W(3500);ok(tag(f'kind {k} kills'),E("S[175]")>0,E("S[175]"))
+            take(k);inn(f'kind {k} can be manned');W(1500);g.screenshot(path=f'{OUT}/man_{name}_{k}.png');ok(tag(f'kind {k} tells its reload and its reach'),0<=E("S[165]")<=1 and E("S[166]")>10,E("[S[165],S[166],S[168],S[169]]"));touch or (g.mouse.move(w*.5,h*.42),g.mouse.down());kills(f'kind {k} kills');touch or g.mouse.up()
             E(f"cmd(1,0,...P[{k}])");out(f'kind {k} gone: back to the map');W(600);ok(tag('no leftover of it'),E("cam.d")>20 and E("!fly"))
         take(10);inn('manned again');E("X.fl_step(H,1);for(let i=0;i<400&&S[160];i++){cmd(1,0,...P[10]);stats()}");out('the gun falls under you')
         E("post(1);fall()");take(10);inn('night 1');E("()=>{for(let i=0;i<900&&S[9];i++){for(const q of[0,1,2,3])cmd(2,q,128+Math.cos(S[52])*50,128+Math.sin(S[52])*50,0,1);X.fl_step(H,30);stats()}}");ok(tag('dawn came'),E("!S[9]"));out('dawn puts you back',4000);W(700);n=E("pack(10)[0]")
@@ -97,10 +102,12 @@ try:
             E("()=>{dayPlay(true)}");W(900);E("()=>{raise();cmd(4);for(let i=0;i<60;i++)X.fl_step(H,15);stats()}");k=E("[10,13].find(k=>P[k]&&slot(k)>=0)||0")
             if k: take(k);inn('daily challenge');E("Man.leave(1)");out('daily left')
             else: print('     daily: nothing could be built',E("[dayRun&&dayRun.n,S[0]]"))
+        for o in (2,3,4,5,6):
+            E(f"post(4,0,0,{o});fall()");a=E("S[137]");take(13 if o%2 else 10,600);inn(f'condition {o} ({a})');E("Man.leave(1)");out(f'condition {o} left')
         # A blackout: no power, no rail cannon.
-        dark=E("()=>{for(let d=3;d<14;d++){post(d);cmd(4);stats();if(S[137]!==1)continue;for(let i=0;i<300;i++){X.fl_step(H,10);stats();if(S[15]||!S[9])break;const r=cmd(11,1,...P[15]);if(r===3)return d;if(!r)cmd(11,0)}}return 0}")
+        dark=E("()=>{for(let d=3;d<6;d++){post(d,0,0,1);cmd(4);stats();if(S[137]!==1)continue;for(let i=0;i<300;i++){X.fl_step(H,10);stats();if(S[15]||!S[9])break;const r=cmd(11,1,...P[15]);if(r===3)return d;if(!r)cmd(11,0)}}return 0}")
         if dark: E("over(15)");W(300);E("hushToasts()");press(*E("scr(...P[15])"));W(500);q=E("btn('Man this gun')");g.screenshot(path=f'{OUT}/man_{name}_nopower.png');ok(tag('in a blackout the button does not offer the rail cannon'),q is None or not q[4] or E("$('#manBtn').className.includes('off')"),q);q2=E("btn('No power')") or q;q2 and press(q2[0],q2[1]);W(400);ok(tag('and the page does not put you there'),E("S[160]===0&&Man.id<0"),man())
-        else: print('     no blackout found to try')
+        else: ok(tag('a blackout was found to try'),False)
         # Controller.
         E("__pad={connected:true,axes:[0,0,0,0],buttons:Array.from({length:18},()=>({pressed:false,value:0})),vibrationActuator:{playEffect(n,o){__buzz.push(o);return Promise.resolve()}}}");ax=lambda *a:E("a=>{a.forEach((v,i)=>__pad.axes[i]=v)}",list(a));dn=lambda i,v=True:E("([i,v])=>{__pad.buttons[i].pressed=v;__pad.buttons[i].value=v?1:0}",[i,v])
         def tap(i,ms=140): dn(i);frames();W(ms);dn(i,False);frames();W(120)
