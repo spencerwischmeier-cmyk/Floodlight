@@ -122,7 +122,7 @@ void main(){ float k = iB.z, t = iB.y, s = iB.x, h = fract(s * 91.7), h2 = fract
   else if (k > 5.5 && k < 6.5) { fr = 1.0 + t * 20.0; s *= 0.35 + t * 1.35; a = h * 6.28 + t; }
   else a = h * 6.28 + t * 9.0;
   // Behind a manned gun the eye stands low: smoke and mist close to it shrink away, so they neither cover the crowd nor cost a whole screen. No other camera is this low.
-  if (uEye.y < 13.5 && m != 8.0 && ((k > 0.5 && k < 1.5) || (k > 3.5 && k < 11.5))) s *= smoothstep(4.0, 15.0, distance(iA, uEye));
+  if (uEye.y < 13.5 && m != 8.0 && ((k > 0.5 && k < 1.5) || (k > 3.5 && k < 11.5))) s *= smoothstep(4.0, 34.0, distance(iA, uEye));
   vec2 r = vec2(q.x * cos(a) - q.y * sin(a), q.x * sin(a) + q.y * cos(a)); if (k < 1.5 && k > 0.5) { r *= vec2(1.10 + 0.55 * t, 0.92); r.y += r.x * 0.22 * t; } vec3 rt = m > 13.5 ? normalize(cross(ax, uEye - iA)) : uR, w = iA + (rt * r.x + ax * r.y) * s; w.y += s * lift; if (m == 8.0) { float e = aP.y * 0.5 + 0.5; w.xz += vec2(0.52, 0.2) * e * e * s * (0.7 + 0.5 * sin(uTime * 3.1 + h * 30.0)); } if (m > 12.5 && m < 13.5) { float e = aP.y * 0.5 + 0.5; w.xz += vec2(1.5, 0.6) * e * e * s; } vQ = vec2(h2 > 0.5 && m != 8.0 ? -aP.x : aP.x, aP.y); vF = vec3(fr, w.y / (s * 0.45 + 0.05), t); vK = vec3(m, h, h2);
   vec3 lp = lamp(mix(iA, w, 0.7)); lp /= 1.0 + max(lp.r, lp.g) * 0.45; vL = vec4(lp + mix(uTop + uSun * 0.22, uTop + uSun * 0.22, uDay), clamp(2.6 / iB.x, 0.22, 1.0)); if (k > 5.5 && k < 6.5) w.y += 2.6 * sin(min(t * 1.4, 1.0) * 3.14); gl_Position = uVP * vec4(w, 1.0);
   // What has faded away altogether costs nothing.
