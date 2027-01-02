@@ -8,7 +8,7 @@ const ManLook = (() => {
   const can = () => playing && !on() && build < 0 && strike < 0 && manPick() >= 0, dead = () => picked.k === 15 && (powerOut() || S[4] <= 0);
   but.onclick = () => { if (!can()) return; Sound.play('tap'); Man.enter(); };
   // ── The glass ──
-  const box = mk(`<div hidden><div class="sight"><svg viewBox="-36 -36 72 72"><g class="un"><circle r="21"/><path d="M0-31v13M0 18v13M-31 0h13M18 0h13"/></g><g class="up"><circle class="load" r="21" pathLength="24" transform="rotate(-90)"/><path d="M0-31v13M0 18v13M-31 0h13M18 0h13"/></g><circle class="dot" r="2.200"/></svg></div>
+  const box = mk(`<div hidden><div class="sight"><svg viewBox="-36 -36 72 72"><g class="un"><circle r="21"/><path d="M0-31v13M0 18v13M-31 0h13M18 0h13"/></g><g class="up"><circle r="21" stroke-opacity=".3"/><circle class="load" r="21" pathLength="24" transform="rotate(-90)"/><path d="M0-31v13M0 18v13M-31 0h13M18 0h13"/></g><circle class="dot" r="2.200"/></svg></div>
     <div class="thumb" hidden><svg viewBox="-62 -62 124 124"><circle r="44"/><path d="M0-58l6 7h-12zM0 58l6-7h-12zM-58 0l7-6v12zM58 0l-7-6v12z"/></svg><i></i></div>
     <div class="card"><b></b><span></span><u><i></i></u></div><button class="out"><svg viewBox="0 0 18 18"><path d="M11 3L5 9l6 6"/></svg><span>Leave gun</span></button><div class="edge" role="status"></div></div>`, document.body, 'mg');
   const q = s => box.querySelector(s), sight = q('.sight'), load = q('.load'), thumbE = q('.thumb'), knob = q('.thumb i'), card = q('.card'), nameE = q('.card b'), subE = q('.card span'), bar = q('.card u i'), edge = q('.edge');
