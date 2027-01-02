@@ -35,15 +35,15 @@ function manStep(dt) {
   const u = Man.go, e = u * u * (3 - 2 * u), hp = .74 + clamp((h.d - 24) / 140, 0, 1) * .34; cam.x = h.x + (p.x - h.x) * e; cam.z = h.z + (p.z - h.z) * e; cam.d = h.d * (p.d / h.d) ** e; cam.yaw = h.yaw + turnTo(p.yaw - h.yaw) * e; mn.pitch = hp + (p.pitch - hp) * e;
 }
 function manAim(dt) {
-  const M = MANNED[Man.kind]; mn.age += dt; mn.busy *= Math.exp(-dt * 6); mn.far = S[166] || mn.far; const near = S[167] || M.near, px = S[173], pz = S[174]; Man.pad = pad;
+  const M = MANNED[Man.kind]; mn.age += dt; mn.busy = Math.max(0, mn.busy - dt * 3.2); mn.far = S[166] || mn.far; const near = S[167] || M.near, px = S[173], pz = S[174]; Man.pad = pad;
   // The first look goes to where the crowd is, unless the player already turns the gun.
   if (px && mn.age < .5 && !mn.moved) { mn.yawT = Math.atan2(pz - Man.gz, px - Man.gx); mn.lenT = Math.hypot(px - Man.gx, pz - Man.gz); }
   if (mn.mode === 'touch' && Man.thumb && mn.moved) { const t = Man.thumb[2], e = t < 22 ? -1 : t > vw - 22 ? 1 : 0; if (e) mn.yawT += e * dt * 1.1; } // A thumb that has run into the edge of the glass keeps turning.
   const kx = (mKeys.has('d') || mKeys.has('arrowright')) - (mKeys.has('a') || mKeys.has('arrowleft')), kz = (mKeys.has('w') || mKeys.has('arrowup')) - (mKeys.has('s') || mKeys.has('arrowdown')); mn.ramp = kx || kz ? Math.min(1, mn.ramp + dt * 2.2) : 0;
-  if (kx || kz) { mn.mode = 'keys'; mn.moved = true; mn.mx = null; mn.yawT += kx * dt * (.35 + 1.25 * mn.ramp); mn.lenT += kz * dt * (6 + 18 * mn.ramp); mn.busy = Math.max(mn.busy, .6); }
+  if (kx || kz) { mn.mode = 'keys'; mn.moved = true; mn.mx = null; mn.yawT += kx * dt * (.35 + 1.25 * mn.ramp); mn.lenT += kz * dt * (6 + 18 * mn.ramp); mn.busy = 1.1; }
   if (mn.mode === 'mouse' && mn.mx !== null && Man.go > .9) mouseAim(dt);
   else if (px) { // A light pull to the thick of the crowd, or to the boss: strongest when the hand is quiet, gone when it means to go elsewhere.
-    const a = turnTo(Math.atan2(pz - Man.gz, px - Man.gx) - mn.yawT), l = Math.hypot(px - Man.gx, pz - Man.gz) - mn.lenT, far = Math.hypot(a * mn.lenT, l), boss = S[79] && Math.hypot(S[81] - px, S[82] - pz) < 3, R0 = boss ? 11 : 8; if (far < R0) { const k = (1 - Math.exp(-dt * (boss ? 3 : 1.3))) * (1 - far / R0) * (1 - .85 * Math.min(1, mn.busy)); mn.yawT += a * k; mn.lenT += l * k; } }
+    const a = turnTo(Math.atan2(pz - Man.gz, px - Man.gx) - mn.yawT), l = Math.hypot(px - Man.gx, pz - Man.gz) - mn.lenT, far = Math.hypot(a * mn.lenT, l), boss = S[79] && Math.hypot(S[81] - px, S[82] - pz) < 3, R0 = boss ? 11 : 8; if (far < R0) { const k = (1 - Math.exp(-dt * (boss ? 3 : 1.3))) * (1 - far / R0) * (1 - .9 * Math.min(1, mn.busy)); mn.yawT += a * k; mn.lenT += l * k; } }
   mn.lenT = clamp(mn.lenT, near, mn.far); const f = 1 - Math.exp(-dt * 22); Man.yaw = turnTo(Man.yaw + turnTo(mn.yawT - Man.yaw) * f); Man.len += (mn.lenT - Man.len) * f; if (mn.mode !== 'mouse') mn.face = turnTo(mn.face + turnTo(Man.yaw - mn.face) * (1 - Math.exp(-dt * 18))); aimPoint();
   Man.fire = Man.go > .5 && (mn.mode === 'touch' && !pad || mn.hold || mKeys.has('f')); cmd(12, Man.fire ? 1 : 0, Man.x, Man.z);
   const o = manSlot(Man.id); if (Man.kind === 10 && o >= 0 && bd[1][o+5] > 0) { rumble(.04, .22, 60); if (!still && opts.shake) shake = Math.max(shake, .09); }
@@ -81,7 +81,7 @@ addEventListener('pointerdown', e => {
 addEventListener('pointermove', e => {
   if (!mine(e)) return; if (e.pointerType === 'mouse') { if (Man.go > .9 && (e.movementX || e.movementY)) { usePad(false); mn.mode = 'mouse'; mn.moved = true; mn.mx = e.clientX; mn.my = e.clientY; } if (e.target === canvas) e.stopPropagation(); return; }
   if (e.target === canvas) e.stopPropagation(); if (e.pointerId !== mn.id) return; const dx = e.clientX - mn.px, dy = e.clientY - mn.py, l = Math.hypot(dx, dy), dt = Math.max(4, e.timeStamp - mn.pt), v = l / dt * 1000; mn.px = e.clientX; mn.py = e.clientY; mn.pt = e.timeStamp; if (!l) return; if (l > .5) mn.moved = true;
-  const g = 1.25 + clamp((v - 220) / 1100, 0, 1) * 2, f = vh / 2 / (vh > vw ? .4954 : .3426); mn.yawT = turnTo(mn.yawT + dx / f * g); mn.lenT = clamp(mn.lenT - dy * .075 * g * (.35 + mn.lenT / 32), S[167] || 5, mn.far); mn.busy = Math.min(1, Math.max(mn.busy, v / 500));
+  const g = 1.25 + clamp((v - 220) / 1100, 0, 1) * 2, f = vh / 2 / (vh > vw ? .4954 : .3426); mn.yawT = turnTo(mn.yawT + dx / f * g); mn.lenT = clamp(mn.lenT - dy * .075 * g * (.35 + mn.lenT / 32), S[167] || 5, mn.far); mn.busy = 1.1;
   const t = Man.thumb; if (t) { t[2] = e.clientX; t[3] = e.clientY; const x = t[2] - t[0], y = t[3] - t[1], r = Math.hypot(x, y); if (r > RING) { t[0] += x * (1 - RING / r); t[1] += y * (1 - RING / r); } }
 }, true);
 const manUp = e => { if (e.pointerType === 'mouse') { mn.hold = false; } else if (e.pointerId === mn.id) { mn.id = -1; Man.thumb = null; } if (Man.id >= 0 && e.target === canvas) e.stopPropagation(); };
@@ -102,11 +102,11 @@ const mStick = [0, 0];
 function manPad(g, b, hit, dt) {
   if (Man.id < 0) return false; $('#reticle').hidden = true; if (mn.mode !== 'pad') { mn.mode = 'pad'; mn.id = -1; Man.thumb = null; } if (hit(9)) { menu(); return true; } if (hit(1)) { Sound.play('tap'); manLeave('left'); return true; }
   const k = stick(g.axes[2] || 0, g.axes[3] || 0, mStick); mn.hold = (g.buttons[7]?.value || 0) > .25 || !!g.buttons[7]?.pressed;
-  if (k) { const px = S[173], over = px && Math.hypot(px - Man.x, S[174] - Man.z) < 3.5, slow = over ? .55 + .45 * clamp((k - .4) / .4, 0, 1) : 1; mn.moved = true; mn.busy = Math.max(mn.busy, k * .9); mn.yawT = turnTo(mn.yawT + mStick[0] * dt * 2.3 * slow); mn.lenT -= mStick[1] * dt * (10 + mn.lenT * .8) * slow; }
+  if (k) { const px = S[173], over = px && Math.hypot(px - Man.x, S[174] - Man.z) < 3.5, slow = over ? .55 + .45 * clamp((k - .4) / .4, 0, 1) : 1; mn.moved = true; mn.busy = 1.1; mn.yawT = turnTo(mn.yawT + mStick[0] * dt * 2.3 * slow); mn.lenT -= mStick[1] * dt * (10 + mn.lenT * .8) * slow; }
   hints([['rs', 'Aim'], ['R2', 'Fire'], ['o', 'Leave gun']]); return true;
 }
 // Triangle on the gun that the panel shows.
-const manKey = hit => hit(3) && manPick() >= 0 && (manEnter(), true), manHint = () => manPick() >= 0 ? [['t', 'Man this gun']] : [];
+const manKey = hit => hit(3) && manPick() >= 0 && (manEnter(), true), manKeyTip = () => manPick() >= 0 ? [['t', 'Man this gun']] : [];
 
 // ── Weight ──────────────────────────────────────────────────────────────────
 MORE.event.push((t, x, z, v) => { if (Man.id < 0 || v !== 1 || (t !== 7 && t !== 10)) return; const big = t === 10; rumble(big ? .9 : .65, big ? .6 : .4, big ? 220 : 150); if (still || !opts.shake) return; mn.kick = big ? .7 : .35; shake = Math.min(1.2, shake + (big ? .5 : .3)); });
