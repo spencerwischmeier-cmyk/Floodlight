@@ -14,7 +14,14 @@ function manEnter(id = manPick()) {
   const yaw = d[o+3]; done(); pts.clear(); drag = pinch = aim = null; held.clear(); mKeys.clear(); cam.vx = cam.vz = 0; if (fly) { cam.x = fly.x; cam.z = fly.z; cam.d = fly.d; fly = null; } cine = null; zoomTo = 0;
   if (Man.go <= 0) mn.home = { x: cam.x, z: cam.z, d: cam.d, yaw: cam.yaw };
   Object.assign(Man, { id, kind: k, gx: x, gz: z, yaw, len: MANNED[k].ahead, pad, fire: false, thumb: null, why: '' }); Object.assign(mn, { yawT: yaw, lenT: MANNED[k].ahead, face: yaw, mode: pad ? 'pad' : mn.last, id: -1, busy: 0, age: 0, moved: false, mx: null, hold: false, side: 0, up: 0, sideT: 0, upT: 0, look: 0, kick: 0, ramp: 0, far: reach(k, levels[o / 8]) });
-  aimPoint(); cmd(12, 0, Man.x, Man.z); stats(); document.body.classList.add('manned'); if (still) Man.go = 1; return true;
+  aimPoint(); cmd(12, 0, Man.x, Man.z); stats(); mn.first = thickest(S[167] || 5, S[166] || mn.far); document.body.classList.add('manned'); if (still) Man.go = 1; return true;
+}
+// Where the crowd in reach is thickest, among the bodies on the screen; asked once, for the first look.
+let bodies = [0, null]; MORE.over.push(F => { bodies[0] = F.nZ; bodies[1] = F.horde; });
+function thickest(near, far) {
+  const [n, h] = bodies; if (!h || !n) return null; let best = 0, at = null; const a = Math.max(1, Math.floor(n / 220)), b = Math.max(1, Math.floor(n / 700));
+  for (let i = 0; i < n; i += a) { const x = h[i*6], z = h[i*6+1], l = Math.hypot(x - Man.gx, z - Man.gz); if (l < near + 2 || l > far - 2) continue; let c = 0; for (let j = 0; j < n; j += b) if (Math.abs(h[j*6] - x) < 4 && Math.abs(h[j*6+1] - z) < 4) c++; c *= 1.3 - .6 * l / far; if (c > best) { best = c; at = [x, z]; } }
+  return at;
 }
 function manLeave(why = 'left') {
   if (Man.id < 0) return; cmd(11, 0); Man.id = -1; Man.why = why; Man.fire = false; Man.thumb = null; mn.id = -1; mn.hold = false; mKeys.clear(); held.clear(); document.body.classList.remove('manned'); if (still) manHome(); stats();
@@ -40,7 +47,7 @@ function manStep(dt) {
 function manAim(dt) {
   const M = MANNED[Man.kind]; mn.age += dt; mn.busy = Math.max(0, mn.busy - dt * 3.2); mn.far = S[166] || mn.far; const near = S[167] || M.near, px = S[173], pz = S[174]; Man.pad = pad;
   // The first look goes to where the crowd is, unless the player already turns the gun.
-  if (mn.age < .5 && !mn.moved) { const near1 = S[79] && Math.hypot(S[81] - Man.gx, S[82] - Man.gz) < mn.far, x = near1 ? S[81] : px, z = near1 ? S[82] : pz; if (x) { mn.yawT = Math.atan2(z - Man.gz, x - Man.gx); mn.lenT = Math.hypot(x - Man.gx, z - Man.gz); } }
+  if (mn.age < .5 && !mn.moved) { const near1 = S[79] && Math.hypot(S[81] - Man.gx, S[82] - Man.gz) < mn.far, q = mn.first, x = near1 ? S[81] : q ? q[0] : px, z = near1 ? S[82] : q ? q[1] : pz; if (x) { mn.yawT = Math.atan2(z - Man.gz, x - Man.gx); mn.lenT = Math.hypot(x - Man.gx, z - Man.gz); } }
   if (mn.mode === 'touch' && Man.thumb && mn.moved) { const t = Man.thumb[2], e = t < 22 ? -1 : t > vw - 22 ? 1 : 0; if (e) mn.yawT += e * dt * 1.1; } // A thumb that has run into the edge of the glass keeps turning.
   const kx = (mKeys.has('d') || mKeys.has('arrowright')) - (mKeys.has('a') || mKeys.has('arrowleft')), kz = (mKeys.has('w') || mKeys.has('arrowup')) - (mKeys.has('s') || mKeys.has('arrowdown')); mn.ramp = kx || kz ? Math.min(1, mn.ramp + dt * 2.2) : 0;
   if (kx || kz) { mn.mode = 'keys'; mn.moved = true; mn.mx = null; mn.yawT += kx * dt * (.35 + 1.25 * mn.ramp); mn.lenT += kz * dt * (6 + 18 * mn.ramp); mn.busy = 1.1; }
@@ -61,7 +68,7 @@ function mouseAim(dt) {
 function manPose(dt) {
   const M = MANNED[Man.kind], tall = vh > vw, c = Math.cos(mn.face), s = Math.sin(mn.face); if (--mn.look < 0) { mn.look = 12; clearEye(M, c, s); }
   const q = 1 - Math.exp(-dt * 1.8); mn.side += (mn.sideT - mn.side) * q; mn.up += (mn.upT - mn.up) * q;
-  const b = M.back + (tall ? 1 : 0) + mn.kick, h = M.up + (tall ? .8 : 0) + mn.up, L = clamp(M.ahead * .65 + Man.len * .35, 14, 42), ex = Man.gx - c * b - s * mn.side, ez = Man.gz - s * b + c * mn.side, x = Man.gx + c * L, z = Man.gz + s * L, dx = ex - x, dz = ez - z, l = Math.hypot(dx, dz);
+  const b = M.back + (tall ? 1 : 0) + mn.up * .9 + mn.kick, h = M.up + (tall ? .8 : 0) + mn.up, L = clamp(M.ahead * .65 + Man.len * .35, 14, 42), ex = Man.gx - c * b - s * mn.side, ez = Man.gz - s * b + c * mn.side, x = Man.gx + c * L, z = Man.gz + s * L, dx = ex - x, dz = ez - z, l = Math.hypot(dx, dz);
   mn.pose = { x, z, d: Math.hypot(l, h), yaw: Math.atan2(dx, dz), pitch: Math.atan2(h, l) };
 }
 // A tower, a hut or another gun in the line of sight thins out (manlook.js). The eye also steps a little aside or up where that helps, slowly, and never so far that the gun leaves the middle. Staying put is worth something, so it does not waver.
